@@ -48,6 +48,14 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **25 November: D27-400, THE OWNER: "go with the council, start wave 1 after release 24".** The council (5 read-only
+> auditors, 3 seats weighing, a chair; workflow wf_a168604f-f44) audited the owner's pasted UX, design, motion and
+> security lists against the code: 192 findings, 49 already good, 143 weighed. The plan and the full weighted table:
+> `.local/ux-security-plan.md` (data: `.local/ux-security-council.json`). All 15 questions answered as the council
+> recommended (plan section 4). **Release 24** = 68e5eb02 (food and liquor on separate bills, migration 276): gates run
+> 4 under way after runs 1 and 3 timed out under load (MEMORY 483) and run 2 was killed from outside.
+> Code map (not the PMS): `.local/codemap/`.
+
 > **21 November, later: BOOK RETAKES 2 DONE, VIDEOS REDONE AFTER THEM (D27-399).** The book faults found by the video
 > round are retaken (CHANGELOG 21 Nov, later); A1, A4, A5, A8, A9, A11, A12, A16, A17, Film 2 and Film 3 are re-made
 > and in `D:\fidato\final videos`. Nothing pushed or deployed; release 23 is live (below).
@@ -872,6 +880,11 @@ npx vitest run          197 passed, 13 files
 ---
 
 ## 3 · What to do next, in order
+
+> **25 November:** (1) release 24 steps to the owner once gates pass on 68e5eb02; merge pos/separate-bills into cp6;
+> (2) then, D27-400: the security code fixes (SEC-38, 06, 12, 37, 21, 13, 25; the owner's steps for SEC-44, 05, 24,
+> 40, 39, 21 go in the next release's steps), then Wave 1 of `.local/ux-security-plan.md`, each in its own copy, gates
+> run with nothing else heavy on the machine; (3) Wave 2 after Wave 1 is released.
 
 > **21 November, later: retakes 2 DONE.** What is left is small and listed in CHANGELOG 21 Nov, later, "Left open"
 > (real-clock dates in retaken pictures, A8-34 arrows 1-2, A11-41/42 button lines). Then the owner's next ask.
