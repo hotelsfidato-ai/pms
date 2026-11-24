@@ -48,6 +48,11 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **25 November: D27-401, THE HP LAPTOP AS THE SERVER'S MONITOR SCREEN, STEPS READY, NOT RUN.** The owner: "my HP is
+> the monitor for the server", and the machine they deploy from. `deploy/MONITOR-SCREEN.md` A1-A8 (Netdata on the
+> server at 127.0.0.1 only, seen through an SSH tunnel whose key reaches that port alone; HP full screen at sign-in;
+> its own deploy key). Owner's to type, at any time; independent of release 24 and Wave 1. Docs only, no gates.
+
 > **25 November: D27-400, THE OWNER: "go with the council, start wave 1 after release 24".** The council (5 read-only
 > auditors, 3 seats weighing, a chair; workflow wf_a168604f-f44) audited the owner's pasted UX, design, motion and
 > security lists against the code: 192 findings, 49 already good, 143 weighed. The plan and the full weighted table:

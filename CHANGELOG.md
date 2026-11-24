@@ -50,6 +50,33 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-11-25 · The HP laptop as the server's monitor screen (the owner, D27-401)
+
+**Asked for:** "my HP is the monitor for the server": a password sign-in, then the
+server's requests, storage, usage, error rate and crash reports; and the machine the
+owner deploys from. "Yes, prepare them."
+
+**Shipped**
+- `deploy/MONITOR-SCREEN.md`: the owner's steps A1-A8, each labelled with where it
+  runs. Netdata on the server bound to `127.0.0.1`, telemetry off, never connected
+  to its cloud. The HP reaches it through an SSH tunnel whose key is limited to
+  `permitopen="127.0.0.1:19999"` with no shell, and opens the page full screen at
+  sign-in. Optional read-only `pg_monitor` login for the database's charts. A
+  separate passphrase key for deploying. Undo steps.
+- `deploy/README.md` "Watching it" names it.
+- Chosen over Tailscale on the server (offered first in chat): the tunnel needs no
+  new port, no firewall change and nothing more installed on the server.
+
+**Proved**
+- Nothing run: no server step was typed, and gates were not run. It is a docs-only
+  change, and release 24's gate run was under way on this PC (MEMORY 483).
+
+**Left open**
+- Every step is the owner's to type. A3 (nginx log readable by `netdata`) and the
+  Netdata page's cloud sign-in prompt are not yet seen on the real server.
+
+---
+
 ## 2026-11-21, later · Book retakes 2 and the videos after them (the owner, D27-399)
 
 **Asked for:** "Do the recommended thing and do all the changes and finish the videos."

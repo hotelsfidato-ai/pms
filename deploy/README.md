@@ -913,6 +913,9 @@ server, its network or n8n itself goes down, n8n cannot say so.
   and `https://n8n.fidatohotels.com/healthz`, alerting your email (and its
   phone app, if you install it). It sends no personal data anywhere: it only
   asks those two addresses whether they answer.
+- **The monitor screen** (*the HP laptop*, D27-401): Netdata on the server, seen
+  only through an SSH tunnel; requests, errors, CPU, memory, disk, the database
+  and the API's crashes, live. Setting it up: `deploy/MONITOR-SCREEN.md`.
 
 ## Logs, and the clock
 
