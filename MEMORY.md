@@ -6561,6 +6561,17 @@ copy will see of theirs.**
 
 ---
 
+### 483 · MINE: I ran a heavy job while the gates ran, and spoiled the run (25 November)
+
+Release 24's full gates (separate food and liquor bills, 68e5eb02) were in the website tests when the owner asked for a
+code map; I built it at once. Its 3D layout is a two-minute, all-cores job, and I ran it twice. Twelve unrelated test
+files (sign-out, key cards, leads, contracts...) failed on "Timeout calling fetch" and the n8n backup test on 20 s.
+Nothing in the code was wrong; an hour of gates was lost and had to start again. **The rule:** while gates run, do only
+light work on this machine - reading, writing, git. Anything that loads the processor (a build, a layout, a video, a
+second test run) waits for the gates, or the gates wait for it.
+
+---
+
 ### 482 · Helpers': the one-render queue raced (21 November)
 
 Four helpers each waited for "no render running" by their own check. When A9's render ended, A1's and A12's
