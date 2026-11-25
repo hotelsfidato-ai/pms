@@ -6,6 +6,26 @@ import { toast } from "@/components/ui";
 import { AskDialog, type Ask } from "@/modules/pos/components/AskDialog";
 import { listGuestOrders, acceptGuestOrder, declineGuestOrder } from "@/modules/pos/data/till";
 import { RoomPreferences } from "@/modules/guests";
+import { useNewCount } from "@/lib/chime";
+import { ChimeSwitch } from "@/components/app/ChimeSwitch";
+
+/** The waiting orders, read every 20 seconds even with the tab in the
+    background. */
+function useGuestOrderList(hotelId: string) {
+  return useQuery({
+    queryKey: ["till-guest-orders", hotelId],
+    queryFn: () => listGuestOrders(hotelId),
+    refetchInterval: 20_000,
+    refetchIntervalInBackground: true,
+  });
+}
+
+/** A NEW ROOM-SERVICE ORDER CHIMES (PAT-18, D27-400), and the waiting ones
+    are counted in the tab's title - on the Terminal whatever is open on
+    it, not only while this list is on screen. */
+export function useGuestOrderAlert(hotelId: string) {
+  useNewCount("guest-orders", useGuestOrderList(hotelId).data?.length);
+}
 
 /* ══════════════════════════════════════════════════════════════════
    GUESTS' ROOM-SERVICE ORDERS, ON THE TERMINAL (D27-224, D27-225)
@@ -19,11 +39,7 @@ export function GuestOrders({ hotelId, onAccepted }: {
   hotelId: string; onAccepted: (orderId: string) => void;
 }) {
   const qc = useQueryClient();
-  const list = useQuery({
-    queryKey: ["till-guest-orders", hotelId],
-    queryFn: () => listGuestOrders(hotelId),
-    refetchInterval: 20_000,
-  });
+  const list = useGuestOrderList(hotelId);
   const [busy, setBusy] = useState<string | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
   const orders = list.data ?? [];
@@ -55,7 +71,10 @@ export function GuestOrders({ hotelId, onAccepted }: {
 
   return (
     <section className="mb-5">
-      <p className="text-2xs uppercase tracking-wide text-grey-500 mb-2">Room-service orders waiting</p>
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <p className="text-2xs uppercase tracking-wide text-grey-500">Room-service orders waiting</p>
+        <ChimeSwitch />
+      </div>
       <ul className="space-y-2">
         {orders.map((o) => (
           <li key={o.id} className="rounded-lg border-2 border-brand-orange bg-white p-3">

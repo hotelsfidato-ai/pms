@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Button, Dialog, DialogClose, DialogContent, Field, fieldProps, Textarea } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import type { TillResult } from "@/modules/pos/data/till";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -27,7 +28,12 @@ export interface Ask {
   body?: ReactNode;
   /** A typed answer - `required` for a reason, not for a note. Absent for
       a plain "are you sure?". */
-  field?: { label: string; required: boolean; hint?: string };
+  field?: {
+    label: string; required: boolean; hint?: string;
+    /** Ready-made answers, one tap each, that fill the box (UXO-09): the
+        restaurant's reasons from Restaurant setup. Free text always stays. */
+    presets?: string[];
+  };
   confirm: string;
   onConfirm: (text: string) => unknown;
   /** One button per answer, in place of the confirm (D27-162). */
@@ -103,6 +109,24 @@ export function AskDialog({ ask, onClose }: { ask: Ask | null; onClose: () => vo
         <DialogContent title={shown.title} size="sm">
           <div className="space-y-4">
             {shown.body && <div className="text-base text-grey-700">{shown.body}</div>}
+            {/* The restaurant's own reasons first (UXO-09), as the dish
+                dialog's notes: one tap fills the box, which stays to type in. */}
+            {shown.field?.presets && shown.field.presets.length > 0 && (
+              <div className="flex gap-2 flex-wrap" aria-label="Ready-made reasons">
+                {shown.field.presets.map((p) => (
+                  <button key={p} type="button" aria-pressed={text === p}
+                    onClick={() => setText(text === p ? "" : p)}
+                    className={cn(
+                      "press min-h-11 px-3.5 rounded-full border text-base font-medium cursor-pointer",
+                      text === p
+                        ? "border-brand-orange bg-brand-orange-50 text-brand-orange-700"
+                        : "border-grey-300 bg-white text-grey-700 hover:border-grey-400 hover:bg-grey-50",
+                    )}>
+                    {p}
+                  </button>
+                ))}
+              </div>
+            )}
             {shown.field && (
               <Field label={shown.field.label} {...(shown.field.hint ? { hint: shown.field.hint } : {})}>
                 {(f) => (

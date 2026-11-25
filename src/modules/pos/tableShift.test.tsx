@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router";
 import * as apiModule from "@/lib/api";
@@ -109,6 +109,12 @@ function tillWith(
   return calls;
 }
 
+/** The open bill's More menu (UXO-04, UXO-16): Move and Join live there. */
+const more = async () => {
+  fireEvent.keyDown(await screen.findByRole("button", { name: /^More/ }), { key: "Enter" });
+  return screen.findByRole("menu");
+};
+
 describe("the Till - table shifting (D27-370)", () => {
   it("a waiter moves the bill to a free table of any section, and the move is kept", async () => {
     as("pos");
@@ -119,7 +125,7 @@ describe("the Till - table shifting (D27-370)", () => {
         return { ok: true, ...now };
       },
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Move to another table" }));
+    fireEvent.click(within(await more()).getByRole("menuitem", { name: "Move to another table" }));
     expect(await screen.findByText(/The bill and its KOTs go with it/)).toBeTruthy();
     /* The free tables of every section, each named with its section (D27-372):
        not T5 (a bill on it) or T7 (not cleared). */
@@ -136,7 +142,7 @@ describe("the Till - table shifting (D27-370)", () => {
     const calls = tillWith(() => open(), {
       [`POST ${API}/till/orders/o-5/join`]: () => ({ ok: true, ...open() }),
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Join another table" }));
+    fireEvent.click(within(await more()).getByRole("menuitem", { name: "Join another table" }));
     /* The tables with an open bill, every section (D27-372): T5 and the bar's B2, not the paid T7. */
     expect(await screen.findByRole("button", { name: "B2 (Bar) · bill-o-8" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^T7/ })).toBeNull();
@@ -165,9 +171,10 @@ describe("the Till - table shifting (D27-370)", () => {
   it("a parcel has neither button", async () => {
     as("pos");
     tillWith(() => open({ orderType: "takeaway", table: "Parcel · Ravi" }));
-    await screen.findByRole("button", { name: "Close unpaid" });
-    expect(screen.queryByRole("button", { name: "Move to another table" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Join another table" })).toBeNull();
+    const menu = await more();
+    within(menu).getByRole("menuitem", { name: "Close unpaid" });
+    expect(within(menu).queryByRole("menuitem", { name: "Move to another table" })).toBeNull();
+    expect(within(menu).queryByRole("menuitem", { name: "Join another table" })).toBeNull();
   });
 });
 
@@ -185,8 +192,9 @@ describe("the Terminal - table shifting (D27-372)", () => {
       [`POST ${API}/till/orders/o-5/move`]: () => ({ ok: true, ...open({ table: "B1" }) }),
     }, <TerminalPage />, `/pos/${HOTEL}/terminal`, "/pos/:code/terminal");
     fireEvent.click(await screen.findByRole("button", { name: /20260825-5/ }));
-    expect(await screen.findByRole("button", { name: "Join another table" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Move to another table" }));
+    const menu = await more();
+    expect(within(menu).getByRole("menuitem", { name: "Join another table" })).toBeTruthy();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Move to another table" }));
     fireEvent.click(await screen.findByRole("button", { name: "B1 (Bar)" }));
     await vi.waitFor(() => expect(calls.find((c) => c.path.endsWith("/move")))
       .toMatchObject({ method: "POST", body: { tableId: "B1" } }));

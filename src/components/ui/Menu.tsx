@@ -29,10 +29,13 @@ export function Menu({
   label = "More options",
   children,
   align = "end",
+  className,
 }: {
   label?: string;
   children: ReactNode;
   align?: "start" | "end";
+  /** The trigger's size where it sits in a column of buttons (the till's). */
+  className?: string;
 }) {
   return (
     <DropdownPrimitive.Root>
@@ -49,6 +52,7 @@ export function Menu({
             "focus-visible:outline-2 focus-visible:outline-offset-2",
             "focus-visible:outline-brand-orange",
             "data-[state=open]:bg-grey-50",
+            className,
           )}
         >
           {label}

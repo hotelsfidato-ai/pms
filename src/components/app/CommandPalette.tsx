@@ -130,7 +130,9 @@ export function CommandPalette() {
   /* Guests and bookings, for a role that sees bookings (D27-239). */
   const seesBookings = can(role, "view", "reservation");
   const typed = query.trim().toLowerCase();
-  const asks = seesBookings && (typed.length >= 3 || typed.replace(/\D/g, "").length >= 4);
+  /* A number of any length asks too (wave 2, D27-400): room 7 or 12 is
+     found exactly, as 204 is; letters still wait for three. */
+  const asks = seesBookings && (typed.length >= 3 || /^\d+$/.test(typed));
   const stays = useQuery({
     queryKey: queryKeys.stays(hotelId, "book"),
     queryFn: () => listStays(hotelId),

@@ -4,7 +4,7 @@ import { useParams, Link } from "react-router";
 import {
   UtensilsCrossed, X, BedDouble, Banknote, CreditCard, Smartphone,
   ArrowLeft, Printer, Lock, Search, Minus, Plus, MessageSquare, Flame,
-  CalendarHeart, ChevronRight, SlidersHorizontal, Gift,
+  CalendarHeart, ChevronRight, SlidersHorizontal, Gift, Split, ArrowRightLeft, Merge,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { hasFoodAndLiquor } from "@/modules/pos/components/BillSlip";
@@ -12,7 +12,8 @@ import { dateLong, moneyPrecise } from "@/lib/format";
 import { useUi } from "@/lib/ui";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
-import { toast, Button, StatusPill } from "@/components/ui";
+import { toast, Button, StatusPill, Menu, MenuItem as MoreItem, MenuSeparator } from "@/components/ui";
+import { SplitPanel } from "@/modules/pos/pages/Till";
 import { listOrders, getOrder, listChargeableRooms, openOrder, addLine, voidLine, setLineQty, takeDishes, sendToKitchen, settleOrder, abandonOrder, giveNoCharge, sendToGm, STRIKES_SENT, setOrderHeader, setServiceCharge, setSeparateBills, applyPromotion, isBarDish, numberedAddonsQuery, tillMenuQuery, setNumberedAddons, addExtras, customInputs, type CustomAddon, type MenuItem, type Order, type OrderLine, type LineAddon, type CashId } from "@/modules/pos/data/till";
 import { CashGiven, toPay } from "@/modules/pos/components/CashGiven";
 import { useLiveOrders } from "@/lib/useLiveOrders";
@@ -28,9 +29,9 @@ import { CustomiseDialog } from "@/modules/pos/flows/CustomiseDialog";
 import { useBillPrint } from "@/modules/pos/flows/printBill";
 import { addonBreakdown } from "@/modules/pos/lib/pricing";
 import { oneLinePerDish } from "@/modules/pos/lib/oneLinePerDish";
-import { GuestOrders } from "@/modules/pos/components/GuestOrders";
+import { GuestOrders, useGuestOrderAlert } from "@/modules/pos/components/GuestOrders";
 import { AskDialog, SENT_STRIKE, roomAsk, type Ask } from "@/modules/pos/components/AskDialog";
-import { TableShift } from "@/modules/pos/components/TableShift";
+import { useTableShift } from "@/modules/pos/components/TableShift";
 import { useDocumentTitle } from "@/lib/documentTitle";
 import { TestHotelStripe } from "@/components/app/TestHotel";
 
@@ -92,6 +93,7 @@ export default function TerminalPage() {
   /* The menu's word, in the heading and the tab (QA X-4, POS-10): the tab
      kept the last page's title, and the heading was the question. */
   useDocumentTitle("Terminal");
+  useGuestOrderAlert(hotelId);
 
   /* The outlet is remembered on THIS DEVICE. A terminal bolted to a
      counter in the restaurant should not ask again every morning, and
@@ -105,6 +107,8 @@ export default function TerminalPage() {
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<MenuItem | null>(null);
   const [settling, setSettling] = useState(false);
+  /* Part - pay two ways, the Till's own panel (UXO-15). */
+  const [splitting, setSplitting] = useState(false);
   const [room, setRoom] = useState("");
   const [cashId, setCashId] = useState<CashId>({});
   /* A tip for the staff, taken with a cash, card or UPI payment (260). */
@@ -253,6 +257,8 @@ export default function TerminalPage() {
   /* Every question this screen asks, in a dialog: window.prompt() is
      refused by the app's window and by kiosk shells (QA POS-2). */
   const [ask, setAsk] = useState<Ask | null>(null);
+  /* The restaurant's ready-made reasons, one tap each (UXO-09); none: as before. */
+  const why = (label: string) => ({ label, required: true, presets: current.data?.reasons ?? [] });
 
   const setQty = async (lineId: string, qty: number, reason?: string) => {
     if (!orderId) return;
@@ -304,7 +310,7 @@ export default function TerminalPage() {
     if (qty === 0 && !STRIKES_SENT.includes(role)) return setAsk({
       title: `Send to the GM: take off ${l.name}?`,
       body: "The kitchen already has it, so the GM decides. It comes off when they approve.",
-      field: { label: "Why is it coming off?", required: true },
+      field: why("Why is it coming off?"),
       confirm: "Send to the GM",
       onConfirm: async (why) => {
         if (!orderId) return undefined;
@@ -318,7 +324,7 @@ export default function TerminalPage() {
     setAsk({
       title: qty === 0 ? `Take off ${l.name}?` : `${l.qty - qty} fewer ${l.name}?`,
       body: SENT_STRIKE,
-      field: { label: "Why is it coming off?", required: true },
+      field: why("Why is it coming off?"),
       confirm: "Take it off", onConfirm: (why) => go(why),
     });
   };
@@ -383,12 +389,12 @@ export default function TerminalPage() {
       body: "It stays on the record with this reason."
         + ((current.data?.lines ?? []).some((l) => !l.voided && l.kotStatus !== "pending")
           ? ` ${SENT_STRIKE}` : ""),
-      field: { label: "Why is it being closed unpaid?", required: true },
+      field: why("Why is it being closed unpaid?"),
       confirm: "Close unpaid",
       onConfirm: async (reason) => {
         const res = await abandonOrder(hotelId, orderId, reason);
         if (!res.ok) return void toast.error("Not closed", res.reason);
-        setOrderId(null); setSettling(false);
+        setOrderId(null); setSettling(false); setSplitting(false);
         refresh();
       },
     });
@@ -404,7 +410,7 @@ export default function TerminalPage() {
     if (!mayNc) return setAsk({
       title: "Send to the GM: no charge (NC) for this bill?",
       body: "The GM decides. When they approve, the bill is NC: it prints the dishes and their prices, with nothing to pay.",
-      field: { label: "Why is it no charge?", required: true },
+      field: why("Why is it no charge?"),
       confirm: "Send to the GM",
       onConfirm: async (reason) => {
         const res = await sendToGm(hotelId, orderId, { kind: "no_charge", reason });
@@ -419,7 +425,7 @@ export default function TerminalPage() {
       body: "The bill prints the dishes and their prices, marked NC with nothing to pay, with this "
         + "reason and your name as the approval. It is no sale: its value is shown as NC, never in "
         + "sales or tax, and it cannot be undone.",
-      field: { label: "Why is it no charge?", required: true },
+      field: why("Why is it no charge?"),
       confirm: "Give NC",
       onConfirm: async (reason) => {
         const res = await giveNoCharge(hotelId, orderId, reason);
@@ -498,6 +504,12 @@ export default function TerminalPage() {
     (folioId) => settle("room", folioId)));
 
   const order = current.data ?? null;
+  /* Move and Join, the Till's own two (D27-372), from More. */
+  const shift = useTableShift(hotelId, order, refresh);
+  /* Why a row in More is greyed (Rule 6). */
+  const empty = !order || order.lines.every((l) => l.voided);
+  const EMPTY = "Nothing on this bill yet.";
+  const ON_FUNCTION = `On ${order?.eventTitle ?? "the function"}'s bill: the host pays there.`;
   const open = (orders.data?.orders ?? []).filter((o) => o.status === "open");
   const active = (outlets.data ?? []).filter((o) => o.isActive);
 
@@ -1113,7 +1125,7 @@ export default function TerminalPage() {
                     )}
                     <button
                       type="button"
-                      onClick={() => setOrderId(null)}
+                      onClick={() => { setOrderId(null); setSplitting(false); }}
                       className="press w-full h-14 rounded-full bg-ink-900 hover:bg-ink-800 text-white text-base font-semibold"
                     >
                       Next order
@@ -1146,6 +1158,12 @@ export default function TerminalPage() {
                       Back
                     </button>
                   </div>
+                ) : splitting ? (
+                  /* The Till's own Part panel (UXO-15): the paid bill then
+                     stays on screen to print, as any settle here. */
+                  <SplitPanel order={order} hotelId={hotelId} busy={busy} setBusy={setBusy}
+                    onCancel={() => setSplitting(false)}
+                    onDone={() => { setSplitting(false); setTip(""); refresh(); }} />
                 ) : (
                   <div className="space-y-2">
                     {/* KOT FIRST, and above the settle actions, because it
@@ -1205,55 +1223,27 @@ export default function TerminalPage() {
                         </p>
                       </>
                     )}
-                    <button
-                      type="button"
-                      disabled={Boolean(order.eventId)
-                        || order.lines.filter((l) => !l.voided).length === 0}
-                      onClick={() => setSettling(true)}
-                      /* Outlined, like Cash, Card and UPI (the owner, 27
-                         September): a way to settle, not the next act. */
-                      className={cn(OUTLINE, "w-full h-16 text-lg font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-40")}
-                    >
-                      <BedDouble className="size-5" />
-                      Charge to a room
-                    </button>
-                    {order.payable > 100000 && <CashIdFields value={cashId} onChange={setCashId} />}
-                    {/* One row, so the bill above keeps its room: the voluntary
-                        service charge where the GM set a rate (260), a coupon
-                        (265: the owner, an Admin or the GM, as a promotion,
-                        D27-352) and a tip for the staff, taken the same way
-                        as the bill (260). */}
-                    <div className="grid grid-cols-3 gap-2">
-                      {(order.serviceChargeOffered != null || order.serviceChargePct != null) ? (
-                        <button type="button" onClick={serviceCharge}
-                          disabled={busy || order.lines.filter((l) => !l.voided).length === 0}
-                          className={cn(OUTLINE, "h-12 px-2 text-sm font-medium leading-tight disabled:opacity-40")}>
-                          {order.serviceChargePct != null
-                            ? `Take off service ${order.serviceChargePct}%`
-                            : `Service charge ${order.serviceChargeOffered}%?`}
-                        </button>
-                      ) : <span />}
-                      <button type="button" onClick={coupon}
-                        title={mayNc ? undefined : "A coupon is applied by the GM, the owner or an Admin."}
-                        disabled={busy || !mayNc || order.lines.filter((l) => !l.voided).length === 0}
-                        className={cn(OUTLINE, "h-12 px-2 text-sm font-medium leading-tight disabled:opacity-40")}>
-                        {order.couponCode ? `Coupon ${order.couponCode}` : "Coupon"}
+                    {/* A room and the tip on one row, so the dishes above keep
+                        their room on a phone (UXO-16). The tip for the staff is
+                        taken the same way as the bill (260). */}
+                    <div className="grid grid-cols-[1fr_7rem] gap-2">
+                      <button
+                        type="button"
+                        disabled={Boolean(order.eventId)
+                          || order.lines.filter((l) => !l.voided).length === 0}
+                        onClick={() => setSettling(true)}
+                        /* Outlined, like Cash, Card and UPI (the owner, 27
+                           September): a way to settle, not the next act. */
+                        className={cn(OUTLINE, "h-12 px-3 text-base font-medium inline-flex items-center justify-center gap-2 disabled:opacity-40")}
+                      >
+                        <BedDouble className="size-4 shrink-0" />
+                        Charge to a room
                       </button>
                       <input id="terminal-tip" aria-label="Tip for the staff" value={tip} inputMode="decimal"
                         onChange={(e) => setTip(e.target.value)}
                         placeholder="Tip ₹" className={cn(FIELD, "h-12 px-3 text-base tabular pointer-coarse:text-[16px]")} />
                     </div>
-                    {!mayNc && (
-                      <p className="text-2xs text-grey-600">A coupon is applied by the GM, the owner or an Admin.</p>
-                    )}
-                    {/* Food and liquor on separate bills (the owner, 25 November). */}
-                    {hasFoodAndLiquor(order) && (
-                      <button type="button" disabled={busy} onClick={separateBills}
-                        aria-pressed={Boolean(order.separateBills)} data-separate-bills
-                        className={cn(OUTLINE, "h-12 w-full px-2 text-sm font-medium disabled:opacity-40")}>
-                        {order.separateBills ? "Food and liquor on separate bills ✓" : "Separate bills for food and liquor"}
-                      </button>
-                    )}
+                    {order.payable > 100000 && <CashIdFields value={cashId} onChange={setCashId} />}
                     <div className="grid grid-cols-3 gap-2">
                       {METHODS.map((m) => (
                         <button
@@ -1268,29 +1258,63 @@ export default function TerminalPage() {
                         >
                           <m.icon className="size-5" />
                           {m.label}{" "}
-                          {/* What it takes, cash to the rupee (UXO-03). */}
-                          <span className="text-sm tabular text-grey-600">{moneyPrecise(toPay(m.key, order.payable))}</span>
+                          {/* What it takes: cash to the rupee (UXO-03), card and
+                              UPI too at a hotel on automatic round-off. */}
+                          <span className="text-sm tabular text-grey-600">{moneyPrecise(toPay(m.key, order.payable, order.autoRoundOff))}</span>
                         </button>
                       ))}
                     </div>
                     <CashGiven id="terminal-cash-given" payable={order.payable} tip={tip}
                       disabled={Boolean(order.eventId)} className={cn(FIELD, "h-12 px-3 text-base")} />
-                    {/* D27-351: the owner, an administrator or the GM; anyone else sends it (D27-363). */}
-                    <button type="button" onClick={giveNc}
-                      disabled={busy || Boolean(order.eventId)
-                        || order.lines.filter((l) => !l.voided).length === 0}
-                      className={cn(OUTLINE, "w-full h-12 text-base font-medium inline-flex items-center justify-center gap-2 disabled:opacity-40")}>
-                      <Gift className="size-4" />
-                      {mayNc ? "No charge (NC)" : "Ask the GM for NC"}
-                    </button>
-                    {/* Move and Join, the Till's own two (D27-372). */}
-                    {order.orderType === "dine_in" && (
-                      <TableShift hotelId={hotelId} order={order} onChanged={refresh} className="w-full h-12 text-base" />
+                    {/* EVERYTHING RARE, BEHIND ONE MORE (UXO-16, as the Till's
+                        UXO-04): on a phone the footer's nine stacked buttons
+                        left the dishes a sliver. No discount and no allowance
+                        here: the counter's leakage control (D27-400, Q7). */}
+                    <Menu label="More" align="start" className="w-full h-12">
+                      {/* Where the GM set a rate (260). */}
+                      {(order.serviceChargeOffered != null || order.serviceChargePct != null) && (
+                        <MoreItem disabled={empty} reason={EMPTY} onSelect={serviceCharge}>
+                          {order.serviceChargePct != null
+                            ? `Take off the service charge (${order.serviceChargePct}%)`
+                            : `Service charge ${order.serviceChargeOffered}%, if the guest agrees`}
+                        </MoreItem>
+                      )}
+                      {/* A coupon (265): the owner, an Admin or the GM, as a promotion (D27-352). */}
+                      <MoreItem disabled={empty || !mayNc}
+                        reason={empty ? EMPTY : "A coupon is applied by the GM, the owner or an Admin."}
+                        onSelect={coupon}>
+                        {order.couponCode ? `Coupon ${order.couponCode}` : "Coupon"}
+                      </MoreItem>
+                      {/* Food and liquor on separate bills (the owner, 25 November). */}
+                      {hasFoodAndLiquor(order) && (
+                        <MoreItem onSelect={separateBills}>
+                          {order.separateBills ? "Food and liquor on separate bills ✓" : "Separate bills for food and liquor"}
+                        </MoreItem>
+                      )}
+                      <MoreItem icon={Split} disabled={empty || Boolean(order.eventId)}
+                        reason={order.eventId ? ON_FUNCTION : EMPTY} onSelect={() => setSplitting(true)}>
+                        Part - pay two ways
+                      </MoreItem>
+                      {/* Move and Join, the Till's own two (D27-372). */}
+                      {order.orderType === "dine_in" && (
+                        <>
+                          <MoreItem icon={ArrowRightLeft} onSelect={() => shift.shift(false)}>Move to another table</MoreItem>
+                          <MoreItem icon={Merge} onSelect={() => shift.shift(true)}>Join another table</MoreItem>
+                        </>
+                      )}
+                      <MenuSeparator />
+                      {/* D27-351: the owner, an administrator or the GM; anyone else sends it (D27-363). */}
+                      <MoreItem icon={Gift} disabled={empty || Boolean(order.eventId)}
+                        reason={order.eventId ? ON_FUNCTION : EMPTY} onSelect={giveNc}>
+                        {mayNc ? "No charge (NC)" : "Ask the GM for NC"}
+                      </MoreItem>
+                      <MoreItem danger onSelect={abandon}>Close unpaid</MoreItem>
+                    </Menu>
+                    {shift.dialog}
+                    {/* Ticked in More, so said here too: how this bill will print. */}
+                    {order.separateBills && hasFoodAndLiquor(order) && (
+                      <p className="text-sm text-grey-600">Food and liquor print on separate bills.</p>
                     )}
-                    <button type="button" onClick={abandon}
-                      className={cn(GHOST, "w-full h-12")}>
-                      Close unpaid
-                    </button>
                   </div>
                 )}
               </div>

@@ -315,6 +315,12 @@ export interface Order {
   couponCode?: string | null;
   /** The hotel's UPI ID and payee for the QR on an open bill (migration 275); null: none. */
   upi?: { id: string; payee: string } | null;
+  /** The hotel rounds every bill paid here by cash, card or UPI to the rupee
+      (automatic round-off, 192): what Card and UPI take. Absent: not known. */
+  autoRoundOff?: boolean;
+  /** The restaurant's ready-made reasons for a void, NC and Close unpaid
+      (278, UXO-09), offered as one tap; [] or absent: none. */
+  reasons?: string[];
   /** What was sent to the GM about this bill, and the answer (D27-363). */
   requests?: PosRequest[];
   /** Its payment mode changed before the night audit (D27-363). */
@@ -1547,6 +1553,8 @@ export interface TillSetup {
     name: string; packingCharge?: number | null;
     /** The voluntary service charge, % (260); null is none, the default. */
     serviceChargePct?: number | null;
+    /** The ready-made reasons (278, UXO-09); [] none, the default. */
+    reasons?: string[];
   } | null;
   /** Every section switched on, an empty one included. */
   sections: { id: string; name: string; tables: SetupTable[] }[];
@@ -1574,6 +1582,11 @@ export function setPackingCharge(hotelId: string, amount: number | null): Done {
     bill by itself: the cashier ticks it, per bill, with the guest's yes. */
 export function setServiceChargeRate(hotelId: string, percent: number | null): Done {
   return simplePost(setupPath(hotelId, "service-charge"), { percent });
+}
+
+/** The restaurant's ready-made reasons (278, UXO-09): the GM's words, in order. */
+export function setRestaurantReasons(hotelId: string, reasons: string[]): Done {
+  return simplePost(setupPath(hotelId, "reasons"), { reasons });
 }
 
 /* ── Profit per dish (D27-383 item 9) ──────────────────────────────── */

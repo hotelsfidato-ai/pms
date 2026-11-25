@@ -161,7 +161,7 @@
       <tr><td>The menu (dark, on the left)</td><td>Your working menu, in sections such as <span class="ui">Front desk</span> and <span class="ui">Bookings</span>. Click a section's name to fold or open it: one click does it, also for a section that starts folded (<span class="ui">Point of sale</span>, <span class="ui">Banquet</span>, <span class="ui">Laundry</span>, <span class="ui">Spa</span>, <span class="ui">Reports</span>, <span class="ui">System</span>, <span class="ui">Sales and marketing</span> and <span class="ui">Distribution</span>); the computer remembers. A folded section shows how many screens it holds. The section holding the screen you are on never folds. Only the Front office menu starts with sections folded; the Restaurant's and Settings' menus are short, and start open. <span class="ui">Collapse</span> at the foot shrinks the menu to icons.</td></tr>
       <tr><td><span class="ui">Find a screen…</span> (top)</td><td>Finds any screen you may open, and guests and bookings (A0.6). <kbd>Ctrl</kbd> <kbd>K</kbd> opens it from anywhere.</td></tr>
       <tr><td>The space switcher (top right)</td><td><span class="ui">Front office</span> · <span class="ui">Restaurant</span> · <span class="ui">Settings</span>. Only shown to people who have two or more (A0.4).</td></tr>
-      <tr><td>The bell</td><td>Your notifications: things the system or a colleague wants you to know.</td></tr>
+      <tr><td>The bell</td><td>Your notifications: things the system or a colleague wants you to know. While some are unread, the browser tab shows how many in front of its name, for example <span class="msg">“(2) Dashboard · …”</span>, so a tab in the background shows it too.</td></tr>
       <tr><td>Your name and role</td><td>The account menu: your property, where you start, Start here, and <span class="ui">Sign out</span>.</td></tr>
       <tr><td>A yellow line under the top bar</td><td>Only when the hotel's business date is behind the real date, on every screen, with a link to <span class="ui">Night audit</span> for those who may open it (A1.1).</td></tr>
       <tr><td>An orange line under the top bar</td><td>Only for the owner, an Admin or the GM, while they walk through <span class="ui">Set up this hotel</span>: it names the step and has <span class="ui">Back to setup</span> (A17.2).</td></tr>
@@ -182,6 +182,8 @@
   </figure>
 
   <p><b>A window</b> (Check in, Settle, Move and every other) closes with its <span class="ui">✕</span>, its Cancel button or <kbd>Esc</kbd>. A click on the page beside it does not close it, so a stray tap does not throw away what was typed in it.</p>
+  <p><b>Messages in the corner.</b> What the system says after a press (<span class="msg">“Room 204 is inspected.”</span>, <span class="msg">“Not moved”</span>) appears at the bottom right. A message that something worked goes by itself after a few seconds. <b>A message that something was refused stays until you close it</b> with its <span class="ui">✕</span>, so there is time to read the reason. At most three show at once; a new one lets the oldest go. Some carry one button, such as <span class="ui">Undo</span> on the Kitchen (A8): press it, and the message closes as it acts.</p>
+  <p><b>An address that is no screen</b> (an old bookmark, a mistyped address, a screen that has moved) shows <span class="msg">“Page not found”</span> with the address you asked for, inside the usual frame. <span class="ui">Go to my first screen</span> takes you to where you start (A0.2); <span class="ui">Find a screen</span> opens the search (A0.6).</p>
   <p><b>If a screen breaks</b>, it says <span class="msg">“Something went wrong on this screen”</span> with what went wrong, and <span class="ui">Try again</span> reloads it. The menu and the top bar still work: choose another screen, and report the sentence on the screen.</p>
 
   <p>Your menu is short on purpose. It lists the screens you work from, not everything you are allowed.
@@ -292,7 +294,7 @@
   <h3>To find a guest or a booking</h3>
   <ol class="steps">
     <li>Open Find a screen. If you work with bookings, the box says <span class="msg">“Find a screen, a guest or a booking”</span>.</li>
-    <li>Type at least <b>three letters</b> of the guest's name or of the booking reference, at least <b>four digits</b> of their phone number, or the <b>room number</b> exactly (<span class="msg">204</span> finds who is in 204, not 2041).</li>
+    <li>Type at least <b>three letters</b> of the guest's name or of the booking reference, at least <b>four digits</b> of their phone number, or the <b>room number</b> exactly (<span class="msg">204</span> finds who is in 204, not 2041; a short room number such as <span class="msg">7</span> or <span class="msg">12</span> works too).</li>
     <li>Up to eight bookings appear under <span class="ui">Bookings</span>, below the screens: guests in the house first, then those coming, then those gone. Each line shows the guest, the reference, the dates and the room, and its status on the right (<span class="ui">Due in</span>, <span class="ui">In house</span> …).</li>
     <li>Click one. It opens in <span class="ui">All bookings</span> with its panel open.</li>
   </ol>

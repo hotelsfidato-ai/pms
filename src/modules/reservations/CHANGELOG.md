@@ -20,6 +20,26 @@ project, still goes in the root `CHANGELOG.md`.
 
 **Commits:** `f3e44b6c`
 
+---
+
+## 2026-11-25 · A guest's name at most 120 characters, trimmed (SEC-38, the council's wave 1, D27-400)
+
+**Asked for:** the council's SEC-38, approved by the owner ("go with the council"): the main booking path took a name of any length, untrimmed; it prints on cards, bills and KOTs and goes to WhatsApp, which refuses one over 1,024 characters.
+
+**Shipped**
+- `api/src/modules/reservations/book.ts`: beside the blank check, the name is trimmed and refused over 120 characters ("A name is at most 120 characters."), the rooming list's and waitlist's own rule. Every caller of `makeBooking` goes through it. The channel fingerprint is still taken from the name as sent, so a channel's retry matches as before.
+- The guest's edit and the other adults on a stay: guests' `CHANGELOG.md`.
+
+**Proved**
+- `newBooking.test.ts` 26/26 (two new: 121 characters refused with nothing written; a name sent with spaces is kept trimmed).
+
+**Left open**
+- New booking's name box has no `maxLength`; the server refuses in words. A screen change is not this lane's.
+
+**Commits:** see the master's merge of the wave 1 security lane.
+
+---
+
 ## 2026-11-07 · An old system's bookings come in through makeBooking (D27-383 item 7, by the build-all helper)
 
 Admin's Bring in old data (`api/src/modules/admin/oldSystem.ts`) makes each booking to come with `makeBooking`,

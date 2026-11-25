@@ -65,6 +65,10 @@ const GROUPS = [
    collide with a staff id regardless: those are uuids. */
 const UNASSIGNED = "unassigned";
 
+/* The board's own reads: what the live channel refreshes, and what a mark
+   asks again (UXO-22, PAT-14). */
+const BOARD_KEYS = ["housekeeping", "hk-assignments", "rooms", "work-orders", "item-repairs"];
+
 /* WAS a local queue type. The queue now lives in IndexedDB, shared
    with every other screen, so this is only how a room's held change is
    READ back for display. */
@@ -166,9 +170,7 @@ export default function HousekeepingPage() {
   /* THE LIVE HALF (the master, 17 September): the board is told the moment
      a room, a block, an assignment or a work order changes (103's topic
      `housekeeping`). The floor stays — slower while the channel is live. */
-  const { live: boardLive } = useLive(hotelId, "housekeeping", [
-    ["housekeeping"], ["hk-assignments"], ["rooms"], ["work-orders"], ["item-repairs"],
-  ]);
+  const { live: boardLive } = useLive(hotelId, "housekeeping", BOARD_KEYS.map((k) => [k]));
   const FLOOR_MS = boardLive ? 60_000 : 30_000;
 
   const rooms = useQuery({
@@ -239,11 +241,21 @@ export default function HousekeepingPage() {
     await qc.invalidateQueries({ queryKey: ["hk-assignments"] });
   };
 
+  /* A MARK ASKS AGAIN ONLY THE BOARD (UXO-22, PAT-14, D27-400). It was
+     `invalidateQueries()`: every read on the phone asked again on every
+     room, on a stairwell's signal. Now everything else is only marked out
+     of date - asked again when next opened (the Dashboard, Rooms) - and
+     the board's own reads are asked now. */
+  const refreshBoard = () => {
+    void qc.invalidateQueries({ refetchType: "none" });
+    void qc.invalidateQueries({ predicate: (q) => BOARD_KEYS.includes(String(q.queryKey[0])) });
+  };
+
   /* A room moved by its checklist: shown at once, as a tap is. */
   const ticked = (room: HousekeepingRoom, state: string) => {
     qc.setQueryData<HousekeepingRoom[]>(["housekeeping", hotelId, BUSINESS_DATE], (list) =>
       list?.map((r) => (r.number === room.number ? { ...r, housekeeping: state } : r)));
-    void qc.invalidateQueries();
+    refreshBoard();
   };
 
   const apply = async (room: HousekeepingRoom, state: "clean" | "inspected" | "dirty") => {
@@ -265,7 +277,7 @@ export default function HousekeepingPage() {
         qc.setQueryData<HousekeepingRoom[]>(["housekeeping", hotelId, BUSINESS_DATE], (list) =>
           list?.map((r) => (r.number === room.number ? { ...r, housekeeping: state } : r)));
         toast.success(`Room ${room.number} is ${state}.`);
-        qc.invalidateQueries();
+        refreshBoard();
       } else toast.error("Could not update", res.reason);
     } catch (error) {
       /* HeldError only — a refusal comes back through `res.ok` above,

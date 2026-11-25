@@ -99,6 +99,29 @@ describe("the kitchen has two buttons (D27-222, Q2)", () => {
   });
 });
 
+describe("a mistaken Ready is undone (UXO-07, D27-400)", () => {
+  it("puts a ready dish back on the fire and the board, and not one the waiter has taken", async () => {
+    const { id, dishes } = await sentOrder("UNDO-READY");
+    const dish = dishes[0]!;
+    const onBoard = async () => {
+      const res = await call(owner, "GET", "/kitchen");
+      return ((await res.json()) as { lines: { id: string; status: string }[] }).lines.find((l) => l.id === dish.id);
+    };
+    expect((await post(owner, `/kitchen/lines/${dish.id}/ready`)).status).toBe(200);
+    expect(await onBoard(), "a ready dish left the board").toBeUndefined();
+
+    const undo = await post(owner, `/kitchen/lines/${dish.id}/preparing`);
+    expect(undo.status, await undo.clone().text()).toBe(200);
+    expect((await onBoard())?.status, "Undo put it back on the fire").toBe("preparing");
+
+    await post(owner, `/kitchen/lines/${dish.id}/ready`);
+    expect((await post(waiter, `/till/orders/${id}/taken`, { lineIds: [dish.id] })).status).toBe(200);
+    const late = await post(owner, `/kitchen/lines/${dish.id}/preparing`);
+    expect(late.status, "a dish the waiter took went back to the kitchen").toBe(409);
+    expect(await reason(late)).toMatch(/not with the kitchen/);
+  });
+});
+
 describe("Ready, on Tables and Taken by the waiter (D27-221, D27-222)", () => {
   it("Tables counts the ready dishes on the table, not their sides", async () => {
     const { dishes } = await sentOrder("AC9");

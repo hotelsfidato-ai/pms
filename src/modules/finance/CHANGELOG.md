@@ -8,6 +8,15 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Wave 2, several stays' bills in one read (D27-400, UXF-23)
+
+**Shipped:** `GET /api/hotels/:code/folios?stays=a,b,…` answers those stays' bills (settled ones included,
+a stay with no bill absent), one FOLIO_SELECT with `having bill_stay = any($2::uuid[])`; ids not uuids are
+dropped, 300 at most. Same BILLS gate as the list. Web: `getFolioBalances` in `data/folios.ts`, exported.
+
+**Proved:** API `noBill.test.ts` 4 (new: the balances equal each stay's own read, an unbilled stay and junk
+left out); `refunds.test.ts` 13 (the plain list unchanged).
+
 ## 2026-11-25 · Amounts with commas, a greyed button that says why, a refused check-out that keeps its window (D27-400 wave 1)
 
 **Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): UXF-25 ("1,500" is read as 1,500, not zero; the "0" placeholder becomes a dash; a greyed button says why) and UXF-03/PAT-04 (a refused check-out keeps the dialog and the leaving-early reason).
@@ -23,6 +32,20 @@ project, still goes in the root `CHANGELOG.md`.
 **Left open.** Add charge still opens on category Food (the brief's "start with no category picked" is not in the plan's summary of UXF-25): recommend opening with no category, a dash, until one is chosen or a list item fills it - the owner's call. New booking's advance (`BookingPage.tsx`, `Number(advance)`) still reads "1,500" as not a number; not one of the plan's four boxes: recommend the same `parseAmount`.
 
 **Commits:** `f3e44b6c`
+
+---
+
+## 2026-11-25 · An expense's bill photo served with the sandbox header (SEC-37, the council's wave 1, D27-400)
+
+**Shipped**
+- `api/src/modules/finance/expenses.ts` `serveExpensePhoto`: `Content-Security-Policy: default-src 'none'; sandbox` and `X-Content-Type-Options: nosniff`, as the guest's logo and gallery. The app opens the file from a blob URL, which these headers do not reach, so nothing changes on screen.
+
+**Proved**
+- `pettyCash.test.ts` 10/10, the photo's round trip now asserts both headers.
+
+**Commits:** see the master's merge of the wave 1 security lane.
+
+---
 
 ## 2026-11-13 · The UPI QR code on an unpaid bill (D27-396 wave 4, "build all")
 
