@@ -8,6 +8,18 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Back to dirty, a manager's (UXF-22, D27-400 wave 2, front desk lane)
+
+**Asked for.** The council's question 8, the owner's answer "go with the council": allow back to dirty, for the supervisor and the GM.
+
+**Shipped.** `api/src/modules/housekeeping/roomStatus.ts`: PUT `rooms/:number/housekeeping` with `dirty` on a clean or inspected room is refused (409, "Putting a cleaned room back to dirty is for the owner, an administrator, the general manager or the hotel manager. Ask one of them.") unless the person's role here (`repairRoles.roleAt`) is in `BACK_TO_DIRTY`: owner, admin, gm, hotel_manager. A room already dirty is left as it is for anybody. The board (`pages/Housekeeping.tsx`) shows **Back to dirty** under a clean or inspected room's buttons to those four only; `markRoom` takes `dirty`.
+
+**Decided under the master's instruction:** there is no housekeeping-supervisor role, so the hotel manager stands for the supervisor; the owner and an administrator, above the GM everywhere else, are included. Not an Undo on the toast: the link stays as long as the room is clean or inspected.
+
+**Proved.** `api/test/modules/housekeeping/backToDirty.test.ts` 3 of 3 (a housekeeper and the desk refused on inspected and on clean, the room unchanged; the GM and the hotel manager allowed; the forward taps unchanged) - fails with the check removed, tried once; `care.test.ts`'s first checklist test now puts the room back as the GM. Web: `housekeeping.test.tsx` (not on the board for the desk; the GM's tap sends dirty and says "Room 201 is dirty.").
+
+**Commits:** this session's last two.
+
 ## 2026-11-25 · Wave 2, a mark asks only the board again (D27-400, UXO-22, PAT-14)
 
 **Shipped:** Clean, Inspected and a checklist's mark no longer call `invalidateQueries()`: everything is marked

@@ -17,6 +17,22 @@ dropped, 300 at most. Same BILLS gate as the list. Web: `getFolioBalances` in `d
 **Proved:** API `noBill.test.ts` 4 (new: the balances equal each stay's own read, an unbilled stay and junk
 left out); `refunds.test.ts` 13 (the plain list unchanged).
 
+## 2026-11-25 · Take payment and check out in one act; the next act at the top of the Bill tab; Add charge opens with no category (D27-400 wave 2, front desk)
+
+**Asked for.** The master, wave 2 of the council's plan the owner approved (D27-400 (5), (11)): UXF-01 + UXF-26, PAT-16, and wave 1's left-open Add charge category.
+
+**Shipped.**
+- `flows/FolioPanel.tsx`: Settle (now `size="md"`) and Check out sit at the top of the Bill tab under the balance; Check out's reason is printed under the row (`data-checkout-reason`); Add charge, Proforma, Split and Change rate are the small row under them. The check-out is one function (`outFor`) for both doors.
+- `SettleDialog` takes `thenCheckOut`: for a guest in the house paying the whole bill exactly (not split, not before arrival, not over the bill, not over a credit limit) it shows the leaving-early step and the next-destination box in the window, makes Take payment secondary and adds the orange **Take payment and check out** (`data-pay-and-check-out`). The payment goes first through the same `settle`; only when it is taken does the same `checkOut` run. A refused or unsendable check-out leaves the payment standing and the panel says in red (`data-not-checked-out`): "₹… received, but … is not checked out: <reason>". The late-departure step still opens; both server checks are untouched.
+- `QuickCheckOut` (exported): the same `CheckOutButton` confirmation and `checkOut` for front desk's Due out row; a refusal that needs another step opens the guest's bill.
+- `AddChargeDialog`: Category opens on a dash; Post charge stays grey with "Choose the category." until one is chosen (a list pick fills it).
+
+**Proved.** `payAndCheckOut.test.tsx` 7 of 7 (the order settle then checkOut; a refused payment checks nobody out - fails with the guard removed, tried once; the red line on a refused and on an unsendable check-out; not offered for a part payment; the early reason asked and sent); `amountWithCommas.test.tsx` now proves the empty category; `onePress`, `overCreditLimit` choose a category first. Finance 150 of 150 before the merge of cp6.
+
+**Left open.** UXF-26's "More" menu for Proforma, Split and Change rate was not made: they stay small buttons under the main act (their dialogs own their triggers; a menu would mean rewiring three dialogs and their tests). Say if the menu is wanted.
+
+**Commits:** `9088fcfe`, `74ad615d`, and this session's last.
+
 ## 2026-11-25 · Amounts with commas, a greyed button that says why, a refused check-out that keeps its window (D27-400 wave 1)
 
 **Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): UXF-25 ("1,500" is read as 1,500, not zero; the "0" placeholder becomes a dash; a greyed button says why) and UXF-03/PAT-04 (a refused check-out keeps the dialog and the leaving-early reason).

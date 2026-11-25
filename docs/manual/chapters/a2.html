@@ -204,16 +204,16 @@
     <li><b>Discount.</b> <span class="ui">Up to 10%</span> by hand, with a reason. <span class="ui">₹ off</span> a night, with a reason. More than 10% only through a named <span class="ui">Promotion</span>.</li>
   </ul>
 
-  <h3>The three buttons</h3>
+  <h3>The two buttons</h3>
   <table>
     <thead><tr><th style="width:26%">Button</th><th>What it does</th></tr></thead>
     <tbody>
-      <tr><td>Save booking</td><td>Saves the booking. A room picked on the line is given to it too.</td></tr>
-      <tr><td>Save and assign room</td><td>The same save, once a room is picked on the line. Until then it says <span class="msg">“Pick a room.”</span></td></tr>
+      <tr><td>Save booking</td><td>Saves the booking. A room picked on the line is given to it too, and the button says so: <span class="ui">Save booking and give room 204</span>.</td></tr>
       <tr><td>Check in now</td><td>Saves the booking, takes the advance if one is typed, then checks the guest in, through the same check-in as Arrivals (A3), so an advance the hotel asks before check-in (A3.6) is already paid. Only for an arrival today, one room, with a room picked.</td></tr>
     </tbody>
   </table>
   <p>The filled (orange) button is the job the page was opened for: Save booking on the phone, Check in now for a walk-in. A button that cannot be used says why under the buttons, for example <span class="msg">“Check in now: Check in now is for an arrival today.”</span> or <span class="msg">“Type the guest's name.”</span></p>
+  <p>Each box also says its own problem in red under it once you leave it, for example <span class="msg">“"98" is not a phone number. Type 10 to 15 digits, e.g. +91 98765 43210.”</span>, never while you are still typing. Click the reason under the buttons and every box in trouble says its problem, and the first one comes into view. A folded section that holds a field the hotel requires (Settings, A17) opens by itself, and the field carries a red star.</p>
 
   <div class="box watch">
     <h4>Watch out</h4>
@@ -249,7 +249,7 @@
   <ul>
     <li><b>Send voucher</b> goes once. After that the button is replaced by <span class="msg">“Voucher sent”</span> with the day, the time and who sent it. It goes to the guest by WhatsApp or email, as the WhatsApp tick decides (A10.7).</li>
     <li>Where nothing can be sent, the buttons are greyed and say why. On the demo hotel the sentence is <span class="msg">“Sending is not set up yet. Bills and vouchers print and download as usual; nothing goes by WhatsApp or email until …”</span>.</li>
-    <li><span class="ui">Check in now</span> shows here too for a guest arriving today, one room, not yet checked in.</li>
+    <li><span class="ui">Check in</span> shows here too for a guest arriving today, one room, not yet checked in. It opens the check-in window (A3) right here, with the ID typed on New booking already in it: the document is not typed twice, and nothing of it is kept before the check-in.</li>
     <li><span class="ui">Open the booking</span> opens it in All bookings (a group: the group's page, A2.6). <span class="ui">Another booking</span> clears the page for the next call.</li>
     <li>A room picked but not given says <span class="msg">“No room given: … Assign one from Arrivals.”</span> An advance that did not go through says <span class="msg">“Advance not taken: … Take it on the bill.”</span></li>
   </ul>
@@ -265,7 +265,7 @@
   <ol class="steps">
     <li>Open <span class="ui">Rooms</span> (A1.7) and tap a free room. New booking opens on that room: today, one night, source <span class="ui">Walk-in</span>. Its heading says <span class="msg">“A walk-in into room 301. Check them in, or save the booking.”</span></li>
     <li>Type the guest's name and phone, as in A2.2. Check the room type, meal plan, adults and the price.</li>
-    <li>Under <span class="ui">ID</span>, choose the <span class="ui">Document</span> and type its <span class="ui">Number</span>. Check in now records them; Save booking keeps only the nationality.</li>
+    <li>Under <span class="ui">ID</span>, choose the <span class="ui">Document</span> and type its <span class="ui">Number</span>. Check in now records them; Save booking keeps only the nationality, but the <span class="ui">Check in</span> on the card that follows starts from what was typed, so nothing is typed twice.</li>
     <li>If the room is being given before the hotel's check-in time, type <span class="ui">Why the room is being given early</span>.</li>
     <li>Take an advance if the guest pays now.</li>
     <li>Tap <span class="ui">Check in now</span>, the filled button. The card that follows has <span class="ui">Adults in the room</span>, to add the other adults (A3.3). They never hold up the check-in.</li>
@@ -532,7 +532,8 @@
       <tr><td>Change dates or guests</td><td>New arrival or departure, adults, children. Not on a stay that is over.</td></tr>
       <tr><td>View voucher</td><td>The voucher to look at, print or save. Sends nothing. Only for a confirmed booking still to arrive.</td></tr>
       <tr><td>Undo check-in</td><td>On a guest in the house: back to confirmed, arriving. The owner, an Admin, or the GM while Front desk rules allow it (A2.9). Reception sees <span class="ui">Ask the GM to undo the check-in</span>.</td></tr>
-      <tr><td>Move to another room</td><td>Once the guest is in the house. Before that, change the room with Assign room on the Calendar.</td></tr>
+      <tr><td>Assign room</td><td>A booking still to arrive with no room yet: the rooms as tiles, its own type first, each with its state (A3.1). No need to find the guest again on the Calendar.</td></tr>
+      <tr><td>Move to another room</td><td>Once the guest is in the house. Before that, give the room with Assign room, above.</td></tr>
       <tr><td>Change room type</td><td>On a guest in the house: a move to a room of another type, and the booking becomes that type (A2.8, below).</td></tr>
       <tr><td>Exchange with another guest</td><td>Two guests in the house swap rooms.</td></tr>
       <tr><td>What this booking includes</td><td>The extras on the booking.</td></tr>
@@ -575,7 +576,7 @@
   <h3>To move a guest in the house to another room</h3>
   <ol class="steps">
     <li>More options, <span class="ui">Move to another room</span>. The window says where they are now: <span class="msg">“Currently in 209.”</span></li>
-    <li>Type <span class="ui">To which room</span>.</li>
+    <li>Under <span class="ui">To which room</span>, tap a room tile: their own type first, each with its state (inspected, clean, dirty), a room that cannot take them greyed with why, another type marked <span class="msg">“(different type)”</span>. You can still type the number in the box under the tiles.</li>
     <li>Set <span class="ui">From which night</span>: the first night in the new room. It starts on the business date.</li>
     <li>Choose <span class="ui">Why</span>: Guest asked to move, Upgrade, Downgrade, Something wrong with the room, or Putting a group together.</li>
     <li>Type a <span class="ui">New rate per night</span> only if the price changes. Left empty, nothing about the money changes.</li>

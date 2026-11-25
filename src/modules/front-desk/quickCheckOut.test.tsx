@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
 import App from "@/App";
-import * as postings from "@/modules/finance/data/postings";
+import * as folios from "@/modules/finance/data/folios";
 import * as frontDesk from "@/modules/front-desk";
 import { HOTEL, go, startSignedIn } from "@/test/app";
 
@@ -24,7 +24,7 @@ const rowsShown = () => screen.findAllByRole("row", {}, { timeout: 10000 });
 
 describe("Check out on a Due out row", () => {
   it("is offered for a guest who owes nothing, asks first, and sends the check-out", async () => {
-    vi.spyOn(postings, "getFolioBalance").mockResolvedValue(0 as never);
+    vi.spyOn(folios, "getFolioBalances").mockImplementation(async (_h, ids) => new Map(ids.map((id) => [id, 0])));
     const sent: unknown[][] = [];
     vi.spyOn(frontDesk, "checkOut").mockImplementation(async (...a) => {
       sent.push(a);
@@ -52,7 +52,7 @@ describe("Check out on a Due out row", () => {
   }, 30000);
 
   it("is not offered while the guest owes money", async () => {
-    vi.spyOn(postings, "getFolioBalance").mockResolvedValue(500 as never);
+    vi.spyOn(folios, "getFolioBalances").mockImplementation(async (_h, ids) => new Map(ids.map((id) => [id, 500])));
     go(`/h/${HOTEL}/in-house/due-out`);
     render(<App />);
     await rowsShown();
