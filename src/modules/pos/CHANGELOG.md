@@ -62,6 +62,31 @@ buttons at a hotel on automatic round-off. Migration 278.
 - The hotel manager can no longer Close early; if the owner wants them to, a grant names them.
 
 ---
+## 2026-11-25 · Wave 2, the Kitchen and room-service orders (D27-400, the council's plan)
+
+**Asked for:** PAT-13 + UXO-07 (the Kitchen moves a dish at once; a mistaken Ready undone), UXO-20 + PAT-18
+(a chime and a tab count for new tickets and room-service orders, one sound, on/off per device).
+
+**Shipped**
+- Kitchen: Start and Ready move the dish on the tap (setQueryData on `["kitchen", hotel]`); a refusal re-reads
+  the board, which puts it back, and the error stays until closed. Ready's message carries Undo for 10 s,
+  which moves the dish back to preparing.
+- Server: `POST /kitchen/lines/:id/:to` moves only a dish that is sent, preparing or ready - a dish the waiter has
+  taken (served) is refused ("not with the kitchen"); before, anything not pending moved.
+- Kitchen: a new Ordered dish chimes; the tab reads "(n) Kitchen · …" for the dishes nobody has started;
+  Chime on/off in the header (this device, `pms.chime`).
+- Terminal: `useGuestOrderAlert` (one line) - a new room-service order chimes and the tab counts the waiting
+  orders, whatever is open; the list polls in the background too. The switch sits beside the list's heading.
+
+**Proved:** web `kitchenTwo.test.tsx` 5 (two new: moves before the server answers + Undo; a refusal puts it
+back); API `kitchenTwo.test.ts` 4 (new: ready back to preparing reaches the board; a taken dish is refused);
+`restaurantFixes`, `kitchenTimings`, `roleGate` pass.
+
+**Left open:** the 2-second ring highlight on a new ticket (UXO-20) - skipped, the animation rule is under
+300 ms; the Undo on strike, Taken and Clear (UXO-08) is the restaurant lane's to wire - the toast takes an
+action now. Pictures A8-10, A8-11, A8-12 do not show the Chime switch.
+
+---
 
 ## 2026-11-25 · Wave 1, the Till, the Terminal and Close restaurant day (D27-400, the council's plan)
 

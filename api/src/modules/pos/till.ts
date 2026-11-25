@@ -6822,10 +6822,13 @@ till.post("/:code/kitchen/lines/:lineId/:to", async (c) => {
     const hotelId = await hotelFor(client, c.req.param("code"));
     if (!hotelId) return null;
 
+    /* Ready back to the fire is the board's Undo (UXO-07, D27-400). Only
+       while the dish is the kitchen's or waiting at the pass: once the
+       waiter has taken it (served) it is not the kitchen's to move. */
     const { rowCount } = await client.query(
       `update pos_order_lines set kot_status = $1
         where id = $2 and hotel_id = $3 and not voided
-          and kot_status <> 'pending'`,
+          and kot_status in ('sent', 'preparing', 'ready')`,
       [to, c.req.param("lineId"), hotelId],
     );
     if (!rowCount) {

@@ -333,8 +333,8 @@
   </figure>
 
   <ol class="steps">
-    <li>When you begin a dish, tap <span class="ui">Start</span>. It moves to <span class="ui">On the fire</span>.</li>
-    <li>When it goes out, tap <span class="ui">Ready</span>. It leaves the screen and is the waiters': the table's tile on Tables says <span class="msg">“2 ready”</span>.</li>
+    <li>When you begin a dish, tap <span class="ui">Start</span>. It moves to <span class="ui">On the fire</span> at once, without waiting for the connection.</li>
+    <li>When it goes out, tap <span class="ui">Ready</span>. It leaves the screen at once and is the waiters': the table's tile on Tables says <span class="msg">“2 ready”</span>. A message at the bottom right says <span class="msg">“Ready: 1 × Paneer Tikka”</span> with the table, and carries <span class="ui">Undo</span> for ten seconds: tapped by mistake, <span class="ui">Undo</span> puts the dish back on the fire. Once the waiter has taken it, it cannot come back.</li>
     <li>The waiter carries it out and taps <span class="msg">“2 ready”</span> on the tile (or <span class="ui">Taken</span> on the Terminal). It is served.</li>
   </ol>
   <ul>
@@ -344,6 +344,8 @@
     <li><span class="ui">By table</span> shows one card per table, its dishes grouped by course, so you can see whether a whole table is ready.</li>
     <li><span class="ui">All</span> / <span class="ui">Kitchen</span> / <span class="ui">Bar</span> shows one kind's tickets. Each screen remembers its choice: set the bar's screen to Bar once.</li>
     <li><b>LIVE</b> in the header means new dishes arrive at once; <b>RECONNECTING</b> means it is checking every few seconds instead.</li>
+    <li>If the system refuses a move (the dish was cancelled meanwhile), the ticket goes back where it was and a message says why; it stays until you close it.</li>
+    <li><b>A new ticket chimes</b>: two short notes. The browser tab counts the dishes nobody has started, for example <span class="msg">“(3) Kitchen · …”</span>. <span class="ui">Chime on</span> / <span class="ui">Chime off</span> in the header turns the sound on or off on this screen only; turning it on plays it once. A browser plays no sound until the screen has been touched once after it opened: tap anywhere on it at the start of the shift.</li>
   </ul>
 
   <figure class="shot" id="fig-A8-11">
@@ -360,7 +362,7 @@
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Two buttons, Start and Ready; a Ready dish is the waiter's to carry out: <span class="d">D27-221</span>, <span class="d">D27-222</span>. The All / Kitchen / Bar filter in place of the old KOT printer button, and the two-row header on a phone: <span class="d">D27-292</span>, <span class="d">D27-293</span>.</p>
+    <p>Two buttons, Start and Ready; a Ready dish is the waiter's to carry out: <span class="d">D27-221</span>, <span class="d">D27-222</span>. The All / Kitchen / Bar filter in place of the old KOT printer button, and the two-row header on a phone: <span class="d">D27-292</span>, <span class="d">D27-293</span>. A dish that moves on the tap, Undo on a mistaken Ready, and the chime for a new ticket: <span class="d">D27-400</span>.</p>
   </div>
 
   <!-- A8.6 -->
@@ -697,7 +699,7 @@
     <li>Open an order, tap dishes to add them (each with <span class="ui">Customise</span>, the sliders icon, and <span class="ui">−</span> and <span class="ui">+</span>), and send them to the kitchen.</li>
     <li>A dish the kitchen made Ready shows <b>Ready</b> with <span class="ui">Taken</span>: tap it when you carry it out.</li>
     <li>Under the dishes, the open order's <span class="ui">KOTs sent</span>, each with <span class="ui">Reprint</span>: it prints again at the computer that printed it (A8.4).</li>
-    <li><b>Room-service orders waiting</b>: a checked-in guest's order from their own page. <span class="ui">Accept</span> makes it a room-service order for their room and sends it to the kitchen; <span class="ui">Decline</span> asks a reason, which the guest reads. It is charged to the room at delivery.</li>
+    <li><b>Room-service orders waiting</b>: a checked-in guest's order from their own page. <span class="ui">Accept</span> makes it a room-service order for their room and sends it to the kitchen; <span class="ui">Decline</span> asks a reason, which the guest reads. It is charged to the room at delivery. A new order chimes, and the browser tab counts the orders waiting, for example <span class="msg">“(1) Terminal · …”</span>, even with another order open or the tab in the background. <span class="ui">Chime on</span> / <span class="ui">Chime off</span> beside the heading turns the sound on or off on this screen only (the same switch as the Kitchen's).</li>
     <li>Dishes, quantities and strikes show on the bill as soon as the server has them, and a dish the kitchen marks Ready shows at once, as on the Till.</li>
     <li>Payment works as on the Till: each of Cash, Card and UPI shows its amount, and <span class="ui">Cash given</span> works out the change (A8.7). Above them, <span class="ui">Charge to a room</span> and <span class="ui">Tip ₹</span>, taken with the payment.</li>
     <li>Everything rarer is under <span class="ui">More</span>, so a phone keeps room for the dishes: <span class="ui">Service charge 5%, if the guest agrees</span> (where the GM set a rate), <span class="ui">Coupon</span> (the GM, the owner or an Admin), <span class="ui">Separate bills for food and liquor</span> (on a bill with food and drinks), <span class="ui">Part - pay two ways</span>, Move and Join, <span class="ui">No charge (NC)</span> and, last, <span class="ui">Close unpaid</span>. <span class="ui">Part - pay two ways</span> is the Till's own: each way with its amount, <span class="ui">Settle</span> when they add up. There is no discount and no owner's allowance on the Terminal: they are given on the Till (<span class="d">D27-400</span>).</li>

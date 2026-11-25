@@ -8,6 +8,17 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Wave 2, In house and Due out balances in one request (D27-400, UXF-23)
+
+**Shipped:** In house and Due out read every guest's balance with one `GET /folios?stays=…` (finance's
+`getFolioBalances`) instead of one bill read per row. A stay with no bill stays a dash.
+
+**Proved:** `menuWordsOfflineBalances.test.tsx` 6 (new: no per-stay folio read, one `?stays=` read, figures
+shown); `billRefresh.test.tsx` 1; API `noBill.test.ts` 4.
+
+**Left open:** the front-desk flows' bare `invalidateQueries()` stay - by default it refetches only what is on
+screen, and the per-row balances were most of the 36 requests; the front-desk lane is in CheckIn/Assign.
+
 ## 2026-11-25 · Room move asks before taking a guest out; check-in's dialog keeps what was typed (D27-400 wave 1)
 
 **Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): UXF-12, "take them out of the room" asks first; PAT-03/UXF-04, a click beside the Check in dialog no longer closes it.

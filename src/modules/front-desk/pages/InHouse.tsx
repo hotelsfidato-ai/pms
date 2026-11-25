@@ -8,7 +8,7 @@ import { Page, PageHeader, Segmented, StatusPill } from "@/components/ui";
 import { StayTable, type StayColumn, type StayRow } from "@/modules/front-desk/components/StayTable";
 import { listInHouse, listDepartures, getHouseNow } from "@/modules/front-desk/data/stays";
 import { queryKeys, BUSINESS_DATE } from "@/data/repositories";
-import { getFolioBalance } from "@/modules/finance";
+import { getFolioBalances } from "@/modules/finance";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 
@@ -26,12 +26,12 @@ const COLUMNS: StayColumn[] = [
   "room", "guest", "type", "plan", "arrival", "departure", "status", "balance",
 ];
 
-/** Attaches each stay's live folio balance. */
+/** Attaches each stay's live folio balance - all of them in one request
+    (UXF-23, D27-400); it was one request per guest. */
 async function withBalances(hotelId: string, stays: StayRow[]): Promise<StayRow[]> {
-  return Promise.all(
-    /* No bill is no figure (D17-16): undefined prints the table's mark, never ₹0. */
-    stays.map(async (s) => ({ ...s, balance: (await getFolioBalance(hotelId, s.id)) ?? undefined })),
-  );
+  const balances = await getFolioBalances(hotelId, stays.map((s) => s.id));
+  /* No bill is no figure (D17-16): undefined prints the table's mark, never ₹0. */
+  return stays.map((s) => ({ ...s, balance: balances.get(s.id) }));
 }
 
 export default function InHousePage() {
