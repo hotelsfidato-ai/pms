@@ -897,6 +897,15 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **25 November, the owner: "start everything. Don't ask for permission. Don't stop in waves ... I will be off ...
+> just build everything."** Three chains of helper copies, each starting the moment the one before it is merged:
+> front (wave1-front -> w2-front -> w3-front), shared/restaurant (wave1-pos -> w2-pos -> w3-pos; w2-shared and
+> w3-shared after wave1-front), security (wave1-sec). Briefs: `.local/wave1-*.md`, `.local/w2-*.md`,
+> `.local/w3-*.md`; the owner's answers and the master's building notes: `.local/wave-decisions.md`. After each
+> merge: migrate the demo `fidato` if a migration came (MEMORY 473), open the changed screens. ONE full gates run at
+> the end, with no helper running (MEMORY 483), then the release steps. Not built (they need paid outside accounts or
+> the owner): payment links, payroll; every push and deploy stays the owner's.
+
 > **25 November:** (1) release 24 steps to the owner once gates pass on 68e5eb02; merge pos/separate-bills into cp6;
 > (2) then, D27-400: the security code fixes (SEC-38, 06, 12, 37, 21, 13, 25; the owner's steps for SEC-44, 05, 24,
 > 40, 39, 21 go in the next release's steps), then Wave 1 of `.local/ux-security-plan.md`, each in its own copy, gates
