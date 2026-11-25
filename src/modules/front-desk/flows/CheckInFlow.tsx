@@ -1,11 +1,11 @@
 import { useCurrentHotel } from "@/lib/session";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, LogIn, BedDouble, Info } from "lucide-react";
+import { Check, LogIn, Info } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { money, moneyPrecise, dateShort } from "@/lib/format";
 import {
-  Button, Field, Input, NativeSelect, StatusPill, Switch, Tooltip, toast,
+  Button, Field, Input, NativeSelect, Switch, toast,
   Dialog, DialogContent, DialogTrigger,
 } from "@/components/ui";
 import { checkIn, assignableRooms, checkInAllowed, earlyArrival, expressCheckIn, mealPlanChoices } from "@/modules/front-desk/data/operations";
@@ -15,6 +15,7 @@ import {
   deskGuestId, type GuestId,
 } from "@/modules/guests";
 import { countProblem } from "../../../../api/src/validate.ts";
+import { RoomTiles } from "./RoomTiles";
 import { AddIdPhotoAtDesk, WaitingDetailsLink } from "@/modules/online-checkin";
 import { getTaxRate } from "@/modules/finance";
 
@@ -309,53 +310,8 @@ export function CheckInFlow({
                     Only a clean or inspected room can take a guest; the rest are shown with the reason.
                     A room of a different type is an upgrade: the booked rate stays.
                   </Explained>
-                  {/* One column on a phone: two cut "inspected" off at 390 px. */}
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[240px] overflow-y-auto scrollbar-quiet">
-                    {(rooms.data ?? []).map((room) => {
-                      const selected = room.number === roomNumber;
-                      const body = (
-                        <button
-                          type="button"
-                          disabled={!room.allowed}
-                          onClick={() => { setRoomNumber(room.number); setChanging((c) => ({ ...c, room: false })); }}
-                          className={cn(
-                            "w-full flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 min-h-11 py-1.5 rounded-lg border text-left transition-colors duration-150",
-                            selected
-                              ? "border-brand-orange bg-brand-orange-50"
-                              : room.allowed
-                                ? "border-grey-200 hover:border-grey-300 bg-white"
-                                : "border-grey-200 bg-grey-50 cursor-not-allowed opacity-60",
-                          )}
-                        >
-                          <BedDouble className="size-4 text-grey-400 shrink-0" />
-                          <span className="tabular font-medium text-ink-900">{room.number}</span>
-                          {room.type !== stay.roomType && (
-                            /* On its own line, not cut: every type is listed now (D27-330),
-                               and beside a status pill it read "Deluxe ...". */
-                            <span className="basis-full order-last pl-6 text-2xs text-warning-dark leading-tight">{room.type} (different type)</span>
-                          )}
-                          <span className="ml-auto shrink-0">
-                            <StatusPill
-                              tone={
-                                room.label ? "warning"
-                                  : room.housekeeping === "inspected" ? "success"
-                                  : room.housekeeping === "clean" ? "info"
-                                  : room.housekeeping === "dirty" ? "warning"
-                                  : "neutral"
-                              }
-                            >
-                              {room.label ?? room.housekeeping}
-                            </StatusPill>
-                          </span>
-                        </button>
-                      );
-                      return (
-                        <li key={room.number}>
-                          {room.reason ? <Tooltip content={room.reason}>{body}</Tooltip> : body}
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <RoomTiles rooms={rooms.data ?? []} value={roomNumber} bookedType={stay.roomType}
+                    onPick={(n) => { setRoomNumber(n); setChanging((c) => ({ ...c, room: false })); }} />
                 </>
               )}
             </section>
