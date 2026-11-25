@@ -897,6 +897,19 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **25 November, PAUSED ON THE USAGE LIMIT. Resume here.** Merged into cp6: Wave 1 (all three lanes, migration 277,
+> plus 9d3a16cc logo/nginx follow-ups), Wave 2 restaurant (278) and Wave 2 shared parts (ed54528e). The local demo
+> `fidato` is migrated to 278 (backups in `.local/backups/`). **Stopped mid-work:** Wave 2 front desk (brief
+> `.local/w2-front.md`), its copy `D:/fidato` with whatever it committed or left uncommitted - read its
+> git log and status, finish or restart it on top of cp6. **Not started:** Wave 3 (`.local/w3-front.md`,
+> `w3-shared.md`, `w3-pos.md`); add to w3-pos: wire the toast Undo to the Till's strike, Taken and Clear; to
+> w3-front: Undo for "Open bill" after payment and Housekeeping back to dirty; Out of order and Repair in
+> Housekeeping still refetch everything. **Then:** rebuild docs/manual/manual.html (src/test/manual.test.ts fails
+> until then), retake the stale pictures the lanes listed, open the changed screens, ONE full gates run with nothing
+> else running, release steps. **Decisions to report to the owner:** Close early is now owner/Admin/GM only (the
+> hotel manager lost it); the kitchen may move only sent/preparing/ready dishes; the bell does not chime (tab count
+> only). **MEMORY to write:** a helper ran `npx eslint`, which downloaded eslint@10.15.0 into the npx cache.
+
 > **25 November, the owner: "start everything. Don't ask for permission. Don't stop in waves ... I will be off ...
 > just build everything."** Three chains of helper copies, each starting the moment the one before it is merged:
 > front (wave1-front -> w2-front -> w3-front), shared/restaurant (wave1-pos -> w2-pos -> w3-pos; w2-shared and
