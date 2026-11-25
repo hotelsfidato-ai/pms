@@ -1771,6 +1771,7 @@ export async function readOrder(client: Client, orderId: string) {
     tip: string | null; tip_method: string | null;
     promotion_code: string | null; is_coupon: boolean | null;
     upi: { id: string; payee: string } | null;
+    auto_round: boolean; reasons: string[] | null;
   }>(
     /* The hotel's details travel WITH the order, the way the invoice
        carries its own. A bill printed today should still read the same
@@ -1821,7 +1822,13 @@ export async function readOrder(client: Client, orderId: string) {
             o.tip::text, o.tip_method, pr.code as promotion_code, pr.is_coupon,
             /* The UPI QR on an open bill (migration 275): the hotel's UPI ID
                and payee, to its own staff; null with none set. */
-            app.hotel_upi(o.hotel_id) as upi
+            app.hotel_upi(o.hotel_id) as upi,
+            /* Automatic round-off (192): card and UPI settle to the rupee too,
+               so the pay buttons say what will be taken (D27-400). */
+            h.pos_round_off = 'automatic' as auto_round,
+            /* The restaurant's ready-made reasons (278, UXO-09). */
+            (select r.reasons from pos_outlets r
+              where r.hotel_id = o.hotel_id and r.code = 'REST') as reasons
        from pos_orders o
        join pos_outlets ou on ou.id = o.outlet_id
        join hotels h on h.id = o.hotel_id
@@ -1979,6 +1986,11 @@ export async function readOrder(client: Client, orderId: string) {
     couponCode: h.is_coupon ? h.promotion_code : null,
     /* The UPI QR on an open bill (migration 275); null: no QR. */
     upi: h.upi,
+    /* The hotel rounds every bill paid at the restaurant (not a room's or a
+       function's) to the rupee (192): what Card and UPI will take. */
+    autoRoundOff: h.auto_round,
+    /* The restaurant's ready-made reasons, offered as one tap (278); [] none. */
+    reasons: h.reasons ?? [],
     /* What was sent to the GM about it, and the answer (D27-363). */
     requests: (await client.query<{ id: string; kind: string; line_id: string | null; summary: string; status: string;
       decision_note: string | null; by: string | null }>(
@@ -6892,8 +6904,9 @@ const LONGEST_RUN = 100;
 async function restaurantFor(client: Client, hotelId: string) {
   const { rows } = await client.query<{
     id: string; name: string; packing_charge: string | null; service_charge_pct: string | null;
+    reasons: string[];
   }>(
-    `select id::text, name, packing_charge::text, service_charge_pct::text from pos_outlets
+    `select id::text, name, packing_charge::text, service_charge_pct::text, reasons from pos_outlets
       where hotel_id = $1 and code = $2 and is_active`,
     [hotelId, RESTAURANT],
   );
@@ -6963,7 +6976,9 @@ till.get("/:code/till/setup", async (c) => {
       restaurant: restaurant ? { name: restaurant.name, packingCharge: restaurant.packing_charge === null
         ? null : Number(restaurant.packing_charge),
         /* 264: the voluntary service charge, %; null is none (the default). */
-        serviceChargePct: restaurant.service_charge_pct === null ? null : Number(restaurant.service_charge_pct) } : null,
+        serviceChargePct: restaurant.service_charge_pct === null ? null : Number(restaurant.service_charge_pct),
+        /* 278: the ready-made reasons; [] none (the default). */
+        reasons: restaurant.reasons } : null,
       sections,
       waiters: w[0]!.n,
     };
@@ -7017,6 +7032,30 @@ till.post("/:code/till/setup/packing", async (c) => {
       "update pos_outlets set packing_charge = $3 where hotel_id = $1 and code = $2",
       [hotelId, RESTAURANT, amount === null ? null : Math.round(amount * 100) / 100]);
     return rowCount ? { ok: true as const } : refuse("Name the restaurant first.");
+  });
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
+});
+
+/* READY-MADE REASONS (278, UXO-09): the GM's own words for taking off a sent
+   dish, an NC, Close unpaid and a void, offered as one tap; none by default. */
+till.post("/:code/till/setup/reasons", async (c) => {
+  const input = await c.req.json<{ reasons?: unknown }>().catch(() => ({} as { reasons?: unknown }));
+  const typed = Array.isArray(input.reasons) ? input.reasons : null;
+  if (!typed || typed.some((r) => typeof r !== "string")) {
+    return c.json(refuse("The reasons are a list of words, one per line."), 409);
+  }
+  const reasons = [...new Set(typed.map((r) => (r as string).trim()).filter(Boolean))];
+  if (reasons.length > 20) return c.json(refuse("At most 20 reasons."), 409);
+  const long = reasons.find((r) => r.length > 60);
+  if (long) return c.json(refuse(`"${long.slice(0, 20)}..." is too long: 60 letters at most.`), 409);
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const { rowCount } = await client.query(
+      "update pos_outlets set reasons = $3 where hotel_id = $1 and code = $2",
+      [hotelId, RESTAURANT, reasons]);
+    return rowCount ? { ok: true as const, reasons } : refuse("Name the restaurant first.");
   });
   if (!result) return c.json({ error: "No such property." }, 404);
   return c.json(result, result.ok ? 200 : 409);

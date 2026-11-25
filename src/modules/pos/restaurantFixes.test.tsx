@@ -100,7 +100,9 @@ const typeInto = (dialog: HTMLElement, text: string) =>
 describe("the Till's questions are asked on screen", () => {
   it("Close unpaid: a dialog that will not close the bill without a reason (POS-2, NA-4)", async () => {
     const posts = till();
-    fireEvent.click(await screen.findByRole("button", { name: "Close unpaid" }));
+    /* Behind More since UXO-04, last and in red. */
+    fireEvent.keyDown(await screen.findByRole("button", { name: /^More/ }), { key: "Enter" });
+    fireEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Close unpaid" }));
     const dialog = await screen.findByRole("dialog");
     const close = within(dialog).getByRole("button", { name: "Close unpaid" }) as HTMLButtonElement;
     expect(close.disabled, "closed unpaid with no reason").toBe(true);

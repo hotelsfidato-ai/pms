@@ -39,9 +39,10 @@
       <li>Whether the KOTs are printing, one line per kind</li>
       <li>The colour key: Free, Running, In the kitchen, Bill printed, Paid - clear it, Closed unpaid - clear it</li>
       <li>A running table: minutes since it opened, its name, what it owes. Tap it to add another round</li>
-      <li>Print the table's bill (A8.6); the eye opens it on the Till</li>
+      <li>Print the table's bill (A8.6); the eye opens the bill over Tables, to take payment and clear the table there (A8.7)</li>
     </ol>
   </figure>
+  <p>The owner, an Admin and the GM also see <span class="ui">Close early</span> at the top of Tables, set apart from <span class="ui">New parcel</span>: it stops every new order for 2, 4, 8 or 24 hours or the rest of the day, with a reason, while bills already open are still paid and printed. <span class="ui">Reopen</span> undoes it. A waiter and the bar do not see it, and the server refuses it from them (<span class="d">D27-400</span>).</p>
 
   <table>
     <thead><tr><th style="width:30%">Colour</th><th>Means</th></tr></thead>
@@ -109,16 +110,16 @@
   </figure>
 
   <h3>Moving a table, or joining two</h3>
-  <p>Guests change tables, and two tables become one party. Both are done on the table's open bill, on the Till or the Terminal (tap the eye on the table in Tables to open it on the Till), by anybody who takes orders. Nothing prints: the Kitchen screen shows the new table by itself (<span class="d">D27-370</span>, <span class="d">D27-372</span>).</p>
+  <p>Guests change tables, and two tables become one party. Both are done on the table's open bill, on the Till or the Terminal, or in Tables (tap the eye on the table to open its bill), by anybody who takes orders. Nothing prints: the Kitchen screen shows the new table by itself (<span class="d">D27-370</span>, <span class="d">D27-372</span>).</p>
   <p>To <b>move</b> the guests to a free table:</p>
   <ol class="steps">
-    <li>On the open bill, tap <span class="ui">Move to another table</span>.</li>
+    <li>On the open bill, tap <span class="ui">More</span>, then <span class="ui">Move to another table</span>.</li>
     <li>The restaurant's free tables are listed, in every section (A/C to Non A/C is fine). Tap the one the guests are moving to.</li>
     <li>The bill, its dishes and its KOTs are now on that table, and the old table is free. The bill says <span class="msg">“Moved from N4 to N6 by Ravi at 20:15.”</span> and keeps it.</li>
   </ol>
   <p>To <b>join</b> another table onto this bill, so the two pay one bill:</p>
   <ol class="steps">
-    <li>On the open bill, tap <span class="ui">Join another table</span>.</li>
+    <li>On the open bill, tap <span class="ui">More</span>, then <span class="ui">Join another table</span>.</li>
     <li>The restaurant's other tables with an open bill are listed, in every section. Tap the one that joins this one.</li>
     <li>The screen says what happens and that <span class="msg">“This cannot be undone.”</span> Tap <span class="ui">Join</span>.</li>
     <li>That table's dishes, KOTs and covers are now on this bill (this bill keeps its own waiter). Its own bill is closed as <b>joined</b>: it is not a sale, not a void and not closed unpaid, and no report counts it. On Tables, that table reads <b>Joined to AC3</b> until this bill is settled, as the party may still be sitting there; then it is free.</li>
@@ -395,13 +396,13 @@
   <ul>
     <li><b>A bill printer is chosen</b> (A8.10): it prints there by itself, and the screen says where it went.</li>
     <li><b>The bill printer is off</b>: the screen says <span class="msg">“Bar PC is offline”</span> and offers <span class="ui">Print here</span>. Print here opens the bill on your device; tap <span class="ui">Print here</span> on it. A bill printed here does not print again at the bill printer later. If you choose to wait instead, it prints there when it is back.</li>
-    <li><b>No bill printer is chosen</b>: the bill opens on your device, as it always did. Tap <span class="ui">Print here</span>.</li>
+    <li><b>No bill printer is chosen</b>: the bill opens on your device, as it always did, in a new tab the moment you tap. Tap <span class="ui">Print here</span>. If the browser still stops the tab (an iPad, a kiosk), the screen asks <span class="msg">“Open the bill”</span>: tap <span class="ui">Open the bill</span> and it opens (<span class="d">D27-400</span>).</li>
   </ul>
 
   <p>It is a plain restaurant bill. It shows the hotel and the restaurant, its GSTIN, FSSAI licence and HSN/SAC (the code of each kind its lines sell under, Settings › Taxes, A17; a dash until it is set: <span class="d">D27-344</span>), the bill number and date, the table, the covers and the steward, and every line with its quantity, rate and amount (add-ons under their dish). The same dish ordered in two rounds - a beer, food, then a second beer - is one line, 2× (<span class="d">D27-353</span>). Then the sub total, the discount, CGST and SGST for each rate (alcohol's VAT on its own line, and on its own VAT bill), any round off, and the <b>GRAND TOTAL</b>: the amount the Till asks for. A paid bill also says how it was paid. It ends <span class="msg">“Thank you. Visit again.”</span></p>
 
   <h3>Food and liquor on separate bills</h3>
-  <p>Some guests want their food and their drinks on two bills. On the Till or the Terminal, before you print, tap <span class="ui">Separate bills for food and liquor</span> (it shows only when the bill has both). The bill then prints as two slips on the one roll, with a tear line between:</p>
+  <p>Some guests want their food and their drinks on two bills. On the Till or the Terminal, before you print, tap <span class="ui">More</span>, then <span class="ui">Separate bills for food and liquor</span> (it shows only when the bill has both); the bill then says <span class="msg">“Food and liquor print on separate bills.”</span> The bill then prints as two slips on the one roll, with a tear line between:</p>
   <ul>
     <li><b>Bill · Food</b>: the food, its share of the discount and of any service charge, CGST and SGST, the round off, and its own GRAND TOTAL. It says the liquor is on its own bill, with the same bill number.</li>
     <li><b>Bill · Liquor</b>: the drinks under VAT, their share of the discount, one VAT line, and their own GRAND TOTAL. Once paid, it names its VAT bill (VAT/…).</li>
@@ -435,7 +436,7 @@
 
   <h3>To open an order on the Till</h3>
   <ol class="steps">
-    <li>From Tables, tap the eye under the table. Or on the Till, tap the order under <span class="ui">Open orders</span>.</li>
+    <li>From Tables, tap the eye under the table: the same bill opens over Tables, with everything below, and once it is paid or closed unpaid it offers <span class="ui">Clear</span>, so the table is free without leaving Tables. Or on the Till, tap the order under <span class="ui">Open orders</span>.</li>
     <li>For a new order without Tables, type the table in <span class="ui">Start an order</span> and open it.</li>
   </ol>
 
@@ -452,6 +453,7 @@
   </figure>
 
   <h3>What each button does</h3>
+  <p><span class="ui">Send to the kitchen</span>, the room, the tip, <span class="ui">Cash</span>, <span class="ui">Card</span>, <span class="ui">UPI</span> and <span class="ui">Cash given</span> are always in sight: they are what every bill needs. Everything rarer is under <span class="ui">More</span>, at the foot of the bill: Discount, Round off, the service charge, Separate bills for food and liquor, Part - pay two ways, Move and Join, then No charge (NC), the owner's allowance and, last and in red, Close unpaid. A line there that cannot be used now is grey and says why (<span class="d">D27-400</span>).</p>
   <table>
     <thead><tr><th style="width:28%">Button</th><th>What it does</th></tr></thead>
     <tbody>
@@ -468,20 +470,21 @@
       <tr><td>Separate bills for food and liquor</td><td>Only on a bill with both food and drinks under VAT, for a guest who wants two bills. Tap it before you print: it reads <span class="ui">Food and liquor on separate bills ✓</span>, and tapping again undoes it. The bill then prints as two (below); the guest still pays once.</td></tr>
       <tr><td>Tip for the staff</td><td>Type the tip, then tap <span class="ui">Cash</span>, <span class="ui">Card</span> or <span class="ui">UPI</span>: it is taken the same way as the bill, but it is not part of it (below).</td></tr>
       <tr><td>Room and Charge to room</td><td>Type the room number and tap <span class="ui">Charge to room</span>. It asks first, naming the guest: <span class="msg">“Charge ₹441 to room 201?”</span>. A room with two open bills asks whose.</td></tr>
-      <tr><td>Cash, Card, UPI</td><td>Paid that way, at once. Each button shows what it takes: <span class="ui">Cash ₹725.00</span>, to the rupee, and <span class="ui">Card ₹725.40</span> and <span class="ui">UPI ₹725.40</span>, to the paisa. The bill moves to <span class="ui">Settled today</span>.</td></tr>
+      <tr><td>Cash, Card, UPI</td><td>Paid that way, at once. Each button shows what it takes: <span class="ui">Cash ₹725.00</span>, to the rupee, and <span class="ui">Card ₹725.40</span> and <span class="ui">UPI ₹725.40</span>, to the paisa. At a hotel whose restaurant round-off is <b>Automatic</b> (Front desk settings), card and UPI are taken to the rupee too, and their buttons say <span class="ui">Card ₹725.00</span>. The bill moves to <span class="ui">Settled today</span>.</td></tr>
       <tr><td>Cash given</td><td>Under Cash, Card and UPI: type the notes the guest hands over and the screen shows <span class="msg">“Change due ₹275.00”</span>, or <span class="msg">“Still to take ₹25.00”</span>. A tip typed with it comes out of the same notes. It is a help for the change only: nothing is saved until you tap <span class="ui">Cash</span>.</td></tr>
       <tr><td>Part - pay two ways</td><td>Split the payment: each way with its amount. For cash, type the <span class="ui">Cash given</span> and the change is shown. <span class="ui">Settle</span> appears only when the parts add up.</td></tr>
       <tr><td>No charge (NC)</td><td>The owner, an Admin or the GM only: the bill is given free, with a reason, and prints at once with the dishes, their prices and the Bill total, and nothing to pay (below; <span class="d">D27-351</span>, <span class="d">D27-394</span>).</td></tr>
       <tr><td>Close unpaid</td><td>Closes the bill without payment. It always asks why. The table then reads “Closed unpaid - clear it”.</td></tr>
+      <tr><td>The restaurant's reasons</td><td>Where Close unpaid, NC, taking off a dish the kitchen has, one fewer of it, or a void asks why, the restaurant's own reasons (Restaurant setup, A8.10) show as buttons above the box: one tap fills it, and you can still change it or type your own. With none set, the box is as before.</td></tr>
     </tbody>
   </table>
 
   <h3>To take payment</h3>
   <ol class="steps">
     <li>Check the lines and the <span class="ui">Total</span> with the guest. Print the bill if they want to see it (A8.6).</li>
-    <li>For cash, type the <span class="ui">Cash given</span> to see the change. Tap <span class="ui">Cash</span>, <span class="ui">Card</span> or <span class="ui">UPI</span> (each shows the amount); or type the room and tap <span class="ui">Charge to room</span>; or <span class="ui">Part - pay two ways</span>.</li>
+    <li>For cash, type the <span class="ui">Cash given</span> to see the change. Tap <span class="ui">Cash</span>, <span class="ui">Card</span> or <span class="ui">UPI</span> (each shows the amount); or type the room and tap <span class="ui">Charge to room</span>; or <span class="ui">More</span>, then <span class="ui">Part - pay two ways</span>.</li>
     <li>The bill closes and moves under <span class="ui">Settled today</span>. To print it, tap it there, then <span class="ui">Print the bill</span>.</li>
-    <li>When the guests leave, tap <span class="ui">Clear</span> on the table in Tables.</li>
+    <li>When the guests leave, tap <span class="ui">Clear</span> on the table in Tables. Paid from Tables (the eye), <span class="ui">Clear</span> is right under the paid bill.</li>
   </ol>
 
   <figure class="shot" id="fig-A8-26">
@@ -519,7 +522,7 @@
   <h3>A coupon</h3>
   <p>A coupon is a promotion the guest brings as a code (Menu, Promotions, A8.11), good between two days, on so many bills, above a least bill. The GM, the owner or an Admin applies it, as a promotion.</p>
   <ol class="steps">
-    <li>Tap <span class="ui">Discount</span>. Type the guest's code in <span class="ui">Coupon code</span> and tap <span class="ui">Apply coupon</span>. On the Terminal, tap <span class="ui">Coupon</span>.</li>
+    <li>Tap <span class="ui">More</span>, then <span class="ui">Discount</span>. Type the guest's code in <span class="ui">Coupon code</span> and tap <span class="ui">Apply coupon</span>. On the Terminal, tap <span class="ui">More</span>, then <span class="ui">Coupon</span>.</li>
     <li>The bill shows <b>Coupon DIWALI10 10%</b> and the amount off, before tax. The use is the bill itself.</li>
   </ol>
   <p>It is refused in a sentence before its first day (<span class="msg">“Diwali coupon starts on 1 Dec 2026.”</span>), after its last, once it has been used on its number of bills, under its least bill, and when it would take off more than the bill. A bill closed unpaid gives its use back. If a dish is struck so the bill falls under the coupon's least bill, payment is refused until the coupon is taken off (Discount, <span class="ui">Remove</span>) or more is added.</p>
@@ -594,7 +597,7 @@
   <p>A bill the hotel gives free - the owner's guests, a staff meal - is closed as NC by the owner, an Admin or the GM. Their name on it is the approval. Anyone else sees <span class="ui">Ask the GM for NC</span> and sends it (below).</p>
   <ol class="steps">
     <li>On the Till (or the Terminal), open the bill. It must still be open.</li>
-    <li>Tap <span class="ui">No charge (NC)</span> and type why.</li>
+    <li>Tap <span class="ui">More</span>, then <span class="ui">No charge (NC)</span>, and type why (or tap one of the restaurant's reasons).</li>
     <li>Tap <span class="ui">Give NC</span>. The bill prints at once at the bill printer (or here, as in A8.6).</li>
   </ol>
 
@@ -621,7 +624,7 @@
   <h3>Sent to the GM: what a waiter or cashier may not do</h3>
   <p>Four things are the owner's, an Admin's or the GM's: taking off a dish the kitchen already has, a discount, giving a bill free (NC), and voiding a paid bill. A waiter or a cashier does not wait for the GM to come to their screen: they <b>send it to the GM</b>, with a reason, and carry on.</p>
   <ol class="steps">
-    <li>On the Till (or the Terminal), tap what you need: the dish's <span class="ui">X</span>, <span class="ui">Ask for a discount</span>, <span class="ui">Ask the GM for NC</span>, or, on a paid bill, <span class="ui">Ask the GM to void this bill</span>.</li>
+    <li>On the Till (or the Terminal), tap what you need: the dish's <span class="ui">X</span>, <span class="ui">Ask for a discount</span> or <span class="ui">Ask the GM for NC</span> (both under <span class="ui">More</span>), or, on a paid bill, <span class="ui">Ask the GM to void this bill</span>.</li>
     <li>Type why. A discount: the percentage or amount, and why. A void paid by card or UPI: refund it on the card machine or the UPI app first, and type the refund's reference.</li>
     <li>Tap <span class="ui">Send to the GM</span>. The bill says <span class="msg">“Sent to the GM, waiting: Strike 2 x Paneer Tikka (KOT 51) - Table 4 · bill …”</span>.</li>
   </ol>
@@ -651,7 +654,7 @@
     <ol class="callouts"><li>Free each month</li><li>The % off above it</li><li>This month's bills on the allowance</li></ol>
   </figure>
   <ol class="steps">
-    <li>On the Till, open the owner's bill and tap <span class="ui">Owner's allowance</span> (the GM, the owner or an Admin; nobody else sees it).</li>
+    <li>On the Till, open the owner's bill and tap <span class="ui">More</span>, then <span class="ui">Owner's allowance</span> (the GM, the owner or an Admin; nobody else sees it).</li>
     <li>The window says this month's allowance, what is left, the bill, what is <b>free</b>, and, if the bill is more than what is left, what is <b>to pay</b> after the % off above it.</li>
     <li>Tap how the rest is paid: <span class="ui">Cash</span>, <span class="ui">Card</span> or <span class="ui">UPI</span>; or <span class="ui">Settle it free</span> when nothing is left to pay.</li>
   </ol>
@@ -696,12 +699,11 @@
     <li>Under the dishes, the open order's <span class="ui">KOTs sent</span>, each with <span class="ui">Reprint</span>: it prints again at the computer that printed it (A8.4).</li>
     <li><b>Room-service orders waiting</b>: a checked-in guest's order from their own page. <span class="ui">Accept</span> makes it a room-service order for their room and sends it to the kitchen; <span class="ui">Decline</span> asks a reason, which the guest reads. It is charged to the room at delivery.</li>
     <li>Dishes, quantities and strikes show on the bill as soon as the server has them, and a dish the kitchen marks Ready shows at once, as on the Till.</li>
-    <li>Payment works as on the Till, <span class="ui">No charge (NC)</span> included: each of Cash, Card and UPI shows its amount, and <span class="ui">Cash given</span> works out the change (A8.7).</li>
+    <li>Payment works as on the Till: each of Cash, Card and UPI shows its amount, and <span class="ui">Cash given</span> works out the change (A8.7). Above them, <span class="ui">Charge to a room</span> and <span class="ui">Tip ₹</span>, taken with the payment.</li>
+    <li>Everything rarer is under <span class="ui">More</span>, so a phone keeps room for the dishes: <span class="ui">Service charge 5%, if the guest agrees</span> (where the GM set a rate), <span class="ui">Coupon</span> (the GM, the owner or an Admin), <span class="ui">Separate bills for food and liquor</span> (on a bill with food and drinks), <span class="ui">Part - pay two ways</span>, Move and Join, <span class="ui">No charge (NC)</span> and, last, <span class="ui">Close unpaid</span>. <span class="ui">Part - pay two ways</span> is the Till's own: each way with its amount, <span class="ui">Settle</span> when they add up. There is no discount and no owner's allowance on the Terminal: they are given on the Till (<span class="d">D27-400</span>).</li>
     <li><span class="ui">Print the bill</span>, under <span class="ui">Send to the kitchen</span>, prints the bill before payment, for a guest who asks for it (A8.6).</li>
     <li>Once paid, the bill stays on the screen with <span class="ui">Print the bill</span>, to hand the guest the paid bill, and <span class="ui">Next order</span> to go back to the start.</li>
     <li>With no order open, the bar at the foot of a phone shows a dash, not ₹0.00.</li>
-    <li>One row above Cash, Card and UPI: <span class="ui">Service charge 5%?</span> (where the GM set a rate, only when the guest agrees), <span class="ui">Coupon</span> (the GM, the owner or an Admin) and <span class="ui">Tip ₹</span>, taken with the payment (A8.7).</li>
-    <li>Under that row, on a bill with food and drinks: <span class="ui">Separate bills for food and liquor</span>, as on the Till (A8.7).</li>
   </ul>
 
   <!-- A8.9 -->
@@ -837,6 +839,9 @@
 
   <h3>The voluntary service charge</h3>
   <p>Under <span class="ui">Service charge</span>, type the <span class="ui">Service charge, %</span> (above 0, at most 20) and tap <span class="ui">Save</span>. It never goes on a bill by itself: it lets the Till and the Terminal offer it, and the cashier puts it on a bill only when the guest agrees (A8.7). Left blank, the default, the restaurant has none and nothing is offered. A bill that has it keeps the rate it was ticked at. The owner, an Admin and the GM set it.</p>
+
+  <h3>Reasons</h3>
+  <p>Under <span class="ui">Reasons</span>, type the restaurant's own reasons, <span class="ui">One reason per line</span> (at most 20, each up to 60 letters), and tap <span class="ui">Save</span>. Where the Till, the Terminal or Tables ask why a dish the kitchen has comes off, why a bill is NC, closed unpaid or voided, these show as buttons above the box: one tap fills it, and anybody can still type their own. The same words each time make the day's list and the Voids report (A11.4) easy to read across. None are put in for you: left blank, the boxes ask as before. The owner, an Admin and the GM set them (<span class="d">D27-400</span>).</p>
 
   <h3>The KOT section</h3>
   <figure class="shot" id="fig-A8-20">

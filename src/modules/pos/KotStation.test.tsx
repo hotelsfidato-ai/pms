@@ -315,35 +315,59 @@ describe("Print the bill (D27-292)", () => {
       [`GET ${BASE}/orders/o-3`]: () => settled,
       [`GET ${BASE}/rooms`]: () => ({ rooms: [] }),
       [`GET ${BASE}/promotions`]: () => ({ freehandCapPercent: 10, promotions: [] }),
-      [`GET ${BASE}/kot-setup`]: () => setupOf(),
+      [`GET ${BASE}/kot-setup`]: () => setupOf(printer ? { billPrinter: { ...ME, mine: false } } : {}),
       [`POST ${BASE}/orders/o-3/bill-print`]: () => answer,
     });
-    const opened = vi.spyOn(window, "open").mockImplementation(() => null);
+    const opened = vi.spyOn(window, "open").mockImplementation(() => tab);
     show(<TillPage />, `/pos/${HOTEL}/till?order=o-3`, "/pos/:code/till");
     return { calls, opened };
   };
+  /** Once the KOT section is read: the screen then knows whether a bill printer is chosen. */
+  const ready = async () => {
+    await vi.waitFor(() => expect(document.querySelector("[data-kot-status]")).toBeTruthy());
+    return screen.findByRole("button", { name: /Print the bill/ });
+  };
+  let printer = true;
+  let tab: Window | null = null;
+  beforeEach(() => { printer = true; tab = null; });
 
-  it("goes to the bill printer, and the screen says where", async () => {
+  it("goes to the bill printer, and the screen says where - no tab opens", async () => {
     const said = vi.spyOn(toast, "success");
     const { opened } = till({ ok: true, heading: "bill", sentTo: { name: "Bar PC", online: true } });
-    fireEvent.click(await screen.findByRole("button", { name: /Print the bill/ }));
+    fireEvent.click(await ready());
     await vi.waitFor(() => expect(said).toHaveBeenCalledWith("Bill sent to Bar PC"));
     expect(opened).not.toHaveBeenCalled();
   });
 
   it("offline, it offers Print here, which opens the bill on this device", async () => {
     const { opened } = till({ ok: true, heading: "duplicate", sentTo: { name: "Bar PC", online: false } });
-    fireEvent.click(await screen.findByRole("button", { name: /Print the bill/ }));
+    fireEvent.click(await ready());
     const dialog = await screen.findByRole("dialog", { name: "Bar PC is offline" });
     expect(dialog.textContent).toContain("The bill · duplicate waits there");
     fireEvent.click(within(dialog).getByRole("button", { name: "Print here" }));
     await vi.waitFor(() => expect(opened).toHaveBeenCalledWith(`/pos/${HOTEL}/bill/o-3`, "_blank"));
   });
 
-  it("with no bill printer chosen, the bill opens here as before", async () => {
+  /* UXO-19: Safari on an iPad and a kiosk refuse a tab opened after a wait. */
+  it("with no bill printer chosen, the tab opens IN the tap, then shows the bill", async () => {
+    printer = false;
+    const shown = { location: { href: "" }, close: vi.fn() };
+    tab = shown as unknown as Window;
     const { opened } = till({ ok: true, heading: "bill", sentTo: null });
-    fireEvent.click(await screen.findByRole("button", { name: /Print the bill/ }));
-    await vi.waitFor(() => expect(opened).toHaveBeenCalledWith(`/pos/${HOTEL}/bill/o-3`, "_blank"));
+    fireEvent.click(await ready());
+    /* Within the tap itself, before anything was awaited. */
+    expect(opened).toHaveBeenCalledWith("", "_blank");
+    await vi.waitFor(() => expect(shown.location.href).toBe(`/pos/${HOTEL}/bill/o-3`));
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("a tab the browser refused is offered as a button, whose own tap opens the bill", async () => {
+    printer = false;
+    const { opened } = till({ ok: true, heading: "bill", sentTo: null });
+    fireEvent.click(await ready());
+    const dialog = await screen.findByRole("dialog", { name: "Open the bill" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Open the bill" }));
+    expect(opened).toHaveBeenLastCalledWith(`/pos/${HOTEL}/bill/o-3`, "_blank");
   });
 });
 

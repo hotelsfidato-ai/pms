@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { ReactElement } from "react";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, cleanup } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router";
 import * as apiModule from "@/lib/api";
@@ -104,6 +104,12 @@ function tillWith(order: () => Order, extra: Record<string, (body: unknown) => u
   return calls;
 }
 
+/** The open bill's More menu (UXO-04): NC, the discount and the allowance live there. */
+const more = async () => {
+  fireEvent.keyDown(await screen.findByRole("button", { name: /^More/ }), { key: "Enter" });
+  return screen.findByRole("menu");
+};
+
 describe("the Till - NC, no charge", () => {
   it("the GM gives an open bill NC with a reason, and the NC bill is printed at once", async () => {
     as("gm");
@@ -114,7 +120,7 @@ describe("the Till - NC, no charge", () => {
         sentTo: { name: "BAR PC", online: true } }),
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: "No charge (NC)" }));
+    fireEvent.click(within(await more()).getByRole("menuitem", { name: "No charge (NC)" }));
     expect(await screen.findByText(/prints the dishes and their prices, marked NC with nothing to pay/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Why is it no charge?"), { target: { value: "Owner's guests" } });
     fireEvent.click(screen.getByRole("button", { name: "Give NC" }));
@@ -127,7 +133,7 @@ describe("the Till - NC, no charge", () => {
     /* The screen as the paper (D27-394): the Bill total, then nothing to pay. */
     expect(screen.getByText("Bill total").parentElement!.textContent).toMatch(/640/);
     expect(screen.getByText("NC · No charge").parentElement!.textContent).toMatch(/₹0 to pay/);
-    expect(screen.queryByRole("button", { name: "No charge (NC)" }), "NC for good").toBeNull();
+    expect(screen.queryByRole("button", { name: /^More/ }), "NC for good: nothing more on it").toBeNull();
     const line = screen.getAllByText("Paneer Tikka").map((e) => e.closest("li")).find((li) => li?.textContent?.includes("×"));
     expect(line, "the order's line").toBeTruthy();
     expect(line!.textContent, "the line's price on an NC bill").toMatch(/640/);
@@ -137,9 +143,10 @@ describe("the Till - NC, no charge", () => {
     for (const role of ["pos", "front_desk", "hotel_manager"] as Role[]) {
       as(role);
       tillWith(() => open());
-      await screen.findByRole("button", { name: "Close unpaid" });
-      expect(screen.queryByRole("button", { name: "No charge (NC)" }), role).toBeNull();
-      document.body.innerHTML = "";
+      const menu = await more();
+      within(menu).getByRole("menuitem", { name: "Close unpaid" });
+      expect(within(menu).queryByRole("menuitem", { name: "No charge (NC)" }), role).toBeNull();
+      cleanup();
       vi.restoreAllMocks();
     }
   });
@@ -151,9 +158,10 @@ describe("the Till - a discount is the GM's (D27-352)", () => {
                                 ["pos", false], ["bar", false], ["hotel_manager", false]] as [Role, boolean][]) {
       as(role);
       tillWith(() => open());
-      await screen.findByRole("button", { name: "Close unpaid" });
-      expect(Boolean(screen.queryByRole("button", { name: "Discount" })), role).toBe(sees);
-      document.body.innerHTML = "";
+      const menu = await more();
+      within(menu).getByRole("menuitem", { name: "Close unpaid" });
+      expect(Boolean(within(menu).queryByRole("menuitem", { name: "Discount" })), role).toBe(sees);
+      cleanup();
       vi.restoreAllMocks();
     }
   });
@@ -164,7 +172,7 @@ describe("the Till - a discount is the GM's (D27-352)", () => {
     const calls = tillWith(() => open(), {
       [`POST ${API}/till/orders/o-5/discount`]: () => ({ ok: true, ...open({ discount: 128 }) }),
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Discount" }));
+    fireEvent.click(within(await more()).getByRole("menuitem", { name: "Discount" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText(/^Percent off/), { target: { value: "20" } });
     fireEvent.change(within(dialog).getByLabelText(/^Why/), { target: { value: "Regular guest" } });
@@ -238,7 +246,10 @@ describe("the Till - the owner's allowance (D27-366)", () => {
         tenders: [{ id: "t1", method: "allowance", amount: 164, tendered: null, change: null, reference: null },
                   { id: "t2", method: "upi", amount: 406.4, tendered: null, change: null, reference: null }] as never }) }),
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Owner's allowance" }));
+    /* The allowance's own read answers after the page: More is opened once it has. */
+    await vi.waitFor(() => expect(calls.some((c) => c.path.endsWith("/till/owner-allowance"))).toBe(true));
+    const menu = await more();
+    fireEvent.click(await within(menu).findByRole("menuitem", { name: "Owner's allowance" }));
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText("Left this month")).toBeTruthy();
     expect(within(dialog).getByText("To pay, after 20% off above it")).toBeTruthy();
@@ -250,7 +261,8 @@ describe("the Till - the owner's allowance (D27-366)", () => {
   it("is not offered to a waiter", async () => {
     as("pos");
     tillWith(() => open(), { [`GET ${API}/till/owner-allowance`]: () => ({ ...setting, maySettle: false }) });
-    await screen.findByRole("button", { name: /No charge|Ask the GM for NC/ });
-    expect(screen.queryByRole("button", { name: "Owner's allowance" })).toBeNull();
+    const menu = await more();
+    within(menu).getByRole("menuitem", { name: /No charge|Ask the GM for NC/ });
+    expect(within(menu).queryByRole("menuitem", { name: "Owner's allowance" })).toBeNull();
   });
 });
