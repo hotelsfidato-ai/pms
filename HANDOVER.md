@@ -48,6 +48,13 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **25 November, 22:15: RELEASE 25 READY AT fac7eb37 (`release/r25`, copy `.claude/worktrees/release-r25`).**
+> Waves 1 to 3 of the council's plan (D27-400), all nine helper lanes merged; migrations 277 and 278; nginx limits
+> (SEC-21). Full gates green on the FIRST run in the clean copy (`.local/gates-release-r25.log`, 48 min): web 265 /
+> 1,759, API 264 / 3,335, db 2,119, replay 278, PG16, restore 42, to minute. Screens opened on the copy (8790/5180).
+> Website built once: `index-DjlDnMlJ.js`. Steps sent: `.local/release-25-steps.md` (A1-A8, A5b the printer folder,
+> B1 Firebase sign-up, B2 two-step). Five decisions for the owner to confirm are in the steps.
+
 > **25 November: RELEASE 24 IS LIVE, checked read-only.** Site `index-BnT3BvtQ.js`; health ok; server at
 > 68e5eb02; `pos_orders.separate_bills` in; API on 127.0.0.1:8787, active, no errors since the restart. Copy
 > release-r24 recycled. **Wave 1 and the security code fixes (D27-400) started** on three helper copies: security
@@ -896,6 +903,11 @@ npx vitest run          197 passed, 13 files
 ---
 
 ## 3 · What to do next, in order
+
+> **25 November, 22:15:** (1) the owner's release 25; then the read-only check (bundle, fac7eb37, DB 278, nginx
+> limits, no errors) and recycle release-r25, junctions out; (2) retake the stale manual pictures the lanes listed
+> (CHANGELOG 25 Nov, Waves 1-3, "Left open"); (3) SEC-24 in deploy/n8n/pms-send-crs.json (linkify only the PMS's own
+> link) for the next release, with SEC-40 (committed after fac7eb37); (4) the small items left open by the lanes.
 
 > **25 November, PAUSED ON THE USAGE LIMIT. Resume here.** Merged into cp6: Wave 1 (all three lanes, migration 277,
 > plus 9d3a16cc logo/nginx follow-ups), Wave 2 restaurant (278) and Wave 2 shared parts (ed54528e). The local demo
