@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, within, fireEvent, act, waitFor } from "@testing-library/react";
 import App from "@/App";
 import { HOTEL, go, startSignedIn, withDemoHotel } from "@/test/app";
+import { useSession } from "@/lib/session";
 import {
   COST_RECORDERS, COST_VIEWERS, REPAIR_REPORTERS, recordsCosts, seesCosts,
 } from "@/modules/housekeeping/repairRoles";
@@ -33,6 +34,7 @@ const board = vi.hoisted(() => ({
   lists: null as null | unknown,
   minibar: null as null | unknown,
   marks: 0,
+  lastMark: null as string | null,
   ticks: [] as unknown[],
   records: 0,
   reads: 0,
@@ -54,7 +56,9 @@ vi.mock("@/modules/housekeeping/data/housekeeping", async (importOriginal) => {
     },
     /* The stub answers no room write; the server's half of marking a room
        is api/test. Here a mark lands, so the board can say it did. */
-    markRoom: async () => { board.marks += 1; return { ok: true }; },
+    markRoom: async (_h: string, _n: string, state: string) => {
+      board.marks += 1; board.lastMark = state; return { ok: true };
+    },
     getChecklists: async (...args: Parameters<typeof real.getChecklists>) => {
       board.reads += 1;
       return (board.lists ?? real.getChecklists(...args)) as Awaited<ReturnType<typeof real.getChecklists>>;
@@ -205,6 +209,32 @@ describe("the room card (D17-8)", () => {
     const out = await screen.findByText("Put back");
     expect(out.closest("button")?.getAttribute("data-hk-put-back")).toBe("308");
     expect(screen.queryByText("Take out of service")).toBeNull();
+  });
+});
+
+/* UXF-22 (the owner's D27-400 (8)): a mis-tapped Clean or Inspected taken
+   back to dirty - the GM's, the hotel manager's, an administrator's or the
+   owner's. The server refuses anybody else (api/test/modules/housekeeping/
+   backToDirty.test.ts); the board offers it to nobody else. */
+describe("back to dirty (UXF-22)", () => {
+  const as = (role: string) => useSession.setState((s) => ({
+    scope: { ...s.scope!, hotels: s.scope!.hotels.map((h) => ({ ...h, role })) } }));
+
+  it("is not on the board for the desk", async () => {
+    go(`/h/${HOTEL}/housekeeping`);
+    render(<App />);
+    await card("201");
+    expect(document.querySelector("[data-hk-back-to-dirty]")).toBeNull();
+  });
+
+  it("takes a clean room back to dirty for the GM", async () => {
+    as("gm");
+    board.lastMark = null;
+    go(`/h/${HOTEL}/housekeeping`);
+    render(<App />);
+    fireEvent.click(within(await card("201")).getByRole("button", { name: "Back to dirty" }));
+    await waitFor(() => expect(board.lastMark).toBe("dirty"));
+    expect(await screen.findByText("Room 201 is dirty.")).toBeDefined();
   });
 });
 

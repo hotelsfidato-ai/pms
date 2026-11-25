@@ -8,6 +8,23 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · New booking: problems beside the field, folds that open, one Save, check-in in place, 1,500 in the advance (D27-400 wave 2, front desk)
+
+**Asked for.** The master, wave 2 of the council's plan (D27-400 (9), (10)): UXF-06 + PAT-22, UXF-07, UXF-08, UXF-09, and wave 1's left-open advance with commas.
+
+**Shipped.** `pages/BookingPage.tsx`:
+- A `touched` set (on leaving a box) and `tried` (pressing the reason under the buttons, now a link): each box says its own problem as Field's `error` - the name, phone, email, GSTIN, company name, booking source, Bill-to company, the other sales person, the hotel's required fields and the advance; never while typing. Pressing the reason scrolls to the first box in trouble. The reason line stays the first problem, as before.
+- `Fold` takes `open`: Booking details or More about the guest opens by itself when it holds a field the hotel requires or one whose problem is showing, and never snaps shut by itself; required fields carry Field's red star.
+- "Save and assign room" removed: Save booking reads "Save booking and give room 204" when a room is picked (none while waiting for the hotel).
+- The advance reads through `parseAmount` (a text box with `numeric`): "1,500" is 1500.
+- `flows/BookedCard.tsx`: "Check in now" (which went to Arrivals) is front desk's own `CheckInFlow` in place on the booked stay, started from the ID typed on the page (`guestId`, held in the page only; nothing about the ID is sent before the check-in).
+
+**Proved.** `onePage.test.tsx` 22 of 22 (new: a phone's problem only after leaving the box; the reason pressed shows the name and source problems; a required Market segment opens Booking details with its star; 1,500 sent as 1500; the Booked card's Check in opens with the typed Aadhaar and nothing of it was sent with the booking); the two tests that named "Save and assign room" now prove it is gone and the label names the room.
+
+**Left open.** The brief's "2 things to fix" count under the buttons was not made: the line keeps the first reason (PAT-22's version), which pressed shows them all. The nationality's required problem is said under the buttons only (it is on the ID card, always open).
+
+**Commits:** `74ad615d`, and this session's last.
+
 ## 2026-11-25 · New booking asks "Leave without saving?" (PAT-15, D27-400 wave 1)
 
 **Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): leaving a half-filled New booking asks first; nothing stored on the PC.

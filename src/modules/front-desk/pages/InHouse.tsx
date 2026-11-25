@@ -8,7 +8,8 @@ import { Page, PageHeader, Segmented, StatusPill } from "@/components/ui";
 import { StayTable, type StayColumn, type StayRow } from "@/modules/front-desk/components/StayTable";
 import { listInHouse, listDepartures, getHouseNow } from "@/modules/front-desk/data/stays";
 import { queryKeys, BUSINESS_DATE } from "@/data/repositories";
-import { getFolioBalances } from "@/modules/finance";
+import { getFolioBalances, QuickCheckOut } from "@/modules/finance";
+import { canCheckOut } from "@/lib/rules";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 
@@ -44,7 +45,9 @@ export default function InHousePage() {
 
   /* No bill reads for a role without bills (D27-143): each one was a 403.
      The balance column prints its dash. */
-  const bills = can(useRole(), "view", "invoice");
+  const role = useRole();
+  const bills = can(role, "view", "invoice");
+  const mayCheckOut = can(role, "edit", "reservation");
   const inHouse = useQuery({
     queryKey: queryKeys.inHouse(hotelId, BUSINESS_DATE),
     queryFn: async () => {
@@ -149,6 +152,14 @@ export default function InHousePage() {
           ? { screen: "due-out", facts: [["Departing", dateLong(BUSINESS_DATE)]] }
           : { screen: "in-house", facts: [["In house on", dateLong(BUSINESS_DATE)]] }}
         defaultTab={dueOut ? "folio" : "stay"}
+        /* QUICK CHECK-OUT (PAT-16, the owner's D27-400 (11)): on Due out, a
+           guest who owes nothing, to whoever may check out. Not a foreign
+           guest: Form III's next destination is asked on the bill. */
+        rowAction={dueOut && bills && mayCheckOut ? (s, openRow) =>
+          s.balance === 0 && (s.nationality ?? "IN").toUpperCase() === "IN"
+          && canCheckOut(s, 0, money).allowed
+            ? <QuickCheckOut hotelId={hotelId} stay={s} onOpenBill={openRow} />
+            : null : undefined}
         emptyTitle={dueOut ? "Nobody departing today" : "Nobody in house"}
         emptyBody={
           dueOut

@@ -19,6 +19,23 @@ shown); `billRefresh.test.tsx` 1; API `noBill.test.ts` 4.
 **Left open:** the front-desk flows' bare `invalidateQueries()` stay - by default it refetches only what is on
 screen, and the per-row balances were most of the 36 requests; the front-desk lane is in CheckIn/Assign.
 
+## 2026-11-25 · Check out from Due out, rooms as tiles for Assign and Move, check-in seeded with a typed ID (D27-400 wave 2, front desk)
+
+**Asked for.** The master, wave 2 of the council's plan (D27-400): PAT-16, UXF-10, UXF-11, UXF-09 (front desk's half), PAT-22 (the Check in dialog's ID).
+
+**Shipped.**
+- `components/StayTable.tsx`: `rowAction`, one act on a row besides opening it (a last column in the table, under the card on a phone; its clicks do not open the row). `pages/InHouse.tsx`: on Due out, a guest whose balance is ₹0, not foreign, whom `canCheckOut` allows, has finance's `QuickCheckOut` for whoever may edit a reservation.
+- `flows/RoomTiles.tsx`: check-in's room grid as its own part, used by `CheckInFlow` (unchanged on screen), `AssignRoomFlow` and `MoveRoomFlow`. `allowDirty` lets a later arrival or move be given a room dirty now.
+- `flows/AssignRoomFlow.tsx`: a `stay` prop (controlled open) skips the list of every unplaced booking; the room is picked from `assignableRooms` tiles asked from the arrival, so the nights are the stay's own. `flows/StayActions.tsx`: The room › **Assign room** for a booking due in with no room; Move's greyed reason points to it.
+- `flows/MoveRoomFlow.tsx`: To which room is the tiles (their own type first, from the chosen night to departure, their own room not offered); typing stays in the box under them.
+- `flows/CheckInFlow.tsx`: `startId` seeds the ID (New booking's Booked card); `onDone(room)`. Exported from the front door.
+
+**Proved.** `quickCheckOut.test.tsx` 2 of 2 (offered at ₹0, asks first, the row does not open; not offered at ₹500 - fails without the balance guard, tried once); `roomTiles.test.tsx` 2 of 2; `checkInChecks.test.tsx` (a wrong ID said once the box is left).
+
+**Left open.** A booking due in that already has a room still cannot change it from the panel (the server's assign refuses it, "Move them from the room"; Move is for a guest in the house); the old reason "change the room with Assign room on the Calendar" stays for it, and the Calendar's list does not show it either. Recommend letting Move work before arrival (the server already takes a confirmed booking).
+
+**Commits:** `9088fcfe`, `74ad615d`, and this session's last.
+
 ## 2026-11-25 · Room move asks before taking a guest out; check-in's dialog keeps what was typed (D27-400 wave 1)
 
 **Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): UXF-12, "take them out of the room" asks first; PAT-03/UXF-04, a click beside the Check in dialog no longer closes it.

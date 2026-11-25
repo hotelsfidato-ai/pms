@@ -8,15 +8,15 @@
 
   <!-- A5.1 -->
   <h2 id="a5-1"><span class="n">A5.1</span>Checking a guest out</h2>
-  <p>Check-out ends the stay: the bill closes, the room goes to housekeeping as dirty, and the guest leaves the In house list. It is done on the guest's <span class="ui">Bill</span> tab, with the last button on it, <span class="ui">Check out</span>. The button opens only when the bill owes nothing.</p>
+  <p>Check-out ends the stay: the bill closes, the room goes to housekeeping as dirty, and the guest leaves the In house list. It is done on the guest's <span class="ui">Bill</span> tab, with <span class="ui">Check out</span> at the top, beside <span class="ui">Settle</span>. The button opens only when the bill owes nothing; a guest who still owes pays and leaves in one step with <span class="ui">Take payment and check out</span> (A5.2). A guest on Due out who owes nothing has <span class="ui">Check out</span> on their row too.</p>
 
   <h3>To check a guest out</h3>
   <ol class="steps">
     <li>Open <span class="ui">Due out</span> (A1.6), the guests leaving today, and click the guest. The panel opens on the <span class="ui">Bill</span> tab. For any other guest, one who leaves early or stays past the date, open <span class="ui">In house</span> (A1.5), click the guest and click <span class="ui">Settle and check out</span>, the orange button at the top of the panel. From <span class="ui">Folios</span> (A4.1) a guest also opens on the bill.</li>
     <li>Read the bill (A4.2). <span class="ui">Total charges</span> is everything posted, with tax.</li>
-    <li>If money is owed, take the payment first (A5.2). If the guest asks to see the bill, print it (A5.3).</li>
+    <li>If money is owed, click <span class="ui">Settle</span> and use <span class="ui">Take payment and check out</span> (A5.2): that is the whole check-out. If the guest asks to see the bill, print it (A5.3).</li>
     <li>For a guest from abroad, type their <span class="ui">Next destination</span> (A5.8).</li>
-    <li>Click <span class="ui">Check out</span>, the full-width button at the foot of the bill. It turns orange once nothing is owed.</li>
+    <li>Click <span class="ui">Check out</span>, at the top of the bill beside Settle. It turns orange once nothing is owed.</li>
     <li>The window <span class="ui">Check … out?</span> asks you to be sure (A5.4). Click <span class="ui">Check out</span> again.</li>
     <li>Depending on the date and the hour, the window may first ask why the guest is leaving late (A5.5) or early (A5.6).</li>
   </ol>
@@ -64,6 +64,18 @@
   <!-- A5.2 -->
   <h2 id="a5-2"><span class="n">A5.2</span>Taking the last payment</h2>
   <p>Check out needs the bill at zero. Take the payment with <span class="ui">Settle</span>: choose the <span class="ui">Method</span>, check the <span class="ui">Amount</span> (it is filled in with what is owed; change it only for a part payment) and click <span class="ui">Take payment</span>. A4.7 has every step and every warning; a stay with two bills settles each bill on its own (A4.8).</p>
+
+  <h3>Take payment and check out, in one step</h3>
+  <p>For a guest in the house paying the whole bill, the window offers a second button, the orange <span class="ui">Take payment and check out</span>. Before the booked departure it asks why they are leaving early, in the same window (A5.6); for a guest from abroad it asks the <span class="ui">Next destination</span> (A5.8). The button stays grey until each is answered.</p>
+  <ul>
+    <li>The payment is taken first. Only once it has gone through is the guest checked out, with the same checks as Check out.</li>
+    <li>If the payment is refused, nothing else happens: the window stays open with the reason.</li>
+    <li>If the payment goes through but the check-out is refused, the payment stands and the bill says so in red, for example <span class="msg">“₹3,884 received, but A5 Test Rane is not checked out: …”</span> with the reason. Answer what it asks (a late departure opens its own window, A5.5) and click <span class="ui">Check out</span>.</li>
+    <li>It is not offered for a part payment, for more than the bill, for a stay with two bills, or before arrival.</li>
+  </ul>
+
+  <h3>Check out from Due out</h3>
+  <p>On <span class="ui">Due out</span> (A1.6), a guest whose balance is ₹0 has a <span class="ui">Check out</span> button on their row. It opens the same <span class="ui">Check … out?</span> window as the bill's, with the leaving-early question. A guest from abroad has no row button: their next destination is asked on the bill. If the check-out needs another answer (a late departure), the guest's bill opens to ask it.</p>
 
   <h3>Cash is taken to the rupee</h3>
   <p>A room bill has paise in it, because GST is worked out on each night's rate, and nobody hands over paise. So when the method is cash, the cash taken is the <b>nearest rupee</b>, and the window shows how: under <span class="ui">Paying</span> it gives the exact amount, then <span class="ui">Cash to take</span> and <span class="ui">Round-off</span>, a plus or a minus, never more than 50 paise. For the demo's one night of ₹3,699 with its GST, for example, the bill is ₹3,883.95: <span class="ui">Cash to take</span> is ₹3,884.00 and <span class="ui">Round-off</span> is +₹0.05. The message afterwards reads <span class="msg">“₹3,884.00 cash taken”</span>.</p>

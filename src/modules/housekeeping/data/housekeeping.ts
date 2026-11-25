@@ -78,7 +78,9 @@ export async function listHousekeeping(
 }
 
 export async function markRoom(
-  hotelId: string, roomNumber: string, state: "clean" | "inspected",
+  hotelId: string, roomNumber: string,
+  /** "dirty": a cleaned room taken back, a manager's (UXF-22); the server refuses anybody else. */
+  state: "clean" | "inspected" | "dirty",
 ): Promise<OperationResult<HousekeepingRoom>> {
   /* Delegates rather than writing its own copy.
    

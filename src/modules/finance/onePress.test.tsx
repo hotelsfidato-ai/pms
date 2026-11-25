@@ -52,6 +52,7 @@ describe("a double tap", () => {
     const sent = vi.spyOn(postings, "postCharge").mockImplementation(() => new Promise(() => {}));
     panel();
     fireEvent.click(await screen.findByRole("button", { name: /Add charge/ }));
+    fireEvent.change(await screen.findByLabelText("Category"), { target: { value: "Food" } });
     fireEvent.change(await screen.findByLabelText("Description"), { target: { value: "Two coffees" } });
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "200" } });
     const post = screen.getByRole("button", { name: "Post charge" }) as HTMLButtonElement;

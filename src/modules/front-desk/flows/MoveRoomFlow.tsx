@@ -6,7 +6,8 @@ import {
   toast,
 } from "@/components/ui";
 import { money } from "@/lib/format";
-import { moveRoom, unassignRoom } from "@/modules/front-desk/data/operations";
+import { assignableRooms, moveRoom, unassignRoom } from "@/modules/front-desk/data/operations";
+import { RoomTiles } from "./RoomTiles";
 import { listAllRooms, type Stay } from "@/data/repositories";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -109,6 +110,13 @@ export function MoveRoomFlow({
     return businessDate;
   }, [businessDate, stay.arrival, lastMovable]);
   const [from, setFrom] = useState(defaultFrom);
+  /* The rooms from the first night in the new room to departure; their own
+     room is not passed, so it shows as theirs, not as a choice. */
+  const tiles = useQuery({
+    queryKey: ["assignable", hotelId, typeNow, from, null, stay.departure],
+    queryFn: () => assignableRooms(hotelId, typeNow, from, null, stay.departure),
+    enabled: !changeType && open,
+  });
 
   const submit = async () => {
     setBusy(true);
@@ -199,14 +207,24 @@ export function MoveRoomFlow({
                   ))}
                 </NativeSelect>
               ) : (
-                <Input
-                  {...fieldProps(f)}
-                  value={room}
-                  onChange={(e) => setRoom(e.target.value)}
-                  placeholder="305"
-                  className="h-12 text-base"
-                  autoFocus
-                />
+                <div className="space-y-2">
+                  {/* THE ROOMS AS TILES (UXF-11, D27-400), check-in's: which
+                      are free and clean on the first night in the new room,
+                      without guessing a number. Typing stays, under them. */}
+                  {tiles.isLoading ? (
+                    <p className="text-sm text-grey-500">Reading the rooms…</p>
+                  ) : tiles.data && (
+                    <RoomTiles rooms={tiles.data} value={room} onPick={setRoom}
+                      bookedType={typeNow} allowDirty={from > businessDate} />
+                  )}
+                  <Input
+                    {...fieldProps(f)}
+                    value={room}
+                    onChange={(e) => setRoom(e.target.value)}
+                    placeholder="Or type the room number"
+                    className="h-12 text-base"
+                  />
+                </div>
               )}
             </Field>
 

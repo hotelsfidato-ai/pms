@@ -7,6 +7,7 @@ import { Menu, MenuItem, MenuLabel, MenuSeparator, toast } from "@/components/ui
 import { confirmWaiting, viewVoucher, CancelWaitingFlow, CancelConfirmedFlow } from "@/modules/reservations";
 import { AmendStayFlow } from "@/modules/front-desk/flows/AmendStayFlow";
 import { MoveRoomFlow } from "@/modules/front-desk/flows/MoveRoomFlow";
+import { AssignRoomFlow } from "@/modules/front-desk/flows/AssignRoomFlow";
 import { VoidFlow } from "@/modules/front-desk/flows/VoidFlow";
 import { ExchangeRoomFlow } from "@/modules/front-desk/flows/ExchangeRoomFlow";
 import { InclusionsFlow } from "@/modules/front-desk/flows/InclusionsFlow";
@@ -41,6 +42,10 @@ export function StayActions({ hotelId, stay, businessDate }: {
   const [undoing, setUndoing] = useState(false);
   const [retype, setRetype] = useState(false);
   const [asking, setAsking] = useState<AskKind | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  /* Due in with no room yet: the server's assign takes it (one already
+     placed is refused there, "Move them from the room"). */
+  const placeable = stay.status === "due-in" && !stay.roomNumber;
 
   const arrived = stay.status === "in-house" || stay.status === "due-out";
   /* The statuses this type actually has. `void` is a BAR TONE on the
@@ -114,6 +119,14 @@ export function StayActions({ hotelId, stay, businessDate }: {
           ))}
 
           <MenuLabel>The room</MenuLabel>
+          {/* UXF-10 (D27-400): a booking still to arrive is given its room
+              here, from its own panel - not the Calendar's list of every
+              booking with none. */}
+          {placeable && (
+            <MenuItem icon={BedDouble} onSelect={() => setAssigning(true)}>
+              Assign room
+            </MenuItem>
+          )}
           <MenuItem
             icon={ArrowLeftRight}
             onSelect={() => setMove(true)}
@@ -124,6 +137,7 @@ export function StayActions({ hotelId, stay, businessDate }: {
                  which is a different act with its own control on the
                  chart. */
               over ? "This stay is over."
+                   : placeable ? "They have not arrived yet - give them a room with Assign room."
                    : "They have not arrived yet - change the room with Assign room on the Calendar."
             }
           >
@@ -265,6 +279,9 @@ export function StayActions({ hotelId, stay, businessDate }: {
           open={rerate} onOpenChange={setRerate}
           onDone={() => void qc.invalidateQueries()}
         />
+      )}
+      {placeable && (
+        <AssignRoomFlow hotelId={hotelId} stay={stay} open={assigning} onOpenChange={setAssigning} />
       )}
       {arrived && (
         <MoveRoomFlow

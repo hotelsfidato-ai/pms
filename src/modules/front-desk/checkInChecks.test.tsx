@@ -70,6 +70,11 @@ describe("the check-in, on one page", () => {
 
     fireEvent.change(screen.getByLabelText("Document"), { target: { value: "aadhaar" } });
     fireEvent.change(screen.getByLabelText(/^Number/), { target: { value: "12ab" } });
+    /* Said once the box is left, not at the first digits (PAT-22); the
+       greyed button's line says it meanwhile. */
+    expect(document.querySelector("[data-id-wrong]")).toBeNull();
+    expect(document.querySelector("[data-checkin-blocked]")?.textContent).toMatch(/12 digits/);
+    fireEvent.blur(screen.getByLabelText(/^Number/));
     expect(document.querySelector("[data-id-wrong]")?.textContent).toMatch(/12 digits/);
     expect(cont().disabled).toBe(true);
 

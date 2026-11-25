@@ -14,6 +14,7 @@ import {
   isOnline, watchConnection, list as outboxList, subscribe as outboxSubscribe,
 } from "@/lib/offline";
 import { useUi } from "@/lib/ui";
+import { useRole } from "@/lib/session";
 import {
   Page, PageHeader, StatusPill, toast, Button, Card, EmptyState, ErrorState, Skeleton,
   IconChip, Rings, AnchorGauge,
@@ -219,6 +220,9 @@ export default function HousekeepingPage() {
   });
   const minibarItems = minibar.data?.items.filter((i) => i.active) ?? [];
   const mayRecordMinibar = minibar.data?.mayRecord ?? false;
+  /* BACK TO DIRTY (UXF-22): the owner, an administrator, the GM or the hotel
+     manager; the server asks the same (roomStatus.ts BACK_TO_DIRTY). */
+  const mayUndo = (["owner", "admin", "gm", "hotel_manager"] as string[]).includes(useRole());
 
   /* null is everyone. A supervisor sets the rota looking at every
      room; a housekeeper narrows it to their own and the board finally
@@ -254,7 +258,7 @@ export default function HousekeepingPage() {
     refreshBoard();
   };
 
-  const apply = async (room: HousekeepingRoom, state: "clean" | "inspected") => {
+  const apply = async (room: HousekeepingRoom, state: "clean" | "inspected" | "dirty") => {
     /* ALWAYS ATTEMPTED. The old version checked `online` first and held
        the tap without trying, which meant a wifi that was up with no
        route out — the commonest hotel failure — took the slow path
@@ -484,6 +488,7 @@ export default function HousekeepingPage() {
                       onTicked={(state) => ticked(room, state)}
                       minibarItems={minibarItems}
                       mayRecordMinibar={mayRecordMinibar}
+                      {...(mayUndo ? { onBackToDirty: () => void apply(room, "dirty") } : {})}
                     />
                   </li>
                 ))}
@@ -499,8 +504,10 @@ export default function HousekeepingPage() {
 
 function RoomCard({
   room, queued, onMark, staff, assignment, onAssign, hotelId, blocks, lists, onTicked, minibarItems,
-  mayRecordMinibar,
+  mayRecordMinibar, onBackToDirty,
 }: {
+  /** A cleaned room taken back to dirty; absent for whoever may not. */
+  onBackToDirty?: () => void;
   room: HousekeepingRoom;
   queued: QueuedChange[];
   onMark: (state: "clean" | "inspected") => void;
@@ -741,6 +748,18 @@ function RoomCard({
           </>
         )}
       </div>
+      {/* A MIS-TAP TAKEN BACK (UXF-22): a clean or inspected room, back to
+          dirty, so it is not sold uninspected. Quiet: the forward taps are
+          the card's work. */}
+      {onBackToDirty && !blocked && !pending && (effective === "clean" || effective === "inspected") && (
+        <button type="button" onClick={onBackToDirty} data-hk-back-to-dirty={room.number}
+          className="self-start mt-2 inline-flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-11 px-1
+                     text-sm font-medium text-grey-600 hover:text-ink-900 underline underline-offset-4 cursor-pointer
+                     rounded-sm focus-visible:outline-2 focus-visible:outline-brand-orange">
+          <RotateCcw className="size-3.5" aria-hidden />
+          Back to dirty
+        </button>
+      )}
       {/* Always in the page, empty until something is said, so a screen
           reader is listening before the sentence arrives. The words are
           the style the desk's menu uses for a reason (`MenuItem`). */}

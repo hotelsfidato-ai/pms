@@ -57,6 +57,11 @@ describe("Add charge", () => {
     expect(amount.placeholder).toBe("-");
     const post = screen.getByRole("button", { name: "Post charge" }) as HTMLButtonElement;
     expect(post.disabled).toBe(true);
+    /* No category until one is chosen (D27-400 wave 2): it opened on Food. */
+    const category = screen.getByLabelText("Category") as HTMLSelectElement;
+    expect(category.value, "the charge came classed as something").toBe("");
+    expect(screen.getByText("Choose the category.")).toBeTruthy();
+    fireEvent.change(category, { target: { value: "Laundry" } });
     expect(screen.getByText("Type what the charge is for.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Dinner" } });
     expect(screen.getByText("Type the amount.")).toBeTruthy();
@@ -66,6 +71,7 @@ describe("Add charge", () => {
     fireEvent.click(post);
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
     expect(sent.mock.calls[0]![2].amount).toBe(1500);
+    expect(sent.mock.calls[0]![2].category).toBe("Laundry");
   });
 
   it("says what to type when it cannot read the amount", async () => {

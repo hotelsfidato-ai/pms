@@ -55,6 +55,7 @@ async function postOne() {
     </QueryClientProvider>,
   );
   fireEvent.click(await screen.findByRole("button", { name: /Add charge/ }));
+  fireEvent.change(await screen.findByLabelText("Category"), { target: { value: "Miscellaneous" } });
   fireEvent.change(await screen.findByLabelText("Description"), { target: { value: "Airport drop" } });
   fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "1000" } });
   fireEvent.click(screen.getByRole("button", { name: "Post charge" }));

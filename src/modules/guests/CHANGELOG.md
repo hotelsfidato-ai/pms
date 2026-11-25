@@ -8,6 +8,10 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · A wrong ID is said once its box is left (PAT-22, D27-400 wave 2, front desk lane)
+
+`components/GuestIdFields.tsx`: the red line under the ID boxes (`data-id-wrong`, e.g. an Aadhaar's check digit) shows once any box in the block has been left, not at the first digits of twelve; the greyed button's own line says it meanwhile. `companions.test.tsx` and front desk's `checkInChecks.test.tsx` leave the box first, and the latter proves nothing is said before.
+
 ## 2026-11-25 · A guest's name at most 120 characters (SEC-38, the council's wave 1, D27-400)
 
 **Asked for:** SEC-38, "wherever else a guest name enters". The booking's own path is in reservations' `CHANGELOG.md`.
