@@ -115,4 +115,22 @@ describe("Invoices, per bill (FI-1, FI-15)", () => {
     await waitFor(() => expect(issued).toHaveBeenCalledTimes(1));
     expect(issued.mock.calls[0]).toEqual(["5EL", "stay-1", "f-agoda"]);
   });
+
+  /* UXF-20 (D27-400): the reason is written, not hidden in a tooltip a
+     finger cannot open. */
+  it("says in words why a bill with a balance cannot be invoiced", async () => {
+    vi.spyOn(billing, "listBillable").mockResolvedValue(
+      [{ ...row("f-guest", "A Guest"), balance: 500, status: "outstanding" as never }]);
+    vi.spyOn(billing, "getInvoiceSeries").mockResolvedValue([]);
+    vi.spyOn(billing, "listInvoices").mockResolvedValue([]);
+    vi.spyOn(billing, "listVatBills").mockResolvedValue([]);
+    render(
+      <QueryClientProvider client={client()}>
+        <MemoryRouter initialEntries={["/h/5EL/invoices"]}>
+          <Routes><Route path="/h/:code/invoices" element={<InvoicesPage />} /></Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect((await screen.findAllByText(/still carries a balance/)).length).toBeGreaterThan(0);
+  });
 });

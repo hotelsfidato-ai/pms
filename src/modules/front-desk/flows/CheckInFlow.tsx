@@ -310,8 +310,10 @@ export function CheckInFlow({
                       const body = (
                         <button
                           type="button"
-                          disabled={!room.allowed}
-                          onClick={() => { setRoomNumber(room.number); setChanging((c) => ({ ...c, room: false })); }}
+                          /* aria-disabled, not disabled (UXF-20): a disabled
+                             button takes no tap, so its reason could not open. */
+                          aria-disabled={room.allowed ? undefined : true}
+                          onClick={() => { if (!room.allowed) return; setRoomNumber(room.number); setChanging((c) => ({ ...c, room: false })); }}
                           className={cn(
                             "w-full flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 min-h-11 py-1.5 rounded-lg border text-left transition-colors duration-150",
                             selected
