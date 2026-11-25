@@ -11,6 +11,24 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-25 · Receive remembers the delivery, and a grey button says why (D27-400 wave 3, UXO-29)
+
+**Asked for:** the council's UXO-29, approved by the owner (D27-400): a twelve-item delivery without a purchase order
+was twelve Receives with the supplier and bill number typed each time, and a grey Receive never said why.
+**Shipped** `MoveDialog` (Stores.tsx): after a delivery is received, the next Receive in the same tab starts with its
+store (unless a store is picked on the screen), supplier and bill number, and says "As on the delivery received before
+this one. Change it if this is another." under the box; Who from offers the suppliers typed in this tab (a datalist).
+Kept in memory only - never on disk, so a reload, another tab or another day starts empty; nothing is filled that
+this person did not type (the brief's "per device or per user", the safest small reading). The footer says the first
+thing missing beside a grey button ("Type how many.", "Choose which outlet.", the GST's all-three-or-none, "Say who
+broke it, or Not known."), for every kind of movement. No server change.
+**Proved** `storeDays.test.tsx` "starts the next delivery with the last one's store, supplier and bill, and says what is
+missing": empty the first time, "Type how many." until a figure, then the Kitchen store, Kirana Bros and KB-77 on the
+next item's Receive with the note; 8/8 with the file.
+**Left open** pointing a bulk delivery to Purchasing's DeliveryDialog: it records a purchase order's delivery only, so
+it is no answer for a delivery without one. A supplier list from Purchasing's suppliers would need a read this screen
+does not have.
+
 ## 2026-11-25 · Typed counts are not wiped without a question (D27-400, UXO-27)
 
 **Asked for:** the council's UXO-27, approved by the owner (D27-400): the Day, the place and Closing / Morning count

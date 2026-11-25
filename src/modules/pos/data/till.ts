@@ -661,11 +661,13 @@ export function declineGuestOrder(
 }
 
 /** The waiter carried these Ready dishes out: they are served (D27-222).
-    Only a ready dish; the server says why not. */
+    Only a ready dish; the server says why not. `undo` is the message's Undo:
+    those dishes back to Ready, only if they are still served. */
 export function takeDishes(
-  hotelId: string, orderId: string, lineIds: string[],
+  hotelId: string, orderId: string, lineIds: string[], undo = false,
 ): Promise<TillResult> {
-  return write(`/api/hotels/${hotelId}/till/orders/${orderId}/taken`, { lineIds });
+  return write(`/api/hotels/${hotelId}/till/orders/${orderId}/taken`,
+    undo ? { lineIds, undo: true } : { lineIds });
 }
 
 /** `reason` is required once the kitchen has the dish, and only a manager
@@ -2077,7 +2079,11 @@ export interface DayEnd {
   };
   /** What a PERSON must decide before this can close. Empty is the
       only state in which the Finalize button does anything. */
-  blockers: { id: string; reason: string; detail: string | null }[];
+  blockers: {
+    id: string; reason: string; detail: string | null;
+    /** The open bills, by id, on `open_orders` (UXO-24): each opens on the Till. */
+    orders?: { id: string; orderNo: string }[];
+  }[];
   /** Food struck after the kitchen had it, with who and why (D27-119). */
   struck?: StruckDish[];
   /** Paid bills voided that day (D27-324). Left out of every figure in

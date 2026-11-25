@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "react-router";
+import { useParams, Link } from "react-router";
 import {
   Check, Lock, AlertTriangle, Banknote, ArrowDownLeft, ArrowUpRight,
   Wallet, HandCoins, Plus, Receipt, DoorOpen, Percent, Gift,
@@ -60,6 +60,9 @@ const STEPS: { id: Step; label: string; hint: string }[] = [
 /* The notes and coins in circulation. Nobody counts a ₹1 coin into a
    restaurant till, and offering it is a row people tab past. */
 const DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2];
+
+/* A blocker's way to its fix (UXO-24): a link, as the Tappable Rule says. */
+const FIX_LINK = "inline-flex items-center min-h-11 text-base font-medium tabular text-brand-orange-700 hover:underline underline-offset-4";
 
 const MOVEMENTS: { kind: MovementKind; label: string; hint: string;
                    sign: -1 | 1; icon: typeof Plus }[] = [
@@ -934,10 +937,27 @@ function Finalize({ hotelId, hotelName, day, onDone, onBack }: {
                     <AlertTriangle className="size-4 mt-0.5 shrink-0 text-warning-dark" />
                     {b.reason}
                   </p>
-                  {/* Named, so nobody hunts the floor for it. */}
-                  {b.detail && (
+                  {/* Named, so nobody hunts the floor for it - and each a
+                      way to its fix (UXO-24): an open bill opens on the
+                      Till, an uncleared table on Tables. */}
+                  {b.orders?.length ? (
+                    <p className="mt-1 pl-6 flex flex-wrap gap-x-4">
+                      {b.orders.map((o) => (
+                        <Link key={o.id} to={`/pos/${hotelId}/till?order=${o.id}`} className={FIX_LINK}>
+                          Open {o.orderNo} on the Till
+                        </Link>
+                      ))}
+                    </p>
+                  ) : b.detail && (
                     <p className="mt-1 pl-6 text-base font-medium tabular">
                       {b.detail}
+                    </p>
+                  )}
+                  {b.id === "uncleared_tables" && (
+                    <p className="pl-6">
+                      <Link to={`/pos/${hotelId}/tables`} className={FIX_LINK}>
+                        Clear them on Tables
+                      </Link>
                     </p>
                   )}
                 </li>

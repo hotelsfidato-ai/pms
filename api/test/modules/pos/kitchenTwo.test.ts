@@ -153,3 +153,30 @@ describe("Ready, on Tables and Taken by the waiter (D27-221, D27-222)", () => {
     expect(await reason(again)).toMatch(/already taken/);
   });
 });
+
+describe("a mistaken Taken is undone (D27-400, wave 3)", () => {
+  it("puts a taken dish back to Ready, only once taken and only on an open bill", async () => {
+    const { id, dishes } = await sentOrder("UNDO-TAKEN");
+    const dish = dishes[0]!;
+    const status = async () => (await sql<{ kot_status: string }>(
+      "select kot_status from pos_order_lines where id = $1", [dish.id]))[0]!.kot_status;
+    await post(owner, `/kitchen/lines/${dish.id}/ready`);
+
+    const early = await post(waiter, `/till/orders/${id}/taken`, { lineIds: [dish.id], undo: true });
+    expect(early.status, "a dish not yet taken was un-taken").toBe(409);
+    expect(await reason(early)).toMatch(/not taken, so there is nothing to undo/);
+    expect(await status()).toBe("ready");
+
+    expect((await post(waiter, `/till/orders/${id}/taken`, { lineIds: [dish.id] })).status).toBe(200);
+    const undo = await post(waiter, `/till/orders/${id}/taken`, { lineIds: [dish.id], undo: true });
+    expect(undo.status, await undo.clone().text()).toBe(200);
+    expect(await status(), "Undo put it back at the pass").toBe("ready");
+
+    expect((await post(waiter, `/till/orders/${id}/taken`, { lineIds: [dish.id] })).status).toBe(200);
+    await post(owner, `/till/orders/${id}/abandon`, { reason: "kitchen two test" });
+    const closed = await post(waiter, `/till/orders/${id}/taken`, { lineIds: [dish.id], undo: true });
+    expect(closed.status, "a closed bill's dish went back to Ready").toBe(409);
+    expect(await reason(closed)).toMatch(/bill is closed/);
+    expect(await status()).toBe("served");
+  });
+});

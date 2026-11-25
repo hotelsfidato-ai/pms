@@ -4621,6 +4621,15 @@ till.get("/:code/till/day-end", async (c) => {
       `select id, reason, detail from app.pos_day_end_blockers($1, $2::date)`,
       [outlet[0].id, businessDate],
     );
+    /* The open bills by id, so each blocker's bill number opens it on the
+       Till (UXO-24): at midnight nobody should hunt the floor for it. */
+    const { rows: openBills } = blockers.some((b) => b.id === "open_orders")
+      ? await client.query<{ id: string; order_no: string }>(
+        `select id::text, order_no from pos_orders
+          where outlet_id = $1 and business_date = $2::date and status = 'open'
+          order by order_no`,
+        [outlet[0].id, businessDate])
+      : { rows: [] };
 
     const { rows: movements } = await client.query<{
       id: string; kind: string; amount: string; reason: string;
@@ -4695,7 +4704,8 @@ till.get("/:code/till/day-end", async (c) => {
             .map(([k, v]) => [k, Number(v)])),
       },
       /* What a PERSON must decide before this can close. */
-      blockers,
+      blockers: blockers.map((b) => b.id === "open_orders"
+        ? { ...b, orders: openBills.map((o) => ({ id: o.id, orderNo: o.order_no })) } : b),
       /* Food struck after the kitchen had it, and why (D27-119). */
       struck,
       /* Paid bills voided (D27-324): left out of `summary`; their cash is
@@ -6845,25 +6855,44 @@ till.post("/:code/kitchen/lines/:lineId/:to", async (c) => {
    A dish the kitchen made Ready is the waiter's; "Taken" says they carried
    it, and it is served. Only a ready dish: one still cooking is not the
    waiter's to take, and one already taken is said so. The whole list is
-   checked before anything is written (MEMORY 243). */
+   checked before anything is written (MEMORY 243).
+
+   `undo: true` is the message's Undo (D27-400, wave 3): the same dishes back
+   to Ready, the exact reverse, by the same people - only while each is still
+   served, on a bill still open. Nothing else moves with it: served is no
+   money and takes no stock (the kitchen's issue is on Send). */
 till.post("/:code/till/orders/:id/taken", async (c) => {
-  const input = await c.req.json<{ lineIds?: unknown }>()
-    .catch(() => ({}) as { lineIds?: unknown });
+  const input = await c.req.json<{ lineIds?: unknown; undo?: unknown }>()
+    .catch(() => ({}) as { lineIds?: unknown; undo?: unknown });
   const lineIds = Array.isArray(input.lineIds)
     ? [...new Set(input.lineIds.filter((x): x is string => typeof x === "string"))] : [];
   if (lineIds.length === 0) return c.json(refuse("Which dishes?"), 409);
+  const undo = input.undo === true;
 
   const result = await withSession(c.get("subject"), async (client) => {
     const hotelId = await hotelFor(client, c.req.param("code"));
     if (!hotelId) return null;
     const orderId = c.req.param("id");
 
-    const { rows } = await client.query<{ id: string; name: string; kot_status: string; voided: boolean }>(
-      `select l.id::text, l.name, l.kot_status, l.voided
+    const { rows } = await client.query<{ id: string; name: string; kot_status: string; voided: boolean; open: boolean }>(
+      `select l.id::text, l.name, l.kot_status, l.voided, o.status = 'open' as open
          from pos_order_lines l join pos_orders o on o.id = l.order_id
         where l.id::text = any($3::text[]) and l.order_id = $1 and o.hotel_id = $2`,
       [orderId, hotelId, lineIds]);
     if (rows.length !== lineIds.length) return refuse("That dish is not on this order.");
+    if (undo) {
+      const notServed = rows.find((r) => r.voided || r.kot_status !== "served" || !r.open);
+      if (notServed) {
+        return refuse(!notServed.open
+          ? "This bill is closed: its dishes stay served."
+          : `${notServed.name} is not taken, so there is nothing to undo.`);
+      }
+      await client.query(
+        `update pos_order_lines set kot_status = 'ready'
+          where id::text = any($1::text[]) and order_id = $2`,
+        [lineIds, orderId]);
+      return { ok: true as const, ...(await readOrder(client, orderId))! };
+    }
     const notReady = rows.find((r) => r.voided || r.kot_status !== "ready");
     if (notReady) {
       return refuse(notReady.kot_status === "served"
