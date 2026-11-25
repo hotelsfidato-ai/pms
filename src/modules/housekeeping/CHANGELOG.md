@@ -32,6 +32,14 @@ in sight; the rest of the test unchanged.
 
 ---
 
+---
+
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Shipped:** Checklists' Remove asks Remove it? before Yes, remove (PAT-20); an empty Checklists offers Add a checklist, an empty minibar list Add an item where the Store has items (PAT-08). **Proved:** checklistRemove.test.tsx, 2 pass (nothing deleted on the first press).
+
+---
+
 ## 2026-11-25 · Wave 2, a mark asks only the board again (D27-400, UXO-22, PAT-14)
 
 **Shipped:** Clean, Inspected and a checklist's mark no longer call `invalidateQueries()`: everything is marked

@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 import { dateShort, moneyPrecise } from "@/lib/format";
 import {
   Card, CardBody, CardHeader, Button, toast, Dialog, DialogContent, DialogClose,
-  Field, fieldProps, Input, Textarea, NativeSelect, DatePicker, StatusPill,
+  Field, fieldProps, Input, Textarea, NativeSelect, DatePicker, StatusPill, Combobox,
 } from "@/components/ui";
 import {
   recordCompanyPayment, reverseCompanyPayment, type CompanyPaymentsView, type CompanyPayment,
@@ -52,12 +52,11 @@ export function RecordCompanyPayment({ hotelId, view, onClose, onDone }: {
       <DialogContent title="Record a company's payment">
         <div className="space-y-4">
           <Field label="Who paid" hint="The company or booking site the City ledger names.">
+            {/* Searchable (PAT-05, D27-400): the accounts only grow. */}
             {(f) => (
-              <NativeSelect {...fieldProps(f)} value={account} onChange={(e) => setAccount(e.target.value)}
-                            className="h-12 text-base">
-                <option value="">Choose one…</option>
-                {view.accounts.map((a) => <option key={keyOf(a)} value={keyOf(a)}>{a.name}</option>)}
-              </NativeSelect>
+              <Combobox id={f.id} invalid={f.invalid} value={account} onChange={setAccount} className="h-12"
+                        placeholder="Choose one…" searchPlaceholder="Search companies and booking sites"
+                        options={view.accounts.map((a) => ({ value: keyOf(a), label: a.name }))} />
             )}
           </Field>
           <Field label="Amount received">

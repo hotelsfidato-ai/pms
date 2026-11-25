@@ -8,6 +8,10 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Shipped:** Split the bill's company and Record a company's payment's Who paid are the searchable Combobox, the company's GSTIN under its name in Split the bill (PAT-05); Invoices writes why Issue is greyed under it (UXF-20). **Proved:** perBill.test.tsx, 3 pass (a new one for the written reason); finance suite green. **Found:** FolioPanel's Add charge list prints `money(i.rate ?? 0)`, a zero for a missing price (owner's rule: a dash); not changed here, the Bill tab is the front-desk lane's.
+
 ## 2026-11-25 · Wave 2, several stays' bills in one read (D27-400, UXF-23)
 
 **Shipped:** `GET /api/hotels/:code/folios?stays=a,b,…` answers those stays' bills (settled ones included,

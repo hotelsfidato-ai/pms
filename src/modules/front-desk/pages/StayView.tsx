@@ -359,6 +359,7 @@ export default function StayViewPage({ view }: {
         <EmptyState
           title="No rooms set up yet"
           description="Add them in Room types."
+          {...(can(role, "view", "room_config") ? { to: "/settings/rooms/room-types", actionLabel: "Room types" } : {})}
         />
       </StayViewFrame>
     );

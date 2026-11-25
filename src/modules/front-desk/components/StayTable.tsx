@@ -4,7 +4,7 @@ import { Search, X, Rows3, LayoutGrid, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { money, dateShort } from "@/lib/format";
 import {
-  DataTable, StatusPill, Input, type Column, type Tone,
+  DataTable, EmptyState, StatusPill, Input, type Column, type Tone,
 } from "@/components/ui";
 import { StayDrawer } from "@/modules/front-desk/flows/StayDrawer";
 import { PreferenceMark } from "@/modules/guests";
@@ -274,6 +274,9 @@ export function StayTable({
   columns,
   emptyTitle,
   emptyBody,
+  /** The next step under an empty list (UXF-18, D27-400): a link the
+      page gives only to someone the destination lets in. */
+  emptyNext,
   /** Shown as the panel's action when the row can be checked in. */
   offerCheckIn,
   /** Opens the panel on the folio tab rather than the stay tab. */
@@ -296,6 +299,7 @@ export function StayTable({
   columns: StayColumn[];
   emptyTitle: string;
   emptyBody: string;
+  emptyNext?: { to: string; label: string };
   offerCheckIn?: boolean;
   defaultTab?: "stay" | "folio";
   onRetry?: () => void;
@@ -466,12 +470,8 @@ export function StayTable({
         onRowClick={(s) => open(s.id)}
         hasFilters={query.length > 0}
         onClearFilters={() => setQuery("")}
-        empty={
-          <div className="text-center">
-            <p className="text-md font-semibold text-ink-900">{emptyTitle}</p>
-            <p className="text-sm text-grey-500 mt-1.5">{emptyBody}</p>
-          </div>
-        }
+        empty={<EmptyState compact title={emptyTitle} description={emptyBody}
+          to={emptyNext?.to} actionLabel={emptyNext?.label} />}
       />
       </div>
       </>

@@ -310,8 +310,12 @@ describe("the Settings switches", () => {
     open();
     await screen.findByRole("heading", { name: "Guest" });
     fireEvent.click(screen.getByRole("tab", { name: "Company" }));
-    await screen.findByRole("option", { name: "Tata Motors" });
-    pick(/^Company/, "co-1");
+    /* A searchable picker since PAT-05 (D27-400): typed, then Enter. */
+    fireEvent.click(screen.getByLabelText(/^Company/, { selector: "button" }));
+    await screen.findByRole("option", { name: /^Tata Motors/ });
+    const search = screen.getByRole("combobox", { name: "Search companies" });
+    fireEvent.change(search, { target: { value: "tata" } });
+    fireEvent.keyDown(search, { key: "Enter" });
     const gstin = await screen.findByText("27AAACT2727Q1ZW");
     expect(gstin.closest("details")?.querySelector("summary")?.textContent).toBe("Company");
     expect(screen.getByText("GST", { selector: "dt" })).toBeTruthy();

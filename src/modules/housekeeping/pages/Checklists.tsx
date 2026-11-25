@@ -93,13 +93,16 @@ export default function ChecklistsPage() {
   );
 }
 
-function Lists({ data, onEdit }: { data: ChecklistSetup; onEdit: (c: Checklist) => void }) {
+function Lists({ data, onEdit }: { data: ChecklistSetup; onEdit: (c: Checklist | "new") => void }) {
   if (data.checklists.length === 0) {
     return (
       <Card>
         <EmptyState compact icon={<ListChecks />} title="No checklists yet"
           description={data.mayKeep ? "Add one for a job - checkout clean, stay-over, deep clean or inspection."
-            : "The owner, an administrator or the general manager adds them."} />
+            : "The owner, an administrator or the general manager adds them."}
+          action={data.mayKeep ? (
+            <Button size="sm" variant="secondary" onClick={() => onEdit("new")}>Add a checklist</Button>
+          ) : undefined} />
       </Card>
     );
   }
@@ -182,6 +185,7 @@ function ChecklistDialog({ hotelId, data, list, onClose }: {
   const [text, setText] = useState(list?.items.join("\n") ?? "");
   const [said, setSaid] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const items = text.split("\n").map((l) => l.trim()).filter(Boolean);
 
   const save = async () => {
@@ -210,7 +214,15 @@ function ChecklistDialog({ hotelId, data, list, onClose }: {
         title={list ? `${JOB_LABELS[list.job]} · ${list.roomType ?? "Every room type"}` : "Add a checklist"}
         description="One item per line, in the order it is done."
         footer={<>
-          {list && <Button variant="ghost" className="mr-auto text-brand-red-700" disabled={busy} onClick={() => void remove()}>Remove</Button>}
+          {/* Asked once (PAT-20, D27-400). */}
+          {list && (asking ? (
+            <span className="mr-auto flex items-center gap-1.5">
+              <span className="text-sm text-grey-600">Remove it?</span>
+              <Button variant="danger" disabled={busy} onClick={() => void remove()}>Yes, remove</Button>
+            </span>
+          ) : (
+            <Button variant="ghost" className="mr-auto text-brand-red-700" disabled={busy} onClick={() => setAsking(true)}>Remove</Button>
+          ))}
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
           <Button variant="primary" disabled={busy || items.length === 0} onClick={() => void save()}>Save</Button>
         </>}

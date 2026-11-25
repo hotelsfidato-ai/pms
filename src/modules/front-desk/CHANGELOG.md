@@ -8,6 +8,10 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Asked for:** the council's wave 3 for the shared parts, wired into this service's pages by props only. **Shipped:** StayTable takes `emptyNext` (a link under an empty list, UXF-18); Arrivals offers Calendar (today) and New booking (Upcoming, for whoever may book), In house offers Arrivals; Rooms with no rooms offers Room types (who may see room setup). Check-in's room tiles that cannot take the guest are `aria-disabled`, so a tap opens the reason and chooses nothing (UXF-20). Due out is found by settle, check out, checkout, leaving in Ctrl K (PAT-07). **Proved:** checkInChecks.test.tsx (8 pass, a new one for the tapped reason), front-desk suite green. **Left open:** the page layouts are the front-desk lane's.
+
 ## 2026-11-25 · Wave 2, In house and Due out balances in one request (D27-400, UXF-23)
 
 **Shipped:** In house and Due out read every guest's balance with one `GET /folios?stays=…` (finance's

@@ -46,7 +46,8 @@ describe("Move to another room (UXF-11)", () => {
       offeredTariff: null } as unknown as Stay;
     shown(<MoveRoomFlow hotelId="5EL" stay={stay} businessDate="2026-09-30" open onOpenChange={() => {}} />);
     await waitFor(() => expect(tile("305")).toBeTruthy());
-    expect(tile("306").disabled, "a dirty room offered for tonight").toBe(true);
+    /* Greyed with aria-disabled, not disabled (UXF-20): a tap opens the reason and picks nothing. */
+    expect(tile("306").getAttribute("aria-disabled"), "a dirty room offered for tonight").toBe("true");
     expect(tile("401").textContent).toContain("Suite (different type)");
     expect(ops.assignableRooms).toHaveBeenCalledWith("5EL", "Deluxe", "2026-09-30", null, "2026-10-03");
 
@@ -68,7 +69,7 @@ describe("Assign room from the guest's panel (UXF-10)", () => {
     expect(screen.queryByText(/Waiting for a room/)).toBeNull();
     expect(ops.assignableRooms).toHaveBeenCalledWith("5EL", "Deluxe", "2026-09-02", "", "2026-09-04");
     /* Arriving on a later day: a room dirty now is cleaned by then. */
-    expect(tile("306").disabled).toBe(false);
+    expect(tile("306").getAttribute("aria-disabled")).toBeNull();
 
     fireEvent.click(tile("305"));
     fireEvent.click(screen.getByRole("button", { name: "Assign the room" }));

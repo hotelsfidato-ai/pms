@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { SkeletonTable, NoResultsState, ErrorState, EmptyState } from "./States";
+import { Skeleton, SkeletonTable, NoResultsState, ErrorState, EmptyState } from "./States";
 
 /* ══════════════════════════════════════════════════════════════════
    DATA TABLE
@@ -81,7 +81,19 @@ export function DataTable<T>({
   if (loading) {
     return (
       <div data-table-frame className={cn("bg-white border border-grey-200 rounded-lg overflow-hidden", className)}>
-        <SkeletonTable columns={columns.length} />
+        {/* The shape that is coming (MOT-06): cards on a phone, rows at a desk. */}
+        <div className="sm:hidden" aria-hidden>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="px-4 py-3 border-b border-grey-100 last:border-b-0">
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-3 w-2/3 mt-2.5" />
+              <Skeleton className="h-3 w-1/3 mt-2" />
+            </div>
+          ))}
+        </div>
+        <div className="hidden sm:block">
+          <SkeletonTable columns={columns.length} />
+        </div>
       </div>
     );
   }

@@ -182,8 +182,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   onClick={() => toggleSection(key, isFolded)}
                   aria-expanded={!isFolded}
                   className="w-full flex items-center gap-1 px-2.5 mb-1.5 text-2xs
-                             font-semibold uppercase tracking-wider text-white/35
-                             hover:text-white/60 focus-visible:outline-none
+                             font-semibold uppercase tracking-wider text-on-navy-faint
+                             hover:text-on-navy-muted focus-visible:outline-none
                              focus-visible:ring-1 focus-visible:ring-white/40 rounded"
                 >
                   <ChevronDown
@@ -195,7 +195,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   {/* How many are folded away, so a closed section never
                       reads as an empty one. */}
                   {isFolded && (
-                    <span className="ml-auto tabular-nums text-white/25">
+                    <span className="ml-auto tabular-nums text-on-navy-faint">
                       {section.items.length}
                     </span>
                   )}
@@ -233,7 +233,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             onClick={() => { onNavigate?.(); setCommandOpen(true); }}
             className={cn(
               "flex items-center gap-2.5 w-full h-9 rounded-md",
-              "text-sm text-white/70 hover:text-white hover:bg-white/8",
+              "text-sm text-on-navy-muted hover:text-white hover:bg-white/8",
               "transition-colors duration-150",
               collapsed ? "justify-center px-0" : "px-2.5",
             )}
@@ -252,7 +252,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           onClick={toggle}
           className={cn(
             "flex items-center gap-2.5 w-full h-9 rounded-md",
-            "text-sm text-white/55 hover:text-white hover:bg-white/8",
+            "text-sm text-on-navy-faint hover:text-white hover:bg-white/8",
             "transition-colors duration-150",
             collapsed ? "justify-center px-0" : "px-2.5",
           )}
@@ -305,14 +305,14 @@ function SidebarItem({
         collapsed ? "justify-center px-0" : "px-2.5",
         groupActive
           ? "bg-white/10 text-white"
-          : "text-white/65 hover:text-white hover:bg-white/6",
+          : "text-on-navy-muted hover:text-white hover:bg-white/6",
       )}
     >
       <Icon className="size-[18px] shrink-0" />
       {!collapsed && (item.notBuilt ? (
         <span className="min-w-0">
           <span className="block truncate">{item.label}</span>
-          <span className="block text-xs font-normal text-white/45">Not built yet</span>
+          <span className="block text-xs font-normal text-on-navy-faint">Not built yet</span>
         </span>
       ) : (
         <span className="truncate">{item.label}</span>
@@ -320,7 +320,7 @@ function SidebarItem({
       {/* A console link to a Front office screen: it leaves the console. */}
       {item.leaves && !collapsed && (
         <>
-          <ArrowUpRight className="size-3.5 shrink-0 ml-auto text-white/40" aria-hidden />
+          <ArrowUpRight className="size-3.5 shrink-0 ml-auto text-on-navy-faint" aria-hidden />
           <span className="sr-only">(opens in Front office)</span>
         </>
       )}
@@ -355,7 +355,7 @@ function SidebarItem({
                     "transition-colors duration-150",
                     active
                       ? "text-white bg-white/8"
-                      : "text-white/50 hover:text-white/90 hover:bg-white/5",
+                      : "text-on-navy-faint hover:text-white hover:bg-white/5",
                   )}
                 >
                   {child.label}

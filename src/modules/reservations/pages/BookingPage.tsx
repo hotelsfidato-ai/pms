@@ -11,7 +11,7 @@ import { payingWays } from "@/lib/rules";
 import { emailProblem, gstinProblem, phoneProblem } from "../../../../api/src/validate.ts";
 import {
   Page, PageHeader, Card, CardBody, CardHeader, Button, Field, fieldProps,
-  Input, NativeSelect, Skeleton, toast, Checkbox, Segmented, Switch, Textarea,
+  Input, NativeSelect, Skeleton, toast, Checkbox, Segmented, Switch, Textarea, Combobox,
 } from "@/components/ui";
 import { listAllRooms, getModules } from "@/data/repositories";
 import { getInventory, getTariff, type Tariff } from "@/modules/inventory";
@@ -1255,14 +1255,14 @@ export default function BookingPage() {
                 </Field>
                 {billTo === "company" && (
                   <Field label="Company" required error={said("billCompany")}>
+                    {/* Searchable (PAT-05, D27-400): the GSTIN under each
+                        name, so the bill goes to the right company. */}
                     {(f) => (
-                      <NativeSelect {...fieldProps(f)} value={companyId} onBlur={leave("billCompany")}
-                        onChange={(e) => setCompanyId(e.target.value)} className="h-12 text-base">
-                        <option value="">Choose one…</option>
-                        {(billable.data ?? []).map((cmp) => (
-                          <option key={cmp.id} value={cmp.id}>{cmp.name}</option>
-                        ))}
-                      </NativeSelect>
+                      <Combobox id={f.id} invalid={f.invalid} value={companyId}
+                        onChange={(v) => { setCompanyId(v); leave("billCompany")(); }}
+                        placeholder="Choose one…" searchPlaceholder="Search companies" className="h-12"
+                        loading={billable.isLoading} error={billable.error}
+                        options={(billable.data ?? []).map((cmp) => ({ value: cmp.id, label: cmp.name, description: cmp.gstin ?? undefined }))} />
                     )}
                   </Field>
                 )}
