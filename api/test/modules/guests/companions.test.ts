@@ -165,6 +165,7 @@ describe("the other adults on a stay", () => {
     const a = await arrival("IN");
     for (const [body, words] of [
       [{ fullName: " ", nationality: "IN" }, /has a name/],
+      [{ fullName: `${tag} X${"x".repeat(120)}`, nationality: "IN" }, /at most 120 characters/],
       [{ fullName: `${tag} X`, nationality: "" }, /two-letter/],
       [{ fullName: `${tag} X`, nationality: "ZZ" }, /not a country code/],
       [{ fullName: `${tag} X`, nationality: "IN", identity: { idType: "aadhaar", idNumber: "1234" } }, /Aadhaar/],

@@ -8,6 +8,16 @@ proved until it has refused something; "Left open" is the handover.
 
 ---
 
+## 2026-11-25 · A bar bill's photo served with the sandbox header (SEC-37, the council's wave 1, D27-400)
+
+**Shipped**
+- `api/src/modules/purchasing/barBills.ts` (`GET .../bar/purchases/:id/photo`): `Content-Security-Policy: default-src 'none'; sandbox` and `X-Content-Type-Options: nosniff`. The app opens it from a blob URL; nothing changes on screen.
+
+**Proved**
+- `barBills.test.ts` 4/4, the photo's round trip now asserts both headers.
+
+**Commits:** see the master's merge of the wave 1 security lane.
+
 ## 2026-11-12 · Supplier dues readable at 1280 and on a phone (D27-396)
 
 The columns ran together ("7 Nov 20267 Dec 2026", the amount touching Left). Each cell has its own padding, dates and

@@ -196,6 +196,36 @@ describe("the live channel", () => {
     expect(till.frames, till.frames).toContain("data: orders");
   });
 
+  it("holds ten streams for one person, refuses the eleventh, and frees a closed one (SEC-21)", async () => {
+    const open = async () => {
+      const controller = new AbortController();
+      const res = await app.request("/api/hotels/5EL/live", {
+        headers: { "x-dev-staff-id": ownerId }, signal: controller.signal,
+      });
+      return { res, controller };
+    };
+    const close = async ({ res, controller }: Awaited<ReturnType<typeof open>>) => {
+      controller.abort();
+      await res.body?.cancel().catch(() => {});
+    };
+    const ten = [];
+    try {
+      for (let i = 0; i < 10; i += 1) {
+        const one = await open();
+        ten.push(one);
+        expect(one.res.status).toBe(200);
+      }
+      const eleventh = await open();
+      expect(eleventh.res.status).toBe(429);
+      await close(ten.shift()!);
+      const again = await open();
+      ten.push(again);
+      expect(again.res.status, "a closed screen gives its place back").toBe(200);
+    } finally {
+      for (const one of ten) await close(one);
+    }
+  });
+
   it("refuses a property that does not exist, rather than hanging open", async () => {
     const res = await app.request("/api/hotels/ZZZ/live", {
       headers: { "x-dev-staff-id": ownerId },

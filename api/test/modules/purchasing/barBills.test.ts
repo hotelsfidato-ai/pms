@@ -192,6 +192,8 @@ describe("a bar bill recorded as printed (D27-354)", () => {
     expect(list.purchases.find((p) => p.id === bill!.id)?.photoId).toBeTruthy();
     const back = await app.request(`/api/hotels/5EL/bar/purchases/${bill!.id}/photo`, { headers: { "x-dev-staff-id": barman } });
     expect([back.status, back.headers.get("content-type")]).toEqual([200, "image/png"]);
+    expect([back.headers.get("content-security-policy"), back.headers.get("x-content-type-options")],
+      "SEC-37").toEqual(["default-src 'none'; sandbox", "nosniff"]);
     const refused = await app.request(`/api/hotels/5EL/bar/purchases/${bill!.id}/photo`, { headers: { "x-dev-staff-id": waiter } });
     expect(refused.status).toBe(404);
   });

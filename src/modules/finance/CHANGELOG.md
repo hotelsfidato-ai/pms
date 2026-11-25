@@ -24,6 +24,20 @@ project, still goes in the root `CHANGELOG.md`.
 
 **Commits:** `f3e44b6c`
 
+---
+
+## 2026-11-25 · An expense's bill photo served with the sandbox header (SEC-37, the council's wave 1, D27-400)
+
+**Shipped**
+- `api/src/modules/finance/expenses.ts` `serveExpensePhoto`: `Content-Security-Policy: default-src 'none'; sandbox` and `X-Content-Type-Options: nosniff`, as the guest's logo and gallery. The app opens the file from a blob URL, which these headers do not reach, so nothing changes on screen.
+
+**Proved**
+- `pettyCash.test.ts` 10/10, the photo's round trip now asserts both headers.
+
+**Commits:** see the master's merge of the wave 1 security lane.
+
+---
+
 ## 2026-11-13 · The UPI QR code on an unpaid bill (D27-396 wave 4, "build all")
 
 **Asked for.** The master, wave 4 of D27-396: a UPI QR code on the bill. The guest scans it with any UPI app and pays the amount due to the hotel's own UPI ID; nothing is charged, sent or recorded by the system, and the desk records the payment when it arrives. No money moves through Fidato and no service is called.

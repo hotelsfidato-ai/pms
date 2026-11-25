@@ -58,8 +58,12 @@ const SVG_SHAPE =
   /^\s*(<\?xml[^>]*\?>\s*)?(<!--(?:(?!-->)[\s\S])*-->\s*|<!DOCTYPE[^>[]*>\s*)*<svg[\s>][\s\S]*<\/svg>\s*$/i;
 
 /* Anything in an SVG that can run or pull in a page. An entity declaration
-   is here too: it is how an XML file is made to expand without end. */
-const SVG_ACTIVE = /<script|<foreignObject|<iframe|<embed|<object|<!ENTITY|javascript:|\son[a-z]+\s*=/i;
+   is here too: it is how an XML file is made to expand without end.
+   SEC-25: "&#106;avascript:" spells the same link, and an href may be
+   changed later by <set>/<animate>; so no character references, and a link
+   (href, xlink:href) only to a part of the same picture ("#..."). */
+const SVG_ACTIVE =
+  /<script|<foreignObject|<iframe|<embed|<object|<!ENTITY|javascript:|\son[a-z]+\s*=|&#|\bhref\s*=\s*["'](?!#)/i;
 
 /** What the file IS, read from its bytes, or why it is refused. */
 function readLogo(bytes: Buffer): { type: LogoType } | { reason: string } {

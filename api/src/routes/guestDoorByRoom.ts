@@ -109,6 +109,8 @@ byRoom.post("/by-room/open", async (c) => {
   const digits = String(b.code ?? "").replace(/\D/g, "");
   const ticket = String(b.ticket ?? "");
   if (digits.length !== 6 || ticket === "") return c.json({ verified: false, error: REFUSED }, 401);
+  /* SEC-06: as the link's own verify (guestDoor.ts). */
+  if (tooOften(`verify:${sha256(ticket)}`, "open")) return c.json({ verified: false, error: REFUSED }, 429);
 
   const unlock = randomBytes(32).toString("base64url");
   const rows = await ask<{ ok: boolean }>(

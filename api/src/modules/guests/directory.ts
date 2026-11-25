@@ -243,6 +243,7 @@ directory.patch("/:code/guests/:id", async (c) => {
      which every guest has. Refused in words, before anything is written. */
   const fullName = text(input.fullName);
   if (fullName === null) return c.json({ ok: false, reason: "A guest has a name." }, 409);
+  if (fullName && fullName.length > 120) return c.json({ ok: false, reason: "A name is at most 120 characters." }, 409);
   const title = text(input.title);
   if (title && !TITLES.includes(title)) {
     return c.json({ ok: false, reason: `A title is ${TITLES.join(", ")} or none.` }, 409);
