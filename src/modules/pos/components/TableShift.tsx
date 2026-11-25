@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { ArrowRightLeft, Merge } from "lucide-react";
-import { Button, toast } from "@/components/ui";
+import { toast } from "@/components/ui";
 import { getFloor, moveOrder, joinTable, type Order } from "@/modules/pos/data/till";
 import { AskDialog, type Ask, type Reply } from "@/modules/pos/components/AskDialog";
 
@@ -10,20 +9,19 @@ import { AskDialog, type Ask, type Reply } from "@/modules/pos/components/AskDia
    restaurant. Nothing prints; the Kitchen screen shows the new table by
    itself. Join says it cannot be undone before it is done.
 
-   The Till's two buttons and their questions, drawn once and used by the
-   Till and the Terminal alike (D27-372). The server refuses what it must,
-   and its sentence is read in the same box.
+   The two acts and their questions, written once and used by the Till and
+   the Terminal alike (D27-372), from their More menu (UXO-04, UXO-16). The
+   server refuses what it must, and its sentence is read in the same box.
    ══════════════════════════════════════════════════════════════════ */
 
-export function TableShift({ hotelId, order, onChanged, className }: {
-  hotelId: string; order: Order; onChanged: () => void; className?: string;
-}) {
+/** `order`: null while none is open (the Terminal), when it does nothing. */
+export function useTableShift(hotelId: string, order: Order | null, onChanged: () => void) {
   const [ask, setAsk] = useState<Ask | null>(null);
   const [busy, setBusy] = useState(false);
 
   const shifted = async (join: boolean, label: string, tableId: string): Promise<Reply | undefined> => {
     setBusy(true);
-    const res = await (join ? joinTable : moveOrder)(hotelId, order.id, tableId);
+    const res = await (join ? joinTable : moveOrder)(hotelId, order!.id, tableId);
     setBusy(false);
     if (!res.ok) return { refused: res.reason };
     toast.success(join ? `${label} joined this bill` : `Moved to ${label}`);
@@ -32,6 +30,7 @@ export function TableShift({ hotelId, order, onChanged, className }: {
   };
 
   const shift = async (join: boolean) => {
+    if (!order) return;
     const floor = await getFloor(hotelId, order.outlet).catch(() => null);
     const sections = floor?.sections ?? [];
     if (!sections.some((s) => s.tables.some((t) => t.orderId === order.id))) {
@@ -67,17 +66,10 @@ export function TableShift({ hotelId, order, onChanged, className }: {
     });
   };
 
-  return (
-    <>
-      <Button variant="secondary" size="lg" className={className ?? "w-full"} loading={busy} onClick={() => void shift(false)}>
-        <ArrowRightLeft className="size-4" />
-        Move to another table
-      </Button>
-      <Button variant="secondary" size="lg" className={className ?? "w-full"} loading={busy} onClick={() => void shift(true)}>
-        <Merge className="size-4" />
-        Join another table
-      </Button>
-      <AskDialog ask={ask} onClose={() => setAsk(null)} />
-    </>
-  );
+  return {
+    busy,
+    /** Move (false) or Join (true): asks which table, then does it. */
+    shift: (join: boolean) => void shift(join),
+    dialog: <AskDialog ask={ask} onClose={() => setAsk(null)} />,
+  };
 }

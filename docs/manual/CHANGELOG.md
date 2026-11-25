@@ -2,6 +2,8 @@
 
 One line per chapter and picture set, in the order they were committed; the decision numbers are the owner's.
 
+- 25 Nov, A8 (D27-400, wave 2): A8.2 says the eye opens the bill over Tables with Clear after payment, and that Close early is the owner's, an Admin's and the GM's only, apart from New parcel; A8.6 says the bill's tab opens in the tap and a refused tab is offered as Open the bill; A8.7 says what is always in sight and what is under More (Move and Join, Discount, Part, NC, the allowance, Close unpaid), card and UPI to the rupee on Automatic round-off, and the restaurant's reasons as one tap; A8.8 says the Terminal's More, its Part - pay two ways, and no discount or allowance there; A8.10 has Reasons. No pictures retaken: A8-01 and A8-40 (Tables' header), A8-15 and A8-26 (the Till's open bill) show the old buttons.
+
 - 25 Nov, A8 (D27-400, wave 1): A8.7 says each of Cash, Card and UPI shows its amount, Cash given works out the change, and × sits apart from +; A8.8 says the Terminal prints the bill before payment, keeps the paid bill on screen to print, shows Ready at once and a dash with no order; A8.9 says a typed drawer count survives a step change and Close asks first with the figures. No pictures retaken yet: A8-15, A8-26, A8-32 and A8-33 show the old buttons.
 - 25 Nov, A9 (D27-400, wave 1): A9 (Bar stock and the kitchen's sheet) says changing the Day, the place or Closing / Morning count with counts typed asks Keep them or Discard. No picture changed.
 - 25 Nov, A8 (the owner, 25 November): A8.7 has Food and liquor on separate bills (the button in the Till's list and the Terminal's, the two slips, and that they add up to one payment). No picture yet: the bill's figure A8-14 still shows one bill.

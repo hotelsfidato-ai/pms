@@ -16,9 +16,11 @@ import { moneyPrecise } from "@/lib/format";
    notes, so it comes off the change too.
    ══════════════════════════════════════════════════════════════════ */
 
-/** What a pay button takes: cash to the rupee, as the server settles it. */
-export function toPay(method: string, payable: number): number {
-  return method === "cash" ? Math.round(payable) : payable;
+/** What a pay button takes: cash to the rupee, as the server settles it -
+    and card and UPI too at a hotel on automatic round-off (192), which the
+    order says (`autoRoundOff`). */
+export function toPay(method: string, payable: number, autoRound = false): number {
+  return method === "cash" || autoRound ? Math.round(payable) : payable;
 }
 
 /** Cash given less the cash bill and any tip; null until a figure is typed. */

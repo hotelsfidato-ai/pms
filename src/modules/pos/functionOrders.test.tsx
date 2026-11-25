@@ -239,11 +239,16 @@ describe("the Till - an order on a function", () => {
 
     const charge = await screen.findByRole("button", { name: "Charge to Sharma wedding" });
     expect(charge.getAttribute("data-variant")).toBe("primary");
-    for (const name of ["Cash ₹336.00", "Card ₹336.00", "UPI ₹336.00", /^Charge to room$/, /Part - pay two ways/]) {
+    for (const name of ["Cash ₹336.00", "Card ₹336.00", "UPI ₹336.00", /^Charge to room$/]) {
       expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled,
         String(name)).toBe(true);
     }
     expect(within(charge.parentElement!).getByText(/the host pays for it there/)).toBeTruthy();
+    /* Part, behind More since UXO-04: greyed, and it says why. */
+    fireEvent.keyDown(screen.getByRole("button", { name: /^More/ }), { key: "Enter" });
+    const part = within(await screen.findByRole("menu")).getByRole("menuitem", { name: /Part - pay two ways/ });
+    expect(part.getAttribute("aria-disabled")).toBe("true");
+    expect(part.textContent).toMatch(/Sharma wedding's bill: the host pays there/);
   });
 });
 

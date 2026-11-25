@@ -11,6 +11,58 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-25 · Wave 2, the Till, the Terminal, Tables and Restaurant setup (D27-400, the council's plan)
+
+**Asked for:** the owner's "go with the council" and "build everything, don't ask" (D27-400), lane POS wave 2:
+UXO-04 + UXO-16, UXO-02, UXO-32, UXO-09, UXO-19, UXO-15 (`.local/w2-pos.md`), and Wave 1's open point: the pay
+buttons at a hotel on automatic round-off. Migration 278.
+
+**Shipped**
+- Till (UXO-04): Send, the function charge, the room, the tip, Cash/Card/UPI and Cash given stay in sight; Discount,
+  Round off, the service charge, Separate bills, Part, Move, Join, then NC, the owner's allowance and Close unpaid (last,
+  red) are behind the kit's `Menu` "More"; a greyed row says why. A ticked Separate bills is said under the bill.
+- Terminal (UXO-16, UXO-15): the same More (service charge, Coupon, Separate bills, Part, Move, Join, NC, Close unpaid);
+  Charge to a room and the tip share one row. Part - pay two ways is the Till's exported `SplitPanel`; no discount and
+  no allowance on the Terminal (Q7). `TableShift` is now the hook `useTableShift`, for both menus.
+- Tables (UXO-02): the eye opens the Till's exported `OrderPanel` in a Drawer over the floor; once the bill is finished
+  the sheet offers `Clear <table>`. `OrderPanel` now owns its strike, one fewer and one more (was the Till page's);
+  Customise only where the page passes it (the Till).
+- Tables (UXO-32): Close early for `can(role, "edit", "room_config")` only (the server's own rule; `mayReach(SETUP)`
+  would have shown it to the kitchen manager, whom the server refuses), set apart from New parcel. **The server let every
+  waiter close the restaurant** (`TILL`): `POST /till/outlet/:outlet/closed` is now `OUTLET_CLOSE`, `room_config` edit -
+  the owner, an Admin, the GM (Restaurant setup's three). The hotel manager loses it too: the safest small reading.
+- Reasons (UXO-09, 278): `pos_outlets.reasons text[]`, empty by default, at most 20 (a check), each up to 60 letters
+  (the route); `POST /till/setup/reasons` (TILL_SETUP); the setup read and every order carry them (the restaurant's,
+  REST). Restaurant setup has a Reasons card, one per line. `AskDialog`'s field takes `presets`: chips over the box,
+  one tap fills it, the box stays to type in. Offered on: a sent dish taken off or sent to the GM, one fewer of it,
+  Close unpaid, NC (and sent to the GM), a paid bill's void (its first question). Both Till and Terminal.
+- Bill printing (UXO-19): where the KOT section (already read by every restaurant screen) says no bill printer, the tab
+  opens in the tap and is pointed at the bill when the server answers; a printer hotel opens none. A tab refused
+  anyway is offered as "Open the bill", whose own tap opens it.
+- Round-off (Wave 1's open point): the order carries `autoRoundOff` (`hotels.pos_round_off = 'automatic'`);
+  `toPay(method, payable, autoRound)` and the Part panel's bill round card and UPI to the rupee there, as the settle does.
+- Kit: `Menu` takes an optional `className` for its trigger (full width in the till's column). Nothing else changes.
+
+**Proved**
+- `api/test/modules/pos/wave2Pos.test.ts` (3): a waiter refused Close early and Reopen (403), the owner both - failed
+  with 200 before the gate; reasons empty, refused for a waiter, a non-list, 21, 61 letters, trimmed and de-duplicated,
+  on the order; `autoRoundOff` on the order and a card settle taking `Math.round(gross)`.
+- `src/modules/pos/wave2.test.tsx` (10): the Till's visible buttons and More's order; card/UPI at ₹725.00 on automatic
+  round-off (Till, Terminal, `toPay`); the Terminal's More without Discount or allowance and a cash + card split; a
+  reason tapped is the reason sent, none set is as before, the GM's list saved trimmed; Tables settles in the sheet and
+  Clears there; Close early for the GM, not a waiter, the bar or the kitchen manager. `KotStation.test.tsx`: the tab opens in the tap with no
+  bill printer, none opens with one, a refused tab is offered. Fail-first: toPay without the round, Close early for
+  all, no pre-opened tab, no chips - each failed its test; restored.
+- Updated to the More menu, not weakened: `noCharge`, `restaurantExtras`, `restaurantFixes`, `tableShift`,
+  `functionOrders` (Part greyed with its reason), `KotStation` (the print cases now wait for the KOT section).
+
+**Left open**
+- Pictures: A8-01 and A8-40 (Tables' header), A8-15 and A8-26 (the Till's open bill) show the old buttons.
+- The reasons have no words: the GM types them (the master's note, the owner away).
+- The hotel manager can no longer Close early; if the owner wants them to, a grant names them.
+
+---
+
 ## 2026-11-25 · Wave 1, the Till, the Terminal and Close restaurant day (D27-400, the council's plan)
 
 **Asked for:** the owner's "go with the council" (D27-400), lane POS: UXO-01, UXO-03, UXO-05 + MOT-05, UXO-06,
