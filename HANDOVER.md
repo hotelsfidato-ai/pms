@@ -48,6 +48,11 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **25 November, 06:10: RELEASE 24 READY AT 68e5eb02 (`release/r24`, copy `.claude/worktrees/release-r24`).** Food
+> and liquor on separate bills (migration 276), merged into cp6 (a78f2915). Gates run 4 green in the clean copy
+> (web 247/1,629, API 261/3,311, db 2,119, replay 276, PG16, restore 42, to minute). Website built once:
+> `index-BnT3BvtQ.js`. Steps sent: `.local/release-24-steps.md`. Copy separate-bills recycled.
+
 > **25 November: D27-401, THE HP LAPTOP AS THE SERVER'S MONITOR SCREEN, STEPS READY, NOT RUN.** The owner: "my HP is
 > the monitor for the server", and the machine they deploy from. `deploy/MONITOR-SCREEN.md` A1-A8 (Netdata on the
 > server at 127.0.0.1 only, seen through an SSH tunnel whose key reaches that port alone; HP full screen at sign-in;

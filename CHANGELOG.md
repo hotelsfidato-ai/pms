@@ -141,6 +141,34 @@ changed chapter's contact sheets before copying it to final.
 
 ---
 
+## 2026-11-25 · Food and liquor on separate bills, release 24 ready; the council's UX and security plan (the owner)
+
+**Asked for:** "Few guests want separate bill for liquor & food ... start this in locals"; "send me the release 24
+steps when checks pass"; a code map of every file; then a council of agents to weigh the owner's pasted UX, design,
+motion and security lists into a plan ("go with the council, start wave 1 after release 24", D27-400).
+
+**Shipped**
+- Separate bills: migration 276, the Till's and Terminal's button, Bill · Food and Bill · Liquor adding up to one
+  payment (details: `src/modules/pos/CHANGELOG.md`, 25 November). Merged a78f2915; release 24 = 68e5eb02,
+  `index-BnT3BvtQ.js`, steps `.local/release-24-steps.md`.
+- Code map (not the PMS, not committed): `.local/codemap/` (build.mjs, page.html, README.md): 1,671 files, 5,160
+  imports, three.js 0.160.0.
+- The council (wf_a168604f-f44): 192 findings, 49 already good, 143 weighed; `.local/ux-security-plan.md`.
+
+**Found**
+- MEMORY 483: a heavy job during the gates spoiled a run. Gates runs 1 and 3 timed out under load (the code map, the
+  council), run 2 was killed from outside; run 4 clean.
+
+**Proved**
+- Gates run 4 on 68e5eb02 (`.local/gates-separate-bills.log`, 56 min): all exit 0.
+
+**Left open**
+- The owner's release 24 A1-A8; then the security code fixes and Wave 1 (D27-400).
+
+**Commits:** `68e5eb02 a78f2915 74b54857 cf0fdcd6`
+
+---
+
 ## 2026-11-20 · Shimla's full reset added to release 23 (the owner, 20 November)
 
 **Asked for:** "delete Shimla's data and start it from today ... a full reset, and I have to backfill data"; "include
