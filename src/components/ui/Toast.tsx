@@ -135,7 +135,7 @@ function ToastItem({ toast: t }: { toast: Toast }) {
         type="button"
         onClick={() => dismiss(t.id)}
         aria-label="Dismiss"
-        className="text-grey-500 hover:text-ink-900 transition-colors duration-150 shrink-0"
+        className="p-1 -m-1 pointer-coarse:p-3.5 pointer-coarse:-m-3.5 rounded-sm text-grey-500 hover:text-ink-900 transition-colors duration-150 shrink-0"
       >
         <X className="size-3.5" />
       </button>

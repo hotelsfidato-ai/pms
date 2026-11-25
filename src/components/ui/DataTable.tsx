@@ -379,7 +379,7 @@ export function Pagination({
               onClick={() => onPageChange(entry)}
               aria-current={entry === page ? "page" : undefined}
               className={cn(
-                "min-w-8 h-8 px-2 rounded-sm text-sm tabular transition-colors duration-150",
+                "min-w-8 h-8 pointer-coarse:min-w-11 pointer-coarse:h-11 px-2 rounded-sm text-sm tabular transition-colors duration-150",
                 entry === page
                   ? "bg-ink-900 text-white font-medium"
                   : "text-grey-600 hover:bg-grey-100 hover:text-ink-900",
@@ -411,7 +411,7 @@ function PageButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "h-8 px-2.5 rounded-sm text-sm transition-colors duration-150",
+        "h-8 pointer-coarse:h-11 px-2.5 rounded-sm text-sm transition-colors duration-150",
         "text-grey-600 hover:bg-grey-100 hover:text-ink-900",
         "disabled:text-grey-300 disabled:hover:bg-transparent disabled:cursor-not-allowed",
       )}

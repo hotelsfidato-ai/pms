@@ -175,7 +175,7 @@ export const SearchInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTML
           ref={ref}
           type="search"
           className={cn(
-            "w-full h-9 pl-9 pr-3 text-base bg-white text-ink-900 placeholder:text-grey-400",
+            "w-full h-9 pl-9 pr-3 text-base pointer-coarse:h-11 pointer-coarse:text-[16px] bg-white text-ink-900 placeholder:text-grey-400",
             "border border-grey-300 rounded-md",
             "transition-colors duration-150 ease-out",
             "hover:border-grey-400",

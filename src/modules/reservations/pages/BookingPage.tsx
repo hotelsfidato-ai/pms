@@ -3,6 +3,7 @@ import { useQuery, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "react-router";
 import { Plus, Trash2, AlertTriangle, ListPlus, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { LeaveGuard } from "@/components/app/LeaveGuard";
 import { money, moneyPrecise, dateShort } from "@/lib/format";
 import { useUi } from "@/lib/ui";
 import { useCurrentHotel, useRole, useSession } from "@/lib/session";
@@ -737,9 +738,14 @@ export default function BookingPage() {
   const company = (billable.data ?? []).find((c) => c.id === companyId) ?? null;
   const setLine = (key: number, next: Line) =>
     setLines((ls) => ls.map((l) => (l.key === key ? next : l)));
+  /* Half-typed: leaving asks first (PAT-15). The rooms and dates alone
+     are not, since a link from the Calendar fills them in. */
+  const typed = [guestName, phone, email, companyName, groupName, notes, specialRequest, advance]
+    .some((v) => v.trim() !== "");
 
   return (
     <Page>
+      <LeaveGuard when={typed && !saving} />
       <PageHeader
         title="New booking"
         description={isWalkIn
