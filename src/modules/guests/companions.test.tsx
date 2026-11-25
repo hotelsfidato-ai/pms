@@ -97,6 +97,7 @@ describe("adults in the room", () => {
     type(/^Full name/, "Asha Rao");
     type(/^Document/, "aadhaar");
     type(/^Number/, "1234");
+    fireEvent.blur(screen.getByLabelText(/^Number/));
     expect(document.querySelector("[data-id-wrong]")?.textContent).toMatch(/Aadhaar/);
     expect(save().disabled).toBe(true);
   });

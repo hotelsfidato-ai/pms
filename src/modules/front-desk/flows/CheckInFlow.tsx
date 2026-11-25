@@ -35,12 +35,17 @@ import { getTaxRate } from "@/modules/finance";
    ══════════════════════════════════════════════════════════════════ */
 
 export function CheckInFlow({
-  hotelId, stay, businessDate, onDone,
+  hotelId, stay, businessDate, onDone, startId,
 }: {
   hotelId: string;
   stay: Stay;
   businessDate: string;
-  onDone?: () => void;
+  /** The room the guest went into. */
+  onDone?: (room: string) => void;
+  /** THE ID ALREADY TYPED (UXF-09): New booking's Booked card opens this in
+      place with what was typed there, for an arrival today. Held on the
+      screen only; nothing is stored before the check-in sends it. */
+  startId?: GuestId;
 }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -60,7 +65,8 @@ export function CheckInFlow({
   /* The hotel's defaults (D27-243 3.6) start the ID; the guest's own
      nationality on file wins. */
   const rules = useCurrentHotel()?.deskRules;
-  const [guestId, setGuestId] = useState<GuestId>(() => deskGuestId(rules, stay.nationality));
+  const firstId = () => startId ?? deskGuestId(rules, stay.nationality);
+  const [guestId, setGuestId] = useState<GuestId>(firstId);
   const id = guestIdState(guestId, businessDate);
   const [earlyReason, setEarlyReason] = useState("");
   const [waiveEarly, setWaiveEarly] = useState(false);
@@ -165,7 +171,7 @@ export function CheckInFlow({
 
   const reset = () => {
     setAdults(String(stay.adults)); setChildren(String(stay.children));
-    setRoomNumber(stay.roomNumber); setGuestId(deskGuestId(rules, stay.nationality));
+    setRoomNumber(stay.roomNumber); setGuestId(firstId());
     setEarlyReason(""); setWaiveEarly(false); setOffersAgreed(false); setRatePlan(stay.ratePlan);
     setConfirming(false); setChanging({}); setOtherId(false); setPrepaid(undefined);
   };
@@ -196,7 +202,7 @@ export function CheckInFlow({
       setOpen(false);
       reset();
       qc.invalidateQueries();
-      onDone?.();
+      onDone?.(roomNumber);
     } else {
       toast.error("Could not check in", res.reason);
     }

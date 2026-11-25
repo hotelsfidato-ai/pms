@@ -1138,7 +1138,10 @@ function AddChargeDialog({
   onDone: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [category, setCategory] = useState<ChargeCategory>("Food");
+  /* NO CATEGORY UNTIL ONE IS CHOSEN (D27-400 wave 2, from UXF-25): it opened
+     on Food, so a laundry charge left as it opened was billed as food. A
+     pick from the hotel's list fills it. */
+  const [category, setCategory] = useState<ChargeCategory | "">("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
   const [taxable, setTaxable] = useState(true);
@@ -1219,8 +1222,9 @@ function AddChargeDialog({
               <NativeSelect
                 id={id}
                 value={category}
-                onChange={(e) => setCategory(e.target.value as ChargeCategory)}
+                onChange={(e) => setCategory(e.target.value as ChargeCategory | "")}
               >
+                <option value="">-</option>
                 {CHARGE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
               </NativeSelect>
             )}
@@ -1294,18 +1298,19 @@ function AddChargeDialog({
           )}
 
           {/* A greyed button says why (UXF-25). */}
-          {(!description.trim() || !(value > 0)) && (
+          {(!category || !description.trim() || !(value > 0)) && (
             <p className="text-sm text-grey-600 text-right" data-why-greyed>
-              {!description.trim() ? "Type what the charge is for." : "Type the amount."}
+              {!category ? "Choose the category." : !description.trim() ? "Type what the charge is for." : "Type the amount."}
             </p>
           )}
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button variant="primary"
               /* More than zero (QA FI-4, FI-20). */
-              disabled={!description.trim() || !(value > 0)}
+              disabled={!category || !description.trim() || !(value > 0)}
               loading={saving}
               onClick={async () => {
+                if (!category) return;
                 setSaving(true);
                 try {
                   const res = await postCharge(hotelId, stay.id, {
@@ -1317,7 +1322,7 @@ function AddChargeDialog({
                     /* What was STORED, not the preview (FI-11). */
                     toast.success("Charge posted", `${res.data
                       ? money(res.data.amount + res.data.tax) : money(value + (tax ?? 0))} on room ${stay.roomNumber}`);
-                    setDescription(""); setAmount(""); setOverLimit(null); setAllowReason("");
+                    setCategory(""); setDescription(""); setAmount(""); setOverLimit(null); setAllowReason("");
                     setOpen(false);
                     onDone();
                   } else if (res.needs === "credit-limit") {
