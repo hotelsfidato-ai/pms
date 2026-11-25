@@ -2,6 +2,11 @@
 
 One line per chapter and picture set, in the order they were committed; the decision numbers are the owner's.
 
+- 25 Nov, A0 (D27-400, wave 1): A0.3 says a window closes with its ✕, its Cancel or Esc, not with a click beside it, and what a broken screen shows (Something went wrong on this screen, Try again); A0.6 says Find a screen finds a booking by the exact room number. No picture changed.
+- 25 Nov, A2 (D27-400, wave 1): A2.2 says New booking asks Leave without saving? before another screen opens with a guest's details typed, and keeps nothing on the computer; A2.8's Take them out of the room asks first (Keep the room, Take them out). Figure A2-19's arrow 5 still points at the line, which is unchanged until pressed.
+- 25 Nov, A4 (D27-400, wave 1): A4.3 and A4.7 say amounts may be typed with commas (1,500, 1,50,000), an empty Amount shows a dash, and a greyed Post charge or Take payment says why above it. Figure A4-05 shows an amount typed, so it is unchanged.
+- 25 Nov, A5 (D27-400, wave 1): A5.4's Watch out says a refused check-out keeps the window open with the reason in red and the leaving-early reason still typed (no longer the Could not check out message); A5.7 says Give refund's greyed reason and commas. No picture changed.
+- 25 Nov, A13 (D27-400, wave 1): the function's bill takes an amount with commas, and a greyed Take payment says why. No picture changed.
 - 25 Nov, A8 (the owner, 25 November): A8.7 has Food and liquor on separate bills (the button in the Till's list and the Terminal's, the two slips, and that they add up to one payment). No picture yet: the bill's figure A8-14 still shows one bill.
 - 21 Nov, A11 (D27-399): A11.9 Consumption no longer says it is "the only place an NC bill has a value": it is the only place its dishes are valued at MRP; NC bills (A11.4) shows each bill at menu prices. Found by the A11 video update.
 - 21 Nov, A16 (D27-399, book retakes 2): A16.11 (In short) has a row for cancelling a night audit by mistake (the owner or an Admin, A16.5 and A7.5); the Figure A16-17 caption and A16.3 agree, both read against the window's own code: the card is for a real hotel, a hotel with nothing in it says nothing is deleted, one that has traded lists numbers. The picture is unchanged.

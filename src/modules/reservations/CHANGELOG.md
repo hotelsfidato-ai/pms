@@ -8,6 +8,18 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · New booking asks "Leave without saving?" (PAT-15, D27-400 wave 1)
+
+**Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): leaving a half-filled New booking asks first; nothing stored on the PC.
+
+**Shipped.** `pages/BookingPage.tsx` mounts the shell's new `components/app/LeaveGuard.tsx` while a name, phone, email, company, group name, note, special request or advance is typed and the booking is not being saved. A click on a link to another screen opens Leave without saving? (Stay / Leave, Leave re-clicks the same link so the menu drawer closes as before); closing or reloading the tab gets the browser's question (`beforeunload`). Nothing goes to localStorage.
+
+**Proved.** `components/app/leaveGuard.test.tsx` 3 of 3 (asks, Stay keeps the screen, Leave goes where the link said; beforeunload prevented; nothing asked when nothing is typed); `src/modules/reservations` in the lane's 605 of 605.
+
+**Left open.** The browser's Back button and a screen opened from Ctrl K are not caught: react-router's `useBlocker` needs a data router, and `App.tsx` uses `BrowserRouter` (the master's file). Recommend moving to `createBrowserRouter` as its own change, then `useBlocker` in LeaveGuard.
+
+**Commits:** `f3e44b6c`
+
 ## 2026-11-07 · An old system's bookings come in through makeBooking (D27-383 item 7, by the build-all helper)
 
 Admin's Bring in old data (`api/src/modules/admin/oldSystem.ts`) makes each booking to come with `makeBooking`,

@@ -8,6 +8,20 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Room move asks before taking a guest out; check-in's dialog keeps what was typed (D27-400 wave 1)
+
+**Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): UXF-12, "take them out of the room" asks first; PAT-03/UXF-04, a click beside the Check in dialog no longer closes it.
+
+**Shipped.**
+- `flows/MoveRoomFlow.tsx`: "Take them out of the room without assigning another" opens a question in the Move window ("Take … out of room …? The booking stays; they will have no room.") with Keep the room and Take them out (danger); only the answer calls `unassignRoom`. Closing the window drops the question.
+- The Check in dialog (and every dialog) keeps its typed ID, party and early reason on a click beside it: one change in the shared `components/ui/Overlays.tsx`. Esc still closes it and `CheckInFlow`'s reset on close is unchanged (the plan: "Esc still closes it").
+
+**Proved.** `moveRoomWords.test.tsx` 2 of 2 (the new case: the first tap sends nothing, Keep the room clears the question, Take them out sends one request); `src/modules/front-desk` with the lane's other folders, 605 of 605 web tests in 110 files.
+
+**Left open.** The brief's version moved the line to its own menu item in StayActions; the question was put in place in the window instead, the smaller change. Say if the menu item is wanted.
+
+**Commits:** `f3e44b6c`
+
 ## 2026-11-07 · Check-in refuses a booking brought in with no rate; a dash for a stay with none (D27-383 item 7, by the build-all helper)
 
 A booking brought in from an old system with no rate (admin's Bring in old data, migration 280) is refused at
