@@ -20,6 +20,18 @@ project, still goes in the root `CHANGELOG.md`.
 
 **Commits:** this session's last two.
 
+---
+
+## 2026-11-25 · Wave 3, a checklist counts, and a failed item's note has its label (D27-400, UXO-23 safe half)
+
+**Shipped** (by the restaurant's wave-3 helper): `ChecklistFlow`'s description ends "7 of 12 ticked." or "3 of 12
+answered."; a failed item's note is a `Field` labelled "What is wrong with <item>" (was a placeholder and an
+aria-label). **No "All OK"** (the owner, D27-400 Q13): every item is answered by itself.
+**Proved** `housekeeping.test.tsx`'s inspection test: "0 of 2 answered.", then "1 of 2", no All OK button, the label
+in sight; the rest of the test unchanged.
+
+---
+
 ## 2026-11-25 · Wave 2, a mark asks only the board again (D27-400, UXO-22, PAT-14)
 
 **Shipped:** Clean, Inspected and a checklist's mark no longer call `invalidateQueries()`: everything is marked

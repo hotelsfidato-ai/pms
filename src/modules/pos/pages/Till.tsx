@@ -33,6 +33,7 @@ import { CashGiven, toPay } from "@/modules/pos/components/CashGiven";
 import { KotStatus, KotsSent } from "@/modules/pos/components/KotStation";
 import { BUSINESS_DATE } from "@/data/repositories";
 import { NewParcel } from "@/modules/pos/components/NewParcel";
+import { useMenuFilter } from "@/modules/pos/components/MenuFilter";
 import { ReadFailed, ReadStale } from "@/components/ui";
 import { AskDialog, SENT_STRIKE, roomAsk, type Ask, type Reply } from "@/modules/pos/components/AskDialog";
 
@@ -92,6 +93,7 @@ export default function TillPage() {
     queryFn: () => listOrders(hotelId),
   });
   const menu = useQuery(tillMenuQuery(hotelId));
+  const dishes = useMenuFilter(menu.data ?? []);
   /* The numbered Add-ons (D27-289) for Customise. */
   const numbered = useQuery(numberedAddonsQuery(hotelId));
   const [customising, setCustomising] = useState<OrderLine | null>(null);
@@ -287,17 +289,28 @@ export default function TillPage() {
                   A table number, or where the food is going. It prints on the
                   kitchen copy.
                 </p>
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    value={table}
-                    onChange={(e) => setTable(e.target.value)}
-                    placeholder="Table 4"
-                    className="flex-1 min-w-40 h-11 px-3 rounded-md border border-grey-300 text-base pointer-coarse:text-[16px]"
-                  />
-                  <Button variant="primary" onClick={start} loading={busy} size="lg">
-                    <Plus className="size-4" />
-                    Open
-                  </Button>
+                {/* A FORM, so Enter on a desk keyboard or Go on a phone
+                    opens the order (UXO-13), as New parcel's does. The box
+                    has its label above it (UXO-12): once a digit is typed
+                    the placeholder is gone. */}
+                <div className="flex flex-wrap items-end gap-2">
+                  <form className="contents" onSubmit={(e) => { e.preventDefault(); void start(); }}>
+                    <Field label="Table, or where it goes" className="flex-1 min-w-40">
+                      {(f) => (
+                        <input
+                          id={f.id}
+                          value={table}
+                          onChange={(e) => setTable(e.target.value)}
+                          placeholder="Table 4"
+                          className="w-full h-11 px-3 rounded-md border border-grey-300 text-base pointer-coarse:text-[16px]"
+                        />
+                      )}
+                    </Field>
+                    <Button type="submit" variant="primary" loading={busy} size="lg">
+                      <Plus className="size-4" />
+                      Open
+                    </Button>
+                  </form>
                   {/* A parcel (D27-359): named by its customer, no table. */}
                   <NewParcel hotelId={hotelId} outlet="REST"
                     onOpened={(o) => { setOpenId(o.id); refresh(); }} />
@@ -306,7 +319,9 @@ export default function TillPage() {
             </Card>
           ) : (
             <div className="space-y-6">
-              {menu.data?.map((cat) => (
+              {/* Search and section chips, the pad's own (UXO-14). */}
+              {(menu.data?.length ?? 0) > 0 && <div>{dishes.controls}</div>}
+              {dishes.filtered.map((cat) => (
                 <section key={cat.id}>
                   <h2 className="text-md font-semibold text-ink-900 mb-3">
                     {cat.name}
@@ -1717,15 +1732,22 @@ export function OrderPanel({
               </>
             )}
 
-            <div className="flex gap-2">
-              <input
-                list="chargeable-rooms"
-                value={room}
-                disabled={onFunction}
-                onChange={(e) => setRoom(e.target.value)}
-                placeholder="Room"
-                className="w-24 h-11 px-3 rounded-md border border-grey-300 text-base tabular pointer-coarse:text-[16px] disabled:bg-grey-50"
-              />
+            {/* Labelled above, and wide enough for the guests' names the
+                list offers (UXO-12): a charge to the wrong room is the
+                mistake this box can make. */}
+            <div className="flex items-end gap-2">
+              <Field label="Room" className="w-36 shrink-0">
+                {(f) => (
+                  <input
+                    id={f.id}
+                    list="chargeable-rooms"
+                    value={room}
+                    disabled={onFunction}
+                    onChange={(e) => setRoom(e.target.value)}
+                    className="w-full h-11 px-3 rounded-md border border-grey-300 text-base tabular pointer-coarse:text-[16px] disabled:bg-grey-50"
+                  />
+                )}
+              </Field>
               <datalist id="chargeable-rooms">
                 {(rooms.data ?? []).map((r) => (
                   <option key={r.folioId} value={r.room}>

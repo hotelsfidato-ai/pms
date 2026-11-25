@@ -11,6 +11,66 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-25 · Wave 3, the restaurant, kitchen and approvals (D27-400, the council's plan)
+
+**Asked for:** the owner's "go with the council" and "build everything, don't ask" (D27-400), lane wave 3
+(`.local/w3-pos.md`): UXO-33, UXO-12, UXO-13, VIS-07, UXO-17, UXO-35, UXO-31, UXO-14, UXO-24, UXO-34 (safe half), and
+the master's Wave 2 addition: Undo on the message for strike, Taken and Clear. No migration.
+
+**Shipped**
+- Tables (UXO-33): the tile's two actions say **Print** and **Bill** under the printer and the eye (the house's stacked
+  button, 10px corners), the joined tile's too; their aria-labels are unchanged.
+- Labels in sight (UXO-12): the Till's and the Terminal's table box is "Table, or where it goes"; the Till's room box is
+  "Room" and 144px wide, not 96; the Terminal's room is "Room" and its tip "Tip for the staff" (was an aria-label and
+  "Tip ₹").
+- Enter opens the order (UXO-13): the table box and its button are a `<form>` on the Till and the Terminal.
+- VIS-07: the kit's `Button` has `xl` - 64px (the Terminal's own thumb height, not the brief's 56: the Terminal's rule
+  is 64), a 20px label, the kit's grey when disabled. The Terminal's Open the order, Send to the kitchen and Charge to
+  the room use it; the two hand-made orange copies are gone.
+- UXO-14: the pad's search, Restaurant/Bar and section chips are one hook, `components/MenuFilter.tsx`
+  (`useMenuFilter`), used by the pad, the Till (which had none) and the Terminal (which had only "Find a dish"; it now
+  finds by short code too, and is "Search the menu").
+- UXO-17: on the pad, the dishes already sent and the KOTs sent fold into "6 dishes already sent" (`<details>`), closed
+  below 1024px, open on a wide screen where they are a column of their own. Read once as the pad opens.
+- UXO-35: the Terminal's Change outlet asks "Unlock this terminal from <outlet>?" (Unlock it) and is 44px tall.
+- UXO-24: `GET /till/day-end` adds `orders: [{id, orderNo}]` to the `open_orders` blocker; Finalize shows each as
+  "Open 20260825-9 on the Till" (`/pos/:code/till?order=`), and the uncleared-tables blocker "Clear them on Tables".
+- UXO-31 (Approvals, `src/pages/Approvals.tsx`, core): Refuse with no note says so under the note (Field's error), the
+  server's refusal shows in red under the buttons (was a message in the corner); Refuse sits after a spacer, at the
+  other end of the row; the empty state names "a void, NC or discount from the restaurant".
+- UXO-34, the safe half (Q13): the dish dialog's − and + are named "One fewer" and "One more". No add on pick.
+- Undo on Taken: `POST /till/orders/:id/taken {lineIds, undo: true}` puts the dishes back to Ready - only those
+  still served, on a bill still open; the same route and gate (TILL). The Terminal's Taken and Tables' "2 ready" show
+  "Paneer Tikka taken" / "Taken at AC7" with Undo for ten seconds.
+
+**Decided (the safest small option, for the owner to see)**
+- No Undo on a strike: a pending dish is struck, not removed (the audit trail of add-and-cancel is the point), and a
+  sent dish's strike is a manager's with a reason and writes the kitchen's wastage - its reverse is a new money and
+  permission rule. Tapping the dish again re-adds a pending one.
+- No Undo on Clear: `app.pos_clear_is_final` (migration 047) refuses un-clearing by design ("a settled bill is cleared,
+  not reopened"); undoing it would be a new rule and a migration. A mistaken Clear only frees a paid table.
+- No count badge on the Approvals menu entry: the sidebar has no badge support (council: skip if absent).
+
+**Proved**
+- Web: `wave3.test.tsx` 9/9 (the tile's words; labels; Enter submits on the Till and the Terminal; the xl button;
+  Change outlet asks and only Unlock it unlocks; chips and search on both; Taken's Undo posts `undo: true` on the
+  Terminal and on Tables; the pad folded on a phone and open on a wide screen; the Day end's two links).
+  `variationTypes.test.tsx` (the named quantity buttons; a pick does not add), `Button.test.tsx` (xl 64px, 20px, grey),
+  `purchasing.test.tsx` (Approvals: Refuse with no note is shown at the note, nothing sent). Updated for the new
+  words: `customAddons.test.tsx`, `oneMore.test.tsx` ("… already sent"), `restaurantFixes.test.tsx` (the Room box by
+  its label). Run together: `src/modules/pos`, `src/modules/stores`, `housekeeping.test.tsx`, `purchasing.test.tsx`,
+  `Button.test.tsx` - 51 files, 343 tests passed; `src/test`, `src/components`, `src/pages`, `src/modules/housekeeping`
+  184 of 185, the one `manual.test.ts` (manual.html is the master's to build). `tsc -p tsconfig.app.json` clean.
+- API: `kitchenTwo.test.ts` "a mistaken Taken is undone" (refused before it is taken; served back to ready; refused on a
+  closed bill, the dish stays served) and `till.test.ts`'s day end (the open bill by id): 92/92 with both files; the
+  API's `tsc --noEmit` clean.
+
+**Left open**
+- Pictures to retake (manual CHANGELOG): A8-01, A8-15, A8-26, A8-31, A8-33, the pad's, A12-03.
+- The Floor's Clear and a strike keep no Undo (above).
+
+---
+
 ## 2026-11-25 · Wave 2, the Till, the Terminal, Tables and Restaurant setup (D27-400, the council's plan)
 
 **Asked for:** the owner's "go with the council" and "build everything, don't ask" (D27-400), lane POS wave 2:

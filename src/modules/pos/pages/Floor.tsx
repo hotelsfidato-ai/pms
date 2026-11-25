@@ -86,8 +86,10 @@ const TILE: Record<TableState, string> = {
     dishes, and Clear is what its table needs. */
 const finished = (s: TableState) => s === "paid" || s === "closed";
 
-/* The tile's two small actions: 44px capsules, white on the tint. */
-const TILE_ACTION = "press size-11 grid place-items-center rounded-full border border-grey-300 bg-white text-grey-600 hover:text-ink-900 hover:border-grey-400 cursor-pointer";
+/* The tile's two small actions, white on the tint: the icon and its word
+   under it (UXO-33), the house's stacked button (Housekeeping's marks) - an
+   eye alone read as "view", and a hover title is nothing on a touch screen. */
+const TILE_ACTION = "press flex-1 min-h-12 py-1 flex flex-col items-center justify-center gap-0.5 rounded-[10px] border border-grey-300 bg-white text-xs font-medium text-grey-700 hover:text-ink-900 hover:border-grey-400 cursor-pointer";
 
 /** Restaurant setup (D22-6), where tables are laid out. */
 const SETUP = "/pos/:code/setup";
@@ -181,10 +183,19 @@ export default function FloorPage() {
   const take = async (table: FloorTable) => {
     if (!table.orderId || !table.readyIds?.length) return;
     setBusy(table.id);
-    const res = await takeDishes(hotelId, table.orderId, table.readyIds);
+    const orderId = table.orderId;
+    const readyIds = table.readyIds;
+    const res = await takeDishes(hotelId, orderId, readyIds);
     setBusy(null);
     if (!res.ok) return toast.error("Not taken", res.reason);
     refresh();
+    /* A Taken tapped on the wrong tile (D27-400, wave 3): Undo puts the
+       same dishes back at the pass, as the kitchen's Ready has. */
+    toast.success(`Taken at ${table.label}`, undefined, {
+      duration: 10_000,
+      action: { label: "Undo", onClick: () => void takeDishes(hotelId, orderId, readyIds, true)
+        .then((r) => { if (!r.ok) toast.error("Not undone", r.reason); refresh(); }) },
+    });
   };
 
   const sections = floor.data?.sections ?? [];
@@ -308,11 +319,13 @@ export default function FloorPage() {
                   <div className="flex gap-2 mt-2">
                     <button type="button" aria-label={`Print the bill for ${p.name}'s parcel`}
                       disabled={busy === t.id} onClick={() => void print(t)} className={TILE_ACTION}>
-                      <Printer className="size-4" />
+                      <Printer className="size-4" aria-hidden />
+                      Print
                     </button>
                     <button type="button" aria-label={`Open ${p.name}'s parcel`}
                       onClick={() => setBillFor({ orderId: p.orderId, label: t.label })} className={TILE_ACTION}>
-                      <Eye className="size-4" />
+                      <Eye className="size-4" aria-hidden />
+                      Bill
                     </button>
                   </div>
                 </div>
@@ -397,7 +410,8 @@ export default function FloorPage() {
                           onClick={() => t.orderId && setBillFor({ orderId: t.orderId, label: t.joinedTo ?? t.label })}
                           className={TILE_ACTION}
                         >
-                          <Eye className="size-4" />
+                          <Eye className="size-4" aria-hidden />
+                          Bill
                         </button>
                       </div>
                     </>
@@ -516,7 +530,8 @@ export default function FloorPage() {
                               onClick={() => void print(t)}
                               className={TILE_ACTION}
                             >
-                              <Printer className="size-4" />
+                              <Printer className="size-4" aria-hidden />
+                              Print
                             </button>
                             <button
                               type="button"
@@ -524,7 +539,8 @@ export default function FloorPage() {
                               onClick={() => t.orderId && setBillFor({ orderId: t.orderId, label: t.label })}
                               className={TILE_ACTION}
                             >
-                              <Eye className="size-4" />
+                              <Eye className="size-4" aria-hidden />
+                              Bill
                             </button>
                           </>
                         )}
