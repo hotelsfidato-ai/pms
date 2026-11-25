@@ -28,6 +28,7 @@ import {
 import { StartHere } from "@/components/app/StartHere";
 import { listOrders, listEarlierBills, getOrder, listChargeableRooms, openOrder, addLine, voidLine, setLineQty, settleOrder, sendToKitchen, abandonOrder, voidPaidBill, giveNoCharge, sendToGm, changePaymentMode, STRIKES_SENT, applyDiscount, clearDiscount, setRoundOff, settleSplit, listPromotions, applyPromotion, setServiceCharge, setSeparateBills, setOrderHeader, getOwnerAllowance, getAllowancePlan, settleToAllowance, allowanceWords, isBarDish, numberedAddonsQuery, tillMenuQuery, setNumberedAddons, addExtras, customInputs, type CustomAddon, type Order, type OrderLine, type LineAddon, type MenuItem, type OrderSummary, type TenderInput, type CashId } from "@/modules/pos/data/till";
 import { CashIdFields } from "@/modules/pos/components/CashIdFields";
+import { CashGiven, toPay } from "@/modules/pos/components/CashGiven";
 import { KotStatus, KotsSent } from "@/modules/pos/components/KotStation";
 import { BUSINESS_DATE } from "@/data/repositories";
 import { NewParcel } from "@/modules/pos/components/NewParcel";
@@ -356,7 +357,7 @@ export default function TillPage() {
                     value={table}
                     onChange={(e) => setTable(e.target.value)}
                     placeholder="Table 4"
-                    className="flex-1 min-w-40 h-11 px-3 rounded-md border border-grey-300 text-base"
+                    className="flex-1 min-w-40 h-11 px-3 rounded-md border border-grey-300 text-base pointer-coarse:text-[16px]"
                   />
                   <Button variant="primary" onClick={start} loading={busy} size="lg">
                     <Plus className="size-4" />
@@ -1545,7 +1546,10 @@ function OrderPanel({
                     type="button"
                     onClick={() => onStrike(line.id)}
                     aria-label={`Strike ${line.name}`}
-                    className="press size-11 grid place-items-center rounded-full text-grey-500 hover:text-brand-red-700 hover:bg-brand-red-50 shrink-0 cursor-pointer"
+                    /* A gap from the + (UXO-10): an unsent dish strikes at one
+                       tap, so it must not sit a finger from the most-tapped
+                       button. The Terminal's and the pad's are set apart too. */
+                    className="press size-11 grid place-items-center rounded-full text-grey-500 hover:text-brand-red-700 hover:bg-brand-red-50 shrink-0 ml-4 cursor-pointer"
                   >
                     <X className="size-4" />
                   </button>
@@ -1745,7 +1749,7 @@ function OrderPanel({
                 disabled={onFunction}
                 onChange={(e) => setRoom(e.target.value)}
                 placeholder="Room"
-                className="w-24 h-11 px-3 rounded-md border border-grey-300 text-base tabular disabled:bg-grey-50"
+                className="w-24 h-11 px-3 rounded-md border border-grey-300 text-base tabular pointer-coarse:text-[16px] disabled:bg-grey-50"
               />
               <datalist id="chargeable-rooms">
                 {(rooms.data ?? []).map((r) => (
@@ -1775,7 +1779,7 @@ function OrderPanel({
               <label htmlFor="till-tip" className="text-sm text-grey-600 shrink-0">Tip for the staff</label>
               <input id="till-tip" value={tip} inputMode="decimal" disabled={onFunction}
                 onChange={(e) => setTip(e.target.value)} placeholder="₹ none"
-                className="w-28 h-11 px-3 rounded-md border border-grey-300 text-base tabular disabled:bg-grey-50" />
+                className="w-28 h-11 px-3 rounded-md border border-grey-300 text-base tabular pointer-coarse:text-[16px] disabled:bg-grey-50" />
               <span className="text-xs text-grey-500">with cash, card or UPI below</span>
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -1787,12 +1791,16 @@ function OrderPanel({
                   loading={busy}
                   disabled={onFunction || live.length === 0}
                   onClick={() => void settle(m.key)}
+                  className="h-auto min-h-11 py-1.5 px-3 flex-col gap-0"
                 >
-                  <m.icon className="size-4" />
-                  {m.label}
+                  <span className="inline-flex items-center gap-2"><m.icon className="size-4" />{m.label}</span>{" "}
+                  {/* What it takes, cash to the rupee (UXO-03). */}
+                  <span className="text-sm tabular text-grey-600">{moneyPrecise(toPay(m.key, order.payable))}</span>
                 </Button>
               ))}
             </div>
+            <CashGiven id="till-cash-given" payable={order.payable} tip={tip} disabled={onFunction}
+              className="h-11 px-3 rounded-md border border-grey-300 text-base" />
 
             <Button
               variant="secondary"

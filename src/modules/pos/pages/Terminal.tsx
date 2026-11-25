@@ -13,7 +13,9 @@ import { useUi } from "@/lib/ui";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 import { toast, Button, StatusPill } from "@/components/ui";
-import { listOrders, getOrder, listChargeableRooms, openOrder, addLine, voidLine, setLineQty, takeDishes, sendToKitchen, settleOrder, abandonOrder, giveNoCharge, sendToGm, STRIKES_SENT, setOrderHeader, setServiceCharge, setSeparateBills, applyPromotion, isBarDish, numberedAddonsQuery, tillMenuQuery, setNumberedAddons, addExtras, customInputs, type CustomAddon, type MenuItem, type OrderLine, type LineAddon, type CashId } from "@/modules/pos/data/till";
+import { listOrders, getOrder, listChargeableRooms, openOrder, addLine, voidLine, setLineQty, takeDishes, sendToKitchen, settleOrder, abandonOrder, giveNoCharge, sendToGm, STRIKES_SENT, setOrderHeader, setServiceCharge, setSeparateBills, applyPromotion, isBarDish, numberedAddonsQuery, tillMenuQuery, setNumberedAddons, addExtras, customInputs, type CustomAddon, type MenuItem, type Order, type OrderLine, type LineAddon, type CashId } from "@/modules/pos/data/till";
+import { CashGiven, toPay } from "@/modules/pos/components/CashGiven";
+import { useLiveOrders } from "@/lib/useLiveOrders";
 import { CashIdFields } from "@/modules/pos/components/CashIdFields";
 import { FunctionPicker } from "@/modules/pos/components/FunctionPicker";
 import { listPosOutlets } from "@/modules/pos/data/posBridge";
@@ -83,6 +85,9 @@ const STEP = "press size-11 grid place-items-center rounded-full border border-g
 
 export default function TerminalPage() {
   const hotelId = useHotel();
+  /* The kitchen's Ready reaches the open bill at once, as on the Till and
+     Tables (UXO-06): the 30-second poll below stays as the floor. */
+  useLiveOrders(hotelId);
   const qc = useQueryClient();
   /* The menu's word, in the heading and the tab (QA X-4, POS-10): the tab
      kept the last page's title, and the heading was the question. */
@@ -165,6 +170,16 @@ export default function TerminalPage() {
     void qc.invalidateQueries({ queryKey: ["folio"] });
   };
 
+  /* ONE JOURNEY A DISH, the Till's applyOrder (UXO-05): every till write
+     returns the server's whole order, so it goes straight on the screen
+     and only the list and the folio refetch, in the background. Three
+     journeys a dish was how a waiter tapped twice and rang it twice. */
+  const applyOrder = (o: Order) => {
+    qc.setQueryData(["till-order", hotelId, o.id], o);
+    void qc.invalidateQueries({ queryKey: ["till-orders"] });
+    void qc.invalidateQueries({ queryKey: ["folio"] });
+  };
+
   const chooseOutlet = (code: string) => {
     setOutlet(code);
     try { localStorage.setItem(OUTLET_KEY, code); } catch { /* private mode */ }
@@ -193,7 +208,7 @@ export default function TerminalPage() {
     if (asks(item)) { setAsking(item); return; }
     const res = await addLine(hotelId, orderId, item.id, 1);
     if (!res.ok) return toast.error("Not added", res.reason);
-    refresh();
+    applyOrder(res.order);
   };
 
   const addChosen = async (
@@ -207,7 +222,7 @@ export default function TerminalPage() {
     setBusy(false);
     if (!res.ok) return toast.error("Not added", res.reason);
     setAsking(null);
-    refresh();
+    applyOrder(res.order);
   };
 
   /* Customise (D27-289): the numbered add-ons on a dish the kitchen does not
@@ -232,7 +247,7 @@ export default function TerminalPage() {
     }
     if (!res.ok) return toast.error("Not changed", res.reason);
     setCustomising(null);
-    refresh();
+    applyOrder(res.order);
   };
 
   /* Every question this screen asks, in a dialog: window.prompt() is
@@ -243,7 +258,7 @@ export default function TerminalPage() {
     if (!orderId) return;
     const res = await setLineQty(hotelId, orderId, lineId, qty, reason);
     if (!res.ok) return toast.error("Not changed", res.reason);
-    refresh();
+    applyOrder(res.order);
   };
 
   const note = (item: MenuItem) => {
@@ -260,7 +275,7 @@ export default function TerminalPage() {
       onConfirm: async (text) => {
         const res = await addLine(hotelId, orderId, item.id, 1, text || undefined);
         if (!res.ok) return void toast.error("Not added", res.reason);
-        refresh();
+        applyOrder(res.order);
       },
     });
   };
@@ -270,14 +285,14 @@ export default function TerminalPage() {
     if (!orderId) return;
     const res = await takeDishes(hotelId, orderId, [lineId]);
     if (!res.ok) return toast.error("Not taken", res.reason);
-    refresh();
+    applyOrder(res.order);
   };
 
   const strike = async (lineId: string, reason?: string) => {
     if (!orderId) return;
     const res = await voidLine(hotelId, orderId, lineId, reason);
     if (!res.ok) return toast.error("Not struck", res.reason);
-    refresh();
+    applyOrder(res.order);
   };
 
   /* Once the kitchen has a dish, fewer of it or none is a manager's, with a
@@ -341,8 +356,10 @@ export default function TerminalPage() {
       res.guest ? `Charged to ${res.guest}`
         : method === "function" ? `On ${res.order.eventTitle ?? "the function"}'s bill`
           : undefined);
-    setOrderId(null); setSettling(false); setRoom(""); setCashId({}); setTip("");
-    refresh();
+    /* The paid bill stays on screen, to print for the guest (UXO-01): its
+       Print the bill and Next order are below. */
+    setSettling(false); setRoom(""); setCashId({}); setTip("");
+    applyOrder(res.order);
     return res;
   };
 
@@ -578,6 +595,7 @@ export default function TerminalPage() {
   return (
     <Shell>
       <AskDialog ask={ask} onClose={() => setAsk(null)} />
+      {bill.dialog}
       <header className="flex items-center gap-4 px-5 h-16 border-b border-grey-200 bg-white shrink-0">
         <UtensilsCrossed className="size-5 text-brand-orange shrink-0" />
         <div className="min-w-0 flex-1">
@@ -702,7 +720,7 @@ export default function TerminalPage() {
                   onChange={(e) => setFind(e.target.value)}
                   placeholder="Find a dish"
                   aria-label="Find a dish"
-                  className={cn(FIELD, "h-14 pl-11 pr-4 text-base")}
+                  className={cn(FIELD, "h-14 pl-11 pr-4 text-base pointer-coarse:text-[16px]")}
                 />
               </div>
               {(menu.data ?? []).map((cat) => (
@@ -1093,7 +1111,6 @@ export default function TerminalPage() {
                         Print the bill
                       </button>
                     )}
-                    {bill.dialog}
                     <button
                       type="button"
                       onClick={() => setOrderId(null)}
@@ -1109,7 +1126,7 @@ export default function TerminalPage() {
                       value={room}
                       onChange={(e) => setRoom(e.target.value)}
                       placeholder="Room number"
-                      className={cn(FIELD, "h-14 px-4 text-base tabular")}
+                      className={cn(FIELD, "h-14 px-4 text-base tabular pointer-coarse:text-[16px]")}
                     />
                     <datalist id="terminal-rooms">
                       {(rooms.data ?? []).map((r) => (
@@ -1151,6 +1168,17 @@ export default function TerminalPage() {
                         ? "Send to the kitchen"
                         : "Kitchen has it all"}
                     </Button>
+                    {/* The bill before payment, as Tables prints it (UXO-01):
+                        the guest asks for it, and GST wants it handed over. */}
+                    <button
+                      type="button"
+                      disabled={order.lines.filter((l) => !l.voided).length === 0}
+                      onClick={() => void bill.print(order.id)}
+                      className={cn(OUTLINE, "w-full h-12 text-base font-medium inline-flex items-center justify-center gap-2 disabled:opacity-40")}
+                    >
+                      <Printer className="size-4" />
+                      Print the bill
+                    </button>
                     {/* ON A FUNCTION'S BILL (D17-21): paid there and
                         nowhere else, so that is the one way offered — the
                         others stay in sight, switched off, with the reason
@@ -1213,7 +1241,7 @@ export default function TerminalPage() {
                       </button>
                       <input id="terminal-tip" aria-label="Tip for the staff" value={tip} inputMode="decimal"
                         onChange={(e) => setTip(e.target.value)}
-                        placeholder="Tip ₹" className={cn(FIELD, "h-12 px-3 text-base tabular")} />
+                        placeholder="Tip ₹" className={cn(FIELD, "h-12 px-3 text-base tabular pointer-coarse:text-[16px]")} />
                     </div>
                     {!mayNc && (
                       <p className="text-2xs text-grey-600">A coupon is applied by the GM, the owner or an Admin.</p>
@@ -1236,13 +1264,17 @@ export default function TerminalPage() {
                           onClick={() => void settle(m.key)}
                           /* Icon over label: the house's stacked button
                              (Housekeeping's marks), 10px corners. */
-                          className="press h-16 rounded-[10px] border border-grey-300 bg-white hover:bg-grey-50 hover:border-grey-400 text-base font-medium inline-flex flex-col items-center justify-center gap-1 disabled:opacity-40"
+                          className="press min-h-16 py-1.5 rounded-[10px] border border-grey-300 bg-white hover:bg-grey-50 hover:border-grey-400 text-base font-medium inline-flex flex-col items-center justify-center gap-1 disabled:opacity-40"
                         >
                           <m.icon className="size-5" />
-                          {m.label}
+                          {m.label}{" "}
+                          {/* What it takes, cash to the rupee (UXO-03). */}
+                          <span className="text-sm tabular text-grey-600">{moneyPrecise(toPay(m.key, order.payable))}</span>
                         </button>
                       ))}
                     </div>
+                    <CashGiven id="terminal-cash-given" payable={order.payable} tip={tip}
+                      disabled={Boolean(order.eventId)} className={cn(FIELD, "h-12 px-3 text-base")} />
                     {/* D27-351: the owner, an administrator or the GM; anyone else sends it (D27-363). */}
                     <button type="button" onClick={giveNc}
                       disabled={busy || Boolean(order.eventId)
@@ -1292,7 +1324,8 @@ export default function TerminalPage() {
           </span>
         </span>
         <span className="text-xl font-semibold tabular text-ink-900 shrink-0">
-          {moneyPrecise(order?.gross ?? 0)}
+          {/* A dash with no order open: no figure is held (VIS-15). */}
+          {order ? moneyPrecise(order.gross) : "-"}
         </span>
       </button>
 

@@ -140,7 +140,7 @@ describe("a tip on the Till (260)", () => {
       [`POST ${API}/till/orders/o-5/settle`]: () => ({ ok: true, ...bill({ status: "settled", paymentMethod: "cash" }) }),
     });
     fireEvent.change(await screen.findByLabelText("Tip for the staff"), { target: { value: "50" } });
-    fireEvent.click(screen.getByRole("button", { name: "Cash" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cash ₹672.00" }));
     await waitFor(() => expect(calls.find((c) => c.path.endsWith("/settle"))?.body)
       .toMatchObject({ method: "cash", tip: 50 }));
   });

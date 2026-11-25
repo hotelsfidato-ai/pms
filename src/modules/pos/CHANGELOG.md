@@ -11,6 +11,37 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-25 · Wave 1, the Till, the Terminal and Close restaurant day (D27-400, the council's plan)
+
+**Asked for:** the owner's "go with the council" (D27-400), lane POS: UXO-01, UXO-03, UXO-05 + MOT-05, UXO-06,
+VIS-15, UXO-10, UXO-11, UXO-25, UXO-26 (`.local/wave1-pos.md`). No migration, no server change.
+
+**Shipped**
+- Terminal (UXO-01): `Print the bill` under Send to the kitchen on an open order; a settle no longer clears the order -
+  the paid bill stays with Print the bill and Next order. `bill.dialog` is mounted once, at the top.
+- Till and Terminal (UXO-03): Cash, Card and UPI show what they take (`toPay`: cash to the rupee as the server's NA-2
+  settle, card and UPI to the paisa); `components/CashGiven.tsx` under them: Cash given, then "Change due ₹X" or
+  "Still to take ₹X", the tip out of the same notes. Display only: nothing new is sent.
+- Terminal (UXO-05): the Till's `applyOrder` - add, dish dialog, note, Customise, −/+, Taken, strike put the server's
+  order straight on screen; only the list and the folio refetch. The settle too.
+- Terminal (UXO-06): `useLiveOrders(hotelId)`; the 30-second poll stays. (VIS-15) the phone bar shows "-" with no order.
+- Till (UXO-10): `ml-4` on the strike, apart from +. (UXO-11) `pointer-coarse:text-[16px]` on the Till's table, room
+  and tip boxes and the Terminal's find, room and tip boxes (and Cash given).
+- Close restaurant day (UXO-25): the typed note counts live in `DayEndPage`, keyed to the property and the day;
+  (UXO-26) Close asks through `AskDialog` with Counted, kept and to deposit; a refusal is read in the box.
+
+**Proved**
+- `src/modules/pos/payAndPrint.test.tsx` (11): the change and `toPay`; the Terminal's live channel, dash, amounts and
+  change, print before and after payment, one journey a dish; the Till's amounts and change after a tip, the strike's
+  gap; the drawer count across Finalize and back; the close asks and sends nothing before yes.
+- `functionOrders.test.tsx` and `restaurantExtras.test.tsx` updated to the buttons' new names.
+
+**Left open**
+- MOT-05's pulse on the running-total bar: not built (the council: UXO-05 is the root fix).
+- Cash given is not sent as the tender's `tendered`; the Finalize tab does not warn of a typed, unsaved count.
+- A hotel on automatic round-off settles card and UPI to the rupee too, but the screen does not know the setting, so
+  their buttons show the paise.
+
 ## 2026-11-25 · Food and liquor on separate bills (the owner, 25 November)
 
 **Asked for:** "Few guests want separate bill for liquor & food. So need such option at the time of billing."

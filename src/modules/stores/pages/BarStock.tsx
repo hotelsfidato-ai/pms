@@ -18,6 +18,7 @@ import {
   getBarRequests, askTheStore, approveRequest, rejectRequest, addBarDrink, editBarDrink, LIQUORS,
   type BarSheet, type SheetDrink, type SheetFormat, type Place, type Moment, type CountAs, type DrinkInput,
 } from "@/modules/stores/data/barSheet";
+import { useDiscardCounts } from "@/modules/stores/components/DiscardCounts";
 
 /* ══════════════════════════════════════════════════════════════════
    BAR STOCK (the owner's D27-354; the store and the counter, D27-361)
@@ -147,6 +148,7 @@ function Sheet({ code, onRequests }: { code: string; onRequests: () => void }) {
   const [draft, setDraft] = useState<CountDraft>({});
   const [saving, setSaving] = useState(false);
   const [closing, setClosing] = useState<string | null>(null);
+  const discard = useDiscardCounts();
 
   if (q.isPending) return <Skeleton className="h-72" />;
   if (q.isError) return <ErrorState title="The bar's sheet did not load" onRetry={() => void q.refetch()} />;
@@ -223,14 +225,15 @@ function Sheet({ code, onRequests }: { code: string; onRequests: () => void }) {
             <label className="space-y-1">
               <span className="block text-xs text-grey-600">Day</span>
               <Input id="bar-sheet-day" type="date" className="w-44" value={s.date} max={s.businessDate}
-                onChange={(e) => { setDate(e.target.value || undefined); setDraft({}); }} />
+                onChange={(e) => { const v = e.target.value; discard.guard(typed.length, () => { setDate(v || undefined); setDraft({}); }); }} />
             </label>
+            {discard.dialog}
             {s.places.counter && (
-              <Segmented value={s.place} onChange={(p) => { setPlace(p); setDraft({}); }}
+              <Segmented value={s.place} onChange={(p) => discard.guard(typed.length, () => { setPlace(p); setDraft({}); })}
                 options={[{ value: "counter", label: s.places.counter.name }, { value: "store", label: s.places.store?.name ?? "Bar store" }]} />
             )}
             {counting && (
-              <Segmented value={moment} onChange={(m) => { setMoment(m); setDraft({}); }}
+              <Segmented value={moment} onChange={(m) => discard.guard(typed.length, () => { setMoment(m); setDraft({}); })}
                 options={[{ value: "closing", label: "Closing count" }, { value: "morning", label: "Morning count" }]} />
             )}
             <div className="flex flex-wrap gap-2 sm:ml-auto">

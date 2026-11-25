@@ -11,6 +11,16 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-25 · Typed counts are not wiped without a question (D27-400, UXO-27)
+
+**Asked for:** the council's UXO-27, approved by the owner (D27-400): the Day, the place and Closing / Morning count
+emptied every typed count on Bar stock at one touch; the kitchen's Day the same.
+**Shipped** `components/DiscardCounts.tsx` (`useDiscardCounts`): with counts typed, the change asks "Discard N typed
+counts?" - Keep them, or Discard. Bar stock's Day, place and count type; the kitchen's sheet's Day. No server change.
+**Proved** `barStock.test.tsx` "asks before Morning count or the place wipes typed counts": Keep them keeps the 28 and
+the moment; Discard changes the place and empties it. 10/10 with `kitchenStock.test.tsx` 3/3.
+**Left open** the kitchen sheet's Change (the store) still keeps the draft as before.
+
 ## 2026-11-07 · Expiry alerts on stock (the owner's D27-383, item 11; built under D27-396)
 
 **Asked for:** item 11 of the owner's approved list (`.local/hms-audit.html`, Step 2), through the master's build-all helper: from the use-by dates already recorded, per store and item, what expires within a warning period and what has expired and is still on the shelf, oldest first, with what is left of each delivery (first in, first out by use-by); on the Store (a tile and a filter) and in the Notifications the Inventory Manager and the GM get. An item with no use-by is never an alert. Waste stays the way off. Purchasing's half (the bill against the order) is in purchasing's CHANGELOG.
