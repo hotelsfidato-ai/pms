@@ -8,6 +8,15 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Wave 2, several stays' bills in one read (D27-400, UXF-23)
+
+**Shipped:** `GET /api/hotels/:code/folios?stays=a,b,…` answers those stays' bills (settled ones included,
+a stay with no bill absent), one FOLIO_SELECT with `having bill_stay = any($2::uuid[])`; ids not uuids are
+dropped, 300 at most. Same BILLS gate as the list. Web: `getFolioBalances` in `data/folios.ts`, exported.
+
+**Proved:** API `noBill.test.ts` 4 (new: the balances equal each stay's own read, an unbilled stay and junk
+left out); `refunds.test.ts` 13 (the plain list unchanged).
+
 ## 2026-11-25 · Amounts with commas, a greyed button that says why, a refused check-out that keeps its window (D27-400 wave 1)
 
 **Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): UXF-25 ("1,500" is read as 1,500, not zero; the "0" placeholder becomes a dash; a greyed button says why) and UXF-03/PAT-04 (a refused check-out keeps the dialog and the leaving-early reason).

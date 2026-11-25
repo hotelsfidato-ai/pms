@@ -2,6 +2,10 @@
 
 One line per chapter and picture set, in the order they were committed; the decision numbers are the owner's.
 
+- 25 Nov, A0 (D27-400, wave 2): A0.3 says what the messages at the bottom right do (an error stays until closed, three at most, Undo on some), the bell's unread count in the browser tab, and Page not found for an address that is no screen; A0.6 says a short room number (7, 12) is found too. No picture changed.
+- 25 Nov, A2 (D27-400, wave 2): A2.2's Leave without saving? also asks before the browser's Back button and a screen opened from Find a screen. No picture changed.
+- 25 Nov, A6 (D27-400, wave 2): A6's Clean step says only the board is read again after a tap. No picture changed.
+- 25 Nov, A8 (D27-400, wave 2): A8.5 says Start and Ready move at once, Ready's Undo for ten seconds, a refused move goes back, a new ticket chimes and the tab counts dishes not started, with Chime on / off; A8.8's room-service orders chime and are counted in the tab. Pictures A8-10, A8-11 and A8-12 do not show the Chime switch.
 - 25 Nov, A8 (D27-400, wave 1): A8.7 says each of Cash, Card and UPI shows its amount, Cash given works out the change, and × sits apart from +; A8.8 says the Terminal prints the bill before payment, keeps the paid bill on screen to print, shows Ready at once and a dash with no order; A8.9 says a typed drawer count survives a step change and Close asks first with the figures. No pictures retaken yet: A8-15, A8-26, A8-32 and A8-33 show the old buttons.
 - 25 Nov, A9 (D27-400, wave 1): A9 (Bar stock and the kitchen's sheet) says changing the Day, the place or Closing / Morning count with counts typed asks Keep them or Discard. No picture changed.
 - 25 Nov, A0 (D27-400, wave 1): A0.3 says a window closes with its ✕, its Cancel or Esc, not with a click beside it, and what a broken screen shows (Something went wrong on this screen, Try again); A0.6 says Find a screen finds a booking by the exact room number. No picture changed.

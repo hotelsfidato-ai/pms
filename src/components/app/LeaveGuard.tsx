@@ -1,22 +1,46 @@
-import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useContext, useEffect, useRef, useState } from "react";
+import { useBlocker, useLocation, useNavigate, UNSAFE_DataRouterContext } from "react-router";
 import { Button, Dialog, DialogContent } from "@/components/ui";
 
 /* ══════════════════════════════════════════════════════════════════
    LEAVE WITHOUT SAVING? (PAT-15, D27-400)
 
    A phone booking half-typed, a walk-in at the counter, a click on the
-   menu: the booking was gone without a word. While `when` holds, a click
-   on a link to another screen asks first, and closing or reloading the
-   tab gets the browser's own question. Nothing is kept on the PC: guest
-   details stay off the shared desk computer (the owner's rule for stays).
+   menu: the booking was gone without a word. While `when` holds, a move
+   to another screen asks first, and closing or reloading the tab gets the
+   browser's own question. Nothing is kept on the PC: guest details stay
+   off the shared desk computer (the owner's rule for stays).
 
-   ponytail: catches link clicks and the tab closing, not the browser's
-   Back button or a screen opened from Ctrl K - those need react-router's
-   useBlocker, which needs the app moved to a data router (App.tsx).
+   In the app (a data router since wave 2) react-router's blocker asks for
+   EVERY move: a link, the browser's Back button, a screen opened from
+   Ctrl K. Outside one - a screen tested on its own - a link click is
+   caught instead, as wave 1 did.
    ══════════════════════════════════════════════════════════════════ */
 
 export function LeaveGuard({ when }: { when: boolean }) {
+  const dataRouter = useContext(UNSAFE_DataRouterContext) !== null;
+  useEffect(() => {
+    if (!when) return;
+    const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", onUnload);
+    return () => window.removeEventListener("beforeunload", onUnload);
+  }, [when]);
+  return dataRouter ? <BlockerGuard when={when} /> : <LinkGuard when={when} />;
+}
+
+function BlockerGuard({ when }: { when: boolean }) {
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    when && currentLocation.pathname !== nextLocation.pathname);
+  return (
+    <Ask
+      open={blocker.state === "blocked"}
+      onStay={() => blocker.reset?.()}
+      onLeave={() => blocker.proceed?.()}
+    />
+  );
+}
+
+function LinkGuard({ when }: { when: boolean }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
@@ -36,13 +60,8 @@ export function LeaveGuard({ when }: { when: boolean }) {
       link.current = a;
       setAsking(true);
     };
-    const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
     document.addEventListener("click", onClick, true);
-    window.addEventListener("beforeunload", onUnload);
-    return () => {
-      document.removeEventListener("click", onClick, true);
-      window.removeEventListener("beforeunload", onUnload);
-    };
+    return () => document.removeEventListener("click", onClick, true);
   }, [when, pathname]);
 
   /* The same link, clicked again: the menu closes its drawer and the
@@ -54,16 +73,20 @@ export function LeaveGuard({ when }: { when: boolean }) {
     else if (a) navigate(a.pathname + a.search + a.hash);
   };
 
+  return <Ask open={asking} onStay={() => setAsking(false)} onLeave={leave} />;
+}
+
+function Ask({ open, onStay, onLeave }: { open: boolean; onStay: () => void; onLeave: () => void }) {
   return (
-    <Dialog open={asking} onOpenChange={setAsking}>
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onStay(); }}>
       <DialogContent
         title="Leave without saving?"
         description="What you typed in this booking is lost."
         size="sm"
         footer={
           <>
-            <Button variant="secondary" onClick={leave}>Leave</Button>
-            <Button variant="primary" onClick={() => setAsking(false)}>Stay</Button>
+            <Button variant="secondary" onClick={onLeave}>Leave</Button>
+            <Button variant="primary" onClick={onStay}>Stay</Button>
           </>
         }
       >

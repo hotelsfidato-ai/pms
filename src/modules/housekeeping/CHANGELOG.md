@@ -8,6 +8,18 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Wave 2, a mark asks only the board again (D27-400, UXO-22, PAT-14)
+
+**Shipped:** Clean, Inspected and a checklist's mark no longer call `invalidateQueries()`: everything is marked
+stale without a refetch, and only the board's own reads (`housekeeping`, `hk-assignments`, `rooms`,
+`work-orders`, `item-repairs` - the live channel's list, now one constant) are asked again.
+
+**Proved:** `housekeeping.test.tsx` 21 (new: after a mark the rooms are read again and the checklists and
+minibar are not; it failed with the old bare refresh, 4 reads against 2).
+
+**Left open:** Out of order and Repair still refresh everything (rare taps); UXF-22 (back to dirty) is
+another lane's.
+
 ## 2026-11-12 · One minibar take, one record (D27-396)
 
 `MinibarFlow` mints a key when it opens and sends it with every tap; `minibar.ts` takes a turn on it and answers a
