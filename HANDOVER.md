@@ -900,7 +900,7 @@ npx vitest run          197 passed, 13 files
 > **25 November, PAUSED ON THE USAGE LIMIT. Resume here.** Merged into cp6: Wave 1 (all three lanes, migration 277,
 > plus 9d3a16cc logo/nginx follow-ups), Wave 2 restaurant (278) and Wave 2 shared parts (ed54528e). The local demo
 > `fidato` is migrated to 278 (backups in `.local/backups/`). **Stopped mid-work:** Wave 2 front desk (brief
-> `.local/w2-front.md`), its copy `D:/fidato` with whatever it committed or left uncommitted - read its
+> `.local/w2-front.md`), its copy `.claude/worktrees/agent-a2136de3ffb6f6b00` (branch worktree-agent-a2136de3ffb6f6b00) with whatever it committed or left uncommitted - read its
 > git log and status, finish or restart it on top of cp6. **Not started:** Wave 3 (`.local/w3-front.md`,
 > `w3-shared.md`, `w3-pos.md`); add to w3-pos: wire the toast Undo to the Till's strike, Taken and Clear; to
 > w3-front: Undo for "Open bill" after payment and Housekeeping back to dirty; Out of order and Repair in
