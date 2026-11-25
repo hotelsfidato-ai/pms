@@ -15,7 +15,7 @@ import {
 } from "@/lib/rules";
 import { getRateBeforeGst, getTaxRate } from "@/modules/finance/data/tax";
 import {
-  Button, Checkbox, Field, Input, NativeSelect, StatusPill, Tooltip, toast, Textarea, fieldProps,
+  Button, Checkbox, Combobox, Field, Input, NativeSelect, StatusPill, Tooltip, toast, Textarea, fieldProps,
   Dialog, DialogContent, DialogTrigger,
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
   DropdownMenuItem, DropdownMenuLabel,
@@ -1878,17 +1878,11 @@ function SplitBillButton({ hotelId, stayId, onDone }: {
           ) : (
             <div className="space-y-4">
               <Field label="Who is paying the second bill?" required>
+                {/* Searchable, with each GSTIN (PAT-05, D27-400). */}
                 {({ id }) => (
-                  <NativeSelect
-                    id={id}
-                    value={companyId}
-                    onChange={(e) => setCompanyId(e.target.value)}
-                  >
-                    <option value="">Choose a company…</option>
-                    {list.map((co) => (
-                      <option key={co.id} value={co.id}>{co.name}</option>
-                    ))}
-                  </NativeSelect>
+                  <Combobox id={id} value={companyId} onChange={setCompanyId}
+                    placeholder="Choose a company…" searchPlaceholder="Search companies"
+                    options={list.map((co) => ({ value: co.id, label: co.name, description: co.gstin ?? undefined }))} />
                 )}
               </Field>
 
