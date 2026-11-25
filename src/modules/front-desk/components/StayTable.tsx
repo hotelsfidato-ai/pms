@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { Search, X, Rows3, LayoutGrid, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -161,6 +161,9 @@ const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
   },
 };
 
+/** The row's act; `openRow` opens the guest's panel. */
+type RowAction = (s: StayRow, openRow: () => void) => ReactNode;
+
 export interface StayRow extends Stay {
   /** Present on folio-oriented lists; absent elsewhere. */
   balance?: number;
@@ -189,10 +192,11 @@ export interface StayRow extends Stay {
    where a table of forty rows is genuinely better; below `sm` a table
    is a sideways scroller and there is nothing to choose between. So the
    toggle hides on a phone and these cards render instead. */
-function StayCards({ rows, columns, onOpen }: {
+function StayCards({ rows, columns, onOpen, rowAction }: {
   rows: StayRow[];
   columns: StayColumn[];
   onOpen: (id: string) => void;
+  rowAction?: RowAction;
 }) {
   /* Guest and room carry the card's head. The rest become pairs — and
      `status` is pulled out because it is a mark, not a measurement. */
@@ -253,6 +257,8 @@ function StayCards({ rows, columns, onOpen }: {
               </dl>
             )}
           </button>
+          {/* Under the card, never inside it: no button in a button. */}
+          {rowAction && <div className="mt-1.5 empty:hidden">{rowAction(s, () => onOpen(s.id))}</div>}
         </li>
       ))}
     </ul>
@@ -279,6 +285,8 @@ export function StayTable({
   /** PDF and Excel of the rows as filtered here (D27-383 item 1), with the
       page's own filters as words. */
   exportAs,
+  /** One act on a row besides opening it (PAT-16: Check out on Due out). */
+  rowAction,
 }: {
   hotelId: string;
   businessDate: string;
@@ -293,6 +301,7 @@ export function StayTable({
   onRetry?: () => void;
   showFilter?: boolean;
   exportAs?: { screen: Parameters<typeof ExportButtons>[0]["screen"]; facts?: ExportFacts };
+  rowAction?: RowAction;
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState("");
@@ -424,7 +433,7 @@ export function StayTable({
           properly, and a second set of them would be a second set to
           get wrong. */}
       {view === "cards" && hasRows ? (
-        <StayCards rows={filtered} columns={columns} onOpen={open} />
+        <StayCards rows={filtered} columns={columns} onOpen={open} rowAction={rowAction} />
       ) : (
       <>
       {/* The same cards on a phone, whatever the toggle remembers. Both
@@ -434,13 +443,22 @@ export function StayTable({
           those at every width. */}
       {hasRows && (
         <div className="sm:hidden">
-          <StayCards rows={filtered} columns={columns} onOpen={open} />
+          <StayCards rows={filtered} columns={columns} onOpen={open} rowAction={rowAction} />
         </div>
       )}
       <div className={hasRows ? "hidden sm:block" : undefined}>
       <DataTable<StayRow>
         rows={filtered}
-        columns={columns.map((c) => ALL_COLUMNS[c])}
+        columns={[...columns.map((c) => ALL_COLUMNS[c]), ...(rowAction ? [{
+          key: "act", header: <span className="sr-only">Act</span>,
+          /* Its own clicks stay its own: the row would open the panel too,
+             and a click in its window bubbles through React's portal. */
+          cell: (s: StayRow) => (
+            <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+              {rowAction(s, () => open(s.id))}
+            </span>
+          ),
+        }] : [])]}
         rowKey={(s) => s.id}
         loading={isLoading}
         error={error}
