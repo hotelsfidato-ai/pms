@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · The Guests list opens a guest and finds a phone (UXF-28, D27-400 wave 3, front desk lane)
+
+**Shipped.** `pages/Guests.tsx`: a row opens All bookings searching the guest's name (handed in memory, never the address; for whoever sees bookings); a search of digits asks `GET /guests?phone=` (API `directory.ts`: guests one of whose stays has a phone with those digits; no phone is sent back); "Name or phone" with a search mark; New booking under an empty list. `EditGuestFlow` and `StayCompanions`: Full name `maxLength` 120 (SEC-38).
+
+**Proved.** `guestsList.test.tsx` 2 of 2; API `directoryNextStay.test.ts` 7 (new: the phone search, no phone in the answer).
+
+**Left open.** Guest 360 from the row: the list's id is the name key, not a guest id. Book again: the list carries no phone. The duplicates banner still has no action.
+
 ## 2026-11-25 · A wrong ID is said once its box is left (PAT-22, D27-400 wave 2, front desk lane)
 
 `components/GuestIdFields.tsx`: the red line under the ID boxes (`data-id-wrong`, e.g. an Aadhaar's check digit) shows once any box in the block has been left, not at the first digits of twelve; the greyed button's own line says it meanwhile. `companions.test.tsx` and front desk's `checkInChecks.test.tsx` leave the box first, and the latter proves nothing is said before.

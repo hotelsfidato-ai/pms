@@ -171,7 +171,7 @@ function CompanionDialog({ hotelId, stayId, today, person, nationality, leadVisi
         }>
         <div className="space-y-4">
           <Field label="Full name" required>
-            {(f) => <Input {...fieldProps(f)} value={name} onChange={(e) => setName(e.target.value)} />}
+            {(f) => <Input {...fieldProps(f)} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />}
           </Field>
           {person?.idNumber && (
             <p className="text-sm text-grey-600" data-companion-on-record>

@@ -77,11 +77,11 @@ const EXPORT: Record<StayColumn, Array<ExportColumn<StayRow>>> = {
 
 const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
   room: {
-    key: "room", header: "Room", width: "w-[88px]",
+    key: "room", header: "Room", width: "w-[88px]", sortable: true,
     cell: (s) => <span className="tabular font-medium">{s.roomNumber}</span>,
   },
   guest: {
-    key: "guest", header: "Guest",
+    key: "guest", header: "Guest", sortable: true,
     cell: (s) => (
       <div className="min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -107,11 +107,11 @@ const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
     cell: (s) => <span className="text-grey-600">{s.source ?? "-"}</span>,
   },
   arrival: {
-    key: "arrival", header: "Arrival", hideBelow: "sm",
+    key: "arrival", header: "Arrival", hideBelow: "sm", sortable: true,
     cell: (s) => <span className="tabular">{dateShort(s.arrival)}</span>,
   },
   departure: {
-    key: "departure", header: "Departure", hideBelow: "sm",
+    key: "departure", header: "Departure", hideBelow: "sm", sortable: true,
     cell: (s) => <span className="tabular">{dateShort(s.departure)}</span>,
   },
   nights: {
@@ -138,7 +138,7 @@ const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
       ),
   },
   balance: {
-    key: "balance", header: "Balance", numeric: true,
+    key: "balance", header: "Balance", numeric: true, sortable: true,
     cell: (s) =>
       s.balance === undefined ? (
         <span className="text-grey-500">-</span>
@@ -160,6 +160,21 @@ const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
       ),
   },
 };
+
+/* The columns a list sorts by (UXF-29), and how. A room number in
+   number order ("9" before "10"); a missing balance as the lowest. */
+const SORT_KEY = "fidato-stay-sort";
+const SORTS = {
+  room: (a: StayRow, b: StayRow) => a.roomNumber.localeCompare(b.roomNumber, undefined, { numeric: true }),
+  guest: (a: StayRow, b: StayRow) => a.guest.localeCompare(b.guest),
+  arrival: (a: StayRow, b: StayRow) => a.arrival.localeCompare(b.arrival),
+  departure: (a: StayRow, b: StayRow) => a.departure.localeCompare(b.departure),
+  balance: (a: StayRow, b: StayRow) => {
+    const x = a.balance ?? -Infinity, y = b.balance ?? -Infinity;
+    return x === y ? 0 : x < y ? -1 : 1;
+  },
+};
+type SortKey = keyof typeof SORTS;
 
 /** The row's act; `openRow` opens the guest's panel. */
 type RowAction = (s: StayRow, openRow: () => void) => ReactNode;
@@ -309,6 +324,26 @@ export function StayTable({
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState("");
+  /* SORTED BY A COLUMN (UXF-29): Due out by balance to chase the money,
+     Arrivals by room to walk the floor. Remembered on this device as the
+     table/cards choice is - a column's name, nothing about a guest. Unset,
+     the page's own order. */
+  const [sort, setSort] = useState<{ by: SortKey; dir: "asc" | "desc" } | null>(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(SORT_KEY) ?? "null") as { by?: string; dir?: string } | null;
+      return s && s.by && s.by in SORTS ? { by: s.by as SortKey, dir: s.dir === "desc" ? "desc" : "asc" } : null;
+    } catch {
+      return null;
+    }
+  });
+  const sortBy = (key: string) => {
+    if (!(key in SORTS)) return;
+    const next = { by: key as SortKey, dir: sort?.by === key && sort.dir === "asc" ? "desc" as const : "asc" as const };
+    setSort(next);
+    try { localStorage.setItem(SORT_KEY, JSON.stringify(next)); } catch { /* not fatal */ }
+  };
+  /* Only a column this page shows sorts it. */
+  const sorting = sort && columns.includes(sort.by) ? sort : null;
   const selectedId = searchParams.get("res");
 
   /* REMEMBERED, per viewer, per device. Somebody who works from cards
@@ -337,16 +372,19 @@ export function StayTable({
   };
 
   const filtered = useMemo(() => {
-    const list = rows ?? [];
     const q = query.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
+    const list = (rows ?? []).filter(
       (s) =>
+        !q ||
         s.guest.toLowerCase().includes(q) ||
         s.reference.toLowerCase().includes(q) ||
         s.roomNumber.toLowerCase().includes(q),
     );
-  }, [rows, query]);
+    if (!sorting) return list;
+    const by = SORTS[sorting.by];
+    const sign = sorting.dir === "asc" ? 1 : -1;
+    return [...list].sort((a, b) => by(a, b) * sign);
+  }, [rows, query, sorting]);
 
   /* Cards — either kind — only once there is something to show. */
   const hasRows = !isLoading && !error && filtered.length > 0;
@@ -409,7 +447,7 @@ export function StayTable({
             className={cn(
               "size-[30px] grid place-items-center rounded-[7px] cursor-pointer press-tile",
               view === "table"
-                ? "bg-white text-ink-900 shadow-[0_1px_2px_rgb(3_23_40/0.08)]"
+                ? "bg-white text-ink-900 shadow-raise"
                 : "text-grey-600 hover:text-ink-900",
             )}
           >
@@ -423,7 +461,7 @@ export function StayTable({
             className={cn(
               "size-[30px] grid place-items-center rounded-[7px] cursor-pointer press-tile",
               view === "cards"
-                ? "bg-white text-ink-900 shadow-[0_1px_2px_rgb(3_23_40/0.08)]"
+                ? "bg-white text-ink-900 shadow-raise"
                 : "text-grey-600 hover:text-ink-900",
             )}
           >
@@ -468,6 +506,8 @@ export function StayTable({
         error={error}
         onRetry={onRetry}
         onRowClick={(s) => open(s.id)}
+        {...(sorting ? { sortBy: sorting.by, sortDir: sorting.dir } : {})}
+        onSort={sortBy}
         hasFilters={query.length > 0}
         onClearFilters={() => setQuery("")}
         empty={<EmptyState compact title={emptyTitle} description={emptyBody}

@@ -53,6 +53,9 @@ const LIVE = `
 
 directory.get("/:code/guests", async (c) => {
   const asOnParam = c.req.query("asOn");
+  /* Three digits or more of a phone, nothing else (UXF-28). */
+  const phoneDigits = (c.req.query("phone") ?? "").replace(/\D/g, "");
+  const phone = phoneDigits.length >= 3 ? phoneDigits : null;
 
   const body = await withSession(c.get("subject"), async (client) => {
     const hotelId = await hotelIdFor(client, c.req.param("code"));
@@ -67,7 +70,7 @@ directory.get("/:code/guests", async (c) => {
       sources: string[]; overlapping: boolean;
     }>(
       `with mine as (
-         select r.*, g.full_name, lower(trim(g.full_name)) as key,
+         select r.*, g.full_name, g.phone as guest_phone, lower(trim(g.full_name)) as key,
                 ${SOURCE_LABEL} as source_label
            from reservations r
            join guests g on g.id = r.guest_id
@@ -124,9 +127,13 @@ directory.get("/:code/guests", async (c) => {
          left join spend   on spend.reservation_id   = m.id
          left join overlapping_names o on o.key = m.key
         group by m.key
+        /* ?phone= (UXF-28): only the guests one of whose stays has a phone
+           with these digits. The phone itself is never sent back. */
+       having $3::text is null
+           or bool_or(regexp_replace(coalesce(m.guest_phone, ''), '\\D', '', 'g') like '%' || $3 || '%')
         order by count(*) filter (where m.status not in ('cancelled','void','no_show')) desc,
                  min(m.full_name)`,
-      [hotelId, asOn],
+      [hotelId, asOn, phone],
     );
 
     const round = (n: number) => Math.round(n * 100) / 100;

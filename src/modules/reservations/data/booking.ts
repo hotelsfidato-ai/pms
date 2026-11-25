@@ -24,6 +24,13 @@ export const FREEHAND_CAP = 10;
 /** Who may give a complimentary room and keep the two lists (27 Sep). */
 export const LIST_KEEPERS = ["owner", "admin", "gm"] as const;
 
+/* A GUEST OPENED FROM THE GUESTS LIST (UXF-28): All bookings opens searching
+   their name. Held in memory for that one step - never in the URL, never on
+   the PC (PAT-12, the owner's privacy rule). */
+let handedSearch = "";
+export const searchBookingsFor = (name: string) => { handedSearch = name; };
+export const takeHandedSearch = () => { const s = handedSearch; handedSearch = ""; return s; };
+
 type Answer<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
 
 async function send<T>(path: string, method: string, body: unknown): Promise<Answer<T>> {

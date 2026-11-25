@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router";
-import { AlertTriangle, Building2, Handshake, Home, Plus, Users, Wallet } from "lucide-react";
+import { useNavigate, useParams } from "react-router";
+import { AlertTriangle, Building2, Handshake, Home, Plus, Search, Users, Wallet } from "lucide-react";
+import { searchBookingsFor } from "@/modules/reservations";
 import { cn } from "@/lib/cn";
 import { money, dateShort } from "@/lib/format";
 import { useUi } from "@/lib/ui";
@@ -96,17 +97,33 @@ const GUEST_EXPORT: ExportColumn<GuestRecord>[] = [
 
 export function GuestsPage() {
   const hotelId = useHotel();
+  const navigate = useNavigate();
   const role = useRole();
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["guests", hotelId],
-    queryFn: () => listGuests(hotelId),
-  });
-
-  const dupes = (data ?? []).filter((g) => g.possibleDuplicate);
   /* A search, and a word while the list loads (QA GU-5: 437 names, none). */
   const [search, setSearch] = useState("");
   const q = search.trim().toLowerCase();
-  const shown = (data ?? []).filter((g) => !q || g.name.toLowerCase().includes(q));
+  /* BY PHONE TOO (UXF-28): a search of digits only, three or more, asks the
+     server which guests' phones hold them - the list carries no phones. */
+  const digits = /^[\d\s+()-]+$/.test(q) ? q.replace(/\D/g, "") : "";
+  const [phone, setPhone] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setPhone(digits.length >= 3 ? digits : ""), 300);
+    return () => clearTimeout(t);
+  }, [digits]);
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["guests", hotelId, phone],
+    queryFn: () => listGuests(hotelId, phone),
+  });
+
+  const dupes = (data ?? []).filter((g) => g.possibleDuplicate);
+  const shown = (data ?? []).filter((g) => digits || !q || g.name.toLowerCase().includes(q));
+  /* A row opens the guest's bookings (UXF-28): All bookings searching their
+     name, handed in memory, never in the address (PAT-12). */
+  const mayOpen = can(role, "view", "reservation");
+  const open = (g: GuestRecord) => {
+    searchBookingsFor(g.name);
+    navigate(`/h/${hotelId}/reservations`);
+  };
 
   return (
     <Page>
@@ -115,7 +132,9 @@ export function GuestsPage() {
         description={isLoading ? "Loading…" : "Grouped by name from every stay. Repeat guests rise to the top."}
         badge={data ? <StatusPill tone="neutral">{data.length} guests</StatusPill> : undefined}
         actions={<>
-          <Input aria-label="Find a guest by name" placeholder="Find a guest by name"
+          {/* A leading search mark with the words (UXF-33): a search box, not a field. */}
+          <Input aria-label="Find a guest by name or phone" placeholder="Name or phone"
+                 leadingIcon={<Search className="size-4" />}
                  value={search} onChange={(e) => setSearch(e.target.value)} className="w-64 max-w-full" />
           <ExportButtons screen="guests" rows={data ? shown : undefined} columns={GUEST_EXPORT}
             facts={[["Search", search.trim()], ["Sorted", "repeat guests first"]]} />
@@ -146,9 +165,10 @@ export function GuestsPage() {
           loading={isLoading}
           error={error}
           onRetry={() => refetch()}
+          {...(mayOpen ? { onRowClick: open } : {})}
           empty={
-            q ? <EmptyState compact icon={<Users />} title="No guest by that name"
-                  description="Try part of the surname." />
+            q ? <EmptyState compact icon={<Users />} title="No guest found"
+                  description="Try part of the surname, or the last digits of the phone." />
               : <EmptyState compact icon={<Users />} title="No guests yet"
                   description="A guest is added here the first time they are booked."
                   {...(can(role, "create", "reservation") ? { to: `/h/${hotelId}/book`, actionLabel: "New booking" } : {})} />

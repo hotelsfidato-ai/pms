@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Open bill on the payment's message, labelled credit-limit reasons, no ₹0 for an unpriced charge (D27-400 wave 3, front desk lane)
+
+**Shipped.** `flows/FolioPanel.tsx`: SettleDialog's `billPath` - "₹… received" carries Open bill (the printed bill, for invoice view); "Why it is allowed" in Add charge and Settle is a labelled Field (UXF-33); the hotel's charge list prints a dash for a null price, never `money(0)` (such charges are already left out of the list; this is the guard).
+
+**Proved.** `payAndCheckOut.test.tsx` 8 (new: Open bill opens `/h/5EL/stays/stay-1/bill`); `addCharge.test.tsx` 4 (new: no option at ₹0). The ₹0 is the one the shared lane found (below).
+
 ## 2026-11-25 · Wave 3, shared parts (D27-400)
 
 **Shipped:** Split the bill's company and Record a company's payment's Who paid are the searchable Combobox, the company's GSTIN under its name in Split the bill (PAT-05); Invoices writes why Issue is greyed under it (UXF-20). **Proved:** perBill.test.tsx, 3 pass (a new one for the written reason); finance suite green. **Found:** FolioPanel's Add charge list prints `money(i.rate ?? 0)`, a zero for a missing price (owner's rule: a dash); not changed here, the Bill tab is the front-desk lane's.

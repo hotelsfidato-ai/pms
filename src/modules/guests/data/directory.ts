@@ -46,10 +46,11 @@ export interface GuestRecord {
   possibleDuplicate: boolean;
 }
 
-export async function listGuests(hotelId: string): Promise<GuestRecord[]> {
+export async function listGuests(hotelId: string, phoneDigits = ""): Promise<GuestRecord[]> {
   if (!hotelId) return [];
   return fetchOr<GuestRecord[]>(
-    `/api/hotels/${hotelId}/guests?asOn=${BUSINESS_DATE}`,
+    /* ?phone=: the guests whose phone holds these digits (UXF-28). */
+    `/api/hotels/${hotelId}/guests?asOn=${BUSINESS_DATE}${phoneDigits ? `&phone=${phoneDigits}` : ""}`,
     [],
   );
 }

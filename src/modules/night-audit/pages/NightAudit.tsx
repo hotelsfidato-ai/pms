@@ -343,8 +343,10 @@ export default function NightAuditPage() {
                     ? ` The property is now operating in ${dateLong(result.nextBusinessDate)}.`
                     : ""}
                 </p>
-                <p className="text-2xs text-success-600">
-                  {result.roomsPosted ?? 0} room
+                {/* The shift's end, readable (UXF-30): body size, and a
+                    missing count is a dash, never "0 rooms posted". */}
+                <p className="text-base text-success-600">
+                  {orDash(result.roomsPosted ?? null)} room
                   {result.roomsPosted === 1 ? "" : "s"} posted
                   {typeof result.revenuePosted === "number"
                     ? ` · ${money(result.revenuePosted)}`

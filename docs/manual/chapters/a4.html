@@ -163,7 +163,7 @@
       <li><span class="ui">Post charge</span> stays off until there is a description and an amount above zero, and the line above it says which is missing: <span class="msg">“Type what the charge is for.”</span> or <span class="msg">“Type the amount.”</span> To take money off a bill, reverse the charge it corrects (A4.4); a charge is never a minus figure.</li>
       <li>Amounts may be typed with commas, as <span class="msg">1,500</span> or <span class="msg">1,50,000</span>, and with ₹. An empty Amount shows a dash, not 0. Anything that is not a number says <span class="msg">“Type the amount, like 1500”</span>.</li>
       <li>One press is one charge: the button waits while the charge is sent.</li>
-      <li><b>A company over its credit limit:</b> the window says so in a sentence. The owner, an administrator or the GM can post it anyway with a reason (<span class="ui">Allow, with reason</span>); anybody else asks one of them.</li>
+      <li><b>A company over its credit limit:</b> the window says so in a sentence. The owner, an administrator or the GM can post it anyway with a reason, typed in the box <span class="ui">Why it is allowed</span> (<span class="ui">Allow, with reason</span>); anybody else asks one of them. Settle asks the same way. A charge on the hotel's list with no price set is never offered at ₹0.</li>
       <li>The bill has no discount button. A lower room price is a manager's <span class="ui">Change rate</span> (A4.6).</li>
     </ul>
   </div>
@@ -325,7 +325,7 @@
     <li>On a stay with two bills, choose <span class="ui">Which bill</span> (A4.8). One bill is settled at a time.</li>
     <li>Choose the <span class="ui">Method</span>. The list is the hotel's own ways of paying (Settings); the hotel's default is chosen first. Every hotel started with Cash, UPI, Credit Card, Debit Card and Bill to company.</li>
     <li>The <span class="ui">Amount</span> is filled in with what is owed. Change it for a part payment.</li>
-    <li>Check <span class="ui">Outstanding</span>, <span class="ui">Paying</span> and <span class="ui">Remaining</span>, and click <span class="ui">Take payment</span>. The message names the amount received and the method.</li>
+    <li>Check <span class="ui">Outstanding</span>, <span class="ui">Paying</span> and <span class="ui">Remaining</span>, and click <span class="ui">Take payment</span>. The message names the amount received and the method, with <span class="ui">Open bill</span> for those who may print bills: it opens the printed bill in a new tab, for the guest's receipt (UXF-21, <span class="d">D27-400</span>).</li>
   </ol>
   <p>For a guest in the house paying the whole bill, the window also offers <span class="ui">Take payment and check out</span>, the orange one then: the payment, then the check-out, in one step (A5.2).</p>
   <p>The payment shows under <span class="ui">Payments received</span>: <span class="msg">“Received - Cash”</span>, or for Bill to company <span class="msg">“Transferred to city ledger”</span>. Cash goes into <b>your</b> drawer, which opens by itself with your first cash (A4.10). When nothing is owed, <span class="ui">Check out</span> opens (chapter A5).</p>

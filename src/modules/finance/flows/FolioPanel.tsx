@@ -249,6 +249,7 @@ export function FolioPanel({
               advance={stay.status === "due-in" && advance.data ? advance.data.advance?.owed ?? 0 : null}
               pay={(input, key) => settle(hotelId, stay.id, input, key)}
               onDone={refresh}
+              {...(mayPrint ? { billPath: `/h/${hotelId}/stays/${stay.id}/bill` } : {})}
               {...(mayLeave && (stay.status === "in-house" || stay.status === "due-out") ? {
                 thenCheckOut: {
                   hotelId, stayId: stay.id, fields: nextDestinationField,
@@ -1212,7 +1213,7 @@ function AddChargeDialog({
                     setCategory(FROM_LIST[pick.category] ?? "Miscellaneous");
                   }}>
                   <option value="">Choose, or type below</option>
-                  {listed.map((i) => <option key={i.id} value={i.id}>{i.name} · {money(i.rate ?? 0)}</option>)}
+                  {listed.map((i) => <option key={i.id} value={i.id}>{i.name} · {i.rate === null ? DASH_MARK : money(i.rate)}</option>)}
                 </NativeSelect>
               )}
             </Field>
@@ -1287,8 +1288,10 @@ function AddChargeDialog({
             <div className="rounded-lg border border-grey-200 bg-grey-50 p-3 space-y-2" data-over-limit>
               <p className="text-base text-ink-900">{overLimit}</p>
               {mayAllow ? (
-                <Input aria-label="Why it is allowed" placeholder="Why it is allowed"
-                  value={allowReason} onChange={(e) => setAllowReason(e.target.value)} />
+                /* A visible label (UXF-33): it is an audit field. */
+                <Field label="Why it is allowed">
+                  {(f) => <Input {...fieldProps(f)} value={allowReason} onChange={(e) => setAllowReason(e.target.value)} />}
+                </Field>
               ) : (
                 <p className="text-sm text-grey-600">
                   The owner, an administrator or the general manager can allow it.
@@ -1348,10 +1351,12 @@ function AddChargeDialog({
     (D27-305 (10)) - one dialog, one payment door; `pay` names the bill. */
 export function SettleDialog({
   payer, primary, balance, folios = [], active = null, businessDate, credit = "guest", roundCash = false,
-  advance = null, pay, onDone, size = "sm", thenCheckOut,
+  advance = null, pay, onDone, size = "sm", thenCheckOut, billPath,
 }: {
   /** The trigger's size: full on the Bill tab, where it is the next act (UXF-26). */
   size?: "sm" | "md";
+  /** The printed bill, offered as "Open bill" on the payment's message (UXF-21). */
+  billPath?: string;
   /** TAKE PAYMENT AND CHECK OUT, one act (UXF-01, the owner's D27-400 (5)): a
       guest in the house paying the whole bill, to the rupee, may leave in the
       same press. The payment goes first and stands on its own; `run` is the
@@ -1462,7 +1467,8 @@ export function SettleDialog({
     if (res.ok) {
       setPressKey(crypto.randomUUID());
       toast.success(roundOff
-        ? `${moneyPrecise(value + roundOff)} cash taken` : `${money(value)} received`, method);
+        ? `${moneyPrecise(value + roundOff)} cash taken` : `${money(value)} received`, method,
+        billPath ? { action: { label: "Open bill", onClick: () => window.open(billPath, "_blank", "noopener") } } : undefined);
       /* NOTHING LEFT TO TAKE AGAIN (speed finding 7): the
          dialog animates out while the bill refreshes to ₹0,
          and with the amount still typed it offered the same
@@ -1602,8 +1608,10 @@ export function SettleDialog({
             <div className="rounded-lg border border-grey-200 bg-grey-50 p-3 space-y-2" data-over-limit>
               <p className="text-base text-ink-900">{overLimit}</p>
               {mayAllow ? (
-                <Input aria-label="Why it is allowed" placeholder="Why it is allowed"
-                  value={allowReason} onChange={(e) => setAllowReason(e.target.value)} />
+                /* A visible label (UXF-33): it is an audit field. */
+                <Field label="Why it is allowed">
+                  {(f) => <Input {...fieldProps(f)} value={allowReason} onChange={(e) => setAllowReason(e.target.value)} />}
+                </Field>
               ) : (
                 <p className="text-sm text-grey-600">
                   The owner, an administrator or the general manager can allow it.

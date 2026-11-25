@@ -48,6 +48,9 @@ export function StayActions({ hotelId, stay, businessDate }: {
   const placeable = stay.status === "due-in" && !stay.roomNumber;
 
   const arrived = stay.status === "in-house" || stay.status === "due-out";
+  /* Due in with a room already: Move changes it before they arrive (the
+     server's move takes a confirmed booking; Assign refuses one placed). */
+  const movable = arrived || (stay.status === "due-in" && !!stay.roomNumber);
   /* The statuses this type actually has. `void` is a BAR TONE on the
      chart, not a stay status — the stay type carries due-in, in-house,
      due-out and no-show, and a comparison against a value outside that
@@ -130,15 +133,13 @@ export function StayActions({ hotelId, stay, businessDate }: {
           <MenuItem
             icon={ArrowLeftRight}
             onSelect={() => setMove(true)}
-            disabled={!arrived}
+            disabled={!movable}
             reason={
-              /* A move needs somebody to BE in a room. Before arrival
-                 the room is changed by assigning a different one,
-                 which is a different act with its own control on the
-                 chart. */
+              /* A move needs a room to move from: in the house, or given
+                 before arrival. With none yet, Assign room gives one. */
               over ? "This stay is over."
-                   : placeable ? "They have not arrived yet - give them a room with Assign room."
-                   : "They have not arrived yet - change the room with Assign room on the Calendar."
+                   : placeable ? "They have no room yet - give them one with Assign room."
+                   : "Only a confirmed booking with a room can be moved."
             }
           >
             Move to another room
@@ -283,7 +284,7 @@ export function StayActions({ hotelId, stay, businessDate }: {
       {placeable && (
         <AssignRoomFlow hotelId={hotelId} stay={stay} open={assigning} onOpenChange={setAssigning} />
       )}
-      {arrived && (
+      {movable && (
         <MoveRoomFlow
           hotelId={hotelId} stay={stay} businessDate={businessDate}
           open={move} onOpenChange={setMove}

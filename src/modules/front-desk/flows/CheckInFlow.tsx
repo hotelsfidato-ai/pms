@@ -394,12 +394,20 @@ export function CheckInFlow({
               />
             )}
 
-            <Switch
-              checked={offersAgreed}
-              onCheckedChange={setOffersAgreed}
-              label="Guest agreed to offers"
-              description="Ask them. Unticked, no offers are sent. Kept against their phone and email at every hotel of the group."
-            />
+            {/* UXF-34: a yes already on record is said, not asked again; with
+                none the switch starts off (DPDP). */}
+            {express.data?.offersAgreedOn ? (
+              <p className="text-sm text-grey-600" data-offers-agreed>
+                Agreed to offers on {dateShort(express.data.offersAgreedOn)}.
+              </p>
+            ) : (
+              <Switch
+                checked={offersAgreed}
+                onCheckedChange={setOffersAgreed}
+                label="Guest agreed to offers"
+                description="Ask them. Unticked, no offers are sent. Kept against their phone and email at every hotel of the group."
+              />
+            )}
           </div>
 
           <aside className="space-y-3 rounded-lg bg-grey-50 border border-grey-200 p-3 h-fit" data-checkin-stay>

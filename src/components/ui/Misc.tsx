@@ -219,7 +219,7 @@ export function Segmented<T extends string>({
             "px-3 h-[30px] pointer-coarse:min-h-11 rounded-[7px] text-sm font-medium whitespace-nowrap",
             "press-tile",
             value === opt.value
-              ? "bg-white text-ink-900 shadow-[0_1px_2px_rgb(3_23_40/0.08)]"
+              ? "bg-white text-ink-900 shadow-raise"
               /* grey-600: the unselected tab sits on the grey-100 track,
                  where grey-500 measures 4.24:1. */
               : "text-grey-600 hover:text-ink-900",

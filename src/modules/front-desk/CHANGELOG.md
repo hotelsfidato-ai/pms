@@ -8,6 +8,22 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Wave 3, the front desk (D27-400): just checked in, offers already agreed, sorting, the Calendar's date, New walk-in, Move before arrival
+
+**Asked for.** The master, wave 3 of the council's plan (D27-400): UXF-02, UXF-34, UXF-13, UXF-16, UXF-29, UXF-18, UXF-33, VIS-10, MOT-03/VIS-24, the master's additions (Move before arrival, maxLength 120).
+
+**Shipped.**
+- `flows/StayDrawer.tsx`: after Check in (CheckInFlow's `onDone`) a green card "Room 204, in house" with Print registration card, Take an advance (opens Bill) and the key cards; no Settle and check out until the panel is opened again (UXF-02; AfterCheckIn.tsx is undo/ask-the-GM, it had no next steps). Facts in regular weight, the group headings sentence case with no rule; only the balance at the foot is bold (VIS-10).
+- `flows/CheckInFlow.tsx`: a yes to offers already on record shows "Agreed to offers on …" instead of the switch; none, the switch, off (UXF-34, DPDP). API: `GET …/express-check-in` sends `offersAgreedOn` (the phone's or email's earliest yes, nothing when either said no).
+- `flows/StayActions.tsx`, `flows/MoveRoomFlow.tsx`: Move for a booking due in that has a room (the server's move already took it; proved); the greyed reason corrected; the window's words before arrival.
+- `components/StayTable.tsx`: Room, Guest, Arrival, Departure and Balance sort (kept on the device, `fidato-stay-sort`, a column name only); the view toggle's lift is `shadow-raise`. The empty list's next step is the shared lane's `emptyNext` (merged in; this lane's own `emptyAction` dropped for it), used by All bookings too.
+- `pages/Arrivals.tsx`: New booking in the title row (reservation create); `pages/WalkIns.tsx`: New walk-in (`/book?walkin=1`), a visible Leaving from; `pages/StayView.tsx`: a DatePicker beside the arrows sets the fortnight's start (UXF-13; drag and shift-click not built).
+- In the shared kit, small wiring (MOT-03, VIS-24): `components/ui/Menu.tsx` uses Overlays' now-exported `MENU_SURFACE` (motion-menu, shadow-popover, rounded-md; the uninstalled plugin's animate-in classes gone) and `bg-brand-red-50`; `Misc.tsx` Segmented's lift is `shadow-raise`; `components/app/startHereCards.ts`' check-out line names Take payment and check out.
+
+**Proved.** `wave3Front.test.tsx` 8 of 8 (the card and no Settle and check out after Check in, back when reopened; offers said or asked off; sort by room both ways and remembered, balance with a missing one lowest; the empty action; Move enabled before arrival, the no-room reason). API `moveBeforeArrival.test.ts` 1 (whole stay in the new room, the old released, nothing posted), `expressCheckIn.test.ts` 5 (new: the day, then nothing after a no).
+
+**Left open.** On a phone the stay lists show cards, which have no sort control (the remembered sort still applies). The night audit's stage checklist (UXF-30, optional) not built.
+
 ## 2026-11-25 · Wave 3, shared parts (D27-400)
 
 **Asked for:** the council's wave 3 for the shared parts, wired into this service's pages by props only. **Shipped:** StayTable takes `emptyNext` (a link under an empty list, UXF-18); Arrivals offers Calendar (today) and New booking (Upcoming, for whoever may book), In house offers Arrivals; Rooms with no rooms offers Room types (who may see room setup). Check-in's room tiles that cannot take the guest are `aria-disabled`, so a tap opens the reason and chooses nothing (UXF-20). Due out is found by settle, check out, checkout, leaving in Ctrl K (PAT-07). **Proved:** checkInChecks.test.tsx (8 pass, a new one for the tapped reason), front-desk suite green. **Left open:** the page layouts are the front-desk lane's.
