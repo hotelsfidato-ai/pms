@@ -484,7 +484,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>The menu (dark, on the left)</td><td>Your working menu, in sections such as <span class="ui">Front desk</span> and <span class="ui">Bookings</span>. Click a section's name to fold or open it: one click does it, also for a section that starts folded (<span class="ui">Point of sale</span>, <span class="ui">Banquet</span>, <span class="ui">Laundry</span>, <span class="ui">Spa</span>, <span class="ui">Reports</span>, <span class="ui">System</span>, <span class="ui">Sales and marketing</span> and <span class="ui">Distribution</span>); the computer remembers. A folded section shows how many screens it holds. The section holding the screen you are on never folds. Only the Front office menu starts with sections folded; the Restaurant's and Settings' menus are short, and start open. <span class="ui">Collapse</span> at the foot shrinks the menu to icons.</td></tr>
       <tr><td><span class="ui">Find a screen…</span> (top)</td><td>Finds any screen you may open, and guests and bookings (A0.6). <kbd>Ctrl</kbd> <kbd>K</kbd> opens it from anywhere.</td></tr>
       <tr><td>The space switcher (top right)</td><td><span class="ui">Front office</span> · <span class="ui">Restaurant</span> · <span class="ui">Settings</span>. Only shown to people who have two or more (A0.4).</td></tr>
-      <tr><td>The bell</td><td>Your notifications: things the system or a colleague wants you to know.</td></tr>
+      <tr><td>The bell</td><td>Your notifications: things the system or a colleague wants you to know. While some are unread, the browser tab shows how many in front of its name, for example <span class="msg">“(2) Dashboard · …”</span>, so a tab in the background shows it too.</td></tr>
       <tr><td>Your name and role</td><td>The account menu: your property, where you start, Start here, and <span class="ui">Sign out</span>.</td></tr>
       <tr><td>A yellow line under the top bar</td><td>Only when the hotel's business date is behind the real date, on every screen, with a link to <span class="ui">Night audit</span> for those who may open it (A1.1).</td></tr>
       <tr><td>An orange line under the top bar</td><td>Only for the owner, an Admin or the GM, while they walk through <span class="ui">Set up this hotel</span>: it names the step and has <span class="ui">Back to setup</span> (A17.2).</td></tr>
@@ -503,6 +503,14 @@ figure.shot.phone img { max-width: 72mm; }
     <figcaption><b>Figure A0-5.</b> The account menu.</figcaption>
     <ol class="callouts"><li>Who is signed in</li><li>Property</li><li>Start on</li><li>Sign out</li></ol>
   </figure>
+
+  <p><b>A window</b> (Check in, Settle, Move and every other) closes with its <span class="ui">✕</span>, its Cancel button or <kbd>Esc</kbd>. A click on the page beside it does not close it, so a stray tap does not throw away what was typed in it.</p>
+  <p><b>Messages in the corner.</b> What the system says after a press (<span class="msg">“Room 204 is inspected.”</span>, <span class="msg">“Not moved”</span>) appears at the bottom right. A message that something worked goes by itself after a few seconds. <b>A message that something was refused stays until you close it</b> with its <span class="ui">✕</span>, so there is time to read the reason. At most three show at once; a new one lets the oldest go. Some carry one button, such as <span class="ui">Undo</span> on the Kitchen (A8): press it, and the message closes as it acts.</p>
+  <p><b>An address that is no screen</b> (an old bookmark, a mistyped address, a screen that has moved) shows <span class="msg">“Page not found”</span> with the address you asked for, inside the usual frame. <span class="ui">Go to my first screen</span> takes you to where you start (A0.2); <span class="ui">Find a screen</span> opens the search (A0.6).</p>
+  <p><b>If a screen breaks</b>, it says <span class="msg">“Something went wrong on this screen”</span> with what went wrong, and <span class="ui">Try again</span> reloads it. The menu and the top bar still work: choose another screen, and report the sentence on the screen.</p>
+  <p><b>When something cannot be read or done</b>, the screen says which kind of problem it is, in plain words: <span class="msg">“No connection”</span> (the server could not be reached; the last data received stays on screen), <span class="msg">“Your role cannot do this”</span> with the server's own sentence saying who may, or <span class="msg">“Signed out”</span>. A refusal for any other reason shows the server's sentence as it is.</p>
+  <p><b>A greyed control says why.</b> Rest the pointer on it, or, on a touch screen, tap it: the reason opens beside it, and a tap elsewhere closes it. Tapping a greyed control does nothing else. Some screens write the reason under the button instead (Invoices' <span class="ui">Issue</span>, A4).</p>
+  <p><b>An empty list offers the next step.</b> Where the words name a screen or a button (<span class="msg">“No rooms set up yet. Add them in Room types.”</span>), a button under them goes there: <span class="ui">Room types</span>, <span class="ui">New booking</span>, <span class="ui">Calendar</span>, <span class="ui">Arrivals</span>, <span class="ui">Add a checklist</span>. It shows only to people who may open that screen.</p>
 
   <p>Your menu is short on purpose. It lists the screens you work from, not everything you are allowed.
      Everything else you may open is still one search away: if your menu leaves anything out, a <span class="ui">Find a screen</span> button sits at its foot.
@@ -607,13 +615,15 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Type a word: the screen's name, or the word you would say. Old and trade words work too: <span class="msg">folio</span> finds <span class="ui">Folios</span>, <span class="msg">day end</span> finds <span class="ui">Close restaurant day</span>, <span class="msg">floor</span> finds <span class="ui">Tables</span>.</li>
     <li>Move with the arrow keys <kbd>↑</kbd> <kbd>↓</kbd> and press <kbd>Enter</kbd>, or click the line.</li>
   </ol>
+  <p><b>The desk's jobs by the words you say.</b> <span class="msg">new booking</span> opens New booking, <span class="msg">walk in</span> Walk-ins, <span class="msg">check in</span> Arrivals, and <span class="msg">settle</span> or <span class="msg">check out</span> Due out: <kbd>Ctrl</kbd> <kbd>K</kbd>, the word, <kbd>Enter</kbd>.</p>
+  <p><b>The <kbd>/</kbd> key</b> puts the cursor in the screen's own search box (All bookings, Guests and every list with one), unless you are already typing somewhere.</p>
   <p>Each line shows the screen's section on the right (not on a phone). A screen that is yours to open but not in your menu says <span class="msg">“Not in your menu”</span>. A service not built yet says <span class="msg">“Not built yet”</span>.</p>
 
   <h3>To find a guest or a booking</h3>
   <ol class="steps">
     <li>Open Find a screen. If you work with bookings, the box says <span class="msg">“Find a screen, a guest or a booking”</span>.</li>
-    <li>Type at least <b>three letters</b> of the guest's name or of the booking reference, or at least <b>four digits</b> of their phone number.</li>
-    <li>Up to eight bookings appear under <span class="ui">Bookings</span>, below the screens: guests in the house first, then those coming, then those gone. Each line shows the guest, the reference, the dates and the room, and its status on the right (<span class="ui">Due in</span>, <span class="ui">In house</span> …).</li>
+    <li>Type at least <b>three letters</b> of the guest's name or of the booking reference, at least <b>four digits</b> of their phone number, or the <b>room number</b> exactly (<span class="msg">204</span> finds who is in 204, not 2041; a short room number such as <span class="msg">7</span> or <span class="msg">12</span> works too).</li>
+    <li>While the bookings are read the first time, the box says <span class="msg">“Looking for bookings…”</span>. Up to eight bookings then appear under <span class="ui">Bookings</span>, below the screens: guests in the house first, then those coming, then those gone. Each line shows the guest, the reference, the dates and the room, and its status on the right (<span class="ui">Due in</span>, <span class="ui">In house</span> …).</li>
     <li>Click one. It opens in <span class="ui">All bookings</span> with its panel open.</li>
   </ol>
   <p>If nothing matches: <span class="msg">“Nothing called that. Try a shorter word, or what a guest would call it.”</span> (For somebody who does not work with bookings it says <span class="msg">“No screen called that”</span>.)</p>
@@ -639,7 +649,7 @@ figure.shot.phone img { max-width: 72mm; }
   </div>
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>“Off the menu, still findable by search” was the owner's condition for shorter menus (15 September). Finding guests and bookings from the same box: <span class="d">D27-239</span>. Guests' phone and email kept from roles that read bookings but not guests: <span class="d">D27-143</span>.</p>
+    <p>“Off the menu, still findable by search” was the owner's condition for shorter menus (15 September). Finding guests and bookings from the same box: <span class="d">D27-239</span>. Guests' phone and email kept from roles that read bookings but not guests: <span class="d">D27-143</span>. The desk's jobs by word and the <kbd>/</kbd> key, rather than a key for each job that would need its own sheet to learn: <span class="d">D27-400</span>.</p>
   </div>
 
   <!-- A0.7 -->
@@ -911,7 +921,9 @@ figure.shot.phone img { max-width: 72mm; }
       <li>A red line above the list such as <span class="msg">“… has the phone or email of …, who is blacklisted. Reason: …. Check-in is not refused - you decide.”</span> means a booking site's guest matches a blacklisted guest. The system warns; it does not stop you.</li>
       <li>An empty Room means no room is given yet. You give one at check-in (A3).</li>
       <li><span class="ui">Check in</span> is shown only to people who may check guests in. Housekeeping and the Revenue Manager see the list without it.</li>
-      <li>Nobody expected? <span class="msg">“No arrivals today. Nobody is expected. A walk-in can be taken from any empty cell on the Calendar.”</span></li>
+      <li>Nobody expected? <span class="msg">“No arrivals today. Nobody is expected. A walk-in can be taken from any empty cell on the Calendar.”</span>, with <span class="ui">Calendar</span> under it (Upcoming, empty: <span class="ui">New booking</span>; UXF-18).</li>
+      <li><span class="ui">New booking</span> sits beside Today and Upcoming, for those who may make one (UXF-17, <span class="d">D27-400</span>).</li>
+      <li>Click a column's heading - Room, Guest, Arrival, Departure or Balance - to sort the list by it; click again for the other way. The choice is kept on this computer for every list of stays (UXF-29). On Due out, Balance puts the guests who owe most last, or first the other way.</li>
     </ul>
   </div>
   <div class="box why">
@@ -993,7 +1005,7 @@ figure.shot.phone img { max-width: 72mm; }
     <ul>
       <li>The pill counts <b>rooms</b>. The list can have more rows than rooms: a guest due out who has not left yet and the guest arriving into the same room are two rows for one room.</li>
       <li>A guest stays “in house” until they are checked out, even after their departure date has passed. A late check-out still counts.</li>
-      <li>Empty list: <span class="msg">“Nobody in house. The house is empty tonight.”</span></li>
+      <li>Empty list: <span class="msg">“Nobody in house. The house is empty tonight.”</span>, with <span class="ui">Arrivals</span> under it (UXF-18).</li>
     </ul>
   </div>
   <div class="box why">
@@ -1053,7 +1065,7 @@ figure.shot.phone img { max-width: 72mm; }
   </div>
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>The Due out tile and list show what departing guests still owe, to the people who see money: <span class="d">D27-243</span>, <span class="d">D27-143</span>. Reception's card puts it in one line: “Open the guest, go to Bill - Check out opens once nothing is owed.” (Start here, the owner, 15 September.) A late departure is asked only on or after the departure date and recorded once, so a guest who paid after it is not asked or charged again: <span class="d">D27-314</span>.</p>
+    <p>The Due out tile and list show what departing guests still owe, to the people who see money: <span class="d">D27-243</span>, <span class="d">D27-143</span>. Reception's card puts it in one line: “Open the guest, go to Bill, Settle, then Take payment and check out - or Check out if nothing is owed.” (Start here, the owner, 15 September; its words since <span class="d">D27-400</span>.) A late departure is asked only on or after the departure date and recorded once, so a guest who paid after it is not asked or charged again: <span class="d">D27-314</span>.</p>
   </div>
 
   <p><span class="ui">PDF</span> and <span class="ui">Excel</span> save the list as you see it: it carries money, so it is for those who download reports (A11.2, <span class="d">D27-383</span>).</p>
@@ -1136,7 +1148,7 @@ figure.shot.phone img { max-width: 72mm; }
   <p>Fourteen nights across, every room down. It is for planning: who is where, and what is free on which night.</p>
   <ol class="steps">
     <li>Click <span class="ui">Calendar</span> near the top of the menu. It starts on the business date.</li>
-    <li>Move a week at a time with the arrows ‹ and › (<span class="ui">Previous week</span>, <span class="ui">Next week</span>). <span class="ui">Today</span> brings you back.</li>
+    <li>Move a week at a time with the arrows ‹ and › (<span class="ui">Previous week</span>, <span class="ui">Next week</span>). <span class="ui">Today</span> brings you back. To go further, click the date box beside the dates and pick a day: the chart starts on it (UXF-13, <span class="d">D27-400</span>).</li>
     <li>Point at a booking's bar to see the guest, the dates and nights, the price per night (or <span class="msg">“Complimentary”</span>) and, if you see bills, the balance.</li>
     <li>Click a bar to open the stay panel (A1.4).</li>
     <li>Click an empty cell to start a booking for that room on that night: <span class="ui">New booking</span> opens with both filled in (chapter A2).</li>
@@ -1208,7 +1220,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Take a booking</td><td>New booking</td><td>“Fill in the guest and the nights, then Save booking.”</td><td>A2</td></tr>
       <tr><td>Check a guest in</td><td>Arrivals</td><td>“Pick the guest from today's arrivals, then Check in.”</td><td>A3</td></tr>
       <tr><td>Take a payment</td><td>In house</td><td>“Open the guest, go to Bill, Settle, then Take payment.”</td><td>A4</td></tr>
-      <tr><td>Check a guest out</td><td>Due out</td><td>“Open the guest, go to Bill - Check out opens once nothing is owed.”</td><td>A5</td></tr>
+      <tr><td>Check a guest out</td><td>Due out</td><td>“Open the guest, go to Bill, Settle, then Take payment and check out - or Check out if nothing is owed.”</td><td>A5</td></tr>
       <tr><td>Count and close the cash drawer</td><td>Cashiering</td><td>“Your drawer opens by itself with your first cash. At hand over, count it, type the float kept and who takes it.”</td><td>A later chapter</td></tr>
     </tbody>
   </table>
@@ -1236,7 +1248,7 @@ figure.shot.phone img { max-width: 72mm; }
   </table>
 
   <h3>Walk-ins</h3>
-  <p>A record, not a form. The heading says <span class="msg">“Guests taken at the desk without a booking, leaving from …”</span> with the first day shown and how many came today, and a count of those shown. It opens on the walk-ins leaving in the last 90 days and everything ahead; to see older ones, choose an earlier day in the date box beside the heading. Each row is a stay with source <span class="ui">Walk-in</span>: room, guest, type, plan, arrival, departure, nights, status and rate, newest arrival first, with Check in where it is still to do. Nothing is entered here. The box <span class="ui">Take a walk-in from the Calendar</span> says how: <span class="msg">“Click any empty cell on the chart. The room and the night are already chosen by the time the form opens”</span>, with <span class="ui">Open Calendar</span> beside it. Taking a walk-in is A2.5. With none yet: <span class="msg">“No walk-ins on record”</span>.</p>
+  <p>The record of walk-ins, and where one is taken. The heading says <span class="msg">“Guests taken at the desk without a booking, leaving from …”</span> with the first day shown and how many came today, and a count of those shown. It opens on the walk-ins leaving in the last 90 days and everything ahead; to see older ones, choose an earlier day in the <span class="ui">Leaving from</span> box beside the heading. Each row is a stay with source <span class="ui">Walk-in</span>: room, guest, type, plan, arrival, departure, nights, status and rate, newest arrival first, with Check in where it is still to do. <span class="ui">New walk-in</span> (orange, for those who may make a booking) opens New booking for tonight with the <span class="ui">Walk-in</span> source chosen; you pick the room there (UXF-16, <span class="d">D27-400</span>). The box <span class="ui">Or from the Calendar</span> gives the other way: <span class="msg">“Click any empty cell on the chart: the room and the night are already chosen when the form opens.”</span>, with <span class="ui">Open Calendar</span> beside it. Taking a walk-in is A2.5. With none yet: <span class="msg">“No walk-ins on record”</span>.</p>
 
   <figure class="shot" id="fig-A1-17">
     <img src="img/A1-17.png" alt="Walk-ins: the line under the heading, the box about taking a walk-in from the Calendar and a row of the list">
@@ -1287,10 +1299,10 @@ figure.shot.phone img { max-width: 72mm; }
   <table>
     <thead><tr><th style="width:22%">Screen</th><th style="width:26%">Who uses it</th><th>What it is for</th></tr></thead>
     <tbody>
+      <tr><td>New booking</td><td>Whoever may make a booking</td><td>One page to take a booking, give it a room, or check the guest in (A2.2 to A2.5). First in the section, since taking a booking is the desk's first job.</td></tr>
       <tr><td>All bookings</td><td>Reception</td><td>The last 90 days and everything ahead, in any state; a search finds any booking ever. Find one and open it.</td></tr>
       <tr><td>Groups</td><td>Reception, managers</td><td>The bookings of more than one room: their rooms, who pays, the lead guest (A2.6). Not in reception's menu: open it with Find a screen (A0.6).</td></tr>
       <tr><td>CRS bookings</td><td>Reception; the owner and an Admin for its connection</td><td>Bookings the CRS sold for this hotel, and what became of each (A2.11).</td></tr>
-      <tr><td>New booking</td><td>Whoever may make a booking</td><td>One page to take a booking, give it a room, or check the guest in (A2.2 to A2.5).</td></tr>
       <tr><td>Waitlist</td><td>Reception</td><td>Guests waiting for a room type on nights that were full, and who can have a room now (A2.13). Not in reception's menu: open it with Find a screen, or from All bookings' notice.</td></tr>
     </tbody>
   </table>
@@ -1299,8 +1311,10 @@ figure.shot.phone img { max-width: 72mm; }
   <ol class="steps">
     <li>Open <span class="ui">All bookings</span>. It opens on the bookings leaving in the last 90 days and everything ahead, says from which date, and how many are <span class="ui">shown</span>.</li>
     <li>Type in <span class="ui">Guest, reference or room</span>: part of the guest's name, the reference, a room number, or three or more digits of the phone. A search of three letters or more looks through <b>every booking ever made</b>, however old.</li>
-    <li>To list older bookings without searching, choose an earlier date in the date box beside the search.</li>
+    <li>To list older bookings without searching, choose an earlier date in the <span class="ui">Leaving from</span> box beside the search.</li>
     <li>Or tap a tile to see one state only: <span class="ui">All</span>, <span class="ui">Due in</span>, <span class="ui">In house</span> (guests due out today too), <span class="ui">Checked out</span>, <span class="ui">Cancelled, void &amp; no-show</span>. Each tile shows its count; the one chosen is dark.</li>
+    <li>The tile and the date stay when you open a booking and come <b>Back</b>, or reload. The search does not: it holds names and phones, and nothing about a guest is kept on the computer (PAT-12, <span class="d">D27-400</span>).</li>
+    <li><span class="ui">New booking</span>, the orange button beside the search, starts a booking for those who may make one (UXF-17). It is also first in the menu's Bookings section now.</li>
     <li>Click a row. The booking opens in the stay panel (A1.4), where <span class="ui">More options</span> holds the changes in A2.8 and A2.9.</li>
   </ol>
 
@@ -1353,6 +1367,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Pick a <span class="ui">Room</span> now if you want to; <span class="ui">Assign later</span> is fine.</li>
     <li>Read the price under the line and the total on the right, and tell the guest.</li>
   </ol>
+  <p>If you click another screen in the menu, press the browser's Back button or open a screen from Find a screen with a name, phone, email, note or advance typed and not saved, the window <span class="ui">Leave without saving?</span> asks first: <span class="msg">“What you typed in this booking is lost.”</span> <span class="ui">Stay</span> keeps the booking on screen; <span class="ui">Leave</span> goes. Closing or reloading the browser tab asks the browser's own question. Nothing typed is kept on the computer.</p>
 
   <figure class="shot" id="fig-A2-02">
     <img src="img/A2-02.png" alt="New booking: Salutation and Full name, Phone and Email, the returning-guest line, The guest with Normal guest chosen, the WhatsApp switch, and The booking on the right">
@@ -1455,7 +1470,7 @@ figure.shot.phone img { max-width: 72mm; }
     <tbody>
       <tr><td>More about the guest</td><td><span class="ui">Guest agreed to offers</span>, <span class="ui">Woman travelling alone</span> (placed away from stairwells and service corridors; not announced at the desk), Address, City, State, PIN code, Country. (The salutation is now at the top of the Guest card.)</td></tr>
       <tr><td>Booking details</td><td><span class="ui">The booking</span>: Confirmed or Waiting for the hotel (A2.7). Expected check-in and check-out, if they said. For a company guest only, Business source (the company or agent behind the booking): it starts on the guest's company, and lists Companies and agents and the names on this hotel's past bookings. Market segment, Sales person. Discount.</td></tr>
-      <tr><td>Company</td><td><span class="ui">Bill to</span>: Guest or Company. For a company, its GSTIN is shown from its record; the tax invoice prints it.</td></tr>
+      <tr><td>Company</td><td><span class="ui">Bill to</span>: Guest or Company. For a company, click the <span class="ui">Company</span> box and type part of its name; each company shows its GSTIN under the name, and <kbd>↓</kbd> <kbd>Enter</kbd> or a click chooses it. Its GSTIN is then shown from its record; the tax invoice prints it.</td></tr>
       <tr><td>Special request</td><td><span class="ui">The guest's special request</span>, up to 500 characters: <span class="msg">“Printed on the booking voucher the guest receives.”</span> A booking site's or the CRS's request is put here too. A guest's wish goes here; anything the hotel says about the guest goes in Notes (<span class="d">D27-347</span>).</td></tr>
       <tr><td>Notes</td><td><span class="ui">Notes on the booking</span>: <span class="msg">“The hotel's own. Never on the voucher.”</span></td></tr>
     </tbody>
@@ -1475,19 +1490,20 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
 
   <ul>
-    <li><b>Discount.</b> <span class="ui">Up to 10%</span> by hand, with a reason. <span class="ui">₹ off</span> a night, with a reason. More than 10% only through a named <span class="ui">Promotion</span>.</li>
+    <li><b>Discount.</b> <span class="ui">Up to 10%</span> by hand (the box <span class="ui">Percent</span>), with a <span class="ui">Reason for the discount</span>. <span class="ui">₹ off</span> a night (the box <span class="ui">₹ a night</span>), with a reason. More than 10% only through a named <span class="ui">Promotion</span>.</li>
+    <li><b>Over a company's credit limit.</b> The owner, an Admin or the GM types in the box <span class="ui">Why it is allowed</span>, then <span class="ui">Allow, with reason</span>; the reason is kept in the activity log.</li>
   </ul>
 
-  <h3>The three buttons</h3>
+  <h3>The two buttons</h3>
   <table>
     <thead><tr><th style="width:26%">Button</th><th>What it does</th></tr></thead>
     <tbody>
-      <tr><td>Save booking</td><td>Saves the booking. A room picked on the line is given to it too.</td></tr>
-      <tr><td>Save and assign room</td><td>The same save, once a room is picked on the line. Until then it says <span class="msg">“Pick a room.”</span></td></tr>
+      <tr><td>Save booking</td><td>Saves the booking. A room picked on the line is given to it too, and the button says so: <span class="ui">Save booking and give room 204</span>.</td></tr>
       <tr><td>Check in now</td><td>Saves the booking, takes the advance if one is typed, then checks the guest in, through the same check-in as Arrivals (A3), so an advance the hotel asks before check-in (A3.6) is already paid. Only for an arrival today, one room, with a room picked.</td></tr>
     </tbody>
   </table>
   <p>The filled (orange) button is the job the page was opened for: Save booking on the phone, Check in now for a walk-in. A button that cannot be used says why under the buttons, for example <span class="msg">“Check in now: Check in now is for an arrival today.”</span> or <span class="msg">“Type the guest's name.”</span></p>
+  <p>Each box also says its own problem in red under it once you leave it, for example <span class="msg">“"98" is not a phone number. Type 10 to 15 digits, e.g. +91 98765 43210.”</span>, never while you are still typing. Click the reason under the buttons and every box in trouble says its problem, and the first one comes into view. A folded section that holds a field the hotel requires (Settings, A17) opens by itself, and the field carries a red star.</p>
 
   <div class="box watch">
     <h4>Watch out</h4>
@@ -1523,7 +1539,7 @@ figure.shot.phone img { max-width: 72mm; }
   <ul>
     <li><b>Send voucher</b> goes once. After that the button is replaced by <span class="msg">“Voucher sent”</span> with the day, the time and who sent it. It goes to the guest by WhatsApp or email, as the WhatsApp tick decides (A10.7).</li>
     <li>Where nothing can be sent, the buttons are greyed and say why. On the demo hotel the sentence is <span class="msg">“Sending is not set up yet. Bills and vouchers print and download as usual; nothing goes by WhatsApp or email until …”</span>.</li>
-    <li><span class="ui">Check in now</span> shows here too for a guest arriving today, one room, not yet checked in.</li>
+    <li><span class="ui">Check in</span> shows here too for a guest arriving today, one room, not yet checked in. It opens the check-in window (A3) right here, with the ID typed on New booking already in it: the document is not typed twice, and nothing of it is kept before the check-in.</li>
     <li><span class="ui">Open the booking</span> opens it in All bookings (a group: the group's page, A2.6). <span class="ui">Another booking</span> clears the page for the next call.</li>
     <li>A room picked but not given says <span class="msg">“No room given: … Assign one from Arrivals.”</span> An advance that did not go through says <span class="msg">“Advance not taken: … Take it on the bill.”</span></li>
   </ul>
@@ -1535,11 +1551,11 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- A2.5 -->
   <h2 id="a2-5"><span class="n">A2.5</span>A walk-in: booked and checked in at once</h2>
-  <p>A guest at the desk with no booking. Start from the room, not from the menu.</p>
+  <p>A guest at the desk with no booking. Start from the room, or from <span class="ui">Walk-ins</span>: its orange <span class="ui">New walk-in</span> opens New booking for tonight with the source <span class="ui">Walk-in</span> chosen and <span class="msg">“A walk-in, tonight. Pick their room, then check them in, or save the booking.”</span>; pick the room in the <span class="ui">Room</span> box, then go on from step 2 (UXF-16, <span class="d">D27-400</span>). From a room:</p>
   <ol class="steps">
     <li>Open <span class="ui">Rooms</span> (A1.7) and tap a free room. New booking opens on that room: today, one night, source <span class="ui">Walk-in</span>. Its heading says <span class="msg">“A walk-in into room 301. Check them in, or save the booking.”</span></li>
     <li>Type the guest's name and phone, as in A2.2. Check the room type, meal plan, adults and the price.</li>
-    <li>Under <span class="ui">ID</span>, choose the <span class="ui">Document</span> and type its <span class="ui">Number</span>. Check in now records them; Save booking keeps only the nationality.</li>
+    <li>Under <span class="ui">ID</span>, choose the <span class="ui">Document</span> and type its <span class="ui">Number</span>. Check in now records them; Save booking keeps only the nationality, but the <span class="ui">Check in</span> on the card that follows starts from what was typed, so nothing is typed twice.</li>
     <li>If the room is being given before the hotel's check-in time, type <span class="ui">Why the room is being given early</span>.</li>
     <li>Take an advance if the guest pays now.</li>
     <li>Tap <span class="ui">Check in now</span>, the filled button. The card that follows has <span class="ui">Adults in the room</span>, to add the other adults (A3.3). They never hold up the check-in.</li>
@@ -1792,7 +1808,7 @@ figure.shot.phone img { max-width: 72mm; }
     <ol class="callouts">
       <li>Change dates or guests</li>
       <li>View voucher</li>
-      <li>Move to another room: grey until the guest has arrived, and it says why</li>
+      <li>Move to another room: changes the room already given, before arrival too</li>
       <li>What this booking includes</li>
       <li>Cancel this booking: the guest cancelled (A2.9)</li>
       <li>Void this booking: it should never have existed (A2.9)</li>
@@ -1806,7 +1822,8 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Change dates or guests</td><td>New arrival or departure, adults, children. Not on a stay that is over.</td></tr>
       <tr><td>View voucher</td><td>The voucher to look at, print or save. Sends nothing. Only for a confirmed booking still to arrive.</td></tr>
       <tr><td>Undo check-in</td><td>On a guest in the house: back to confirmed, arriving. The owner, an Admin, or the GM while Front desk rules allow it (A2.9). Reception sees <span class="ui">Ask the GM to undo the check-in</span>.</td></tr>
-      <tr><td>Move to another room</td><td>Once the guest is in the house. Before that, change the room with Assign room on the Calendar.</td></tr>
+      <tr><td>Assign room</td><td>A booking still to arrive with no room yet: the rooms as tiles, its own type first, each with its state (A3.1). No need to find the guest again on the Calendar.</td></tr>
+      <tr><td>Move to another room</td><td>A guest in the house, or a booking still to arrive that already has a room: before arrival the whole stay goes to the new room and nothing is charged (<span class="d">D27-400</span>). A booking with no room yet says <span class="msg">“They have no room yet - give them one with Assign room.”</span></td></tr>
       <tr><td>Change room type</td><td>On a guest in the house: a move to a room of another type, and the booking becomes that type (A2.8, below).</td></tr>
       <tr><td>Exchange with another guest</td><td>Two guests in the house swap rooms.</td></tr>
       <tr><td>What this booking includes</td><td>The extras on the booking.</td></tr>
@@ -1849,7 +1866,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>To move a guest in the house to another room</h3>
   <ol class="steps">
     <li>More options, <span class="ui">Move to another room</span>. The window says where they are now: <span class="msg">“Currently in 209.”</span></li>
-    <li>Type <span class="ui">To which room</span>.</li>
+    <li>Under <span class="ui">To which room</span>, tap a room tile: their own type first, each with its state (inspected, clean, dirty), a room that cannot take them greyed with why, another type marked <span class="msg">“(different type)”</span>. You can still type the number in the box under the tiles.</li>
     <li>Set <span class="ui">From which night</span>: the first night in the new room. It starts on the business date.</li>
     <li>Choose <span class="ui">Why</span>: Guest asked to move, Upgrade, Downgrade, Something wrong with the room, or Putting a group together.</li>
     <li>Type a <span class="ui">New rate per night</span> only if the price changes. Left empty, nothing about the money changes.</li>
@@ -1884,7 +1901,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <ul>
     <li>Moving changes no charge on its own. Nights before tonight stay with the old room. A new rate applies from tonight; to change a night already billed, correct it on the bill, with its reason (A4).</li>
-    <li><span class="ui">Take them out of the room without assigning another</span> leaves the booking standing with no room: <span class="msg">“Out of the room”</span>.</li>
+    <li><span class="ui">Take them out of the room without assigning another</span> asks first, in the window: <span class="msg">“Take … out of room …? The booking stays; they will have no room.”</span> <span class="ui">Keep the room</span> changes nothing; <span class="ui">Take them out</span> leaves the booking standing with no room: <span class="msg">“Out of the room”</span>.</li>
   </ul>
 
   <div class="box why">
@@ -2145,7 +2162,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>The window <span class="msg">“Put on the waitlist”</span> carries the name, phone, dates and room type already typed. Add a <span class="ui">Note</span>, such as “would take a smaller room”, and tap <span class="ui">Add to the waitlist</span>.</li>
     <li>When a room frees up for those nights (a cancellation, a shorter stay, an allotment released), the Waitlist shows the guest under <span class="ui">A room is free now</span> with the rooms free, oldest first, and All bookings says <span class="msg">“1 guest on the waitlist can have a room now. Open the waitlist”</span>.</li>
     <li>Call the guest. Tap <span class="ui">Book</span>: New booking opens filled in from the entry. Saving the booking takes them off the waitlist.</li>
-    <li>Tap <span class="ui">Remove</span> for a guest who no longer wants the room, with a word on why; the entry is kept in the record.</li>
+    <li>Tap <span class="ui">Remove</span> for a guest who no longer wants the room, with a word on why, and <span class="ui">Remove</span> again in the window (a plain button, not orange); the entry is kept in the record.</li>
   </ol>
 
   <figure class="shot" id="fig-A2-41">
@@ -2207,7 +2224,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li><b>The room.</b> If the booking holds a room, it is shown on one line, for example <span class="msg">“Room 204 · Inspected”</span>, with <span class="ui">Change room</span> beside it. If it holds none, the rooms are listed for you to pick (A3.2).</li>
     <li><b>The ID.</b> Choose the <span class="ui">Document</span> and type its <span class="ui">Number</span>, or give a reason for skipping it (A3.3). A guest from abroad has more to fill in (A3.4).</li>
     <li><b>The stay</b>, in the box on the right: the dates and the nights (or <span class="msg">“day use”</span>), the adults and children, the meal plan, <span class="ui">Rack rate</span> and <span class="ui">Offered</span>. <span class="ui">Offered</span> is the rate this guest pays (<span class="msg">“Complimentary”</span> for a complimentary stay); <span class="ui">Rack rate</span> is the room type's listed rate, or a dash where it has none. If the guest turned up with more or fewer people, or a different meal plan, click <span class="ui">Change</span> beside it: the <span class="ui">Adults</span> and <span class="ui">Children</span> boxes, or the <span class="ui">Meal plan</span> list, open for editing.</li>
-    <li>Ask the guest about offers and set <span class="ui">Guest agreed to offers</span>. Its own words: <span class="msg">“Ask them. Unticked, no offers are sent. Kept against their phone and email at every hotel of the group.”</span></li>
+    <li>Ask the guest about offers and set <span class="ui">Guest agreed to offers</span>. Its own words: <span class="msg">“Ask them. Unticked, no offers are sent. Kept against their phone and email at every hotel of the group.”</span> It starts off. A guest whose phone or email already agreed (on New booking, or an earlier stay) is not asked again: the switch is replaced by <span class="msg">“Agreed to offers on 20 Aug 2026.”</span> with the day it was given. If they later said no, the switch is back, off (UXF-34, <span class="d">D27-400</span>).</li>
     <li>Click <span class="ui">Check in</span> at the foot of the window.</li>
   </ol>
 
@@ -2230,7 +2247,7 @@ figure.shot.phone img { max-width: 72mm; }
     <ol class="callouts"><li>The room, and Change room</li><li>Document</li><li>Number</li><li>The stay: its dates, the party, the meal plan and the rate</li><li>Check in, and the line under it that says what is missing</li></ol>
   </figure>
 
-  <p>When it goes through, a message says <span class="msg">“A3 Test Iyer is in house”</span> (the guest's name) with <span class="msg">“Room 209 · the arrivals count has dropped.”</span> and the panel behind changes: its status reads <span class="ui">In house</span> and its orange button becomes <span class="ui">Settle and check out</span> (A5). <b>The first night's room charge and its GST are posted to the bill at that moment</b>, so <span class="ui">Charged</span> at the foot is already filled in. A complimentary room is charged nothing. A hotel with no GST rule for rooms still checks the guest in, but posts nothing: the night audit, which will not run until that rule is set, posts the night.</p>
+  <p>When it goes through, a message says <span class="msg">“A3 Test Iyer is in house”</span> (the guest's name) with <span class="msg">“Room 209 · the arrivals count has dropped.”</span> and the panel behind changes: its status reads <span class="ui">In house</span> and a green card says <span class="msg">“Room 209, in house”</span> with the next steps: <span class="ui">Print registration card</span>, <span class="ui">Take an advance</span> (it opens the Bill tab, for those who take payments) and the key cards. While that card shows there is no orange <span class="ui">Settle and check out</span>; it is back when the panel is opened again (A5; UXF-02, <span class="d">D27-400</span>). <b>The first night's room charge and its GST are posted to the bill at that moment</b>, so <span class="ui">Charged</span> at the foot is already filled in. A complimentary room is charged nothing. A hotel with no GST rule for rooms still checks the guest in, but posts nothing: the night audit, which will not run until that rule is set, posts the night.</p>
 
   <figure class="shot" id="fig-A3-03">
     <img src="img/A3-T11.png" alt="The panel of a guest just checked in: In house, Settle and check out, Print registration card, room 209 Superior, and Charged ₹4,304, Paid ₹0, Due ₹8,607.90 at the foot">
@@ -2263,10 +2280,11 @@ figure.shot.phone img { max-width: 72mm; }
   <p>A guest can be given a room the night before, or choose one at check-in. Either way, only a room that is ready and free can take a guest.</p>
 
   <h3>To give a room ahead of arrival</h3>
+  <p>From the guest's own panel: <span class="ui">More options</span>, <span class="ui">Assign room</span> (for a booking still to arrive with no room). The window is for that guest only, so steps 1 and 2 below are skipped. Or, for any booking:</p>
   <ol class="steps">
     <li>Click <span class="ui">Assign room</span>, at the top right of <span class="ui">Rooms</span> and of the <span class="ui">Calendar</span> (A1.7). It is offered only to people who may change bookings.</li>
     <li>The window <span class="ui">Assign a room</span> says <span class="msg">“Give an arriving booking a room before they get here.”</span> and the business date. Under <span class="ui">Waiting for a room</span> are the bookings that are confirmed, have a room type and no room number yet: the guest, the room type, the dates and the reference. Click one.</li>
-    <li>Under <span class="ui">Room</span>, choose a room from <span class="ui">Choose a room…</span>. Each line is the room number, its type and its rack rate, and <span class="msg">“(different type)”</span> after a room of another type. The list leaves out rooms that are out of service and rooms with a guest in them now.</li>
+    <li>Under <span class="ui">Room</span>, tap a room tile, as at check-in (below): the type booked first, each with its state, and <span class="msg">“(different type)”</span> under a room of another type. A room out of service, blocked on the stay's nights or with a guest in it then is greyed with why. For a booking arriving on a later day a dirty room can be chosen: it is cleaned before they come.</li>
     <li>Click <span class="ui">Assign the room</span>. The message is <span class="msg">“A3 Test Desai is in room 204”</span> (the guest and the room). If the room is not the type booked, it adds <span class="msg">“Note: … is not the room type they booked.”</span></li>
   </ol>
 
@@ -2788,7 +2806,7 @@ figure.shot.phone img { max-width: 72mm; }
     </ol>
   </figure>
 
-  <p>The bill's one orange button is the next step: <span class="ui">Settle</span> while money is owed, then <span class="ui">Check out</span> once nothing is (chapter A5). A button you may not use is not offered; one that cannot be used yet is greyed, and says why when you point at it.</p>
+  <p>The bill's one orange button is the next step, at the top under the balance, full size: <span class="ui">Settle</span> while money is owed, then <span class="ui">Check out</span> once nothing is (chapter A5). Check out sits beside Settle, greyed with its reason under it while money is owed. The rarer acts, <span class="ui">Add charge</span>, <span class="ui">Proforma bill</span>, <span class="ui">Split the bill</span> and <span class="ui">Change rate</span>, are the small buttons under them. A button you may not use is not offered; one that cannot be used yet is greyed, and says why when you point at it.</p>
 
   <div class="box why">
     <h4>Why it works this way</h4>
@@ -2801,7 +2819,7 @@ figure.shot.phone img { max-width: 72mm; }
   <ol class="steps">
     <li>On the Bill tab, click <span class="ui">Add charge</span>. The window <span class="ui">Post a charge</span> names the room and the guest.</li>
     <li>If the hotel keeps a priced list of extra charges, <span class="ui">From the hotel's list</span> comes first: choosing one fills the words, the price and the category. Each can still be changed.</li>
-    <li>Choose the <span class="ui">Category</span>: Room posting, Food, Beverages, Late check-out fee, Early check-in fee, Extra person fee, Laundry or Miscellaneous.</li>
+    <li>Choose the <span class="ui">Category</span>: Room posting, Food, Beverages, Late check-out fee, Early check-in fee, Extra person fee, Laundry or Miscellaneous. It opens on a dash, never on a category: <span class="ui">Post charge</span> stays grey with <span class="msg">“Choose the category.”</span> until one is chosen, so a charge is never billed as food by being left as it opened.</li>
     <li>Type the <span class="ui">Description</span>: the words the guest reads on the bill (“Laundry, 3 shirts”).</li>
     <li>Type the <span class="ui">Amount</span>, before tax.</li>
     <li>Leave <span class="ui">Taxable</span> ticked. It shows the GST rate this amount carries, and the box under it the tax, split CGST and SGST, and the total. Untick it only for a charge that bears no GST.</li>
@@ -2851,9 +2869,10 @@ figure.shot.phone img { max-width: 72mm; }
     <h4>Watch out</h4>
     <ul>
       <li><b>No GST rule, no charge.</b> If the hotel has not set the GST rule, Taxable shows <span class="msg">“GST -”</span> and the charge is refused with the reason. A missing rate is not zero; somebody sets it first (Finance, Invoices, or Settings).</li>
-      <li><span class="ui">Post charge</span> stays off until there is a description and an amount above zero. To take money off a bill, reverse the charge it corrects (A4.4); a charge is never a minus figure.</li>
+      <li><span class="ui">Post charge</span> stays off until there is a description and an amount above zero, and the line above it says which is missing: <span class="msg">“Type what the charge is for.”</span> or <span class="msg">“Type the amount.”</span> To take money off a bill, reverse the charge it corrects (A4.4); a charge is never a minus figure.</li>
+      <li>Amounts may be typed with commas, as <span class="msg">1,500</span> or <span class="msg">1,50,000</span>, and with ₹. An empty Amount shows a dash, not 0. Anything that is not a number says <span class="msg">“Type the amount, like 1500”</span>.</li>
       <li>One press is one charge: the button waits while the charge is sent.</li>
-      <li><b>A company over its credit limit:</b> the window says so in a sentence. The owner, an administrator or the GM can post it anyway with a reason (<span class="ui">Allow, with reason</span>); anybody else asks one of them.</li>
+      <li><b>A company over its credit limit:</b> the window says so in a sentence. The owner, an administrator or the GM can post it anyway with a reason, typed in the box <span class="ui">Why it is allowed</span> (<span class="ui">Allow, with reason</span>); anybody else asks one of them. Settle asks the same way. A charge on the hotel's list with no price set is never offered at ₹0.</li>
       <li>The bill has no discount button. A lower room price is a manager's <span class="ui">Change rate</span> (A4.6).</li>
     </ul>
   </div>
@@ -3015,8 +3034,9 @@ figure.shot.phone img { max-width: 72mm; }
     <li>On a stay with two bills, choose <span class="ui">Which bill</span> (A4.8). One bill is settled at a time.</li>
     <li>Choose the <span class="ui">Method</span>. The list is the hotel's own ways of paying (Settings); the hotel's default is chosen first. Every hotel started with Cash, UPI, Credit Card, Debit Card and Bill to company.</li>
     <li>The <span class="ui">Amount</span> is filled in with what is owed. Change it for a part payment.</li>
-    <li>Check <span class="ui">Outstanding</span>, <span class="ui">Paying</span> and <span class="ui">Remaining</span>, and click <span class="ui">Take payment</span>. The message names the amount received and the method.</li>
+    <li>Check <span class="ui">Outstanding</span>, <span class="ui">Paying</span> and <span class="ui">Remaining</span>, and click <span class="ui">Take payment</span>. The message names the amount received and the method, with <span class="ui">Open bill</span> for those who may print bills: it opens the printed bill in a new tab, for the guest's receipt (UXF-21, <span class="d">D27-400</span>).</li>
   </ol>
+  <p>For a guest in the house paying the whole bill, the window also offers <span class="ui">Take payment and check out</span>, the orange one then: the payment, then the check-out, in one step (A5.2).</p>
   <p>The payment shows under <span class="ui">Payments received</span>: <span class="msg">“Received - Cash”</span>, or for Bill to company <span class="msg">“Transferred to city ledger”</span>. Cash goes into <b>your</b> drawer, which opens by itself with your first cash (A4.10). When nothing is owed, <span class="ui">Check out</span> opens (chapter A5).</p>
 
   <figure class="shot" id="fig-A4-16">
@@ -3034,7 +3054,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
-      <li><b>More than the bill:</b> the window says <span class="msg">“This is ₹… more than the bill; it will be held as the guest's credit.”</span> <span class="ui">Take payment</span> stays off until you tick <span class="ui">Hold it as the guest's credit</span>.</li>
+      <li><b>More than the bill:</b> the window says <span class="msg">“This is ₹… more than the bill; it will be held as the guest's credit.”</span> <span class="ui">Take payment</span> stays off until you tick <span class="ui">Hold it as the guest's credit</span>, and the line above it says so. With no amount it says <span class="msg">“Type the amount.”</span> Commas are fine: <span class="msg">1,50,000</span>.</li>
       <li><b>Before arrival</b>, Settle opens for an advance the hotel asks before check-in, filled in with what is still owed and held as the guest's credit without a tick (A3.6). With no advance asked and nothing posted, it opens for a deposit: <span class="msg">“A deposit before arrival”</span>, the <span class="ui">Amount</span> empty for you to type, held as the guest's credit the same way.</li>
       <li><b>Cash above ₹1,00,000 at once</b> asks for the <span class="ui">Guest's PAN</span>, or the tick <span class="ui">No PAN: Form 97 taken</span>. Cash of ₹2,00,000 or more from one guest is refused; take the rest another way.</li>
       <li><b>A company's bill</b> (A4.8) goes <span class="ui">Bill to company</span> only if the company is allowed credit. Otherwise the message says it is not: take the payment another way, or ask the owner, an administrator or the GM to allow credit on its record.</li>
@@ -3077,12 +3097,12 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>To split the bill</h3>
   <ol class="steps">
     <li>On the Bill tab, click <span class="ui">Split the bill</span>.</li>
-    <li>Under <span class="ui">Who is paying the second bill?</span> choose the company, and click <span class="ui">Open the second bill</span>. The message: <span class="msg">“Second bill opened - Move charges onto it from the ledger above.”</span></li>
+    <li>Under <span class="ui">Who is paying the second bill?</span> choose the company: click the box, type part of its name (each company shows its GSTIN under the name), then <kbd>↓</kbd> and <kbd>Enter</kbd> or a click. Then click <span class="ui">Open the second bill</span>. The message: <span class="msg">“Second bill opened - Move charges onto it from the ledger above.”</span></li>
     <li>Above the lines, the bills now show side by side: <span class="ui">Everything</span>, <span class="ui">Guest</span>, and the company, each with what it owes. Click one to see only its lines.</li>
     <li>To move a line, click the two-arrow button at its end, then under <span class="ui">Move to</span> the bill it belongs on. The message: <span class="msg">“Moved - Reversed on one bill and posted on the other - nothing was edited.”</span></li>
     <li>Settle each bill on its own (A4.7). For the company's, choose it under <span class="ui">Which bill</span> and the Method <span class="ui">Bill to company</span>: <span class="msg">“Transfers to the city ledger”</span>. The amount goes to the company's account.</li>
   </ol>
-  <p>When the company pays, record it on <b>Company accounts</b>: <span class="ui">Record payment</span>, then <span class="ui">Who paid</span>, <span class="ui">Amount received</span>, <span class="ui">Received on</span>, <span class="ui">How</span> (bank transfer, cheque, UPI or card, never cash), <span class="ui">Reference</span> (the bank's UTR or the cheque's number), and an optional <span class="ui">Note</span>.</p>
+  <p>When the company pays, record it on <b>Company accounts</b>: <span class="ui">Record payment</span>, then <span class="ui">Who paid</span> (type part of the name to find it), <span class="ui">Amount received</span>, <span class="ui">Received on</span>, <span class="ui">How</span> (bank transfer, cheque, UPI or card, never cash), <span class="ui">Reference</span> (the bank's UTR or the cheque's number), and an optional <span class="ui">Note</span>.</p>
   <p>Beside each account on Company accounts, <span class="ui">Statement</span> opens its statement of account - the bills sent, the payments and the balance for the days chosen, to print or send as a PDF or Excel file. Under the table, <span class="ui">Money owed by age</span> shows how old each account's balance is (A11.6).</p>
 
   <figure class="shot" id="fig-A4-24">
@@ -3233,7 +3253,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>To issue a tax invoice</h3>
   <ol class="steps">
     <li>Open <span class="ui">Invoices</span>. Its list is the departed stays ready to bill.</li>
-    <li>Click <span class="ui">Issue</span> on the stay. It is greyed while the bill still owes or is overpaid; point at it to read why.</li>
+    <li>Click <span class="ui">Issue</span> on the stay. It is greyed while the bill still owes or is overpaid, and the reason is written under it.</li>
     <li>The window <span class="ui">Issue this tax invoice?</span> says who it is billed to and the next number in the GST series. Click <span class="ui">Issue the invoice</span>.</li>
   </ol>
   <ul>
@@ -3333,15 +3353,15 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- A5.1 -->
   <h2 id="a5-1"><span class="n">A5.1</span>Checking a guest out</h2>
-  <p>Check-out ends the stay: the bill closes, the room goes to housekeeping as dirty, and the guest leaves the In house list. It is done on the guest's <span class="ui">Bill</span> tab, with the last button on it, <span class="ui">Check out</span>. The button opens only when the bill owes nothing.</p>
+  <p>Check-out ends the stay: the bill closes, the room goes to housekeeping as dirty, and the guest leaves the In house list. It is done on the guest's <span class="ui">Bill</span> tab, with <span class="ui">Check out</span> at the top, beside <span class="ui">Settle</span>. The button opens only when the bill owes nothing; a guest who still owes pays and leaves in one step with <span class="ui">Take payment and check out</span> (A5.2). A guest on Due out who owes nothing has <span class="ui">Check out</span> on their row too.</p>
 
   <h3>To check a guest out</h3>
   <ol class="steps">
     <li>Open <span class="ui">Due out</span> (A1.6), the guests leaving today, and click the guest. The panel opens on the <span class="ui">Bill</span> tab. For any other guest, one who leaves early or stays past the date, open <span class="ui">In house</span> (A1.5), click the guest and click <span class="ui">Settle and check out</span>, the orange button at the top of the panel. From <span class="ui">Folios</span> (A4.1) a guest also opens on the bill.</li>
     <li>Read the bill (A4.2). <span class="ui">Total charges</span> is everything posted, with tax.</li>
-    <li>If money is owed, take the payment first (A5.2). If the guest asks to see the bill, print it (A5.3).</li>
+    <li>If money is owed, click <span class="ui">Settle</span> and use <span class="ui">Take payment and check out</span> (A5.2): that is the whole check-out. If the guest asks to see the bill, print it (A5.3).</li>
     <li>For a guest from abroad, type their <span class="ui">Next destination</span> (A5.8).</li>
-    <li>Click <span class="ui">Check out</span>, the full-width button at the foot of the bill. It turns orange once nothing is owed.</li>
+    <li>Click <span class="ui">Check out</span>, at the top of the bill beside Settle. It turns orange once nothing is owed.</li>
     <li>The window <span class="ui">Check … out?</span> asks you to be sure (A5.4). Click <span class="ui">Check out</span> again.</li>
     <li>Depending on the date and the hour, the window may first ask why the guest is leaving late (A5.5) or early (A5.6).</li>
   </ol>
@@ -3389,6 +3409,18 @@ figure.shot.phone img { max-width: 72mm; }
   <!-- A5.2 -->
   <h2 id="a5-2"><span class="n">A5.2</span>Taking the last payment</h2>
   <p>Check out needs the bill at zero. Take the payment with <span class="ui">Settle</span>: choose the <span class="ui">Method</span>, check the <span class="ui">Amount</span> (it is filled in with what is owed; change it only for a part payment) and click <span class="ui">Take payment</span>. A4.7 has every step and every warning; a stay with two bills settles each bill on its own (A4.8).</p>
+
+  <h3>Take payment and check out, in one step</h3>
+  <p>For a guest in the house paying the whole bill, the window offers a second button, the orange <span class="ui">Take payment and check out</span>. Before the booked departure it asks why they are leaving early, in the same window (A5.6); for a guest from abroad it asks the <span class="ui">Next destination</span> (A5.8). The button stays grey until each is answered.</p>
+  <ul>
+    <li>The payment is taken first. Only once it has gone through is the guest checked out, with the same checks as Check out.</li>
+    <li>If the payment is refused, nothing else happens: the window stays open with the reason.</li>
+    <li>If the payment goes through but the check-out is refused, the payment stands and the bill says so in red, for example <span class="msg">“₹3,884 received, but A5 Test Rane is not checked out: …”</span> with the reason. Answer what it asks (a late departure opens its own window, A5.5) and click <span class="ui">Check out</span>.</li>
+    <li>It is not offered for a part payment, for more than the bill, for a stay with two bills, or before arrival.</li>
+  </ul>
+
+  <h3>Check out from Due out</h3>
+  <p>On <span class="ui">Due out</span> (A1.6), a guest whose balance is ₹0 has a <span class="ui">Check out</span> button on their row. It opens the same <span class="ui">Check … out?</span> window as the bill's, with the leaving-early question. A guest from abroad has no row button: their next destination is asked on the bill. If the check-out needs another answer (a late departure), the guest's bill opens to ask it.</p>
 
   <h3>Cash is taken to the rupee</h3>
   <p>A room bill has paise in it, because GST is worked out on each night's rate, and nobody hands over paise. So when the method is cash, the cash taken is the <b>nearest rupee</b>, and the window shows how: under <span class="ui">Paying</span> it gives the exact amount, then <span class="ui">Cash to take</span> and <span class="ui">Round-off</span>, a plus or a minus, never more than 50 paise. For the demo's one night of ₹3,699 with its GST, for example, the bill is ₹3,883.95: <span class="ui">Cash to take</span> is ₹3,884.00 and <span class="ui">Round-off</span> is +₹0.05. The message afterwards reads <span class="msg">“₹3,884.00 cash taken”</span>.</p>
@@ -3484,7 +3516,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
-      <li>If the server refuses, a message, <span class="msg">“Could not check out”</span>, says why, and the guest stays in house.</li>
+      <li>If the server refuses, the window stays open and says why in red, above its buttons, and the guest stays in house. A reason for leaving early stays typed. (A refusal that needs the late reason or a foreign guest's next destination closes the window and asks for it.)</li>
       <li>The server asks the same questions as the screen and decides: <span class="msg">“₹… is still outstanding. Settle the folio, or transfer it to the city ledger, before checking out.”</span> and <span class="msg">“The guest has overpaid by ₹…. Refund it before checking out.”</span></li>
     </ul>
   </div>
@@ -3612,7 +3644,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Click <span class="ui">Refund</span>. The window <span class="ui">Refund</span> says <span class="msg">“₹… is owed back on this bill”</span>.</li>
     <li>Choose <span class="ui">Back by</span>: the way the guest paid, each with the most it may give back, for example <span class="msg">“UPI - up to ₹…”</span>. <span class="msg">“The way the guest paid. Never cash for a card or UPI payment.”</span> The <span class="ui">Amount</span> is filled in with the most it may be.</li>
     <li>For any way but cash, type the <span class="ui">Reference</span>: the UPI reference, the card approval code, the cheque number, the transfer number (UTR) or the wallet reference.</li>
-    <li>Type <span class="ui">Why</span>. It is required, and stays on the refund.</li>
+    <li>Type <span class="ui">Why</span>. It is required, and stays on the refund. Until everything is filled, a line above <span class="ui">Give refund</span> says what is missing, such as <span class="msg">“Say why.”</span> An amount may be typed with commas (<span class="msg">1,500</span>).</li>
     <li>Click <span class="ui">Give refund</span>. The message is <span class="msg">“₹… refunded”</span> with the way. On the bill the line reads <span class="msg">“Refunded - UPI (the reference)”</span> under <span class="ui">Payments and refunds</span>, with a <span class="ui">Refunded</span> total, and the bill is back to ₹0. <span class="ui">Check out</span> opens.</li>
     <li>Click <span class="ui">Print the refund receipt</span>, under the step, for the guest to sign.</li>
   </ol>
@@ -3964,7 +3996,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h2 id="a6-4"><span class="n">A6.4</span>Clean, then inspected</h2>
   <p>A room is cleaned, then inspected, in that order.</p>
   <ol class="steps">
-    <li>When the room is clean, tap <span class="ui">Clean</span> on its card. The message <span class="msg">“Room 210 is clean.”</span> appears at once, and the room moves to the <span class="ui">Clean</span> group.</li>
+    <li>When the room is clean, tap <span class="ui">Clean</span> on its card. The message <span class="msg">“Room 210 is clean.”</span> appears at once, and the room moves to the <span class="ui">Clean</span> group. Only the board itself is read again after a tap, so the next tap is not slowed on a weak signal; other screens catch up when they are next opened.</li>
     <li>When the room has been checked, tap <span class="ui">Inspected</span>. The message says <span class="msg">“Room 210 is inspected.”</span>, and the room moves to <span class="ui">Inspected</span>.</li>
   </ol>
 
@@ -3997,6 +4029,9 @@ figure.shot.phone img { max-width: 72mm; }
       <li>Why: “Room 210 needs cleaning first.”</li>
     </ol>
   </figure>
+
+  <h3>Back to dirty: a mis-tap taken back</h3>
+  <p>A room marked clean or inspected by mistake shows as ready at the desk. The owner, an administrator, the GM and the hotel manager see <span class="ui">Back to dirty</span> under the buttons of a clean or inspected room: tap it and the message says <span class="msg">“Room 210 is dirty.”</span> For the same four, the message after <span class="ui">Inspected</span> (<span class="msg">“Room 210 is inspected.”</span>) carries <span class="ui">Back to dirty</span> too, for a mis-tap noticed at once (<span class="d">D27-400</span>). Marking a room out of order or raising a repair now reads again only the board, not every screen. Nobody else sees it, and the server refuses anybody else: <span class="msg">“Putting a cleaned room back to dirty is for the owner, an administrator, the general manager or the hotel manager. Ask one of them.”</span></p>
 
   <p>A hotel that has switched its checklists on (A6.13) marks a room clean or inspected by ticking the room's list: <span class="ui">Clean</span> and <span class="ui">Inspected</span> open it instead of marking the room at once.</p>
 
@@ -4632,7 +4667,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>To clean a room by its checklist</h3>
   <ol class="steps">
     <li>On the room's card, tap <span class="ui">Clean</span>. The room's list opens: <span class="ui">Checkout clean</span> for an empty room, <span class="ui">Stay-over</span> for a room with a guest. Where the room has more than one list, choose the job at the top.</li>
-    <li>Tick each item as it is done.</li>
+    <li>Tick each item as it is done. The line under the title counts them, such as <span class="msg">“7 of 12 ticked.”</span></li>
     <li>Tap <span class="ui">Room 209 is clean</span>. It stays grey until every item is ticked, and says which are left when tapped.</li>
   </ol>
 
@@ -4649,7 +4684,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>To inspect a room by its checklist</h3>
   <ol class="steps">
     <li>On a clean room's card, tap <span class="ui">Inspected</span>.</li>
-    <li>For each item tap <span class="ui">OK</span> or <span class="ui">Failed</span>. A failed item asks what is wrong.</li>
+    <li>For each item tap <span class="ui">OK</span> or <span class="ui">Failed</span>; there is no "all OK", each item is answered by itself. The line under the title counts them, such as <span class="msg">“3 of 12 answered.”</span> A failed item asks <span class="ui">What is wrong with Bathroom</span>, its label above the box.</li>
     <li>Every item OK: tap <span class="ui">Room 209 is inspected</span>. Any failed: tap <span class="ui">Send room 209 back for cleaning</span>, and the room returns to <span class="ui">Needs cleaning</span>.</li>
   </ol>
 
@@ -4664,7 +4699,7 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
 
   <h3>The lists, the switch, and each room's record</h3>
-  <p>The <span class="ui">Checklists</span> screen (Find a screen: “checklist”) shows the switch, every list, and each room's record: who ticked which list and when, and what an inspection failed. The owner, an administrator or the GM switch checklists on or off, and add, change or remove a list (<span class="ui">Add a checklist</span>: the job, the room type or every room type, then one item per line).</p>
+  <p>The <span class="ui">Checklists</span> screen (Find a screen: “checklist”) shows the switch, every list, and each room's record: who ticked which list and when, and what an inspection failed. The owner, an administrator or the GM switch checklists on or off, and add, change or remove a list (<span class="ui">Add a checklist</span>: the job, the room type or every room type, then one item per line). <span class="ui">Remove</span>, in a list's window, asks <span class="msg">“Remove it?”</span> first; <span class="ui">Yes, remove</span> does it.</p>
 
   <figure class="shot" id="fig-A6-39">
     <img src="img/A6-39.png" alt="The Checklists screen: the switch on, the Checkout clean and Inspection lists, and room 209's record with the failed inspection and the note">
@@ -4842,7 +4877,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>It asks first: <span class="msg">“Close Friday, 9 October 2026?”</span>, and shows three things to read: <span class="ui">Closing</span> (the day being closed), <span class="ui">Today at the hotel</span> (the date by the hotel's own clock) and <span class="ui">Last audit</span> (when the last one finished). Then <span class="msg">“The property moves to Saturday, 10 October 2026. Tonight's room charges are posted to every guest in house and arrivals who did not come become no-shows. A closed day cannot be edited, only corrected afterwards.”</span></li>
     <li>Read them, and tick <span class="ui">I have checked the day being closed, today's date and the last audit.</span> Until it is ticked, the button stays grey.</li>
     <li>Tap <span class="ui">Close 9 Oct 2026</span> (the day being closed), or <span class="ui">Cancel</span>. While it works, the button reads <span class="ui">Closing the day…</span>.</li>
-    <li>A green card says <span class="msg">“Friday, 9 October 2026 is closed. The property is now operating in Saturday, 10 October 2026.”</span>, with what it did: rooms posted and their revenue, rooms given free (<span class="msg">“complimentary, not charged”</span>), and no-shows.</li>
+    <li>A green card says <span class="msg">“Friday, 9 October 2026 is closed. The property is now operating in Saturday, 10 October 2026.”</span>, with what it did, in ordinary type: rooms posted and their revenue, rooms given free (<span class="msg">“complimentary, not charged”</span>), and no-shows. A count the server did not send is a dash (<span class="msg">“- rooms posted”</span>), never a zero (UXF-30, <span class="d">D27-400</span>).</li>
   </ol>
   <p>When the restaurant sold something that day, the card also shows its day: orders, covers, the total with its tax, and each way it was paid. Under it, the two drawers side by side, never added together: <span class="ui">Front desk</span> (its shifts) and <span class="ui">Till</span> (its outlets), each with what it opened on, what was counted, and how many differences were explained. These are read from what the till and the desk already wrote; the audit adds none of it to a bill.</p>
   <p>If the hotel has switched it on (Settings, Front desk rules, <span class="ui">The night audit sends every room with a guest staying on for its daily clean</span>), the audit also marks those rooms dirty for the new day. It starts off.</p>
@@ -5090,9 +5125,10 @@ figure.shot.phone img { max-width: 72mm; }
       <li>Whether the KOTs are printing, one line per kind</li>
       <li>The colour key: Free, Running, In the kitchen, Bill printed, Paid - clear it, Closed unpaid - clear it</li>
       <li>A running table: minutes since it opened, its name, what it owes. Tap it to add another round</li>
-      <li>Print the table's bill (A8.6); the eye opens it on the Till</li>
+      <li><span class="ui">Print</span> prints the table's bill (A8.6); <span class="ui">Bill</span> (the eye) opens the bill over Tables, to take payment and clear the table there (A8.7)</li>
     </ol>
   </figure>
+  <p>The owner, an Admin and the GM also see <span class="ui">Close early</span> at the top of Tables, set apart from <span class="ui">New parcel</span>: it stops every new order for 2, 4, 8 or 24 hours or the rest of the day, with a reason, while bills already open are still paid and printed. <span class="ui">Reopen</span> undoes it. A waiter and the bar do not see it, and the server refuses it from them (<span class="d">D27-400</span>).</p>
 
   <table>
     <thead><tr><th style="width:30%">Colour</th><th>Means</th></tr></thead>
@@ -5138,7 +5174,7 @@ figure.shot.phone img { max-width: 72mm; }
     </ol>
   </figure>
 
-  <p>To add a round to a table that already has an order, tap the table again. The pad says <span class="msg">“Another round on this table's bill.”</span> and lists the dishes <span class="ui">Already sent</span> at the top (A8.3), and under them the <span class="ui">KOTs sent</span>, each with <span class="ui">Reprint</span> (A8.4). The <span class="ui">+</span> beside a dish already sent puts one more of it on this round, with the same choices (size, sides, add-ons and note); it goes with <span class="ui">Send</span> on a new KOT, and the first is untouched (<span class="d">D27-349</span>).</p>
+  <p>To add a round to a table that already has an order, tap the table again. The pad says <span class="msg">“Another round on this table's bill.”</span> and lists the dishes already sent at the top, under <span class="msg">“6 dishes already sent”</span> (A8.3), and under them the <span class="ui">KOTs sent</span>, each with <span class="ui">Reprint</span> (A8.4). On a phone that list is folded, so the menu stays near the top: tap <span class="msg">“6 dishes already sent”</span> to open it. Above the menu, <span class="ui">Search the menu</span>, and a button for each section (tapped again, all of them). The <span class="ui">+</span> beside a dish already sent puts one more of it on this round, with the same choices (size, sides, add-ons and note); it goes with <span class="ui">Send</span> on a new KOT, and the first is untouched (<span class="d">D27-349</span>).</p>
 
   <h3>At the bar: the Bar role</h3>
   <p>Somebody given the <b>Bar</b> role works as a waiter does, on the same screens: Tables, the Till, the Terminal, Close restaurant day and Guest requests, with the waiter's Start here card, and has <span class="ui">Bar stock</span> too: the bar's sheet, its count and its bills (A9.11). Their pad, Till and Terminal hold <b>only the bar's dishes</b>: the dishes on the menu's <b>Bar</b> tab, the sections sold under Bar or Alcohol (A8.11), and the pad opens straight on them. Their KOTs print at the bar; if a manager has sent a Bar section's KOT to the kitchen (A8.10), its dishes are still the bar's and print where the manager chose. A dish from any other section is refused even if somebody tries it another way, and the message names it: <span class="msg">“Paneer Tikka is not on the bar's menu. A waiter orders it.”</span> They take payment, print the bill and close the restaurant day, as a waiter does; a discount is the GM's, the owner's or an Admin's (<span class="d">D27-352</span>). The Bar role: <span class="d">D27-324</span>; the Bar tab, Start here and Guest requests: <span class="d">D27-329</span>; Bar stock: <span class="d">D27-356</span>.</p>
@@ -5160,16 +5196,16 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
 
   <h3>Moving a table, or joining two</h3>
-  <p>Guests change tables, and two tables become one party. Both are done on the table's open bill, on the Till or the Terminal (tap the eye on the table in Tables to open it on the Till), by anybody who takes orders. Nothing prints: the Kitchen screen shows the new table by itself (<span class="d">D27-370</span>, <span class="d">D27-372</span>).</p>
+  <p>Guests change tables, and two tables become one party. Both are done on the table's open bill, on the Till or the Terminal, or in Tables (tap <span class="ui">Bill</span> on the table to open its bill), by anybody who takes orders. Nothing prints: the Kitchen screen shows the new table by itself (<span class="d">D27-370</span>, <span class="d">D27-372</span>).</p>
   <p>To <b>move</b> the guests to a free table:</p>
   <ol class="steps">
-    <li>On the open bill, tap <span class="ui">Move to another table</span>.</li>
+    <li>On the open bill, tap <span class="ui">More</span>, then <span class="ui">Move to another table</span>.</li>
     <li>The restaurant's free tables are listed, in every section (A/C to Non A/C is fine). Tap the one the guests are moving to.</li>
     <li>The bill, its dishes and its KOTs are now on that table, and the old table is free. The bill says <span class="msg">“Moved from N4 to N6 by Ravi at 20:15.”</span> and keeps it.</li>
   </ol>
   <p>To <b>join</b> another table onto this bill, so the two pay one bill:</p>
   <ol class="steps">
-    <li>On the open bill, tap <span class="ui">Join another table</span>.</li>
+    <li>On the open bill, tap <span class="ui">More</span>, then <span class="ui">Join another table</span>.</li>
     <li>The restaurant's other tables with an open bill are listed, in every section. Tap the one that joins this one.</li>
     <li>The screen says what happens and that <span class="msg">“This cannot be undone.”</span> Tap <span class="ui">Join</span>.</li>
     <li>That table's dishes, KOTs and covers are now on this bill (this bill keeps its own waiter). Its own bill is closed as <b>joined</b>: it is not a sale, not a void and not closed unpaid, and no report counts it. On Tables, that table reads <b>Joined to AC3</b> until this bill is settled, as the party may still be sitting there; then it is free.</li>
@@ -5299,7 +5335,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>On a dish the kitchen already has</h3>
   <p>The thali has reached the table, and the guest wants one more thing with it.</p>
   <ol class="steps">
-    <li><b>On Tables:</b> tap the table. The pad lists the dishes <span class="ui">Already sent</span>; tap <span class="ui">Customise</span> beside the dish.<br>
+    <li><b>On Tables:</b> tap the table. The pad lists the dishes already sent (on a phone, tap <span class="msg">“… already sent”</span> to open the list); tap <span class="ui">Customise</span> beside the dish.<br>
         <b>On the Till or the Terminal:</b> tap <span class="ui">Customise</span> beside the dish.</li>
     <li>The window is called <span class="msg">“Add to Paneer Tikka”</span>. Tap numbered add-ons, or add a custom one, as above.</li>
     <li>Tap <span class="ui">Done</span>. Each add-on goes on as its own line under the dish.</li>
@@ -5383,9 +5419,9 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
 
   <ol class="steps">
-    <li>When you begin a dish, tap <span class="ui">Start</span>. It moves to <span class="ui">On the fire</span>.</li>
-    <li>When it goes out, tap <span class="ui">Ready</span>. It leaves the screen and is the waiters': the table's tile on Tables says <span class="msg">“2 ready”</span>.</li>
-    <li>The waiter carries it out and taps <span class="msg">“2 ready”</span> on the tile (or <span class="ui">Taken</span> on the Terminal). It is served.</li>
+    <li>When you begin a dish, tap <span class="ui">Start</span>. It moves to <span class="ui">On the fire</span> at once, without waiting for the connection.</li>
+    <li>When it goes out, tap <span class="ui">Ready</span>. It leaves the screen at once and is the waiters': the table's tile on Tables says <span class="msg">“2 ready”</span>. A message at the bottom right says <span class="msg">“Ready: 1 × Paneer Tikka”</span> with the table, and carries <span class="ui">Undo</span> for ten seconds: tapped by mistake, <span class="ui">Undo</span> puts the dish back on the fire. Once the waiter has taken it, it cannot come back.</li>
+    <li>The waiter carries it out and taps <span class="msg">“2 ready”</span> on the tile (or <span class="ui">Taken</span> on the Terminal). It is served. The message <span class="msg">“Taken at AC7”</span> carries <span class="ui">Undo</span> for ten seconds: tapped on the wrong table, <span class="ui">Undo</span> puts the dishes back to Ready, while the bill is still open.</li>
   </ol>
   <ul>
     <li>A ticket's edge turns <b>yellow</b> after 5 minutes and <b>red</b> after 10. Under the wait, <span class="msg">“12 min est”</span> is how long the dish should take; <span class="msg">“- est”</span> means nobody has timed it.</li>
@@ -5394,6 +5430,8 @@ figure.shot.phone img { max-width: 72mm; }
     <li><span class="ui">By table</span> shows one card per table, its dishes grouped by course, so you can see whether a whole table is ready.</li>
     <li><span class="ui">All</span> / <span class="ui">Kitchen</span> / <span class="ui">Bar</span> shows one kind's tickets. Each screen remembers its choice: set the bar's screen to Bar once.</li>
     <li><b>LIVE</b> in the header means new dishes arrive at once; <b>RECONNECTING</b> means it is checking every few seconds instead.</li>
+    <li>If the system refuses a move (the dish was cancelled meanwhile), the ticket goes back where it was and a message says why; it stays until you close it.</li>
+    <li><b>A new ticket chimes</b>: two short notes. The browser tab counts the dishes nobody has started, for example <span class="msg">“(3) Kitchen · …”</span>. <span class="ui">Chime on</span> / <span class="ui">Chime off</span> in the header turns the sound on or off on this screen only; turning it on plays it once. A browser plays no sound until the screen has been touched once after it opened: tap anywhere on it at the start of the shift.</li>
   </ul>
 
   <figure class="shot" id="fig-A8-11">
@@ -5410,7 +5448,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Two buttons, Start and Ready; a Ready dish is the waiter's to carry out: <span class="d">D27-221</span>, <span class="d">D27-222</span>. The All / Kitchen / Bar filter in place of the old KOT printer button, and the two-row header on a phone: <span class="d">D27-292</span>, <span class="d">D27-293</span>.</p>
+    <p>Two buttons, Start and Ready; a Ready dish is the waiter's to carry out: <span class="d">D27-221</span>, <span class="d">D27-222</span>. The All / Kitchen / Bar filter in place of the old KOT printer button, and the two-row header on a phone: <span class="d">D27-292</span>, <span class="d">D27-293</span>. A dish that moves on the tap, Undo on a mistaken Ready, and the chime for a new ticket: <span class="d">D27-400</span>.</p>
   </div>
 
   <!-- A8.6 -->
@@ -5446,13 +5484,13 @@ figure.shot.phone img { max-width: 72mm; }
   <ul>
     <li><b>A bill printer is chosen</b> (A8.10): it prints there by itself, and the screen says where it went.</li>
     <li><b>The bill printer is off</b>: the screen says <span class="msg">“Bar PC is offline”</span> and offers <span class="ui">Print here</span>. Print here opens the bill on your device; tap <span class="ui">Print here</span> on it. A bill printed here does not print again at the bill printer later. If you choose to wait instead, it prints there when it is back.</li>
-    <li><b>No bill printer is chosen</b>: the bill opens on your device, as it always did. Tap <span class="ui">Print here</span>.</li>
+    <li><b>No bill printer is chosen</b>: the bill opens on your device, as it always did, in a new tab the moment you tap. Tap <span class="ui">Print here</span>. If the browser still stops the tab (an iPad, a kiosk), the screen asks <span class="msg">“Open the bill”</span>: tap <span class="ui">Open the bill</span> and it opens (<span class="d">D27-400</span>).</li>
   </ul>
 
   <p>It is a plain restaurant bill. It shows the hotel and the restaurant, its GSTIN, FSSAI licence and HSN/SAC (the code of each kind its lines sell under, Settings › Taxes, A17; a dash until it is set: <span class="d">D27-344</span>), the bill number and date, the table, the covers and the steward, and every line with its quantity, rate and amount (add-ons under their dish). The same dish ordered in two rounds - a beer, food, then a second beer - is one line, 2× (<span class="d">D27-353</span>). Then the sub total, the discount, CGST and SGST for each rate (alcohol's VAT on its own line, and on its own VAT bill), any round off, and the <b>GRAND TOTAL</b>: the amount the Till asks for. A paid bill also says how it was paid. It ends <span class="msg">“Thank you. Visit again.”</span></p>
 
   <h3>Food and liquor on separate bills</h3>
-  <p>Some guests want their food and their drinks on two bills. On the Till or the Terminal, before you print, tap <span class="ui">Separate bills for food and liquor</span> (it shows only when the bill has both). The bill then prints as two slips on the one roll, with a tear line between:</p>
+  <p>Some guests want their food and their drinks on two bills. On the Till or the Terminal, before you print, tap <span class="ui">More</span>, then <span class="ui">Separate bills for food and liquor</span> (it shows only when the bill has both); the bill then says <span class="msg">“Food and liquor print on separate bills.”</span> The bill then prints as two slips on the one roll, with a tear line between:</p>
   <ul>
     <li><b>Bill · Food</b>: the food, its share of the discount and of any service charge, CGST and SGST, the round off, and its own GRAND TOTAL. It says the liquor is on its own bill, with the same bill number.</li>
     <li><b>Bill · Liquor</b>: the drinks under VAT, their share of the discount, one VAT line, and their own GRAND TOTAL. Once paid, it names its VAT bill (VAT/…).</li>
@@ -5486,8 +5524,9 @@ figure.shot.phone img { max-width: 72mm; }
 
   <h3>To open an order on the Till</h3>
   <ol class="steps">
-    <li>From Tables, tap the eye under the table. Or on the Till, tap the order under <span class="ui">Open orders</span>.</li>
-    <li>For a new order without Tables, type the table in <span class="ui">Start an order</span> and open it.</li>
+    <li>From Tables, tap <span class="ui">Bill</span> (the eye) under the table: the same bill opens over Tables, with everything below, and once it is paid or closed unpaid it offers <span class="ui">Clear</span>, so the table is free without leaving Tables. Or on the Till, tap the order under <span class="ui">Open orders</span>.</li>
+    <li>For a new order without Tables, type the table in <span class="ui">Table, or where it goes</span> under <span class="ui">Start an order</span>, and press Enter or <span class="ui">Open</span>.</li>
+    <li>Above the menu, <span class="ui">Search the menu</span> finds a dish by its name or short code, and a button for each section shows only that section (tapped again, all of them), as on the waiter's pad.</li>
   </ol>
 
   <figure class="shot" id="fig-A8-15">
@@ -5503,6 +5542,7 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
 
   <h3>What each button does</h3>
+  <p><span class="ui">Send to the kitchen</span>, the room, the tip, <span class="ui">Cash</span>, <span class="ui">Card</span>, <span class="ui">UPI</span> and <span class="ui">Cash given</span> are always in sight: they are what every bill needs. Everything rarer is under <span class="ui">More</span>, at the foot of the bill: Discount, Round off, the service charge, Separate bills for food and liquor, Part - pay two ways, Move and Join, then No charge (NC), the owner's allowance and, last and in red, Close unpaid. A line there that cannot be used now is grey and says why (<span class="d">D27-400</span>).</p>
   <table>
     <thead><tr><th style="width:28%">Button</th><th>What it does</th></tr></thead>
     <tbody>
@@ -5510,7 +5550,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Customise (the sliders icon)</td><td>Add-ons on the dish (A8.3).</td></tr>
       <tr><td>−</td><td>One fewer. For a dish the kitchen has, a manager and a reason (below).</td></tr>
       <tr><td>+</td><td>One more. Not yet sent: the count goes up. Already with the kitchen: one more of it, with the same choices, goes on a new line for the next Send, on its own KOT; the first is untouched (<span class="d">D27-349</span>). On the bill and on the screens the two rounds still show as one line, 2× (<span class="d">D27-353</span>); − and × act on the newest round.</td></tr>
-      <tr><td>×</td><td>Strike the line. It stays on the record, struck through.</td></tr>
+      <tr><td>×</td><td>Strike the line. It stays on the record, struck through. It sits a little apart from <span class="ui">+</span>, so a dish is not struck by mistake.</td></tr>
       <tr><td>Send to the kitchen</td><td>Sends every dish not yet sent, as Send does on the pad.</td></tr>
       <tr><td>KOTs sent: Reprint</td><td>At the foot of an open order: prints that KOT again at the computer that printed it, marked REPRINT (A8.4).</td></tr>
       <tr><td>Discount</td><td>The GM, the owner or an Admin only (<span class="d">D27-352</span>): a percentage or a fixed amount, always with a reason, up to the whole bill: no 10% limit since <span class="d">D27-395</span>. A promotion (Point of sale → Menu → Promotions) is the one the restaurant gives again and again, by name, at the top of the window. A <b>coupon</b> the guest brings is typed in <span class="ui">Coupon code</span> at the top, then <span class="ui">Apply coupon</span> (below). A waiter, the bar and the cashier do not see it: they <b>Ask for a discount</b>, and the GM approves.</td></tr>
@@ -5518,20 +5558,22 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Service charge 5%, if the guest agrees</td><td>Only where the GM set a rate (A8.10). It asks first, and goes on only when you tap <span class="ui">The guest agreed</span>. The bill then has <b>Service charge 5% (voluntary)</b>, with its GST. <span class="ui">Take off the service charge</span> removes it (below).</td></tr>
       <tr><td>Separate bills for food and liquor</td><td>Only on a bill with both food and drinks under VAT, for a guest who wants two bills. Tap it before you print: it reads <span class="ui">Food and liquor on separate bills ✓</span>, and tapping again undoes it. The bill then prints as two (below); the guest still pays once.</td></tr>
       <tr><td>Tip for the staff</td><td>Type the tip, then tap <span class="ui">Cash</span>, <span class="ui">Card</span> or <span class="ui">UPI</span>: it is taken the same way as the bill, but it is not part of it (below).</td></tr>
-      <tr><td>Room and Charge to room</td><td>Type the room number and tap <span class="ui">Charge to room</span>. It asks first, naming the guest: <span class="msg">“Charge ₹441 to room 201?”</span>. A room with two open bills asks whose.</td></tr>
-      <tr><td>Cash, Card, UPI</td><td>Paid that way, at once. The bill moves to <span class="ui">Settled today</span>.</td></tr>
+      <tr><td>Room and Charge to room</td><td>Type the room number in <span class="ui">Room</span> (the in-house guests are offered as you type) and tap <span class="ui">Charge to room</span>. It asks first, naming the guest: <span class="msg">“Charge ₹441 to room 201?”</span>. A room with two open bills asks whose.</td></tr>
+      <tr><td>Cash, Card, UPI</td><td>Paid that way, at once. Each button shows what it takes: <span class="ui">Cash ₹725.00</span>, to the rupee, and <span class="ui">Card ₹725.40</span> and <span class="ui">UPI ₹725.40</span>, to the paisa. At a hotel whose restaurant round-off is <b>Automatic</b> (Front desk settings), card and UPI are taken to the rupee too, and their buttons say <span class="ui">Card ₹725.00</span>. The bill moves to <span class="ui">Settled today</span>.</td></tr>
+      <tr><td>Cash given</td><td>Under Cash, Card and UPI: type the notes the guest hands over and the screen shows <span class="msg">“Change due ₹275.00”</span>, or <span class="msg">“Still to take ₹25.00”</span>. A tip typed with it comes out of the same notes. It is a help for the change only: nothing is saved until you tap <span class="ui">Cash</span>.</td></tr>
       <tr><td>Part - pay two ways</td><td>Split the payment: each way with its amount. For cash, type the <span class="ui">Cash given</span> and the change is shown. <span class="ui">Settle</span> appears only when the parts add up.</td></tr>
       <tr><td>No charge (NC)</td><td>The owner, an Admin or the GM only: the bill is given free, with a reason, and prints at once with the dishes, their prices and the Bill total, and nothing to pay (below; <span class="d">D27-351</span>, <span class="d">D27-394</span>).</td></tr>
       <tr><td>Close unpaid</td><td>Closes the bill without payment. It always asks why. The table then reads “Closed unpaid - clear it”.</td></tr>
+      <tr><td>The restaurant's reasons</td><td>Where Close unpaid, NC, taking off a dish the kitchen has, one fewer of it, or a void asks why, the restaurant's own reasons (Restaurant setup, A8.10) show as buttons above the box: one tap fills it, and you can still change it or type your own. With none set, the box is as before.</td></tr>
     </tbody>
   </table>
 
   <h3>To take payment</h3>
   <ol class="steps">
     <li>Check the lines and the <span class="ui">Total</span> with the guest. Print the bill if they want to see it (A8.6).</li>
-    <li>Tap <span class="ui">Cash</span>, <span class="ui">Card</span> or <span class="ui">UPI</span>; or type the room and tap <span class="ui">Charge to room</span>; or <span class="ui">Part - pay two ways</span>.</li>
+    <li>For cash, type the <span class="ui">Cash given</span> to see the change. Tap <span class="ui">Cash</span>, <span class="ui">Card</span> or <span class="ui">UPI</span> (each shows the amount); or type the room and tap <span class="ui">Charge to room</span>; or <span class="ui">More</span>, then <span class="ui">Part - pay two ways</span>.</li>
     <li>The bill closes and moves under <span class="ui">Settled today</span>. To print it, tap it there, then <span class="ui">Print the bill</span>.</li>
-    <li>When the guests leave, tap <span class="ui">Clear</span> on the table in Tables.</li>
+    <li>When the guests leave, tap <span class="ui">Clear</span> on the table in Tables. Paid from Tables (<span class="ui">Bill</span>), <span class="ui">Clear</span> is right under the paid bill.</li>
   </ol>
 
   <figure class="shot" id="fig-A8-26">
@@ -5569,7 +5611,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>A coupon</h3>
   <p>A coupon is a promotion the guest brings as a code (Menu, Promotions, A8.11), good between two days, on so many bills, above a least bill. The GM, the owner or an Admin applies it, as a promotion.</p>
   <ol class="steps">
-    <li>Tap <span class="ui">Discount</span>. Type the guest's code in <span class="ui">Coupon code</span> and tap <span class="ui">Apply coupon</span>. On the Terminal, tap <span class="ui">Coupon</span>.</li>
+    <li>Tap <span class="ui">More</span>, then <span class="ui">Discount</span>. Type the guest's code in <span class="ui">Coupon code</span> and tap <span class="ui">Apply coupon</span>. On the Terminal, tap <span class="ui">More</span>, then <span class="ui">Coupon</span>.</li>
     <li>The bill shows <b>Coupon DIWALI10 10%</b> and the amount off, before tax. The use is the bill itself.</li>
   </ol>
   <p>It is refused in a sentence before its first day (<span class="msg">“Diwali coupon starts on 1 Dec 2026.”</span>), after its last, once it has been used on its number of bills, under its least bill, and when it would take off more than the bill. A bill closed unpaid gives its use back. If a dish is struck so the bill falls under the coupon's least bill, payment is refused until the coupon is taken off (Discount, <span class="ui">Remove</span>) or more is added.</p>
@@ -5644,7 +5686,7 @@ figure.shot.phone img { max-width: 72mm; }
   <p>A bill the hotel gives free - the owner's guests, a staff meal - is closed as NC by the owner, an Admin or the GM. Their name on it is the approval. Anyone else sees <span class="ui">Ask the GM for NC</span> and sends it (below).</p>
   <ol class="steps">
     <li>On the Till (or the Terminal), open the bill. It must still be open.</li>
-    <li>Tap <span class="ui">No charge (NC)</span> and type why.</li>
+    <li>Tap <span class="ui">More</span>, then <span class="ui">No charge (NC)</span>, and type why (or tap one of the restaurant's reasons).</li>
     <li>Tap <span class="ui">Give NC</span>. The bill prints at once at the bill printer (or here, as in A8.6).</li>
   </ol>
 
@@ -5671,7 +5713,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>Sent to the GM: what a waiter or cashier may not do</h3>
   <p>Four things are the owner's, an Admin's or the GM's: taking off a dish the kitchen already has, a discount, giving a bill free (NC), and voiding a paid bill. A waiter or a cashier does not wait for the GM to come to their screen: they <b>send it to the GM</b>, with a reason, and carry on.</p>
   <ol class="steps">
-    <li>On the Till (or the Terminal), tap what you need: the dish's <span class="ui">X</span>, <span class="ui">Ask for a discount</span>, <span class="ui">Ask the GM for NC</span>, or, on a paid bill, <span class="ui">Ask the GM to void this bill</span>.</li>
+    <li>On the Till (or the Terminal), tap what you need: the dish's <span class="ui">X</span>, <span class="ui">Ask for a discount</span> or <span class="ui">Ask the GM for NC</span> (both under <span class="ui">More</span>), or, on a paid bill, <span class="ui">Ask the GM to void this bill</span>.</li>
     <li>Type why. A discount: the percentage or amount, and why. A void paid by card or UPI: refund it on the card machine or the UPI app first, and type the refund's reference.</li>
     <li>Tap <span class="ui">Send to the GM</span>. The bill says <span class="msg">“Sent to the GM, waiting: Strike 2 x Paneer Tikka (KOT 51) - Table 4 · bill …”</span>.</li>
   </ol>
@@ -5701,7 +5743,7 @@ figure.shot.phone img { max-width: 72mm; }
     <ol class="callouts"><li>Free each month</li><li>The % off above it</li><li>This month's bills on the allowance</li></ol>
   </figure>
   <ol class="steps">
-    <li>On the Till, open the owner's bill and tap <span class="ui">Owner's allowance</span> (the GM, the owner or an Admin; nobody else sees it).</li>
+    <li>On the Till, open the owner's bill and tap <span class="ui">More</span>, then <span class="ui">Owner's allowance</span> (the GM, the owner or an Admin; nobody else sees it).</li>
     <li>The window says this month's allowance, what is left, the bill, what is <b>free</b>, and, if the bill is more than what is left, what is <b>to pay</b> after the % off above it.</li>
     <li>Tap how the rest is paid: <span class="ui">Cash</span>, <span class="ui">Card</span> or <span class="ui">UPI</span>; or <span class="ui">Settle it free</span> when nothing is left to pay.</li>
   </ol>
@@ -5742,12 +5784,17 @@ figure.shot.phone img { max-width: 72mm; }
 
   <ul>
     <li>Open an order, tap dishes to add them (each with <span class="ui">Customise</span>, the sliders icon, and <span class="ui">−</span> and <span class="ui">+</span>), and send them to the kitchen.</li>
-    <li>A dish the kitchen made Ready shows <b>Ready</b> with <span class="ui">Taken</span>: tap it when you carry it out.</li>
+    <li>To start, type the table in <span class="ui">Table, or where it goes</span> and press Enter or <span class="ui">Open the order</span>. The menu has <span class="ui">Search the menu</span> and a button for each section, as the waiter's pad.</li>
+    <li>A dish the kitchen made Ready shows <b>Ready</b> with <span class="ui">Taken</span>: tap it when you carry it out. Its message carries <span class="ui">Undo</span> for ten seconds, which puts it back to Ready.</li>
     <li>Under the dishes, the open order's <span class="ui">KOTs sent</span>, each with <span class="ui">Reprint</span>: it prints again at the computer that printed it (A8.4).</li>
-    <li><b>Room-service orders waiting</b>: a checked-in guest's order from their own page. <span class="ui">Accept</span> makes it a room-service order for their room and sends it to the kitchen; <span class="ui">Decline</span> asks a reason, which the guest reads. It is charged to the room at delivery.</li>
-    <li>Payment and printing work as on the Till, <span class="ui">No charge (NC)</span> included.</li>
-    <li>One row above Cash, Card and UPI: <span class="ui">Service charge 5%?</span> (where the GM set a rate, only when the guest agrees), <span class="ui">Coupon</span> (the GM, the owner or an Admin) and <span class="ui">Tip ₹</span>, taken with the payment (A8.7).</li>
-    <li>Under that row, on a bill with food and drinks: <span class="ui">Separate bills for food and liquor</span>, as on the Till (A8.7).</li>
+    <li><b>Room-service orders waiting</b>: a checked-in guest's order from their own page. <span class="ui">Accept</span> makes it a room-service order for their room and sends it to the kitchen; <span class="ui">Decline</span> asks a reason, which the guest reads. It is charged to the room at delivery. A new order chimes, and the browser tab counts the orders waiting, for example <span class="msg">“(1) Terminal · …”</span>, even with another order open or the tab in the background. <span class="ui">Chime on</span> / <span class="ui">Chime off</span> beside the heading turns the sound on or off on this screen only (the same switch as the Kitchen's).</li>
+    <li>Dishes, quantities and strikes show on the bill as soon as the server has them, and a dish the kitchen marks Ready shows at once, as on the Till.</li>
+    <li>Payment works as on the Till: each of Cash, Card and UPI shows its amount, and <span class="ui">Cash given</span> works out the change (A8.7). Above them, <span class="ui">Charge to a room</span> (then the <span class="ui">Room</span>) and <span class="ui">Tip for the staff</span>, taken with the payment.</li>
+    <li>Everything rarer is under <span class="ui">More</span>, so a phone keeps room for the dishes: <span class="ui">Service charge 5%, if the guest agrees</span> (where the GM set a rate), <span class="ui">Coupon</span> (the GM, the owner or an Admin), <span class="ui">Separate bills for food and liquor</span> (on a bill with food and drinks), <span class="ui">Part - pay two ways</span>, Move and Join, <span class="ui">No charge (NC)</span> and, last, <span class="ui">Close unpaid</span>. <span class="ui">Part - pay two ways</span> is the Till's own: each way with its amount, <span class="ui">Settle</span> when they add up. There is no discount and no owner's allowance on the Terminal: they are given on the Till (<span class="d">D27-400</span>).</li>
+    <li><span class="ui">Print the bill</span>, under <span class="ui">Send to the kitchen</span>, prints the bill before payment, for a guest who asks for it (A8.6).</li>
+    <li>Once paid, the bill stays on the screen with <span class="ui">Print the bill</span>, to hand the guest the paid bill, and <span class="ui">Next order</span> to go back to the start.</li>
+    <li>With no order open, the bar at the foot of a phone shows a dash, not ₹0.00.</li>
+    <li><span class="ui">Change outlet</span>, at the foot, asks first: <span class="msg">“Unlock this terminal from Fidato Restaurant?”</span>. <span class="ui">Unlock it</span> takes the terminal back to choosing its outlet and closes the order on the screen; nothing on the bill changes.</li>
   </ul>
 
   <!-- A8.9 -->
@@ -5805,7 +5852,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Open the <span class="ui">Cash</span> step. Under <span class="ui">Count the drawer</span>, type how many of each note and coin come out of the tin.</li>
     <li>Look at <span class="ui">The sum</span>: the opening float, plus the cash taken, plus the <span class="ui">Cash tips</span>, plus or minus the money in and out, is what the drawer is <span class="ui">Expected</span> to hold. Under it, <span class="ui">Counted</span>. A paid bill voided today is not in it: its cash went back to the guest out of the tin (A8.7). Cash tips handed to the staff from the tin are recorded as money out, with the reason.</li>
     <li>If they differ, a yellow box says <span class="msg">“Short by ₹217”</span> or over, and how much of it is a paid-out waiting for a yes.</li>
-    <li>Tap <span class="ui">Save the count - ₹3,140</span>.</li>
+    <li>Tap <span class="ui">Save the count - ₹3,140</span>. A count typed but not yet saved is kept if you open another step and come back.</li>
   </ol>
 
   <figure class="shot" id="fig-A8-28">
@@ -5829,10 +5876,10 @@ figure.shot.phone img { max-width: 72mm; }
 
   <h3>Close the day</h3>
   <ol class="steps">
-    <li>Open the <span class="ui">Finalize</span> step. <span class="ui">Before it closes</span> lists what a person must decide first: bills still open (settle them, or close them unpaid with a reason), tables never cleared after payment.</li>
+    <li>Open the <span class="ui">Finalize</span> step. <span class="ui">Before it closes</span> lists what a person must decide first: bills still open (settle them, or close them unpaid with a reason), tables never cleared after payment. Each is a link to its fix: <span class="ui">Open 20260825-9 on the Till</span> opens that bill on the Till, and <span class="ui">Clear them on Tables</span> opens Tables.</li>
     <li>Under <span class="ui">The drawer</span>, if the count is short or over, type <span class="ui">Why</span>. It does not stop the close; it has to be written down.</li>
     <li>Type the <span class="ui">Float kept for the next day</span>. The rest is deposited.</li>
-    <li>Tap <span class="ui">Close</span> with the date. <span class="msg">“A closed day cannot be edited.”</span></li>
+    <li>Tap <span class="ui">Close</span> with the date. It asks first, with the figures: <span class="msg">“Counted ₹5,000.00, kept ₹1,000.00, to deposit ₹4,000.00. A closed day cannot be edited.”</span> Tap <span class="ui">Close the day</span>, or <span class="ui">Cancel</span>.</li>
   </ol>
 
   <figure class="shot" id="fig-A8-31">
@@ -5883,6 +5930,9 @@ figure.shot.phone img { max-width: 72mm; }
 
   <h3>The voluntary service charge</h3>
   <p>Under <span class="ui">Service charge</span>, type the <span class="ui">Service charge, %</span> (above 0, at most 20) and tap <span class="ui">Save</span>. It never goes on a bill by itself: it lets the Till and the Terminal offer it, and the cashier puts it on a bill only when the guest agrees (A8.7). Left blank, the default, the restaurant has none and nothing is offered. A bill that has it keeps the rate it was ticked at. The owner, an Admin and the GM set it.</p>
+
+  <h3>Reasons</h3>
+  <p>Under <span class="ui">Reasons</span>, type the restaurant's own reasons, <span class="ui">One reason per line</span> (at most 20, each up to 60 letters), and tap <span class="ui">Save</span>. Where the Till, the Terminal or Tables ask why a dish the kitchen has comes off, why a bill is NC, closed unpaid or voided, these show as buttons above the box: one tap fills it, and anybody can still type their own. The same words each time make the day's list and the Voids report (A11.4) easy to read across. None are put in for you: left blank, the boxes ask as before. The owner, an Admin and the GM set them (<span class="d">D27-400</span>).</p>
 
   <h3>The KOT section</h3>
   <figure class="shot" id="fig-A8-20">
@@ -6166,8 +6216,8 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Choose <span class="ui">Which store</span> it went into, and type <span class="ui">How many</span>.</li>
     <li>Type <span class="ui">What it cost, per kg, before GST</span>. If it was free, tick <span class="ui">Free - it cost nothing</span>. If the bill has not come, leave the cost blank.</li>
     <li>From the bill, choose the <span class="ui">GST rate, %</span>. The <span class="ui">GST amount</span> is worked out for you; change it to what the bill says. Say whether <span class="ui">Can this GST be claimed?</span> is Yes or No.</li>
-    <li>Add the <span class="ui">Use by</span> date if it has one, <span class="ui">Who from</span>, and the <span class="ui">Delivery note or bill number</span>.</li>
-    <li>Tap <span class="ui">Receive</span>.</li>
+    <li>Add the <span class="ui">Use by</span> date if it has one, <span class="ui">Who from</span>, and the <span class="ui">Delivery note or bill number</span>. For the next item of the same delivery, the store, <span class="ui">Who from</span> and the bill number start as you typed them for the last one, and say so under the box: change them if this is another delivery. <span class="ui">Who from</span> offers the suppliers typed before. Both are kept only until the browser tab is closed or reloaded.</li>
+    <li>Tap <span class="ui">Receive</span>. While it is grey, the line beside it says what is missing, such as <span class="msg">“Type how many.”</span></li>
   </ol>
 
   <figure class="shot" id="fig-A9-04">
@@ -6888,6 +6938,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>The <span class="ui">Difference</span> shows as you type. Tap <span class="ui">Save the closing count</span>; a difference is saved as a count correction against your name.</li>
     <li>Tap <span class="ui">Bar store</span> and count it the same way, in whole NIPs, bottles and packets.</li>
   </ol>
+  <p>Save before you change the <span class="ui">Day</span>, the place or <span class="ui">Closing count</span> / <span class="ui">Morning count</span>: with counts typed and not saved, it asks <span class="msg">“Discard 12 typed counts?”</span>. <span class="ui">Keep them</span> stays where you are; <span class="ui">Discard</span> changes and empties the counts. The kitchen's sheet asks the same when its <span class="ui">Day</span> is changed (A9.12).</p>
   <p><b>The night audit waits</b> for it: a day with bar drinks cannot be closed until the counter and the store are counted, each drink that holds stock or moved that day, after its last move. If the bar did not open, the GM taps <span class="ui">The bar did not open today</span> on the sheet, types why, and taps <span class="ui">Mark the bar closed today</span>; <span class="ui">The bar opened</span> takes it back.</p>
   <p><b>In the morning</b>, before the first KOT, the bar manager taps <span class="ui">Morning count</span>, counts the counter (and the store, if its key is with them) and taps <span class="ui">Save the morning count</span>. Nothing should have moved since the night's count: a difference shows in red in <span class="ui">Morning</span>, and on the day's Bar stock report for the GM.</p>
 
@@ -6964,7 +7015,7 @@ figure.shot.phone img { max-width: 72mm; }
   <ol class="steps">
     <li>At the end of the day, open <span class="ui">Inventory</span>, <span class="ui">Restaurant</span>. <span class="ui">Today's sheet</span> opens on the business day.</li>
     <li>Type the count of each item counted under <span class="ui">Counted</span>, in its unit. A line left blank is not counted, never taken as zero. The <span class="ui">Difference</span> shows as you type.</li>
-    <li>Tap <span class="ui">Save the closing count</span>. A difference is saved as a count correction against your name.</li>
+    <li>Tap <span class="ui">Save the closing count</span>. A difference is saved as a count correction against your name. Changing the <span class="ui">Day</span> with counts typed and not saved asks first: <span class="ui">Keep them</span> or <span class="ui">Discard</span>.</li>
   </ol>
 
   <figure class="shot" id="fig-A9-49">
@@ -7200,13 +7251,14 @@ figure.shot.phone img { max-width: 72mm; }
   <!-- A10.2 -->
   <h2 id="a10-2"><span class="n">A10.2</span>Guests</h2>
   <p>Open <span class="ui">Guests</span>. Every guest booked at this hotel is one line, put together from their bookings by the name on the booking. Repeat guests come first. The pill beside the heading counts them.</p>
+  <p>The search box (<span class="ui">Name or phone</span>) finds a guest by part of the name, or by three or more digits of the phone however it was written - the list itself shows no phones. Click a guest to open <span class="ui">All bookings</span> searching their name, with every booking of theirs (for those who see bookings; UXF-28, <span class="d">D27-400</span>). With no guests yet, <span class="ui">New booking</span> is under the words.</p>
 
   <figure class="shot" id="fig-A10-01">
     <img src="img/A10-01.png" alt="The Guests screen: the guest count, Find a guest by name, PDF and Excel, the yellow box about overlapping stays, and the list with a name marked overlapping stays">
     <figcaption><b>Figure A10-01.</b> Guests: everyone who has stayed, grouped by name.</figcaption>
     <ol class="callouts">
       <li>Guests, in the Guests &amp; CRM part of the menu</li>
-      <li>Find a guest by name: type part of the name</li>
+      <li>Find a guest: type part of the name, or three or more digits of the phone</li>
       <li>How many names have stays that overlap - shown, never merged</li>
       <li>A name with overlapping stays</li>
       <li>PDF: the list as it is, for those who download reports (A11.2)</li>
@@ -8996,7 +9048,8 @@ figure.shot.phone img { max-width: 72mm; }
   <ol class="steps">
     <li>Read the card. To see the whole request first (each line, the store it goes to), click its orange name, such as <span class="ui">Purchase request</span>.</li>
     <li>To approve: tap <span class="ui">Approve</span>. The message <span class="msg">“Approved.”</span> shows and the card leaves the Waiting list.</li>
-    <li>To refuse: type why in <span class="ui">A note (required to refuse)</span>, in one sentence, then tap <span class="ui">Refuse</span>. The message is <span class="msg">“Refused, and they have been told why.”</span></li>
+    <li>To refuse: type why in <span class="ui">A note (required to refuse)</span>, in one sentence, then tap <span class="ui">Refuse</span>, at the other end of the row from <span class="ui">Approve</span>. The message is <span class="msg">“Refused, and they have been told why.”</span></li>
+    <li>If the server refuses the decision, its reason shows in red under the two buttons, on the card itself, and the request goes on waiting.</li>
   </ol>
 
   <figure class="shot" id="fig-A12-03">
@@ -9014,7 +9067,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
-      <li><b>Refuse with no note</b> is not accepted: <span class="msg">“Say why it is refused, so the person who asked knows what to do next.”</span></li>
+      <li><b>Refuse with no note</b> is not accepted: <span class="msg">“Say why it is refused, so the person who asked knows what to do next.”</span>, in red under the note.</li>
       <li><b>Approve and Refuse cannot be undone.</b> Read the card before you tap.</li>
       <li>A purchase request can also be decided on its own page, which has a third button, <span class="ui">Send back</span>, to ask for something to be cleared up. Approvals shows such a request as <span class="ui">Asked for more</span>.</li>
       <li>A request from the restaurant that can no longer be done (the dish struck meanwhile, the bill paid) is not approved: Approvals says why, and it stays waiting until it is refused.</li>
@@ -9377,7 +9430,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>The bill</h3>
   <p>Confirming opens the function's bill. Its card, <span class="ui">The bill</span>, shows what is charged, the GST, what is paid and the balance. Only the owner, an Admin and the GM take money and bill; the Accountant may also issue the tax invoice.</p>
   <ol class="steps">
-    <li><b>An advance:</b> tap <span class="ui">Take an advance</span>, choose the <span class="ui">Method</span>, type the <span class="ui">Amount</span>, tap <span class="ui">Take payment</span>. No GST receipt voucher is issued for an advance yet.</li>
+    <li><b>An advance:</b> tap <span class="ui">Take an advance</span>, choose the <span class="ui">Method</span>, type the <span class="ui">Amount</span> (commas are fine: <span class="msg">43,000</span>), tap <span class="ui">Take payment</span>. While it is grey, a line says why: <span class="msg">“Type the amount.”</span> No GST receipt voucher is issued for an advance yet.</li>
     <li><b>Bill it:</b> tap <span class="ui">Bill the function</span>. The hall and every course go on the bill under the Banquet GST rate. After this the price, the courses and the restaurant orders are fixed, and the function is Completed.</li>
     <li><b>Settle:</b> tap <span class="ui">Settle</span> and take the balance the same way.</li>
     <li><b>Invoice:</b> tap <span class="ui">Issue tax invoice</span>. It takes the next number of the series, and a number once taken cannot be taken back. The invoice then shows on the card.</li>
@@ -11614,6 +11667,7 @@ figure.shot.phone img { max-width: 72mm; }
       <li>Remove: only a room type with no rooms, bookings or prices</li>
     </ol>
   </figure>
+  <p>On <span class="ui">Photos</span>, the arrows under a photo move it earlier or later; the bin at the end of the row asks <span class="msg">“Delete it?”</span> first, and <span class="ui">Delete</span> does it (<span class="ui">Keep</span> leaves it).</p>
   <p>A room type in use is not removed: untick <span class="ui">Sold at this property</span> at the foot of <span class="ui">Basic</span> instead. That is refused while rooms are still of this type; off keeps its bookings and prices.</p>
 
   <h3>To add a room</h3>
@@ -11799,7 +11853,7 @@ figure.shot.phone img { max-width: 72mm; }
   <ol class="steps">
     <li>Open <span class="ui">Bank details</span> and tap <span class="ui">Set bank details</span> (or <span class="ui">Change</span>).</li>
     <li>Type the <span class="ui">Account name</span>, the <span class="ui">Account number</span> (digits only, 9 to 18), the <span class="ui">Bank</span>, the <span class="ui">Branch</span> and the <span class="ui">IFSC</span> (eleven characters, the fifth a zero). Add a <span class="ui">UPI ID</span> if guests may pay to one.</li>
-    <li>Tap <span class="ui">Save</span>. The card then says who changed them last, and when. <span class="ui">Remove</span> takes them off the voucher.</li>
+    <li>Tap <span class="ui">Save</span>. The card then says who changed them last, and when. <span class="ui">Remove</span> takes them off the voucher: it asks <span class="msg">“Remove them?”</span> first, and <span class="ui">Yes, remove</span> does it.</li>
   </ol>
   <figure class="shot" id="fig-A17-21">
     <img src="img/A17-21.png" alt="The Bank details window: Account name, Account number, Bank, Branch, IFSC, UPI ID, Save">
