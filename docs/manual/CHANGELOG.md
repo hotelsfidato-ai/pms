@@ -2,6 +2,12 @@
 
 One line per chapter and picture set, in the order they were committed; the decision numbers are the owner's.
 
+- 25 Nov, A0 (D27-400, wave 3): A0.3 says what a failure is called (No connection, Your role cannot do this with the server's sentence, Signed out), that a greyed control opens its reason under a finger too, and that an empty list offers the button to its next step; A0.6 says the desk's jobs by word (new booking, walk in, check in, settle, check out), the / key for the screen's own search, and Looking for bookings…. No picture retaken; every picture with the dark menu shows its section labels fainter than now (VIS-03), A0-4 and A0-11 most.
+- 25 Nov, A2 (D27-400, wave 3): A2's table of screens puts New booking first in Bookings, as the menu does now; A2.3's Company is a searchable box with each GSTIN; A2.13's Remove on the Waitlist is a plain button. Pictures that show the Bookings menu (New booking last) and A2-41 (the orange Remove, if the window shows) are out of date.
+- 25 Nov, A4 (D27-400, wave 3): A4.8's Split the bill and Company accounts' Who paid are searchable boxes; A4.11's Issue writes its reason under it. Figure A4-12 shows the old drop-down.
+- 25 Nov, A6 (D27-400, wave 3): Checklists' Remove asks Remove it? first. No picture changed.
+- 25 Nov, A17 (D27-400, wave 3): A17.5 says a room type's photo bin sits at the end of the row and asks Delete it?; A17.8's bank details Remove asks Remove them?. No picture shows either.
+
 - 25 Nov, A8 (D27-400, wave 2): A8.2 says the eye opens the bill over Tables with Clear after payment, and that Close early is the owner's, an Admin's and the GM's only, apart from New parcel; A8.6 says the bill's tab opens in the tap and a refused tab is offered as Open the bill; A8.7 says what is always in sight and what is under More (Move and Join, Discount, Part, NC, the allowance, Close unpaid), card and UPI to the rupee on Automatic round-off, and the restaurant's reasons as one tap; A8.8 says the Terminal's More, its Part - pay two ways, and no discount or allowance there; A8.10 has Reasons. No pictures retaken: A8-01 and A8-40 (Tables' header), A8-15 and A8-26 (the Till's open bill) show the old buttons.
 
 - 25 Nov, A0 (D27-400, wave 2): A0.3 says what the messages at the bottom right do (an error stays until closed, three at most, Undo on some), the bell's unread count in the browser tab, and Page not found for an address that is no screen; A0.6 says a short room number (7, 12) is found too. No picture changed.

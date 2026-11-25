@@ -8,6 +8,10 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Shipped:** New booking first in Bookings, order 5 (UXF-17 menu order); New booking's Company is the searchable Combobox with each GSTIN (PAT-05, VIS-16); the Waitlist's empty list offers Put a guest on the waitlist, its Remove in the window is secondary, not orange (PAT-20). **Proved:** contractPrice, overCreditLimit, onePage tests pick the company through the searchable box (onePage by typing and Enter); 22 pass. navigation.test.ts pins the new order.
+
 ## 2026-11-25 · New booking asks "Leave without saving?" (PAT-15, D27-400 wave 1)
 
 **Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): leaving a half-filled New booking asks first; nothing stored on the PC.

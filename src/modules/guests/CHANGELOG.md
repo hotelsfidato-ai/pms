@@ -8,6 +8,10 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Shipped:** Guests' empty list offers New booking to whoever may book (UXF-18). **Proved:** guests suite green.
+
 ## 2026-11-25 · A guest's name at most 120 characters (SEC-38, the council's wave 1, D27-400)
 
 **Asked for:** SEC-38, "wherever else a guest name enters". The booking's own path is in reservations' `CHANGELOG.md`.
