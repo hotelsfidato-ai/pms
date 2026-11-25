@@ -15,6 +15,13 @@
   --color-ink-700: #142b3a;
   --color-ink-600: #24384a;
 
+  /* ── Text on navy (VIS-03, D27-400): three steps instead of thirteen.
+     Faint is the floor: 55% white is about 6:1 on ink-900, where the old
+     35% section labels were 3.1:1 and the 25% folded count 2.2:1. ─── */
+  --color-on-navy: #ffffff;
+  --color-on-navy-muted: rgb(255 255 255 / 0.72);
+  --color-on-navy-faint: rgb(255 255 255 / 0.55);
+
   /* ── Grey ramp (from guide) ───────────────────────────────────── */
   --color-grey-700: #354552;
   --color-grey-600: #4c5b67;
