@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AlertCircle, RotateCw, SearchX, Inbox } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { Link } from "react-router";
 import { Button } from "./Button";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -14,14 +15,22 @@ export interface EmptyStateProps {
   title: string;
   description?: string;
   action?: ReactNode;
+  /** The next step as a link (PAT-08, VIS-08): where the words already
+      name a screen, the button goes there. Ignored when `action` is given.
+      Pass it only to someone who may open that screen. */
+  to?: string;
+  actionLabel?: string;
   className?: string;
   /** Compact variant for inside cards and table bodies. */
   compact?: boolean;
 }
 
 export function EmptyState({
-  icon, title, description, action, className, compact,
+  icon, title, description, action, to, actionLabel, className, compact,
 }: EmptyStateProps) {
+  const next = action ?? (to && actionLabel ? (
+    <Button size="sm" variant="secondary" asChild><Link to={to}>{actionLabel}</Link></Button>
+  ) : null);
   return (
     <div
       className={cn(
@@ -37,7 +46,7 @@ export function EmptyState({
       {description && (
         <p className="text-base text-grey-500 mt-1.5 max-w-sm leading-relaxed">{description}</p>
       )}
-      {action && <div className="mt-5">{action}</div>}
+      {next && <div className="mt-5">{next}</div>}
     </div>
   );
 }
@@ -78,7 +87,7 @@ export function NoResultsState({
  * than a tidy one they cannot act on.
  */
 export function ErrorState({
-  title = "Something went wrong",
+  title,
   description,
   error,
   onRetry,
@@ -99,7 +108,9 @@ export function ErrorState({
       <div className="flex items-center justify-center size-11 rounded-full bg-brand-red-50 text-brand-red mb-4">
         <AlertCircle className="size-5" />
       </div>
-      <p className="text-md font-semibold text-ink-900">{detail.title ?? title}</p>
+      <p className="text-md font-semibold text-ink-900">{/* The screen's own title wins ("The rooms did not load"); the
+          kind of failure names it only where the screen gave none. */}
+        {title ?? detail.title ?? "Something went wrong"}</p>
       <p className="text-base text-grey-500 mt-1.5 max-w-md leading-relaxed">{body}</p>
 
       {onRetry && (
@@ -141,7 +152,8 @@ export function SkeletonText({ lines = 3, className }: { lines?: number; classNa
   );
 }
 
-/** Matches the DataTable's row rhythm so the swap doesn't jump. */
+/** Matches the DataTable's row rhythm so the swap doesn't jump: a row is
+    py-3 around a 21px line plus its hairline, 46px (MOT-06; was 52). */
 export function SkeletonTable({ rows = 8, columns = 5 }: { rows?: number; columns?: number }) {
   return (
     <div role="status" aria-label="Loading">
@@ -151,7 +163,7 @@ export function SkeletonTable({ rows = 8, columns = 5 }: { rows?: number; column
         ))}
       </div>
       {Array.from({ length: rows }).map((_, r) => (
-        <div key={r} className="flex items-center gap-4 px-4 h-[52px] border-b border-grey-100">
+        <div key={r} className="flex items-center gap-4 px-4 h-[46px] border-b border-grey-100">
           {Array.from({ length: columns }).map((_, c) => (
             <Skeleton
               key={c}

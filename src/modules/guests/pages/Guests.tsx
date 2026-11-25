@@ -96,6 +96,7 @@ const GUEST_EXPORT: ExportColumn<GuestRecord>[] = [
 
 export function GuestsPage() {
   const hotelId = useHotel();
+  const role = useRole();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["guests", hotelId],
     queryFn: () => listGuests(hotelId),
@@ -149,7 +150,8 @@ export function GuestsPage() {
             q ? <EmptyState compact icon={<Users />} title="No guest by that name"
                   description="Try part of the surname." />
               : <EmptyState compact icon={<Users />} title="No guests yet"
-                  description="A guest is added here the first time they are booked." />
+                  description="A guest is added here the first time they are booked."
+                  {...(can(role, "create", "reservation") ? { to: `/h/${hotelId}/book`, actionLabel: "New booking" } : {})} />
           }
         />
       </Card>

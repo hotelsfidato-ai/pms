@@ -8,6 +8,8 @@ import { fetchStays, isCancelledOrVoid, listArrivals } from "@/modules/front-des
 import { queryKeys, BUSINESS_DATE } from "@/data/repositories";
 import { addDays } from "@/modules/front-desk/data/stayview";
 import { BookingSiteBlacklist } from "@/modules/guests";
+import { can } from "@/lib/permissions";
+import { useRole } from "@/lib/session";
 
 /* ══════════════════════════════════════════════════════════════════
    ARRIVALS
@@ -29,6 +31,7 @@ export default function ArrivalsPage() {
   const { pathname } = useLocation();
   const upcoming = pathname.endsWith("/upcoming");
   const navigate = useNavigate();
+  const canBook = can(useRole(), "create", "reservation");
 
   const today = useQuery({
     queryKey: queryKeys.arrivals(hotelId, BUSINESS_DATE),
@@ -111,6 +114,9 @@ export default function ArrivalsPage() {
             ? "Bookings appear here as they are taken."
             : "Nobody is expected. A walk-in can be taken from any empty cell on the Calendar."
         }
+        emptyNext={upcoming
+          ? (canBook ? { to: `/h/${hotelId}/book`, label: "New booking" } : undefined)
+          : { to: `/h/${hotelId}/calendar`, label: "Calendar" }}
       />
     </Page>
   );

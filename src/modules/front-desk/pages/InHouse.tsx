@@ -155,6 +155,7 @@ export default function InHousePage() {
             ? "Every room stays another night."
             : "The house is empty tonight."
         }
+        emptyNext={dueOut ? undefined : { to: `/h/${hotelId}/arrivals`, label: "Arrivals" }}
       />
     </Page>
   );
