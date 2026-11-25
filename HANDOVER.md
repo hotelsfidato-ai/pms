@@ -48,6 +48,12 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **25 November: RELEASE 24 IS LIVE, checked read-only.** Site `index-BnT3BvtQ.js`; health ok; server at
+> 68e5eb02; `pos_orders.separate_bills` in; API on 127.0.0.1:8787, active, no errors since the restart. Copy
+> release-r24 recycled. **Wave 1 and the security code fixes (D27-400) started** on three helper copies: security
+> (migration 277), front desk and shared UI, restaurant and stores; briefs `.local/wave1-{sec,front,pos}.md`. The
+> master merges all three, then one full gates run with nothing else heavy on the machine.
+
 > **25 November, 06:10: RELEASE 24 READY AT 68e5eb02 (`release/r24`, copy `.claude/worktrees/release-r24`).** Food
 > and liquor on separate bills (migration 276), merged into cp6 (a78f2915). Gates run 4 green in the clean copy
 > (web 247/1,629, API 261/3,311, db 2,119, replay 276, PG16, restore 42, to minute). Website built once:
