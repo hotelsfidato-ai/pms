@@ -173,10 +173,20 @@ describe("the group's name and logo", () => {
     /* SEC-25 */
     ["an encoded javascript link", '<svg xmlns="http://www.w3.org/2000/svg"><a href="&#106;avascript:alert(1)"><rect/></a></svg>'],
     ["a link out of the picture", '<svg xmlns="http://www.w3.org/2000/svg"><a xlink:href=\'https://x.test\'><rect/></a></svg>'],
+    /* A picture inside it may be PNG, JPEG, GIF or WebP data - never an SVG or a page (D27-400). */
+    ["an SVG inside it", '<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/svg+xml;base64,PHN2Zz4="/></svg>'],
+    ["a page inside it", '<svg xmlns="http://www.w3.org/2000/svg"><image href="data:text/html;base64,PGI+"/></svg>'],
   ])("refuses an SVG carrying %s, and keeps the logo there", async (_, text) => {
     const res = await upload(people.gm, Buffer.from(text));
     expect(res.status).toBe(409);
     expect((await stored())?.image).toEqual(PNG);
+  });
+
+  it("takes an SVG with a PNG inside it, as Canva and Illustrator export one (D27-400)", async () => {
+    const withPhoto = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,iVBORw0KGgo="/></svg>');
+    const res = await upload(people.gm, withPhoto);
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(await stored()).toEqual({ image_type: "image/svg+xml", image: withPhoto });
   });
 
   it("takes an SVG, known by its content, in place of the PNG", async () => {

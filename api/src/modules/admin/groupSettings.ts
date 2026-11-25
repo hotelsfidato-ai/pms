@@ -61,9 +61,11 @@ const SVG_SHAPE =
    is here too: it is how an XML file is made to expand without end.
    SEC-25: "&#106;avascript:" spells the same link, and an href may be
    changed later by <set>/<animate>; so no character references, and a link
-   (href, xlink:href) only to a part of the same picture ("#..."). */
+   (href, xlink:href) only to a part of the same picture ("#..."), or to a
+   picture inside it as PNG, JPEG, GIF or WebP data: how Canva and Illustrator
+   export a logo with a photo in it, and such a picture runs nothing (D27-400). */
 const SVG_ACTIVE =
-  /<script|<foreignObject|<iframe|<embed|<object|<!ENTITY|javascript:|\son[a-z]+\s*=|&#|\bhref\s*=\s*["'](?!#)/i;
+  /<script|<foreignObject|<iframe|<embed|<object|<!ENTITY|javascript:|\son[a-z]+\s*=|&#|\bhref\s*=\s*["'](?!#|data:image\/(?:png|jpeg|gif|webp);base64,)/i;
 
 /** What the file IS, read from its bytes, or why it is refused. */
 function readLogo(bytes: Buffer): { type: LogoType } | { reason: string } {
