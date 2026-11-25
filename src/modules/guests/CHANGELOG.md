@@ -8,6 +8,21 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · A guest's name at most 120 characters (SEC-38, the council's wave 1, D27-400)
+
+**Asked for:** SEC-38, "wherever else a guest name enters". The booking's own path is in reservations' `CHANGELOG.md`.
+
+**Shipped**
+- `api/src/modules/guests/directory.ts` (editing a guest) and `api/src/modules/guests/companions.ts` (the other adults on a stay, added and corrected): a name over 120 characters is refused in words, before anything is written.
+
+**Proved**
+- `editGuest.test.ts` 10/10 and `companions.test.ts` 16/16, each with a new 121-character case refused and nothing written.
+
+**Left open**
+- Companies already stop at 120 (`contracts.ts`, `groups.ts`); Backfill data stops at 200 (its own earlier rule) and was left as it is.
+
+**Commits:** see the master's merge of the wave 1 security lane.
+
 ## 2026-11-07 · Guest preferences and the feedback survey (D27-383 item 10, built under D27-396)
 
 **Asked for:** the other half of item 10 of the owner's approved list (`.local/hms-audit.html`, Step 2): preferences on the guest's record, typed by the desk or given by the guest on their own page, shown where they help (the booking and Arrivals, Assign room, housekeeping for an arriving guest, the restaurant's order for an in-house guest; an allergy in red, never hidden); and a feedback survey after check-out on the guest's page, per hotel, once a stay, with results by month, the comments and a low score to the GM, never review gating. Built by a build-all helper on branch `worktree-agent-af1e2742082ea43b7` (database `fidato_prefs`, API 8808, web 5188).

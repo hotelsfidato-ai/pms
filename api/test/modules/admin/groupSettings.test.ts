@@ -170,6 +170,9 @@ describe("the group's name and logo", () => {
     ["an embedded page", '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><p>x</p></foreignObject></svg>'],
     ["a javascript link", '<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)"><rect/></a></svg>'],
     ["an entity", '<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "aaaa">]><svg>&a;</svg>'],
+    /* SEC-25 */
+    ["an encoded javascript link", '<svg xmlns="http://www.w3.org/2000/svg"><a href="&#106;avascript:alert(1)"><rect/></a></svg>'],
+    ["a link out of the picture", '<svg xmlns="http://www.w3.org/2000/svg"><a xlink:href=\'https://x.test\'><rect/></a></svg>'],
   ])("refuses an SVG carrying %s, and keeps the logo there", async (_, text) => {
     const res = await upload(people.gm, Buffer.from(text));
     expect(res.status).toBe(409);

@@ -108,6 +108,11 @@ describe("a bill on a record", () => {
     });
     expect(got.status).toBe(200);
     expect(got.headers.get("content-type")).toContain("image/png");
+    /* SEC-37: a direct visit runs nothing; the app opens it from a blob. */
+    expect([got.headers.get("content-security-policy"), got.headers.get("x-content-type-options")])
+      .toEqual(["default-src 'none'; sandbox", "nosniff"]);
+    /* SEC-12: a route's own Cache-Control is kept, not overwritten. */
+    expect(got.headers.get("cache-control")).toBe("private, max-age=300");
 
     const back = Buffer.from(await got.arrayBuffer());
     /* Compared by hash rather than by length. Two files of the same

@@ -121,6 +121,8 @@ describe("the front desk's paid-out (Cashiering)", () => {
     const got = await app.request(`/api/hotels/5EL${path}`, { headers: { "x-dev-staff-id": people["gm"]! } });
     expect(got.status).toBe(200);
     expect(got.headers.get("content-type")).toBe("image/png");
+    expect([got.headers.get("content-security-policy"), got.headers.get("x-content-type-options")],
+      "SEC-37").toEqual(["default-src 'none'; sandbox", "nosniff"]);
     expect(Buffer.from(await got.arrayBuffer()).equals(PNG)).toBe(true);
     const d = (await (await as(desk, "GET", "/cashier-shift")).json()) as
       { shift: { movements: { id: string; photo: boolean }[] } };

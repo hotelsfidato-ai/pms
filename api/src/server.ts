@@ -143,6 +143,14 @@ app.use(
    (D27-92). After CORS, so a preflight is not a request. See telemetry.ts. */
 app.use("*", telemetry);
 
+/* SEC-12: guests, bookings and bills are not kept in a shared desk PC's
+   browser cache. Only where a route has not said otherwise: the guest
+   pictures and bill images keep their own private max-age. */
+app.use("/api/*", async (c, next) => {
+  await next();
+  if (!c.res.headers.has("cache-control")) c.res.headers.set("cache-control", "no-store");
+});
+
 /* No request body over 10 MB (audit, 10 Nov, item 11): nginx stops at 10 MB
    already; this holds if anything ever reaches the API without nginx. */
 app.use("/api/*", bodyLimit({

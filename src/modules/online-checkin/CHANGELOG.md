@@ -12,6 +12,23 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-25 · The six-digit code counted one try at a time (SEC-06, the council's wave 1, D27-400)
+
+**Asked for:** SEC-06: `app.guest_code_answer` read the live code with `attempts < 5` and no lock, so guesses sent together were all compared.
+
+**Shipped**
+- Migration **277** `db/migrations/277_one_code_try_at_a_time.sql`: the same function with `for update of c` on the code's row. Re-runnable; grants kept.
+- `api/src/routes/guestDoor.ts` (`POST /:token/verify`) and `api/src/routes/guestDoorByRoom.ts` (`POST /by-room/open`): a burst cap, `tooOften("verify:<hash>", "open")`, 30 a minute per link, answered 429. Its own key and the "open" budget, not "code": on the link's own hash the guesses would have spent the guest's five codes an hour, and the sixth try would have become 429 (see Left open).
+
+**Proved**
+- `guestDoor.test.ts`: eight guesses held on the code's row until all eight wait, then let go: attempts 5, all 401, the right code then dead. With 158's function put back the same test fails, attempts 8. A burst test: 30 answered 401, the 31st 429, and the guest can still ask for a code.
+- `db/tests/run.sh`: 2119 assertions passed.
+
+**Left open**
+- The council wrote `tooOften(hash, "code")`. Taken as a separate key on the 30-a-minute budget for the reason above; the master or owner may want the stricter 5 an hour.
+
+**Commits:** see the master's merge of the wave 1 security lane.
+
 ## 2026-11-07 · Two sections behind the code: the survey after check-out, and the guest's own preferences (D27-383 item 10, built under D27-396)
 
 **Shipped, by rule 8 (nothing earlier widened):** `SurveySection.tsx` + `api/src/routes/guestSurvey.ts` (`GET/POST /api/guest/:token/survey`, definers `app.guest_survey` / `app.guest_survey_answer`, migration 273) and `PreferencesSection.tsx` + `api/src/routes/guestPreferences.ts` (`GET/PUT /api/guest/:token/preferences`, definers `app.guest_preferences` / `app.guest_preferences_save`, migration 272), each mounted with one line in `guestDoor.ts` and placed with one line in `Behind`, each hiding itself when it has nothing. Data calls in `data/guestCare.ts`. The survey is first on the page (only after check-out, where the hotel's `feedback_survey` module is on, once); the preferences after the ID photo, with guests' own `PreferenceFields`.
