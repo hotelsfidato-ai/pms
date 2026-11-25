@@ -82,6 +82,9 @@ export function MoveRoomFlow({
     .filter((r) => r.type !== typeNow && r.status !== "out-of-service");
   const [rate, setRate] = useState("");
   const [busy, setBusy] = useState(false);
+  /* Taking a guest out of the room asks first (UXF-12, D27-400): it ran
+     on one tap, a line away from Move, with no undo. */
+  const [askOut, setAskOut] = useState(false);
   const queryClient = useQueryClient();
 
   /* The night of departure belongs to nobody, so the last night anybody
@@ -141,6 +144,7 @@ export function MoveRoomFlow({
     const result = await unassignRoom(hotelId, stay.id);
     setBusy(false);
     if (!result.ok) return toast.error("Not changed", result.reason);
+    setAskOut(false);
     setOpen(false);
     toast.success("Out of the room",
       `${stay.guest} is no longer in ${result.room}. The booking still stands.`);
@@ -161,7 +165,7 @@ export function MoveRoomFlow({
         </Button>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setAskOut(false); }}>
         <DialogContent
           title={changeType ? "Change room type" : `Move ${stay.guest}`}
           description={changeType
@@ -265,9 +269,23 @@ export function MoveRoomFlow({
               )}
             </p>
 
-            {!changeType && <button
+            {!changeType && askOut && (
+              <div className="rounded-md border border-grey-200 bg-grey-50 p-3 space-y-3" role="group"
+                   aria-label="Take them out of the room">
+                <p className="text-sm text-ink-900">
+                  Take {stay.guest} out of room {stay.roomNumber}? The booking stays; they will have no room.
+                </p>
+                <div className="flex gap-2 justify-end">
+                  <Button variant="secondary" onClick={() => setAskOut(false)}>Keep the room</Button>
+                  <Button variant="danger" loading={busy} onClick={() => void unassign()}>
+                    Take them out
+                  </Button>
+                </div>
+              </div>
+            )}
+            {!changeType && !askOut && <button
               type="button"
-              onClick={() => void unassign()}
+              onClick={() => setAskOut(true)}
               disabled={busy || !stay.roomNumber}
               className="flex items-center gap-2 text-sm text-grey-600
                          hover:text-ink-900 underline cursor-pointer

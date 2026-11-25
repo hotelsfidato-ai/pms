@@ -363,14 +363,18 @@
   to { opacity: 0; }
 }
 
+/* `scale` alone, not `transform: translate(-50%,-50%) scale()` (MOT-01,
+   D27-400). Tailwind 4's -translate-x-1/2 is the `translate` PROPERTY,
+   which adds to `transform`: every dialog sat a second half-size up and
+   left for the 160 ms and then jumped to the centre. */
 @keyframes fidato-pop-in {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.97); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  from { opacity: 0; scale: 0.97; }
+  to { opacity: 1; scale: 1; }
 }
 
 @keyframes fidato-pop-out {
-  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  to { opacity: 0; transform: translate(-50%, -50%) scale(0.97); }
+  from { opacity: 1; scale: 1; }
+  to { opacity: 0; scale: 0.97; }
 }
 
 @keyframes fidato-menu-in {

@@ -46,7 +46,11 @@ export function DialogContent({
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={OVERLAY} />
+      {/* A CLICK BESIDE A DIALOG DOES NOT CLOSE IT (PAT-03, D27-400). One
+          stray tap on the desk tablet threw away a half-typed check-in, ID
+          and all. The X, Cancel and Esc still close every dialog. */}
       <DialogPrimitive.Content
+        onInteractOutside={(e) => e.preventDefault()}
         className={cn(
           "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2",
           "bg-white rounded-lg shadow-overlay border border-grey-200",

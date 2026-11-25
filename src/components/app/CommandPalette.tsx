@@ -76,7 +76,8 @@ const when = (s: Stay) =>
   s.status === "in-house" || s.status === "due-out" ? 0
     : s.status === "due-in" || s.status === "tentative" ? 1 : 2;
 
-/** The bookings a search finds: from 3 characters by guest or reference, or
+/** The bookings a search finds: from 3 characters by guest or reference, by
+    the exact room number, or
     by 4 digits of a phone where `phones` (a role that sees guests). In the
     house first, then coming (soonest first), then gone (newest first). */
 export function findBookings(stays: Stay[], query: string, phones: boolean): Stay[] {
@@ -85,6 +86,9 @@ export function findBookings(stays: Stay[], query: string, phones: boolean): Sta
   return stays
     .filter((s) =>
       (q.length >= 3 && (s.guest.toLowerCase().includes(q) || s.reference.toLowerCase().includes(q)))
+      /* "Who is in 204?" (UXF-14, D27-400). Exactly the room, so "20"
+         does not list 201 to 209. */
+      || (s.roomNumber ?? "").toLowerCase() === q
       || (phones && digits.length >= 4 && (s.phone ?? "").replace(/\D/g, "").includes(digits)))
     .sort((a, b) => when(a) - when(b)
       || (when(a) === 2 ? b.arrival.localeCompare(a.arrival) : a.arrival.localeCompare(b.arrival)))

@@ -82,7 +82,7 @@ export function Combobox<T extends string>({
           disabled={disabled}
           aria-invalid={invalid || undefined}
           className={cn(
-            "flex items-center justify-between gap-2 w-full h-9 px-3 text-base text-left",
+            "flex items-center justify-between gap-2 w-full h-9 px-3 text-base text-left pointer-coarse:h-11 pointer-coarse:text-[16px]",
             "bg-white border border-grey-300 rounded-md",
             "transition-colors duration-150 ease-out",
             "hover:border-grey-400",
@@ -103,7 +103,7 @@ export function Combobox<T extends string>({
         className="w-[var(--radix-popover-trigger-width)] min-w-[240px] p-0 overflow-hidden"
         align="start"
       >
-        <div className="flex items-center gap-2 px-3 h-9 border-b border-grey-200">
+        <div className="flex items-center gap-2 px-3 h-9 pointer-coarse:h-11 border-b border-grey-200">
           <Search className="size-3.5 text-grey-400 shrink-0" />
           <input
             autoFocus
@@ -111,7 +111,7 @@ export function Combobox<T extends string>({
             onChange={(e) => setTerm(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="flex-1 min-w-0 text-base bg-transparent outline-none placeholder:text-grey-400"
+            className="flex-1 min-w-0 text-base pointer-coarse:text-[16px] bg-transparent outline-none placeholder:text-grey-400"
           />
         </div>
 

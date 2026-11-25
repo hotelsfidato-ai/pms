@@ -8,6 +8,22 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Amounts with commas, a greyed button that says why, a refused check-out that keeps its window (D27-400 wave 1)
+
+**Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): UXF-25 ("1,500" is read as 1,500, not zero; the "0" placeholder becomes a dash; a greyed button says why) and UXF-03/PAT-04 (a refused check-out keeps the dialog and the leaving-early reason).
+
+**Shipped.**
+- `src/lib/format.ts`: `parseAmount` (commas, spaces, ₹; null for empty or not a number, never a zero) and `amountError` ("Type the amount, like 1500").
+- `flows/FolioPanel.tsx`: Add charge and Settle read their Amount through it, show the error under the box, a dash placeholder, and a line above the greyed button: "Type what the charge is for." / "Type the amount." / "More than the bill: tick to hold it as the guest's credit." Settle's Paying is a dash while nothing is typed.
+- `flows/RefundStep.tsx`: the same reader; Give refund's line names what is missing (how it goes back, the amount, at most ₹… by that way, the reference, why).
+- `flows/FolioPanel.tsx` `CheckOutButton`: `onCheckOut` returns `{ ok, reason? }`. A refusal with a reason stays in the window, in red above the buttons, the leaving-early reason still typed; the late-reason and next-destination refusals close it (another step asks) without clearing the reason; success closes and clears.
+
+**Proved.** `lib/format.test.ts` parser cases; `amountWithCommas.test.tsx` 4 of 4 (Add charge 1,500 → 1500, the dash, the why lines, the unreadable error; Settle 1,50,000 → 150000, Paying a dash; Refund 1,500 → 1500 and "Say why."); `leavingEarly.test.tsx` 3 of 3 (the refusal case); `src/modules/finance` 143 of 143 in 39 files.
+
+**Left open.** Add charge still opens on category Food (the brief's "start with no category picked" is not in the plan's summary of UXF-25): recommend opening with no category, a dash, until one is chosen or a list item fills it - the owner's call. New booking's advance (`BookingPage.tsx`, `Number(advance)`) still reads "1,500" as not a number; not one of the plan's four boxes: recommend the same `parseAmount`.
+
+**Commits:** `f3e44b6c`
+
 ## 2026-11-13 · The UPI QR code on an unpaid bill (D27-396 wave 4, "build all")
 
 **Asked for.** The master, wave 4 of D27-396: a UPI QR code on the bill. The guest scans it with any UPI app and pays the amount due to the hotel's own UPI ID; nothing is charged, sent or recorded by the system, and the desk records the payment when it arrives. No money moves through Fidato and no service is called.

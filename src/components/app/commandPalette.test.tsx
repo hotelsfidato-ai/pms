@@ -92,6 +92,16 @@ describe("Find a screen, for a guest or a booking", () => {
     await waitFor(async () => expect((await bookings()).length).toBe(2));
   });
 
+  it("finds who is in a room by its number, exactly (UXF-14)", async () => {
+    as("front_desk");
+    const type = open();
+    type("203");
+    const found = await bookings();
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain("Asha Rao");
+    expect(found[0]).toContain("Room 203");
+  });
+
   it("gives a role that does not see guests no phone match, and one that does not see bookings nothing", async () => {
     as("housekeeping");
     const type = open();

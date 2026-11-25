@@ -8,7 +8,7 @@ import {
 import { cn } from "@/lib/cn";
 import { useCurrentHotel, useRole } from "@/lib/session";
 import { can } from "@/lib/permissions";
-import { money, moneyPrecise, dateShort } from "@/lib/format";
+import { money, moneyPrecise, dateShort, parseAmount, amountError } from "@/lib/format";
 import {
   CHARGE_CATEGORIES, payingWays, canCheckOut,
   type ChargeCategory,
@@ -275,7 +275,7 @@ export function FolioPanel({
             if (res.ok) {
               toast.success(`${stay.guest} checked out`, `Room ${stay.roomNumber} is now dirty and on housekeeping's board.`);
               checkedOut();
-              return;
+              return { ok: true };
             }
             /* THE WAY THROUGH, not another toast.
                This refusal used to be a dead end: press, read why it
@@ -286,12 +286,18 @@ export function FolioPanel({
                conversation. */
             if (res.needs === "late-reason") {
               setLateOut(true);
-              return;
+              return { ok: false };
             }
             /* A foreigner in the room under an Indian lead (D27-382): only the
                server knows, so its refusal opens the box. */
-            if (res.needs === "next-destination") setForeignCompanion(true);
-            toast.error("Could not check out", res.reason);
+            if (res.needs === "next-destination") {
+              setForeignCompanion(true);
+              toast.error("Could not check out", res.reason);
+              return { ok: false };
+            }
+            /* Any other refusal is read INSIDE the dialog, which stays open
+               with the leaving-early reason as typed (UXF-03, D27-400). */
+            return { ok: false, reason: res.reason };
           }}
         />
       </div>}
@@ -1096,7 +1102,7 @@ function AddChargeDialog({
   const [allowReason, setAllowReason] = useState("");
   const mayAllow = (["owner", "admin", "gm"] as string[]).includes(useRole());
 
-  const value = Number(amount) || 0;
+  const value = parseAmount(amount) ?? 0;
 
   /* THE HOTEL'S EXTRA CHARGES (the owner's D27-259 Q3): a pick fills the
      words, the price and the column; each can still be changed. */
@@ -1181,15 +1187,15 @@ function AddChargeDialog({
             )}
           </Field>
 
-          <Field label="Amount" hint="Before tax">
-            {({ id }) => (
+          <Field label="Amount" hint="Before tax" error={amountError(amount)}>
+            {(f) => (
               <Input
-                id={id}
+                {...fieldProps(f)}
                 numeric
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 inputMode="decimal"
-                placeholder="0"
+                placeholder="-"
               />
             )}
           </Field>
@@ -1237,6 +1243,12 @@ function AddChargeDialog({
             </div>
           )}
 
+          {/* A greyed button says why (UXF-25). */}
+          {(!description.trim() || !(value > 0)) && (
+            <p className="text-sm text-grey-600 text-right" data-why-greyed>
+              {!description.trim() ? "Type what the charge is for." : "Type the amount."}
+            </p>
+          )}
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button variant="primary"
@@ -1334,7 +1346,7 @@ export function SettleDialog({
   const [pressKey, setPressKey] = useState(() => crypto.randomUUID());
 
   const outstanding = owedOn(folioId);
-  const value = Number(amount) || 0;
+  const value = parseAmount(amount) ?? 0;
   /* An advance before arrival is credit by what it is: no tick (D27-328). */
   const advanceDue = !split && (advance ?? 0) > 0 ? advance! : null;
   /* A DEPOSIT BEFORE ARRIVAL (D27-330 (2)): no advance asked and nothing
@@ -1421,11 +1433,13 @@ export function SettleDialog({
           <Field
             label="Amount"
             hint={method === "Bill to company" ? "Transfers to the city ledger" : undefined}
+            error={amountError(amount)}
           >
-            {({ id }) => (
+            {(f) => (
               <Input
-                id={id}
+                {...fieldProps(f)}
                 numeric
+                placeholder="-"
                 value={amount}
                 onChange={(e) => { setAmount(e.target.value); setAsCredit(false); setOverLimit(null); }}
                 inputMode="decimal"
@@ -1487,7 +1501,8 @@ export function SettleDialog({
           <div className="rounded-lg bg-grey-50 border border-grey-200 p-3 space-y-1">
             <Row label={advanceDue !== null ? "Advance owed" : "Outstanding"}
               value={roundOff ? moneyPrecise(owedFigure) : money(owedFigure)} />
-            <Row label="Paying" value={roundOff ? moneyPrecise(value) : money(value)} muted />
+            <Row label="Paying"
+              value={parseAmount(amount) === null ? "-" : roundOff ? moneyPrecise(value) : money(value)} muted />
             {roundOff !== 0 && (
               <div data-round-off>
                 <Row label="Cash to take" value={moneyPrecise(value + roundOff)} bold />
@@ -1503,6 +1518,12 @@ export function SettleDialog({
             </div>
           </div>
 
+          {/* A greyed button says why (UXF-25). */}
+          {(value <= 0 || (extra > 0 && !asCredit && !beforeArrival)) && (
+            <p className="text-sm text-grey-600 text-right" data-why-greyed>
+              {value <= 0 ? "Type the amount." : `More than the bill: tick to hold it as the ${credit}'s credit.`}
+            </p>
+          )}
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button variant="primary"
@@ -1613,7 +1634,10 @@ function CheckOutButton({
   room: string;
   hotelId: string;
   stayId: string;
-  onCheckOut: (earlyReason?: string) => Promise<void>;
+  /** `reason` keeps the dialog open and shows it; a refusal with none was
+      handed to another step (the late reason, the next destination), so
+      the dialog closes, keeping what was typed. */
+  onCheckOut: (earlyReason?: string) => Promise<{ ok: boolean; reason?: string }>;
 }) {
   /* D27-117 (QA FD-16): "Are you sure?" first - a check-out closes the bill
      and sends the room to housekeeping, and it went on one click. */
@@ -1628,6 +1652,7 @@ function CheckOutButton({
     staleTime: 0,
   });
   const [earlyReason, setEarlyReason] = useState("");
+  const [refused, setRefused] = useState<string | null>(null);
   const leaving = early.data ?? null;
   const button = (
     <Button
@@ -1636,7 +1661,7 @@ function CheckOutButton({
       variant={allowed ? "primary" : "secondary"}
       className="w-full"
       disabled={!allowed}
-      onClick={() => setOpen(true)}
+      onClick={() => { setRefused(null); setOpen(true); }}
       data-checkout
     >
       <LogOut className="size-4" />
@@ -1664,8 +1689,13 @@ function CheckOutButton({
                 disabled={leaving !== null && !earlyReason.trim()}
                 onClick={async () => {
                   setBusy(true);
-                  try { await onCheckOut(leaving ? earlyReason.trim() : undefined); }
-                  finally { setBusy(false); setOpen(false); setEarlyReason(""); }
+                  setRefused(null);
+                  try {
+                    const res = await onCheckOut(leaving ? earlyReason.trim() : undefined);
+                    if (res.ok) setEarlyReason("");
+                    if (res.ok || !res.reason) setOpen(false);
+                    else setRefused(res.reason);
+                  } finally { setBusy(false); }
                 }}>
                 Check out
               </Button>
@@ -1679,6 +1709,11 @@ function CheckOutButton({
             <p className="text-sm text-grey-700 leading-relaxed">
               The bill closes and the room goes to housekeeping as dirty.
             </p>
+            {refused && (
+              <p className="text-sm text-brand-red-700" role="alert" data-checkout-refused>
+                {refused}
+              </p>
+            )}
           </div>
         </DialogContent>
       </Dialog>

@@ -160,7 +160,8 @@
     <h4>Watch out</h4>
     <ul>
       <li><b>No GST rule, no charge.</b> If the hotel has not set the GST rule, Taxable shows <span class="msg">“GST -”</span> and the charge is refused with the reason. A missing rate is not zero; somebody sets it first (Finance, Invoices, or Settings).</li>
-      <li><span class="ui">Post charge</span> stays off until there is a description and an amount above zero. To take money off a bill, reverse the charge it corrects (A4.4); a charge is never a minus figure.</li>
+      <li><span class="ui">Post charge</span> stays off until there is a description and an amount above zero, and the line above it says which is missing: <span class="msg">“Type what the charge is for.”</span> or <span class="msg">“Type the amount.”</span> To take money off a bill, reverse the charge it corrects (A4.4); a charge is never a minus figure.</li>
+      <li>Amounts may be typed with commas, as <span class="msg">1,500</span> or <span class="msg">1,50,000</span>, and with ₹. An empty Amount shows a dash, not 0. Anything that is not a number says <span class="msg">“Type the amount, like 1500”</span>.</li>
       <li>One press is one charge: the button waits while the charge is sent.</li>
       <li><b>A company over its credit limit:</b> the window says so in a sentence. The owner, an administrator or the GM can post it anyway with a reason (<span class="ui">Allow, with reason</span>); anybody else asks one of them.</li>
       <li>The bill has no discount button. A lower room price is a manager's <span class="ui">Change rate</span> (A4.6).</li>
@@ -343,7 +344,7 @@
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
-      <li><b>More than the bill:</b> the window says <span class="msg">“This is ₹… more than the bill; it will be held as the guest's credit.”</span> <span class="ui">Take payment</span> stays off until you tick <span class="ui">Hold it as the guest's credit</span>.</li>
+      <li><b>More than the bill:</b> the window says <span class="msg">“This is ₹… more than the bill; it will be held as the guest's credit.”</span> <span class="ui">Take payment</span> stays off until you tick <span class="ui">Hold it as the guest's credit</span>, and the line above it says so. With no amount it says <span class="msg">“Type the amount.”</span> Commas are fine: <span class="msg">1,50,000</span>.</li>
       <li><b>Before arrival</b>, Settle opens for an advance the hotel asks before check-in, filled in with what is still owed and held as the guest's credit without a tick (A3.6). With no advance asked and nothing posted, it opens for a deposit: <span class="msg">“A deposit before arrival”</span>, the <span class="ui">Amount</span> empty for you to type, held as the guest's credit the same way.</li>
       <li><b>Cash above ₹1,00,000 at once</b> asks for the <span class="ui">Guest's PAN</span>, or the tick <span class="ui">No PAN: Form 97 taken</span>. Cash of ₹2,00,000 or more from one guest is refused; take the rest another way.</li>
       <li><b>A company's bill</b> (A4.8) goes <span class="ui">Bill to company</span> only if the company is allowed credit. Otherwise the message says it is not: take the payment another way, or ask the owner, an administrator or the GM to allow credit on its record.</li>
