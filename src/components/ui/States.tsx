@@ -70,10 +70,8 @@ export function NoResultsState({
 /**
  * ⚠️ Shows the real error, not a reassuring sentence.
  *
- * "This is usually temporary" was actively misleading: the failure it
- * hid most often was a missing Firestore composite index, which is
- * permanent and needs a one-line fix. Retrying forever was the only
- * thing the old copy suggested.
+ * "This is usually temporary" was actively misleading: it hid
+ * permanent failures behind a retry button.
  *
  * This is an internal back office. The people who see an error are the
  * people who report it, so the message they can read is worth more
@@ -104,16 +102,6 @@ export function ErrorState({
       <p className="text-md font-semibold text-ink-900">{detail.title ?? title}</p>
       <p className="text-base text-grey-500 mt-1.5 max-w-md leading-relaxed">{body}</p>
 
-      {detail.indexUrl && (
-        <a
-          href={detail.indexUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-3 text-sm text-brand-orange-700 hover:underline font-medium"
-        >
-          Create the missing index in Firebase →
-        </a>
-      )}
       {onRetry && (
         <Button
           size="sm"
@@ -212,48 +200,45 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 /* ── Error interpretation ──────────────────────────────────────────
-   Firestore's errors carry the fix inside the message. Pulling it out
-   turns a dead end into a next step.                                */
+   Every read and write goes through the API (src/lib/api.ts), which
+   throws an ApiError carrying the HTTP status and the server's own
+   sentence. The status decides the title; the sentence stays, because
+   the server's reason ("Refunds are for the GM. Ask one of them.") is
+   the one thing a clerk can act on. (PAT-21, 25 November: the old
+   Firestore branches never fired after the move to the API.)         */
 
 interface ErrorDetail {
   title?: string;
   message?: string;
-  /** Firestore's own "create this index" console link, when present. */
-  indexUrl?: string;
 }
+
+const GENERIC = /^Request failed \(\d+\)\.$/;
 
 export function describeError(error: unknown): ErrorDetail {
   if (!error) return {};
   const raw = error instanceof Error ? error.message : String(error);
+  /* Read by shape, not instanceof: under vitest an ApiError keeps its
+     status but not its body (MEMORY: ApiError has two shapes). */
+  const status = (error as { status?: unknown }).status;
+  const said = GENERIC.test(raw) ? undefined : raw;
 
-  /* ⚠️ The one we have already been bitten by. A query filtering on one
-     field and ordering by another throws until the index exists, and
-     Firestore helpfully includes a link that builds it. */
-  const indexUrl = raw.match(/https:\/\/console\.firebase\.google\.com\/[^\s)]+/)?.[0];
-  if (raw.includes("requires an index") || indexUrl) {
-    return {
-      title: "This list needs a database index",
-      message:
-        "Firestore cannot sort these records without one. Create it from the link " +
-        "below, then add it to firestore.indexes.json so the next deploy keeps it.",
-      indexUrl,
-    };
-  }
-
-  if (raw.includes("Missing or insufficient permissions")) {
-    return {
-      title: "You do not have access to this",
-      message:
-        "The security rules refused this read. If you should be able to see it, your " +
-        "role needs changing - an administrator can do that from Admin → Users.",
-    };
-  }
-
-  if (raw.includes("offline") || raw.includes("Failed to get document because the client is offline")) {
+  if (status === 0) {
     return {
       title: "No connection",
-      message: "The app cannot reach Firestore. Check the network and try again.",
+      message: said ?? "Could not reach the server. Showing the last data received.",
     };
+  }
+  if (status === 401) {
+    return { title: "Signed out", message: "Sign in again to carry on." };
+  }
+  if (status === 403) {
+    return {
+      title: "Your role cannot do this",
+      message: said ?? "The owner or an administrator can change your role in People.",
+    };
+  }
+  if (status === 409) {
+    return { title: "Not done", message: said ?? "Nothing was changed." };
   }
 
   return { message: raw };

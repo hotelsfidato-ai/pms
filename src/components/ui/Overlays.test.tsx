@@ -65,3 +65,23 @@ describe("the dialog's pop animation", () => {
     }
   });
 });
+
+/* MOT-02: a menu grows from the button that opened it, not from mid-air. */
+describe("the menu animation", () => {
+  it("grows from the trigger Radix names", () => {
+    const theme = readFileSync("src/styles/theme.css", "utf8");
+    expect(theme).toMatch(/\.motion-menu\s*\{\s*transform-origin:\s*var\(--radix-popper-transform-origin\)/);
+  });
+});
+
+/* VIS-02: "tnum" in font-feature-settings replaced body's character
+   variants, so a 4 in a money cell was not the 4 in the sentence. */
+describe("tabular figures", () => {
+  it("keep body's character variants", () => {
+    const theme = readFileSync("src/styles/theme.css", "utf8");
+    const at = theme.indexOf(".tabular,");
+    const block = theme.slice(at, theme.indexOf("}", at));
+    expect(block).toContain("tabular-nums");
+    expect(block).not.toContain("font-feature-settings");
+  });
+});
