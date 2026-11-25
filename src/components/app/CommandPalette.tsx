@@ -145,13 +145,22 @@ export function CommandPalette() {
   );
 
   /* Ctrl K / ⌘K from anywhere — the badge in the top bar has promised it
-     since the first checkpoint. */
+     since the first checkpoint. And "/" puts the cursor in the page's own
+     search (PAT-07, D27-400), unless the person is already typing. */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen(true);
+        return;
       }
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")) return;
+      const search = document.querySelector<HTMLInputElement>("main input[type='search']");
+      if (!search) return;
+      e.preventDefault();
+      search.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -242,7 +251,15 @@ export function CommandPalette() {
             />
           </div>
 
-          {count === 0 ? (stays.isFetching ? null : (
+          {/* While the bookings load, the same box says so (MOT-06): it used
+              to render nothing, so the panel shrank to the field and grew
+              back, and "Nothing called that" flashed before the answer. */}
+          {count === 0 ? (stays.isFetching ? (
+            <div className="px-5 py-10 text-center" role="status">
+              <p className="text-base font-medium text-ink-900">Looking for bookings…</p>
+              <p className="text-sm text-grey-500 mt-1" aria-hidden>&nbsp;</p>
+            </div>
+          ) : (
             <div className="px-5 py-10 text-center">
               <p className="text-base font-medium text-ink-900">
                 {seesBookings ? "Nothing called that" : "No screen called that"}
