@@ -413,9 +413,14 @@ describe("checklists and the minibar on the room card (D27-383 item 10, D27-396)
       const save = within(dialog).getByRole("button", { name: "Room 202 is inspected" });
       fireEvent.click(save);
       expect(within(dialog).getByRole("status").textContent).toBe("Answer every item first: Linen, Bathroom.");
+      /* UXO-23: how far through, in the words; no "All OK" (D27-400 Q13). */
+      expect(dialog.textContent).toContain("0 of 2 answered.");
+      expect(within(dialog).queryByRole("button", { name: /All OK/i })).toBeNull();
 
       fireEvent.click(within(dialog).getByRole("button", { name: "Linen: OK" }));
+      expect(dialog.textContent).toContain("1 of 2 answered.");
       fireEvent.click(within(dialog).getByRole("button", { name: "Bathroom: failed" }));
+      expect(within(dialog).getByText("What is wrong with Bathroom").tagName, "the note's label is in sight").toBe("LABEL");
       const sendBack = within(dialog).getByRole("button", { name: "Send room 202 back for cleaning" });
       fireEvent.click(sendBack);
       expect(within(dialog).getByRole("status").textContent).toBe("Say what is wrong with: Bathroom.");

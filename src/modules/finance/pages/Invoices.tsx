@@ -272,19 +272,21 @@ export default function InvoicesPage() {
             : b.status === "overpaid"
               ? "The folio is overpaid. Refund the difference before invoicing."
               : "";
+        /* The reason in words under the button (UXF-20, D27-400), as
+           CheckOutButton does: a tooltip on a disabled button never opens
+           under a finger. */
         return (
-          <Tooltip content={reason}>
-            <span>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={b.status !== "settled" || issue.isPending}
-                onClick={() => { issue.reset(); setConfirming(b); }}
-              >
-                Issue
-              </Button>
-            </span>
-          </Tooltip>
+          <div>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={b.status !== "settled" || issue.isPending}
+              onClick={() => { issue.reset(); setConfirming(b); }}
+            >
+              Issue
+            </Button>
+            {reason && <p className="mt-1 text-xs text-grey-500 max-w-[16rem] whitespace-normal">{reason}</p>}
+          </div>
         );
       },
     },

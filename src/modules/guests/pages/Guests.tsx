@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { AlertTriangle, Building2, Handshake, Home, Plus, Search, Users, Wallet } from "lucide-react";
 import { searchBookingsFor } from "@/modules/reservations";
 import { cn } from "@/lib/cn";
@@ -171,10 +171,7 @@ export function GuestsPage() {
                   description="Try part of the surname, or the last digits of the phone." />
               : <EmptyState compact icon={<Users />} title="No guests yet"
                   description="A guest is added here the first time they are booked."
-                  /* UXF-18: the next step. */
-                  action={can(role, "create", "reservation") && (
-                    <Button asChild variant="secondary"><Link to={`/h/${hotelId}/book`}>New booking</Link></Button>
-                  )} />
+                  {...(can(role, "create", "reservation") ? { to: `/h/${hotelId}/book`, actionLabel: "New booking" } : {})} />
           }
         />
       </Card>

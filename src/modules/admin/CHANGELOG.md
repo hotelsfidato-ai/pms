@@ -11,6 +11,10 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Shipped:** the voucher's bank details Remove asks Remove them? before Yes, remove (PAT-20). **Proved:** voucherSettings.test.tsx asserts nothing is sent on the first press.
+
 ## 2026-11-25 · The sign-in history's address and the SVG logo filter (SEC-13, SEC-25, the council's wave 1, D27-400)
 
 **Asked for:** SEC-13: the sign-in history took the first X-Forwarded-For entry, which the caller writes. SEC-25: the logo's SVG filter let `&#106;avascript:` and an href changed by `<set>` through.

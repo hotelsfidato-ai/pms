@@ -15,6 +15,13 @@
   --color-ink-700: #142b3a;
   --color-ink-600: #24384a;
 
+  /* ── Text on navy (VIS-03, D27-400): three steps instead of thirteen.
+     Faint is the floor: 55% white is about 6:1 on ink-900, where the old
+     35% section labels were 3.1:1 and the 25% folded count 2.2:1. ─── */
+  --color-on-navy: #ffffff;
+  --color-on-navy-muted: rgb(255 255 255 / 0.72);
+  --color-on-navy-faint: rgb(255 255 255 / 0.55);
+
   /* ── Grey ramp (from guide) ───────────────────────────────────── */
   --color-grey-700: #354552;
   --color-grey-600: #4c5b67;
@@ -229,8 +236,10 @@
   .tabular,
   th[data-numeric],
   td[data-numeric] {
+    /* tabular-nums alone (VIS-02): a feature list with "tnum" here
+       REPLACED body's cv02-cv11 list, so 4, 6 and 9 changed shape
+       between a money cell and the sentence beside it. */
     font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum";
   }
 
   ::selection {
@@ -378,13 +387,13 @@
 }
 
 @keyframes fidato-menu-in {
-  from { opacity: 0; transform: scale(0.96); }
+  from { opacity: 0; transform: scale(0.95); }
   to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes fidato-menu-out {
   from { opacity: 1; transform: scale(1); }
-  to { opacity: 0; transform: scale(0.96); }
+  to { opacity: 0; transform: scale(0.95); }
 }
 
 @keyframes fidato-slide-in-right {
@@ -414,7 +423,12 @@
     animation: fidato-pop-out 120ms var(--ease-out-quiet);
   }
 
-  /* Menus, popovers, tooltips */
+  /* Menus, popovers, tooltips. They grow from the button that opened
+     them (MOT-02): Radix publishes that point on the popper wrapper,
+     and the custom property inherits into the content. */
+  .motion-menu {
+    transform-origin: var(--radix-popper-transform-origin);
+  }
   .motion-menu[data-state="open"],
   .motion-menu[data-state="delayed-open"] {
     animation: fidato-menu-in 140ms var(--ease-out-quiet);

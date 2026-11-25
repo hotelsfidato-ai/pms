@@ -35,8 +35,10 @@ export function RoomTiles({ rooms, value, onPick, bookedType, allowDirty = false
         const body = (
           <button
             type="button"
-            disabled={!allowed}
-            onClick={() => onPick(room.number)}
+            /* aria-disabled, not disabled (UXF-20): a disabled button takes
+               no tap, so its reason could not open on a touch screen. */
+            aria-disabled={allowed ? undefined : true}
+            onClick={() => { if (allowed) onPick(room.number); }}
             aria-pressed={selected}
             data-room-tile={room.number}
             className={cn(

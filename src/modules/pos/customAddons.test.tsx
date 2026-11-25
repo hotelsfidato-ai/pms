@@ -199,7 +199,7 @@ describe("Tables: add-ons on a dish already sent (the pad lists them)", () => {
       <OrderPad hotelId={HOTEL} outlet="REST" tableId="t-4" tableLabel="Table 4" orderId="o-5"
                 open onOpenChange={() => {}} onSent={sent} />
     ));
-    const already = await screen.findByText("Already sent");
+    const already = await screen.findByText(/already sent$/);
     expect(already).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Customise Veg Biryani" }),
       "a dish not yet sent is the Till's, not this list's").toBeNull();

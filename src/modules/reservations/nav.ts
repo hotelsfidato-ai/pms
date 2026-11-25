@@ -18,8 +18,8 @@ export const nav: ServiceNavEntry[] = [
     label: "Groups", to: "/h/:code/groups", icon: Users, resource: "reservation", matchPrefix: true },
   /* One guest, one set of nights, several rooms — and a group made
      for them automatically when there is more than one. */
-  /* First in Bookings (UXF-17, the owner's D27-400 (12)): taking a booking
-     is the desk's first job. */
+  /* First in Bookings (UXF-17, the owner's "go with the council", D27-400):
+     taking a booking is the desk's first job. */
   { section: "bookings", order: 5, workingMenus: ["front_desk"],
     label: "New booking", to: "/h/:code/book", icon: BookPlus, resource: "reservation",
     /* Only for whoever may make one: the server's BOOK rule (QA RO-4 - the

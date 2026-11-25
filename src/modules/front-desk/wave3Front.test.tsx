@@ -143,9 +143,9 @@ describe("the stay lists sort by a column (UXF-29)", () => {
 
 describe("an empty list offers the next step (UXF-18)", () => {
   it("shows the page's action under the words", () => {
-    table([], { emptyAction: <button type="button">New booking</button> });
+    table([], { emptyNext: { to: "/h/5EL/book", label: "New booking" } });
     expect(screen.getByText("Nobody")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "New booking" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /New booking/ }).getAttribute("href")).toBe("/h/5EL/book");
   });
 });
 

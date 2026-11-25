@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useLocation, useNavigate, Link } from "react-router";
+import { useParams, useLocation, useNavigate } from "react-router";
 import { dateLong, money, timeOnly } from "@/lib/format";
 import { isOnline, watchConnection } from "@/lib/offline";
 import { useUi } from "@/lib/ui";
-import { Button, Page, PageHeader, Segmented, StatusPill } from "@/components/ui";
+import { Page, PageHeader, Segmented, StatusPill } from "@/components/ui";
 import { StayTable, type StayColumn, type StayRow } from "@/modules/front-desk/components/StayTable";
 import { listInHouse, listDepartures, getHouseNow } from "@/modules/front-desk/data/stays";
 import { queryKeys, BUSINESS_DATE } from "@/data/repositories";
@@ -166,10 +166,7 @@ export default function InHousePage() {
             ? "Every room stays another night."
             : "The house is empty tonight."
         }
-        /* UXF-18: an empty house sends the clerk to who is coming. */
-        emptyAction={!dueOut && (
-          <Button asChild variant="secondary"><Link to={`/h/${hotelId}/arrivals`}>Arrivals</Link></Button>
-        )}
+        emptyNext={dueOut ? undefined : { to: `/h/${hotelId}/arrivals`, label: "Arrivals" }}
       />
     </Page>
   );

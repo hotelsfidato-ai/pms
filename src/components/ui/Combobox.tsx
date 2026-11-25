@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronsUpDown, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Popover, PopoverTrigger, PopoverContent } from "./Overlays";
@@ -52,6 +52,11 @@ export function Combobox<T extends string>({
 }: ComboboxProps<T>) {
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState("");
+  /* Down, Up and Enter, as the command palette (VIS-16, D27-400): a clerk
+     types three letters of a company and presses Enter. */
+  const [active, setActive] = useState(0);
+  const listId = useId();
+  const listRef = useRef<HTMLDivElement>(null);
 
   const selected = options.find((o) => o.value === value);
 
@@ -66,6 +71,31 @@ export function Combobox<T extends string>({
       )
       .slice(0, 100);
   }, [options, term]);
+
+  useEffect(() => setActive(0), [term]);
+  useEffect(() => {
+    listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView?.({ block: "nearest" });
+  }, [active]);
+
+  const choose = (opt: ComboboxOption<T> | undefined) => {
+    if (!opt || opt.disabled) return;
+    onChange(opt.value);
+    setOpen(false);
+    setTerm("");
+  };
+  const showing = !error && !loading && filtered.length > 0;
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((i) => Math.min(i + 1, filtered.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (showing) choose(filtered[active]);
+    }
+  };
 
   return (
     <Popover
@@ -109,8 +139,13 @@ export function Combobox<T extends string>({
             autoFocus
             value={term}
             onChange={(e) => setTerm(e.target.value)}
+            onKeyDown={onKeyDown}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
+            role="combobox"
+            aria-expanded
+            aria-controls={listId}
+            aria-activedescendant={showing ? `${listId}-${active}` : undefined}
             className="flex-1 min-w-0 text-base pointer-coarse:text-[16px] bg-transparent outline-none placeholder:text-grey-400"
           />
         </div>
@@ -118,9 +153,9 @@ export function Combobox<T extends string>({
         {/* Listbox semantics: the trigger is a Popover, so without these
             roles a screen reader hears a dialog full of buttons rather
             than a set of choices. */}
-        <div role="listbox" className="max-h-64 overflow-y-auto scrollbar-quiet p-1">
+        <div role="listbox" id={listId} ref={listRef} className="max-h-64 overflow-y-auto scrollbar-quiet p-1">
           {error ? (
-            /* The reason, verbatim where Firestore gives one. An
+            /* The reason, verbatim where the server gives one. An
                internal tool's user is the person who reports the bug. */
             <div className="px-3 py-5 text-center">
               <p className="text-sm font-medium text-brand-red">
@@ -135,21 +170,22 @@ export function Combobox<T extends string>({
           ) : filtered.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-grey-500">{emptyMessage}</p>
           ) : (
-            filtered.map((opt) => (
+            filtered.map((opt, i) => (
               <button
                 key={String(opt.value)}
+                id={`${listId}-${i}`}
+                data-index={i}
                 type="button"
                 role="option"
                 aria-selected={opt.value === value}
                 disabled={opt.disabled}
-                onClick={() => {
-                  onChange(opt.value);
-                  setOpen(false);
-                  setTerm("");
-                }}
+                tabIndex={-1}
+                onMouseMove={() => setActive(i)}
+                onClick={() => choose(opt)}
                 className={cn(
                   "flex items-start gap-2.5 w-full px-2.5 py-2 rounded-sm text-left",
                   "transition-colors duration-150",
+                  i === active && "bg-grey-100",
                   "hover:bg-grey-100 focus:bg-grey-100 outline-none",
                   "disabled:text-grey-400 disabled:hover:bg-transparent disabled:cursor-not-allowed",
                 )}

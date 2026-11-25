@@ -121,11 +121,9 @@ export default function ArrivalsPage() {
             ? "Bookings appear here as they are taken."
             : "Nobody is expected. A walk-in can be taken from any empty cell on the Calendar."
         }
-        /* UXF-18: the next step, not only the words. */
-        emptyAction={<>
-          <Button asChild variant="secondary"><Link to={`/h/${hotelId}/calendar`}>Open Calendar</Link></Button>
-          {mayBook && <Button asChild variant="secondary"><Link to={`/h/${hotelId}/book`}>New booking</Link></Button>}
-        </>}
+        emptyNext={upcoming
+          ? (mayBook ? { to: `/h/${hotelId}/book`, label: "New booking" } : undefined)
+          : { to: `/h/${hotelId}/calendar`, label: "Calendar" }}
       />
     </Page>
   );

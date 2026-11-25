@@ -236,9 +236,7 @@ export default function ReservationsPage() {
             ? "Try a shorter search - a surname, or the last few digits of a reference."
             : "Bookings move between these states as the day runs. Nothing here is missing; there is simply nothing in this state."
         }
-        emptyAction={mayBook && !q && (
-          <Button asChild variant="secondary"><Link to={`/h/${hotelId}/book`}>New booking</Link></Button>
-        )}
+        emptyNext={mayBook && !q ? { to: `/h/${hotelId}/book`, label: "New booking" } : undefined}
       />
     </Page>
   );

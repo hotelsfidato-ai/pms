@@ -139,3 +139,50 @@ describe("Find a screen, for a guest or a booking", () => {
     expect(asked.filter((p) => p.endsWith("/stays")), "nothing asked for").toEqual([]);
   });
 });
+
+/* PAT-07 and MOT-06 (wave 3, D27-400). */
+describe("the desk's keys", () => {
+  it("finds the desk's jobs by the words people say: settle, check out, check in, walk in, new booking", async () => {
+    as("front_desk");
+    const type = open();
+    const first = () => screen.getAllByRole("option")[0]!.textContent ?? "";
+    type("settle");
+    expect(first()).toContain("Due out");
+    type("check out");
+    expect(first()).toContain("Due out");
+    type("check in");
+    expect(first()).toContain("Arrivals");
+    type("walk in");
+    expect(first()).toContain("Walk-ins");
+    type("new booking");
+    expect(first()).toContain("New booking");
+  });
+
+  it("says it is looking while the bookings load, rather than collapsing or saying nothing was found", async () => {
+    as("front_desk");
+    vi.spyOn(apiModule, "api").mockImplementation(() => new Promise(() => {}));
+    const type = open();
+    type("zzzq");
+    expect(await screen.findByText("Looking for bookings…")).toBeTruthy();
+    expect(screen.queryByText("Nothing called that")).toBeNull();
+  });
+
+  it("puts the cursor in the page's search on '/', but not while typing elsewhere", () => {
+    as("front_desk");
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <CommandPalette />
+          <main><input type="search" aria-label="Search bookings" /><textarea aria-label="Note" /></main>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const search = screen.getByRole("searchbox");
+    const note = screen.getByLabelText("Note");
+    note.focus();
+    fireEvent.keyDown(note, { key: "/" });
+    expect(document.activeElement, "typing a / in a note stays in the note").toBe(note);
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(document.activeElement).toBe(search);
+  });
+});

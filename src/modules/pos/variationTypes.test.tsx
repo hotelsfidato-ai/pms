@@ -45,6 +45,19 @@ describe("the dish pop-up with two types", () => {
     expect(onAdd).toHaveBeenCalledWith("i-9", 1, "", "s-2", undefined, ["c-1"]);
   });
 
+  it("names the quantity buttons, and a pick still waits for Add (UXO-34, the safe half)", () => {
+    const onAdd = vi.fn();
+    render(<DishDialog item={PIZZA} open onOpenChange={() => {}} onAdd={onAdd} />);
+    fireEvent.click(screen.getByRole("button", { name: "One more" }));
+    fireEvent.click(screen.getByRole("button", { name: "One more" }));
+    fireEvent.click(screen.getByRole("button", { name: "One fewer" }));
+    fireEvent.click(screen.getByRole("button", { name: /Large/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Cheese burst/ }));
+    expect(onAdd, "a pick added the dish by itself (the owner said no, D27-400 Q13)").not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(onAdd).toHaveBeenCalledWith("i-9", 2, "", "s-2", undefined, ["c-1"]);
+  });
+
   it("prices first + added, and names every choice in type order", () => {
     expect(unitPriceOf(PIZZA, "s-2", [], ["c-1"])).toBe(480);
     expect(unitPriceOf(PIZZA, "s-2", [], ["c-2"])).toBe(400);

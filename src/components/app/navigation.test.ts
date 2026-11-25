@@ -116,7 +116,7 @@ describe("each person's menu", () => {
       "Guest requests",
       /* 2 October (the owner's D27-241). */
       "Wake-up calls", "Lost property",
-      /* First in Bookings since D27-400 (UXF-17): taking one is the first job. */
+      /* First in Bookings since 25 November (UXF-17, D27-400). */
       "New booking",
       "All bookings",
       /* 29 September (the owner's D27-174): what the CRS sold, and the
