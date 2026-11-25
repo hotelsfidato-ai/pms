@@ -459,7 +459,7 @@
       <tr><td>Customise (the sliders icon)</td><td>Add-ons on the dish (A8.3).</td></tr>
       <tr><td>−</td><td>One fewer. For a dish the kitchen has, a manager and a reason (below).</td></tr>
       <tr><td>+</td><td>One more. Not yet sent: the count goes up. Already with the kitchen: one more of it, with the same choices, goes on a new line for the next Send, on its own KOT; the first is untouched (<span class="d">D27-349</span>). On the bill and on the screens the two rounds still show as one line, 2× (<span class="d">D27-353</span>); − and × act on the newest round.</td></tr>
-      <tr><td>×</td><td>Strike the line. It stays on the record, struck through.</td></tr>
+      <tr><td>×</td><td>Strike the line. It stays on the record, struck through. It sits a little apart from <span class="ui">+</span>, so a dish is not struck by mistake.</td></tr>
       <tr><td>Send to the kitchen</td><td>Sends every dish not yet sent, as Send does on the pad.</td></tr>
       <tr><td>KOTs sent: Reprint</td><td>At the foot of an open order: prints that KOT again at the computer that printed it, marked REPRINT (A8.4).</td></tr>
       <tr><td>Discount</td><td>The GM, the owner or an Admin only (<span class="d">D27-352</span>): a percentage or a fixed amount, always with a reason, up to the whole bill: no 10% limit since <span class="d">D27-395</span>. A promotion (Point of sale → Menu → Promotions) is the one the restaurant gives again and again, by name, at the top of the window. A <b>coupon</b> the guest brings is typed in <span class="ui">Coupon code</span> at the top, then <span class="ui">Apply coupon</span> (below). A waiter, the bar and the cashier do not see it: they <b>Ask for a discount</b>, and the GM approves.</td></tr>
@@ -468,7 +468,8 @@
       <tr><td>Separate bills for food and liquor</td><td>Only on a bill with both food and drinks under VAT, for a guest who wants two bills. Tap it before you print: it reads <span class="ui">Food and liquor on separate bills ✓</span>, and tapping again undoes it. The bill then prints as two (below); the guest still pays once.</td></tr>
       <tr><td>Tip for the staff</td><td>Type the tip, then tap <span class="ui">Cash</span>, <span class="ui">Card</span> or <span class="ui">UPI</span>: it is taken the same way as the bill, but it is not part of it (below).</td></tr>
       <tr><td>Room and Charge to room</td><td>Type the room number and tap <span class="ui">Charge to room</span>. It asks first, naming the guest: <span class="msg">“Charge ₹441 to room 201?”</span>. A room with two open bills asks whose.</td></tr>
-      <tr><td>Cash, Card, UPI</td><td>Paid that way, at once. The bill moves to <span class="ui">Settled today</span>.</td></tr>
+      <tr><td>Cash, Card, UPI</td><td>Paid that way, at once. Each button shows what it takes: <span class="ui">Cash ₹725.00</span>, to the rupee, and <span class="ui">Card ₹725.40</span> and <span class="ui">UPI ₹725.40</span>, to the paisa. The bill moves to <span class="ui">Settled today</span>.</td></tr>
+      <tr><td>Cash given</td><td>Under Cash, Card and UPI: type the notes the guest hands over and the screen shows <span class="msg">“Change due ₹275.00”</span>, or <span class="msg">“Still to take ₹25.00”</span>. A tip typed with it comes out of the same notes. It is a help for the change only: nothing is saved until you tap <span class="ui">Cash</span>.</td></tr>
       <tr><td>Part - pay two ways</td><td>Split the payment: each way with its amount. For cash, type the <span class="ui">Cash given</span> and the change is shown. <span class="ui">Settle</span> appears only when the parts add up.</td></tr>
       <tr><td>No charge (NC)</td><td>The owner, an Admin or the GM only: the bill is given free, with a reason, and prints at once with the dishes, their prices and the Bill total, and nothing to pay (below; <span class="d">D27-351</span>, <span class="d">D27-394</span>).</td></tr>
       <tr><td>Close unpaid</td><td>Closes the bill without payment. It always asks why. The table then reads “Closed unpaid - clear it”.</td></tr>
@@ -478,7 +479,7 @@
   <h3>To take payment</h3>
   <ol class="steps">
     <li>Check the lines and the <span class="ui">Total</span> with the guest. Print the bill if they want to see it (A8.6).</li>
-    <li>Tap <span class="ui">Cash</span>, <span class="ui">Card</span> or <span class="ui">UPI</span>; or type the room and tap <span class="ui">Charge to room</span>; or <span class="ui">Part - pay two ways</span>.</li>
+    <li>For cash, type the <span class="ui">Cash given</span> to see the change. Tap <span class="ui">Cash</span>, <span class="ui">Card</span> or <span class="ui">UPI</span> (each shows the amount); or type the room and tap <span class="ui">Charge to room</span>; or <span class="ui">Part - pay two ways</span>.</li>
     <li>The bill closes and moves under <span class="ui">Settled today</span>. To print it, tap it there, then <span class="ui">Print the bill</span>.</li>
     <li>When the guests leave, tap <span class="ui">Clear</span> on the table in Tables.</li>
   </ol>
@@ -694,7 +695,11 @@
     <li>A dish the kitchen made Ready shows <b>Ready</b> with <span class="ui">Taken</span>: tap it when you carry it out.</li>
     <li>Under the dishes, the open order's <span class="ui">KOTs sent</span>, each with <span class="ui">Reprint</span>: it prints again at the computer that printed it (A8.4).</li>
     <li><b>Room-service orders waiting</b>: a checked-in guest's order from their own page. <span class="ui">Accept</span> makes it a room-service order for their room and sends it to the kitchen; <span class="ui">Decline</span> asks a reason, which the guest reads. It is charged to the room at delivery.</li>
-    <li>Payment and printing work as on the Till, <span class="ui">No charge (NC)</span> included.</li>
+    <li>Dishes, quantities and strikes show on the bill as soon as the server has them, and a dish the kitchen marks Ready shows at once, as on the Till.</li>
+    <li>Payment works as on the Till, <span class="ui">No charge (NC)</span> included: each of Cash, Card and UPI shows its amount, and <span class="ui">Cash given</span> works out the change (A8.7).</li>
+    <li><span class="ui">Print the bill</span>, under <span class="ui">Send to the kitchen</span>, prints the bill before payment, for a guest who asks for it (A8.6).</li>
+    <li>Once paid, the bill stays on the screen with <span class="ui">Print the bill</span>, to hand the guest the paid bill, and <span class="ui">Next order</span> to go back to the start.</li>
+    <li>With no order open, the bar at the foot of a phone shows a dash, not ₹0.00.</li>
     <li>One row above Cash, Card and UPI: <span class="ui">Service charge 5%?</span> (where the GM set a rate, only when the guest agrees), <span class="ui">Coupon</span> (the GM, the owner or an Admin) and <span class="ui">Tip ₹</span>, taken with the payment (A8.7).</li>
     <li>Under that row, on a bill with food and drinks: <span class="ui">Separate bills for food and liquor</span>, as on the Till (A8.7).</li>
   </ul>
@@ -754,7 +759,7 @@
     <li>Open the <span class="ui">Cash</span> step. Under <span class="ui">Count the drawer</span>, type how many of each note and coin come out of the tin.</li>
     <li>Look at <span class="ui">The sum</span>: the opening float, plus the cash taken, plus the <span class="ui">Cash tips</span>, plus or minus the money in and out, is what the drawer is <span class="ui">Expected</span> to hold. Under it, <span class="ui">Counted</span>. A paid bill voided today is not in it: its cash went back to the guest out of the tin (A8.7). Cash tips handed to the staff from the tin are recorded as money out, with the reason.</li>
     <li>If they differ, a yellow box says <span class="msg">“Short by ₹217”</span> or over, and how much of it is a paid-out waiting for a yes.</li>
-    <li>Tap <span class="ui">Save the count - ₹3,140</span>.</li>
+    <li>Tap <span class="ui">Save the count - ₹3,140</span>. A count typed but not yet saved is kept if you open another step and come back.</li>
   </ol>
 
   <figure class="shot" id="fig-A8-28">
@@ -781,7 +786,7 @@
     <li>Open the <span class="ui">Finalize</span> step. <span class="ui">Before it closes</span> lists what a person must decide first: bills still open (settle them, or close them unpaid with a reason), tables never cleared after payment.</li>
     <li>Under <span class="ui">The drawer</span>, if the count is short or over, type <span class="ui">Why</span>. It does not stop the close; it has to be written down.</li>
     <li>Type the <span class="ui">Float kept for the next day</span>. The rest is deposited.</li>
-    <li>Tap <span class="ui">Close</span> with the date. <span class="msg">“A closed day cannot be edited.”</span></li>
+    <li>Tap <span class="ui">Close</span> with the date. It asks first, with the figures: <span class="msg">“Counted ₹5,000.00, kept ₹1,000.00, to deposit ₹4,000.00. A closed day cannot be edited.”</span> Tap <span class="ui">Close the day</span>, or <span class="ui">Cancel</span>.</li>
   </ol>
 
   <figure class="shot" id="fig-A8-31">

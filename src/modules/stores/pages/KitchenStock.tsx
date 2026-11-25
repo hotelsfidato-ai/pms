@@ -12,6 +12,7 @@ import {
   type KitchenSheet, type KitchenItem, type RecipeOwner, type Recipes,
 } from "@/modules/stores/data/kitchen";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
+import { useDiscardCounts } from "@/modules/stores/components/DiscardCounts";
 
 /* The day's sheet in a file (D27-383 item 1). Quantities only, each in
    its unit and never rounded; not counted is a dash. */
@@ -118,6 +119,7 @@ function Sheet({ code }: { code: string }) {
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [changing, setChanging] = useState(false);
+  const discard = useDiscardCounts();
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["kitchen-sheet", code] });
     void qc.invalidateQueries({ queryKey: ["kitchen-recipes", code] });
@@ -166,8 +168,9 @@ function Sheet({ code }: { code: string }) {
           <label className="space-y-1">
             <span className="block text-xs text-grey-600">Day</span>
             <Input id="kitchen-sheet-day" type="date" className="w-44" value={s.date} max={s.businessDate}
-              onChange={(e) => { setDate(e.target.value || undefined); setDraft({}); }} />
+              onChange={(e) => { const v = e.target.value; discard.guard(typed.length, () => { setDate(v || undefined); setDraft({}); }); }} />
           </label>
+          {discard.dialog}
           <p className="text-sm text-grey-600 flex-1 min-w-48">
             {s.store.name}{s.mayKeep && (
               <> · <button type="button" className="font-medium text-ink-900 underline underline-offset-2"
