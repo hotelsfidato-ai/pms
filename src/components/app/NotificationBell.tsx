@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { useUi } from "@/lib/ui";
 import { notificationsRepo } from "@/data/repositories";
 import { relative } from "@/lib/format";
+import { useTitleCount } from "@/lib/documentTitle";
 import {
   Button, Drawer, DrawerContent, DrawerTrigger, StatusPill,
   EmptyState, Skeleton, type Tone,
@@ -31,11 +32,17 @@ export function NotificationBell() {
   const { data: notifications, isLoading } = useQuery({
     queryKey: ["notifications", hotelId],
     queryFn: () => notificationsRepo.list(hotelId),
-    /* A request sent to the GM shows within half a minute (D27-363). */
+    /* A request sent to the GM shows within half a minute (D27-363) -
+       in a tab in the background too, where its count is in the title. */
     refetchInterval: 30_000,
+    refetchIntervalInBackground: true,
   });
 
   const unread = notifications?.filter((n) => !n.isRead).length ?? 0;
+  /* THE UNREAD COUNT IN THE TAB'S TITLE (PAT-19, D27-400; the owner's
+     answer 14): a GM with the PMS behind another window sees "(2)". No
+     chime here and no WhatsApp: a count in the tab first. */
+  useTitleCount("notifications", unread);
 
   const markAll = useMutation({
     mutationFn: () => notificationsRepo.markAllRead(hotelId),

@@ -19,6 +19,7 @@ import PlacesAndSuppliersPage from "@/pages/PlacesAndSuppliers";
 import SignInPage from "@/pages/SignIn";
 import { TwoStepGate } from "@/modules/admin";
 import DesignSystemPage from "@/pages/DesignSystem";
+import NotFoundPage from "@/pages/NotFound";
 /* Every service's screen addresses, from its own routes file
    (docs/SERVICE-FOLDERS-PLAN.md). */
 import { routes as frontDeskRoutes } from "@/modules/front-desk/routes";
@@ -356,7 +357,9 @@ export default function App() {
               element={<><PropertyScope /><PropertyIndex /></>}
             />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* An address that is no screen says so, inside the shell
+                (PAT-01, UXF-32): it went quietly to the home screen. */}
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

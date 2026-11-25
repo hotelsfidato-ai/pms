@@ -102,6 +102,23 @@ describe("Find a screen, for a guest or a booking", () => {
     expect(found[0]).toContain("Room 203");
   });
 
+  it("finds a one- or two-character room number exactly, and only that room (wave 2)", async () => {
+    STAYS.push({ id: "st-7", reference: "FH-5EL-2608-0009", guest: "Meena Iyer", roomNumber: "7",
+      arrival: "2026-08-24", departure: "2026-08-27", status: "in-house", phone: "" });
+    try {
+      as("front_desk");
+      const type = open();
+      type("7");
+      const found = await bookings();
+      expect(found).toHaveLength(1);
+      expect(found[0]).toContain("Meena Iyer");
+      expect(found[0]).toContain("Room 7");
+      type("20");
+      await new Promise((r) => setTimeout(r, 50));
+      expect(screen.queryByRole("group", { name: "Bookings" }), "20 is not 203").toBeNull();
+    } finally { STAYS.pop(); }
+  });
+
   it("gives a role that does not see guests no phone match, and one that does not see bookings nothing", async () => {
     as("housekeeping");
     const type = open();

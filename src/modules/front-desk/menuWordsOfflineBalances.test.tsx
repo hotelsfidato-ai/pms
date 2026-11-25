@@ -93,3 +93,22 @@ describe("balances offline", () => {
     expect(document.querySelector("[data-stay-cards]")).not.toBeNull();
   }, 20000);
 });
+
+/* UXF-23 (D27-400): one bill read per guest was a 40-room house's 40
+   requests before the list settled. */
+describe("balances in one request", () => {
+  it("In house asks for every guest's bill at once, and shows the figures", async () => {
+    const real = apiModule.api;
+    const asked: string[] = [];
+    vi.spyOn(apiModule, "api").mockImplementation(((url: string, init?: RequestInit) => {
+      asked.push(url);
+      return real(url, init);
+    }) as typeof real);
+    go(`/h/${HOTEL}/in-house`);
+    render(<App />);
+    await loaded();
+    await waitFor(() => expect(asked.some((u) => u.includes("/folios?stays="))).toBe(true));
+    expect(asked.filter((u) => /\/stays\/[^/]+\/folio$/.test(u)), "a bill read per guest").toEqual([]);
+    await waitFor(() => expect(document.querySelector("[data-stay-cards]")?.textContent).toMatch(/₹/));
+  }, 20000);
+});

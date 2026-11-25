@@ -14,11 +14,33 @@ import { useDocumentIdentity } from "@/lib/documentIdentity";
    heading and the tab say the same words (the clarity plan's rule 5).
    ══════════════════════════════════════════════════════════════════ */
 
+/* A COUNT IN FRONT, for a tab in the background (PAT-18, UXO-20, PAT-19,
+   D27-400): "(3) Kitchen · 5 Elements Akkalkot" - room-service orders
+   waiting, dishes nobody has started, unread notifications, added up. */
+const counts = new Map<string, number>();
+let base = "";
+
+function paint() {
+  const name = base || document.title.replace(/^\(\d+\) /, "");
+  const total = [...counts.values()].reduce((a, b) => a + b, 0);
+  document.title = total > 0 ? `(${total}) ${name}` : name;
+}
+
 export function useDocumentTitle(title: string | null | undefined) {
   const { property } = useDocumentIdentity();
 
   useEffect(() => {
     if (!title) return;
-    document.title = `${title} · ${property ?? "Fidato"}`;
+    base = `${title} · ${property ?? "Fidato"}`;
+    paint();
   }, [title, property]);
+}
+
+/** Puts `count` in the tab's title while the caller is on screen. */
+export function useTitleCount(source: string, count: number) {
+  useEffect(() => {
+    counts.set(source, count);
+    paint();
+    return () => { counts.delete(source); paint(); };
+  }, [source, count]);
 }

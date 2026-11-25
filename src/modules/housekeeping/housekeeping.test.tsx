@@ -147,6 +147,21 @@ describe("the room card (D17-8)", () => {
     expect(await screen.findByText("Room 202 is inspected.")).toBeDefined();
   });
 
+  /* UXO-22, PAT-14 (D27-400): a mark asked every read on the phone again. */
+  it("asks again only the board's own reads after a mark, not the checklists or the minibar", async () => {
+    go(`/h/${HOTEL}/housekeeping`);
+    render(<App />);
+    const before = board.reads;
+    const room = within(await card("202"));
+    await waitFor(() => expect(board.reads - before).toBe(2));
+    const rooms = board.calls;
+    fireEvent.click(room.getByRole("button", { name: "Mark room 202 inspected" }));
+    await screen.findByText("Room 202 is inspected.");
+    await waitFor(() => expect(board.calls, "the board read its rooms again").toBeGreaterThan(rooms));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(board.reads - before, "the checklists and minibar were asked again").toBe(2);
+  });
+
   it("moves the room the moment it is marked, not when the rooms come back", async () => {
     let answer!: () => void;
     try {

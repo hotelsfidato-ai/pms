@@ -28,7 +28,7 @@ import { CustomiseDialog } from "@/modules/pos/flows/CustomiseDialog";
 import { useBillPrint } from "@/modules/pos/flows/printBill";
 import { addonBreakdown } from "@/modules/pos/lib/pricing";
 import { oneLinePerDish } from "@/modules/pos/lib/oneLinePerDish";
-import { GuestOrders } from "@/modules/pos/components/GuestOrders";
+import { GuestOrders, useGuestOrderAlert } from "@/modules/pos/components/GuestOrders";
 import { AskDialog, SENT_STRIKE, roomAsk, type Ask } from "@/modules/pos/components/AskDialog";
 import { TableShift } from "@/modules/pos/components/TableShift";
 import { useDocumentTitle } from "@/lib/documentTitle";
@@ -92,6 +92,7 @@ export default function TerminalPage() {
   /* The menu's word, in the heading and the tab (QA X-4, POS-10): the tab
      kept the last page's title, and the heading was the question. */
   useDocumentTitle("Terminal");
+  useGuestOrderAlert(hotelId);
 
   /* The outlet is remembered on THIS DEVICE. A terminal bolted to a
      counter in the restaurant should not ask again every morning, and
