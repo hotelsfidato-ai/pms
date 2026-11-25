@@ -6561,6 +6561,15 @@ copy will see of theirs.**
 
 ---
 
+### 484 · A helper's: `npx eslint` downloaded a package nobody approved (25 November)
+
+The Wave 2 restaurant helper ran `npx eslint` to lint its files. The project has no ESLint, so npx fetched
+eslint@10.15.0 from the internet into its cache - a download of untrusted code, the kind that needs the owner's yes.
+Nothing in the repository changed. **The rule:** npx only for a tool already in node_modules; a helper's brief says so
+(the Wave 3 briefs did).
+
+---
+
 ### 483 · MINE: I ran a heavy job while the gates ran, and spoiled the run (25 November)
 
 Release 24's full gates (separate food and liquor bills, 68e5eb02) were in the website tests when the owner asked for a

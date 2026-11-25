@@ -141,6 +141,47 @@ changed chapter's contact sheets before copying it to final.
 
 ---
 
+## 2026-11-25 · Waves 1 to 3 of the council's plan, built while the owner was away (D27-400)
+
+**Asked for:** "go with the council, start wave 1 after release 24"; then "start everything. Don't ask for permission.
+Don't stop in waves ... just build everything"; "send me the release steps when everything is done".
+
+**Shipped** (nine helper copies, merged one by one; details in each module's CHANGELOG, 25 November)
+- Wave 1: security code (SEC-38, 06 with migration 277, 12, 37, 13, 25, 21) plus the logo and nginx follow-ups
+  (9d3a16cc); the front desk and shared UI (error screen, dialogs keep work and stop jumping, Leave without saving,
+  parseAmount, room move asks, Ctrl+K by room, 44px/16px boxes); the restaurant and stores (Terminal prints, amounts
+  and Cash given, one trip a dish, live channel, the strike gap, day-end count kept, Close the day asks, counts ask).
+- Wave 2: the restaurant (More menu, settle from Tables, Close early owner/Admin/GM on the server too, the GM's
+  reasons with migration 278, the bill tab on iPads, split on the Terminal, round-off on card and UPI); the shared
+  parts (Toast actions, kitchen board optimistic with Undo on Ready and a server rule, Housekeeping and In house
+  faster, chime and tab count, Page not found, Ctrl+K by any room, the data router so Back asks); the front desk
+  (Take payment and check out, quick check-out, form problems by the field, Check in in place, room tiles, one Save,
+  Back to dirty on the server, Add charge with no category, the advance reads 1,500).
+- Wave 3: the restaurant (labels, Enter, large Terminal buttons, search and chips, the phone pad, Change outlet asks,
+  Approvals, day-end links, Receive remembers this tab's supplier, Undo on Taken); the shared parts (plain errors,
+  tabular figures, menus from their button, / and actions in Ctrl+K, empty lists with a next step, confirm before
+  deleting in Settings, searchable company picker, sidebar contrast, tap-to-see why greyed); the front desk (calm
+  in-house card, consent shown, New booking and New walk-in buttons, Calendar date, sortable lists, guests by phone,
+  labels, filters kept on Back, a dash at night audit, only the balance bold, names capped on screen, Move before
+  arrival, a dash for a missing price).
+- Manual words in A0-A17 and manual.html rebuilt (fac7eb37). Pictures NOT retaken: each lane listed its stale ones.
+
+**Found**
+- Any waiter could close the restaurant early on the server (fixed, Wave 2); the kitchen could pull back a dish the
+  waiter had taken (fixed); a helper ran `npx eslint`, which downloaded a package (MEMORY 484).
+
+**Proved**
+- Each lane's tests as run (reported in each module's CHANGELOG); both type checks clean after every merge; the
+  changed screens opened on the release copy (Till with More and the pay amounts, Restaurant/Bar chips, the Bill tab's
+  Take payment and check out with a stray click not closing it, Page not found, the Till at 375 px with 16 px boxes).
+  Full gates on release/r25: see HANDOVER.
+
+**Left open**
+- Retake the stale manual pictures (the lanes' lists); MOT-05's pulse; Undo on a strike and on Clear (new rules);
+  the Approvals badge; the "2 things to fix" count; Guest 360 from the Guests list.
+
+---
+
 ## 2026-11-25 · Food and liquor on separate bills, release 24 ready; the council's UX and security plan (the owner)
 
 **Asked for:** "Few guests want separate bill for liquor & food ... start this in locals"; "send me the release 24
