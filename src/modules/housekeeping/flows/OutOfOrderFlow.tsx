@@ -11,6 +11,7 @@ import {
   blockRoom, unblockRoom, BLOCK_REASONS, BUSINESS_DATE,
   type RoomBlock,
 } from "@/data/repositories";
+import { refreshBoard } from "@/modules/housekeeping/data/housekeeping";
 
 /* ══════════════════════════════════════════════════════════════════
    TAKING A ROOM OUT, AND PUTTING IT BACK
@@ -59,7 +60,8 @@ export function OutOfOrderFlow({
   const [busy, setBusy] = useState(false);
 
   const done = async () => {
-    await qc.invalidateQueries();
+    /* The board's reads now, the rest when next opened (UXF-23, D27-400). */
+    await refreshBoard(qc);
     setOpen(false);
   };
 

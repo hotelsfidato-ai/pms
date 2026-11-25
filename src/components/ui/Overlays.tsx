@@ -169,7 +169,7 @@ export function DrawerContent({
 export const DropdownMenu = DropdownPrimitive.Root;
 export const DropdownMenuTrigger = DropdownPrimitive.Trigger;
 
-const MENU_SURFACE =
+export const MENU_SURFACE =
   "z-50 min-w-[180px] bg-white border border-grey-200 rounded-md shadow-popover p-1 motion-menu";
 
 export function DropdownMenuContent({

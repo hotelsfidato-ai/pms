@@ -143,6 +143,8 @@ export default function BookingPage() {
   const [search] = useSearchParams();
   const walkRoom = search.get("room");
   const walkDate = search.get("date");
+  /* ?walkin=1: a walk-in with no room picked yet, tonight (UXF-16). */
+  const walkInAsked = !walkRoom && !walkDate && search.get("walkin") === "1";
   /* "Book this lead" (D27-170): the leads view opens this page with a token. */
   const leadToken = search.get("lead");
   const [campaign, setCampaign] = useState("");
@@ -329,12 +331,16 @@ export default function BookingPage() {
       const walkIn = channels.data.find((s) => s.kind === "walk_in" && s.isActive);
       if (walkIn && walkDate === today) setBookingSourceId(walkIn.id);
     } else {
+      /* Walk-ins' New walk-in (UXF-16): tonight, the Walk-in source, no room yet. */
+      if (walkInAsked && !channels.data) return;
       setLines([newLine(types[0]!.id, 0)]);
+      const walkIn = channels.data?.find((s) => s.kind === "walk_in" && s.isActive);
+      if (walkInAsked && walkIn) setBookingSourceId(walkIn.id);
     }
     setSeeded(true);
-  }, [seeded, types, today, walkRoom, walkDate, rooms.data, channels.data]);
+  }, [seeded, types, today, walkRoom, walkDate, walkInAsked, rooms.data, channels.data]);
 
-  const isWalkIn = !!walkRoom && walkDate === today;
+  const isWalkIn = (!!walkRoom && walkDate === today) || walkInAsked;
 
   /* FROM AN ALLOTMENT OR THE WAITLIST (D27-383 item 8): the page opened
      with ?allotment= (an allotment's Book button) or ?waitlist= (an entry's
@@ -794,7 +800,8 @@ export default function BookingPage() {
       <PageHeader
         title="New booking"
         description={isWalkIn
-          ? `A walk-in into room ${walkRoom}. Check them in, or save the booking.`
+          ? walkRoom ? `A walk-in into room ${walkRoom}. Check them in, or save the booking.`
+            : "A walk-in, tonight. Pick their room, then check them in, or save the booking."
           : "One guest, one set of nights. Save it, give it a room, or check them in."}
       />
       {lead.error && (
@@ -838,7 +845,7 @@ export default function BookingPage() {
                 </Field>
                 <Field label="Full name" required error={said("name")}>
                   {(f) => (
-                    <Input {...fieldProps(f)} value={guestName} autoFocus={!!walkRoom}
+                    <Input {...fieldProps(f)} value={guestName} autoFocus={!!walkRoom || walkInAsked} maxLength={120}
                       onChange={(e) => setGuestName(e.target.value)} onBlur={leave("name")}
                       placeholder="Anil Sharma" className="h-12 text-base" />
                   )}
@@ -1369,9 +1376,11 @@ function OverLimit({ reason, mayAllow, allowReason, onReason, saving, onAllow }:
     <div className="rounded-lg border border-grey-200 bg-grey-50 p-3 space-y-2" data-over-limit>
       <p className="text-base text-ink-900">{reason}</p>
       {mayAllow ? (
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Input aria-label="Why it is allowed" placeholder="Why it is allowed"
-            value={allowReason} onChange={(e) => onReason(e.target.value)} />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          {/* A visible label (UXF-33): it is an audit field. */}
+          <Field label="Why it is allowed" className="flex-1">
+            {(f) => <Input {...fieldProps(f)} value={allowReason} onChange={(e) => onReason(e.target.value)} />}
+          </Field>
           <Button variant="secondary" loading={saving} disabled={saving || !allowReason.trim()}
             onClick={onAllow}>
             Allow, with reason
@@ -1631,12 +1640,20 @@ function Discount({
       </Field>
       {(mode === "hand" || mode === "rupees") && (
         <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2">
-          <Input type="number" inputMode="decimal" min={0} max={mode === "hand" ? FREEHAND_CAP : undefined}
-            aria-label={mode === "hand" ? "Discount percent" : "Rupees off each night"}
-            placeholder={mode === "hand" ? "%" : "₹ a night"}
-            value={pct} onChange={(e) => onPct(e.target.value)} className="h-11 text-base tabular" />
-          <Input aria-label="Why" placeholder="Why"
-            value={reason} onChange={(e) => onReason(e.target.value)} className="h-11 text-base" />
+          {/* Visible labels (UXF-33): a placeholder went as typing began. */}
+          <Field label={mode === "hand" ? "Percent" : "₹ a night"}>
+            {(f) => (
+              <Input {...fieldProps(f)} type="number" inputMode="decimal" min={0}
+                max={mode === "hand" ? FREEHAND_CAP : undefined}
+                value={pct} onChange={(e) => onPct(e.target.value)} className="h-11 text-base tabular" />
+            )}
+          </Field>
+          <Field label="Reason for the discount">
+            {(f) => (
+              <Input {...fieldProps(f)} value={reason} onChange={(e) => onReason(e.target.value)}
+                className="h-11 text-base" />
+            )}
+          </Field>
         </div>
       )}
       {mode === "promotion" && (

@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Open bill on the payment's message, labelled credit-limit reasons, no ₹0 for an unpriced charge (D27-400 wave 3, front desk lane)
+
+**Shipped.** `flows/FolioPanel.tsx`: SettleDialog's `billPath` - "₹… received" carries Open bill (the printed bill, for invoice view); "Why it is allowed" in Add charge and Settle is a labelled Field (UXF-33); the hotel's charge list prints a dash for a null price, never `money(0)` (such charges are already left out of the list; this is the guard).
+
+**Proved.** `payAndCheckOut.test.tsx` 8 (new: Open bill opens `/h/5EL/stays/stay-1/bill`); `addCharge.test.tsx` 4 (new: no option at ₹0).
+
 ## 2026-11-25 · Wave 2, several stays' bills in one read (D27-400, UXF-23)
 
 **Shipped:** `GET /api/hotels/:code/folios?stays=a,b,…` answers those stays' bills (settled ones included,

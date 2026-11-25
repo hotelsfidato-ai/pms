@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
-import { ClipboardList, LogIn, Users, LogOut, UserX } from "lucide-react";
+import { Link, useParams, useSearchParams } from "react-router";
+import { ClipboardList, LogIn, Users, LogOut, UserX, BookPlus } from "lucide-react";
 import { listWaitlist } from "@/modules/reservations/data/waitlist";
+import { takeHandedSearch } from "@/modules/reservations/data/booking";
 import { cn } from "@/lib/cn";
 import { addDays, dateLong } from "@/lib/format";
 import { useUi } from "@/lib/ui";
-import { Page, PageHeader, StatusPill, SearchInput, IconChip, Input } from "@/components/ui";
+import { useRole } from "@/lib/session";
+import { can } from "@/lib/permissions";
+import { Page, PageHeader, StatusPill, SearchInput, IconChip, Input, Button } from "@/components/ui";
 import { StayTable, type StayColumn } from "@/modules/front-desk";
 import { fetchStaysWhere } from "@/modules/front-desk";
 import { queryKeys, BUSINESS_DATE, type Stay, type StayStatus } from "@/data/repositories";
@@ -51,9 +54,24 @@ export default function ReservationsPage() {
   const fallback = useUi((s) => s.hotelId);
   const hotelId = params.code ?? fallback;
 
-  const [filter, setFilter] = useState("all");
-  const [search, setSearch] = useState("");
-  const [since, setSince] = useState(() => addDays(BUSINESS_DATE, -90));
+  /* THE TAB AND THE DATE IN THE ADDRESS (PAT-12, D27-400), so Back and a
+     reload keep them. Never the search: it holds names and phones, and the
+     owner's rule keeps no guest data on the PC. Replaced, not pushed, so
+     Back leaves the list rather than stepping through filters. */
+  const [url, setUrl] = useSearchParams();
+  const filter = FILTERS.some((f) => f.key === url.get("tab")) ? url.get("tab")! : "all";
+  const defaultSince = addDays(BUSINESS_DATE, -90);
+  const since = /^\d{4}-\d{2}-\d{2}$/.test(url.get("since") ?? "") ? url.get("since")! : defaultSince;
+  const keep = (key: string, value: string, fallback: string) =>
+    setUrl((p) => {
+      if (value === fallback) p.delete(key); else p.set(key, value);
+      return p;
+    }, { replace: true });
+  const setFilter = (v: string) => keep("tab", v, "all");
+  const setSince = (v: string) => keep("since", v, defaultSince);
+  /* A guest opened from the Guests list: their name, handed in memory. */
+  const [search, setSearch] = useState(takeHandedSearch);
+  const mayBook = can(useRole(), "create", "reservation");
   const q = search.trim().toLowerCase();
   /* The server is asked once the typing stops, three letters or more. */
   const [asked, setAsked] = useState("");
@@ -106,15 +124,17 @@ export default function ReservationsPage() {
         /* The search sits in the title row, the filters under it. */
         actions={
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <Input
-            type="date"
-            className="w-full sm:w-40"
-            value={since}
-            max={BUSINESS_DATE}
-            onChange={(e) => e.currentTarget.value && setSince(e.currentTarget.value)}
-            aria-label="Bookings leaving from"
-            title="Bookings leaving from"
-          />
+          {/* A visible label on the date (UXF-33): a bare date box said nothing. */}
+          <label className="flex w-full items-center gap-2 text-sm text-grey-600 sm:w-auto">
+            <span className="shrink-0">Leaving from</span>
+            <Input
+              type="date"
+              className="w-full sm:w-40"
+              value={since}
+              max={BUSINESS_DATE}
+              onChange={(e) => e.currentTarget.value && setSince(e.currentTarget.value)}
+            />
+          </label>
           <SearchInput
             className="w-full sm:w-64"
             value={search}
@@ -122,6 +142,12 @@ export default function ReservationsPage() {
             placeholder="Guest, reference or room"
             aria-label="Search bookings"
           />
+          {/* UXF-17: taking a booking starts where bookings are looked for. */}
+          {mayBook && (
+            <Button asChild variant="primary" leadingIcon={<BookPlus className="size-4" />}>
+              <Link to={`/h/${hotelId}/book`}>New booking</Link>
+            </Button>
+          )}
           </div>
         }
       />
@@ -210,6 +236,9 @@ export default function ReservationsPage() {
             ? "Try a shorter search - a surname, or the last few digits of a reference."
             : "Bookings move between these states as the day runs. Nothing here is missing; there is simply nothing in this state."
         }
+        emptyAction={mayBook && !q && (
+          <Button asChild variant="secondary"><Link to={`/h/${hotelId}/book`}>New booking</Link></Button>
+        )}
       />
     </Page>
   );

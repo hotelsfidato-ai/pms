@@ -191,6 +191,9 @@ describe("the Night audit screen", TEST_LIMIT, () => {
     fireEvent.click(sure);
     await waitFor(() => expect(posted).toHaveLength(1), SLOW);
     expect(posted[0]).toEqual({ businessDate: SHOWN, reason: "Rerun after a power cut" });
+    /* UXF-30: the answer had no count - a dash, never "0 rooms posted". */
+    expect(await screen.findByText(/^- rooms posted/, {}, SLOW)).toBeTruthy();
+    expect(document.body.textContent).not.toContain("0 rooms posted");
   });
 
   it("lists the closed days, with a dash where the record holds nothing", async () => {

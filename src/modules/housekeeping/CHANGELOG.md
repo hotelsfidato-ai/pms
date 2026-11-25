@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Back to dirty on the Inspected message; Out of order and Repair refresh only the board (D27-400 wave 3, front desk lane)
+
+**Shipped.** `pages/Housekeeping.tsx`: "Room … is inspected." carries Back to dirty for the same four the server allows (owner, Admin, GM, hotel manager) - the same rule, not widened. `data/housekeeping.ts`: `BOARD_KEYS` and `refreshBoard(qc)`, used by the board, `flows/OutOfOrderFlow.tsx` and `flows/RepairFlow.tsx` instead of `invalidateQueries()`.
+
+**Proved.** `housekeeping.test.tsx` (new: the GM's message has it and sends dirty; the desk's has none).
+
 ## 2026-11-25 · Back to dirty, a manager's (UXF-22, D27-400 wave 2, front desk lane)
 
 **Asked for.** The council's question 8, the owner's answer "go with the council": allow back to dirty, for the supervisor and the GM.

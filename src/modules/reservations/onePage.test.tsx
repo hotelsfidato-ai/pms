@@ -428,6 +428,19 @@ describe("a walk-in", () => {
     expect(calls[1]!.path).toContain("/stays/r-1/check-in");
   });
 
+  /* UXF-16 (D27-400): Walk-ins' New walk-in - tonight, the Walk-in source,
+     Check in now the one filled button, the room picked here. */
+  it("opens from New walk-in on tonight and the Walk-in source, with no room yet", async () => {
+    open("/?walkin=1");
+    await screen.findByText(/A walk-in, tonight/);
+    await waitFor(() =>
+      expect((screen.getByLabelText(/^Booking source/, { selector: "select" }) as HTMLSelectElement).value).toBe("src-w"));
+    expect((screen.getByLabelText(/^Arrival/, { selector: "input" }) as HTMLInputElement).value).toBe("2026-08-25");
+    expect((screen.getByLabelText(/^Room$/, { selector: "select" }) as HTMLSelectElement).value).toBe("");
+    expect(button("Check in now").className).toContain("bg-brand-orange");
+    expect((screen.getByLabelText(/^Full name/, { selector: "input" }) as HTMLInputElement).maxLength).toBe(120);
+  });
+
   it("a later night of an empty room is a booking of that room, with no source chosen", async () => {
     open("/?room=101&date=2026-08-30");
     await waitFor(() =>

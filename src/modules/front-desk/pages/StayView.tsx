@@ -17,7 +17,7 @@ import { useUi } from "@/lib/ui";
 import { AssignRoomFlow } from "@/modules/front-desk/flows/AssignRoomFlow";
 import {
   Button, Segmented, Tooltip, Skeleton, ErrorState, EmptyState, toast, type Tone,
-  Page, PageHeader, IconChip,
+  Page, PageHeader, IconChip, DatePicker,
 } from "@/components/ui";
 import { StartHere } from "@/components/app/StartHere";
 import { StayDrawer } from "@/modules/front-desk/flows/StayDrawer";
@@ -596,6 +596,12 @@ export default function StayViewPage({ view }: {
           <span className="ml-1.5 text-md font-semibold text-ink-900 tabular whitespace-nowrap">
             {dateShort(dates[0]!)} – {dateShort(dates[dates.length - 1]!)}
           </span>
+          {/* JUMP TO A DATE (UXF-13, D27-400): three months out was thirteen
+              presses of Next week. The fortnight starts on the day picked. */}
+          <label htmlFor="calendar-jump" className="sr-only">Go to a date</label>
+          {/* Keyed, so its month follows the arrows. */}
+          <DatePicker key={start} id="calendar-jump" value={start} onChange={setStart} className="w-36" />
+
           {start !== BUSINESS_DATE && (
             <Button variant="ghost" size="sm" onClick={() => setStart(BUSINESS_DATE)}>
               Today

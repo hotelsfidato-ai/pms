@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useLocation, useNavigate } from "react-router";
+import { useParams, useLocation, useNavigate, Link } from "react-router";
+import { BookPlus } from "lucide-react";
 import { dateLong } from "@/lib/format";
 import { useUi } from "@/lib/ui";
-import { Page, PageHeader, Segmented, StatusPill } from "@/components/ui";
+import { useRole } from "@/lib/session";
+import { can } from "@/lib/permissions";
+import { Button, Page, PageHeader, Segmented, StatusPill } from "@/components/ui";
 import { StayTable, type StayColumn } from "@/modules/front-desk/components/StayTable";
 import { fetchStays, isCancelledOrVoid, listArrivals } from "@/modules/front-desk/data/stays";
 import { queryKeys, BUSINESS_DATE } from "@/data/repositories";
@@ -29,6 +32,7 @@ export default function ArrivalsPage() {
   const { pathname } = useLocation();
   const upcoming = pathname.endsWith("/upcoming");
   const navigate = useNavigate();
+  const mayBook = can(useRole(), "create", "reservation");
 
   const today = useQuery({
     queryKey: queryKeys.arrivals(hotelId, BUSINESS_DATE),
@@ -71,7 +75,7 @@ export default function ArrivalsPage() {
         }
         /* Today or the fortnight ahead: a switch in the title row, the
            same words and counts the tabs had (the owner, 27 September). */
-        actions={
+        actions={<>
           <Segmented<"today" | "upcoming">
             value={upcoming ? "upcoming" : "today"}
             onChange={(v) => navigate(v === "upcoming" ? `/h/${hotelId}/arrivals/upcoming` : `/h/${hotelId}/arrivals`)}
@@ -82,7 +86,13 @@ export default function ArrivalsPage() {
               { value: "upcoming", label: <>Upcoming<Count n={ahead.data?.length} /></> },
             ]}
           />
-        }
+          {/* UXF-17: a booking is taken where arrivals are looked at. */}
+          {mayBook && (
+            <Button asChild variant="primary" leadingIcon={<BookPlus className="size-4" />}>
+              <Link to={`/h/${hotelId}/book`}>New booking</Link>
+            </Button>
+          )}
+        </>}
       />
 
       {/* CRM-3 (D22-8): a booking site's guest on a blacklisted phone or email. */}
@@ -111,6 +121,11 @@ export default function ArrivalsPage() {
             ? "Bookings appear here as they are taken."
             : "Nobody is expected. A walk-in can be taken from any empty cell on the Calendar."
         }
+        /* UXF-18: the next step, not only the words. */
+        emptyAction={<>
+          <Button asChild variant="secondary"><Link to={`/h/${hotelId}/calendar`}>Open Calendar</Link></Button>
+          {mayBook && <Button asChild variant="secondary"><Link to={`/h/${hotelId}/book`}>New booking</Link></Button>}
+        </>}
       />
     </Page>
   );

@@ -20,7 +20,7 @@ import {
   IconChip, Rings, AnchorGauge,
 } from "@/components/ui";
 import { StartHere } from "@/components/app/StartHere";
-import { listHousekeeping, markRoom, type HousekeepingRoom, listHousekeepers, listRoomAssignments, assignHousekeeper, unassignHousekeeper, type Housekeeper, type RoomAssignment } from "@/modules/housekeeping/data/housekeeping";
+import { BOARD_KEYS, refreshBoard, listHousekeeping, markRoom, type HousekeepingRoom, listHousekeepers, listRoomAssignments, assignHousekeeper, unassignHousekeeper, type Housekeeper, type RoomAssignment } from "@/modules/housekeeping/data/housekeeping";
 import { BUSINESS_DATE, listAllRooms, type RoomBlock } from "@/data/repositories";
 import { OutOfOrderFlow } from "@/modules/housekeeping/flows/OutOfOrderFlow";
 import { RepairFlow } from "@/modules/housekeeping/flows/RepairFlow";
@@ -65,9 +65,6 @@ const GROUPS = [
    collide with a staff id regardless: those are uuids. */
 const UNASSIGNED = "unassigned";
 
-/* The board's own reads: what the live channel refreshes, and what a mark
-   asks again (UXO-22, PAT-14). */
-const BOARD_KEYS = ["housekeeping", "hk-assignments", "rooms", "work-orders", "item-repairs"];
 
 /* WAS a local queue type. The queue now lives in IndexedDB, shared
    with every other screen, so this is only how a room's held change is
@@ -246,16 +243,13 @@ export default function HousekeepingPage() {
      room, on a stairwell's signal. Now everything else is only marked out
      of date - asked again when next opened (the Dashboard, Rooms) - and
      the board's own reads are asked now. */
-  const refreshBoard = () => {
-    void qc.invalidateQueries({ refetchType: "none" });
-    void qc.invalidateQueries({ predicate: (q) => BOARD_KEYS.includes(String(q.queryKey[0])) });
-  };
+  const refresh = () => void refreshBoard(qc);
 
   /* A room moved by its checklist: shown at once, as a tap is. */
   const ticked = (room: HousekeepingRoom, state: string) => {
     qc.setQueryData<HousekeepingRoom[]>(["housekeeping", hotelId, BUSINESS_DATE], (list) =>
       list?.map((r) => (r.number === room.number ? { ...r, housekeeping: state } : r)));
-    refreshBoard();
+    refresh();
   };
 
   const apply = async (room: HousekeepingRoom, state: "clean" | "inspected" | "dirty") => {
@@ -276,8 +270,12 @@ export default function HousekeepingPage() {
       if (res.ok) {
         qc.setQueryData<HousekeepingRoom[]>(["housekeeping", hotelId, BUSINESS_DATE], (list) =>
           list?.map((r) => (r.number === room.number ? { ...r, housekeeping: state } : r)));
-        toast.success(`Room ${room.number} is ${state}.`);
-        refreshBoard();
+        /* A mis-tapped Inspected, taken back from the message (UXF-22): the
+           same Back to dirty, for the same four the server lets do it. */
+        toast.success(`Room ${room.number} is ${state}.`, undefined,
+          state === "inspected" && mayUndo
+            ? { action: { label: "Back to dirty", onClick: () => void apply(room, "dirty") } } : undefined);
+        refresh();
       } else toast.error("Could not update", res.reason);
     } catch (error) {
       /* HeldError only — a refusal comes back through `res.ok` above,

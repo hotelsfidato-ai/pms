@@ -6,7 +6,7 @@ import * as apiModule from "@/lib/api";
 import * as postings from "./data/postings";
 import * as frontDesk from "@/modules/front-desk";
 import { startSignedIn } from "@/test/app";
-import { TooltipProvider } from "@/components/ui";
+import { TooltipProvider, useToastStore } from "@/components/ui";
 import type { Stay } from "@/data/repositories";
 import { FolioPanel } from "./flows/FolioPanel";
 
@@ -157,5 +157,19 @@ describe("Take payment and check out", () => {
     await waitFor(() => expect(both()?.disabled).toBe(false));
     fireEvent.click(both()!);
     await waitFor(() => expect(sent).toEqual([["5EL", "stay-1", { earlyReason: "Plans changed" }, ""]]));
+  });
+});
+
+/* Wave 3 (D27-400, UXF-21): the payment's message opens the printed bill. */
+describe("the payment's message", () => {
+  it("offers Open bill, which opens the stay's printed bill", async () => {
+    const opened = vi.spyOn(window, "open").mockImplementation(() => null);
+    await openSettle();
+    fireEvent.click(screen.getByRole("button", { name: "Take payment" }));
+    await waitFor(() => expect(order).toEqual(["settle"]));
+    const said = useToastStore.getState().toasts.find((t) => t.title.endsWith("received"));
+    expect(said?.action?.label).toBe("Open bill");
+    said!.action!.onClick();
+    expect(opened).toHaveBeenCalledWith("/h/5EL/stays/stay-1/bill", "_blank", "noopener");
   });
 });

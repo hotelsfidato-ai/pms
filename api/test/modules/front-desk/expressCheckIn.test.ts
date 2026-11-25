@@ -137,6 +137,27 @@ describe("express check-in", () => {
     expect((await checkIn(stay.id, "103")).status).toBe(409);
   });
 
+  /* UXF-34 (DPDP): the yes already on the guest's phone is said with its
+     day, so the desk does not ask twice; a later no on the same phone, or
+     no yes at all, is nothing - the screen's switch, off. */
+  it("says the day a guest's phone agreed to offers, and nothing once they said no", async () => {
+    const stay = await guestStay(`${CODE}-OFR`, "IN");
+    const phone = "9876500111";
+    await sql("update guests set phone = $2 where id = $1", [stay.guest, phone]);
+    const agreed = async () => ((await (await call(`/stays/${stay.id}/express-check-in`)).json()) as
+      { offersAgreedOn: string | null }).offersAgreedOn;
+    try {
+      expect(await agreed()).toBeNull();
+      await sql("select app.record_offers_yes($1, null)", [phone]);
+      expect(await agreed()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      await sql("insert into offer_opt_outs (kind, value) values ('phone', app.phone_key($1))", [phone]);
+      expect(await agreed()).toBeNull();
+    } finally {
+      await sql("delete from offer_opt_ins where kind = 'phone' and value = app.phone_key($1)", [phone]);
+      await sql("delete from offer_opt_outs where kind = 'phone' and value = app.phone_key($1)", [phone]);
+    }
+  });
+
   it("is never for a foreign guest: Form III is the desk's", async () => {
     const stay = await guestStay(`${CODE}-GB`, "GB");
     await submitted(stay, "confirmed", "passport");

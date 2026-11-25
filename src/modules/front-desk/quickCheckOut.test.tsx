@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
 import App from "@/App";
-import * as folios from "@/modules/finance/data/folios";
+import * as folios from "@/modules/finance";
 import * as frontDesk from "@/modules/front-desk";
 import { HOTEL, go, startSignedIn } from "@/test/app";
 

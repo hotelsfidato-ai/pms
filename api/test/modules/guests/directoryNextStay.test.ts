@@ -107,6 +107,20 @@ describe("the directory's possible duplicate (D27-329 (6))", () => {
   });
 });
 
+/* UXF-28: the desk finds a guest by the phone, however it was typed; the
+   answer carries no phone. */
+describe("the directory searched by phone", () => {
+  it("lists only the guests whose phone holds the digits", async () => {
+    await sql("update guests set phone = '+91 98765 43210' where full_name = $1", [`${tag} coming`]);
+    const res = await app.request("/api/hotels/5EL/guests?phone=98765-432",
+      { headers: { "x-dev-staff-id": "dev-owner" } });
+    expect(res.status).toBe(200);
+    const rows = (await res.json()) as Array<Record<string, unknown>>;
+    expect(rows.map((r) => r["name"]).filter((n) => String(n).startsWith(tag))).toEqual([`${tag} coming`]);
+    expect(JSON.stringify(rows)).not.toContain("98765");
+  });
+});
+
 describe("the directory's Stays and Nights (D27-330 (5))", () => {
   it("count two live bookings", async () => {
     expect(await row("twice")).toMatchObject({ stays: 2, nights: 4 });

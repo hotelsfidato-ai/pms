@@ -277,11 +277,15 @@ export function MoveRoomFlow({
             {/* Said plainly, because it is the question a clerk will
                 otherwise ask a manager, and the manager will guess. */}
             <p className="text-sm text-grey-600 leading-relaxed">
-              Moving rooms changes no charge on its own. Nights before
-              tonight stay as they are - the guest slept in{" "}
-              {stay.roomNumber || "that room"} for them. A new rate applies
-              from tonight forward; to change a night already billed, adjust
-              it on the folio so there is a reason beside it.
+              {stay.status === "due-in"
+                /* Before arrival nothing is billed yet: the room changes, the rate stays. */
+                ? <>They have not arrived, so nothing is billed yet: the room they are given
+                  changes, and a new rate, if typed, becomes the booking's rate.</>
+                : <>Moving rooms changes no charge on its own. Nights before
+                  tonight stay as they are - the guest slept in{" "}
+                  {stay.roomNumber || "that room"} for them. A new rate applies
+                  from tonight forward; to change a night already billed, adjust
+                  it on the folio so there is a reason beside it.</>}
               {stay.offeredTariff !== null && stay.offeredTariff > 0 && (
                 <> Currently {money(stay.offeredTariff)} a night.</>
               )}

@@ -56,7 +56,7 @@ export const START_HERE: Partial<Record<Role, { intro: string; tasks: StartTask[
       { job: "Take a payment", to: "/h/:code/in-house", icon: Wallet,
         how: "Open the guest, go to Bill, Settle, then Take payment." },
       { job: "Check a guest out", to: "/h/:code/in-house/due-out", icon: LogOut,
-        how: "Open the guest, go to Bill - Check out opens once nothing is owed." },
+        how: "Open the guest, go to Bill, Settle, then Take payment and check out - or Check out if nothing is owed." },
       { job: "Count and close the cash drawer", to: "/h/:code/cashiering", icon: Banknote,
         how: "Your drawer opens by itself with your first cash. At hand over, count it, type the float kept and who takes it." },
     ],

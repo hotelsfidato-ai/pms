@@ -2,6 +2,7 @@ import * as DropdownPrimitive from "@radix-ui/react-dropdown-menu";
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { MENU_SURFACE } from "./Overlays";
 
 /* ══════════════════════════════════════════════════════════════════
    A MENU OF ACTIONS
@@ -64,15 +65,10 @@ export function Menu({
         <DropdownPrimitive.Content
           align={align}
           sideOffset={6}
-          className={cn(
-            "z-50 min-w-56 rounded-lg border border-grey-200 bg-white p-1.5",
-            "shadow-lg",
-            /* Radix reports where it opened, so the animation comes
-               from the trigger rather than from nowhere. */
-            "data-[side=bottom]:origin-top data-[side=top]:origin-bottom",
-            "data-[state=open]:animate-in data-[state=open]:fade-in-0",
-            "data-[state=open]:zoom-in-95",
-          )}
+          /* The kit's menu surface and motion (MOT-03, VIS-24): the
+             animate-in classes here came from a plugin never installed,
+             so this menu cut open while every other one moved. */
+          className={cn(MENU_SURFACE, "min-w-56")}
         >
           {children}
         </DropdownPrimitive.Content>
@@ -115,7 +111,7 @@ export function MenuItem({
         disabled
           ? "text-grey-500 cursor-not-allowed"
           : danger
-            ? "text-brand-red data-[highlighted]:bg-red-50"
+            ? "text-brand-red data-[highlighted]:bg-brand-red-50"
             : "text-ink-900 data-[highlighted]:bg-grey-100",
       )}
     >

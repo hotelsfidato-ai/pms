@@ -299,9 +299,25 @@ operations.get("/:code/stays/:id/express-check-in", async (c) => {
         where r.hotel_id = $1 and r.id = $2`, [hotelId, c.req.param("id")]);
     const bookingSite = site[0]?.site ?? false;
     const prepaidOnSite = site[0]?.prepaid ?? true;
+    /* THE YES ALREADY GIVEN (UXF-34, DPDP): the day the guest's phone or email
+       agreed to offers, so the desk does not ask again. Any no on either -
+       nothing: the screen's switch stays, off. */
+    const { rows: yes } = await client.query<{ agreed_on: string | null }>(
+      `select to_char(min(o.recorded_at), 'YYYY-MM-DD') as agreed_on
+         from reservations r
+         join guests g on g.id = r.guest_id
+         join offer_opt_ins o
+           on (o.kind = 'phone' and o.value = app.phone_key(g.phone))
+           or (o.kind = 'email' and o.value = app.email_key(g.email::text))
+        where r.hotel_id = $1 and r.id = $2
+          and not exists (select 1 from offer_opt_outs x
+                           where (x.kind = 'phone' and x.value = app.phone_key(g.phone))
+                              or (x.kind = 'email' and x.value = app.email_key(g.email::text)))`,
+      [hotelId, c.req.param("id")]);
+    const offersAgreedOn = yes[0]?.agreed_on ?? null;
     return d
-      ? { express: true, document: { type: d.type, number: `${"•".repeat(Math.max(0, d.number.length - 4))}${d.number.slice(-4)}` }, advance, bookingSite, prepaidOnSite }
-      : { express: false, advance, bookingSite, prepaidOnSite };
+      ? { express: true, document: { type: d.type, number: `${"•".repeat(Math.max(0, d.number.length - 4))}${d.number.slice(-4)}` }, advance, bookingSite, prepaidOnSite, offersAgreedOn }
+      : { express: false, advance, bookingSite, prepaidOnSite, offersAgreedOn };
   });
   return body ? c.json(body) : c.json({ error: "No such property." }, 404);
 });

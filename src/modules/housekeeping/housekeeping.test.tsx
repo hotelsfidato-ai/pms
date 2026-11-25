@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, within, fireEvent, act, waitFor } from "@testing-library/react";
+import { render, screen, within, fireEvent, act, waitFor, cleanup } from "@testing-library/react";
 import App from "@/App";
+import { useToastStore } from "@/components/ui";
 import { HOTEL, go, startSignedIn, withDemoHotel } from "@/test/app";
 import { useSession } from "@/lib/session";
 import {
@@ -235,6 +236,28 @@ describe("back to dirty (UXF-22)", () => {
     fireEvent.click(within(await card("201")).getByRole("button", { name: "Back to dirty" }));
     await waitFor(() => expect(board.lastMark).toBe("dirty"));
     expect(await screen.findByText("Room 201 is dirty.")).toBeDefined();
+  });
+
+  /* Wave 3 (D27-400): a mis-tapped Inspected taken back from its message,
+     for the same four - the desk's message has no such button. */
+  it("offers Back to dirty on the Inspected message, for the GM only", async () => {
+    as("gm");
+    go(`/h/${HOTEL}/housekeeping`);
+    render(<App />);
+    fireEvent.click(within(await card("201")).getByRole("button", { name: "Mark room 201 inspected" }));
+    const said = within(screen.getByRole("region", { name: "Notifications" }));
+    await said.findByText("Room 201 is inspected.");
+    fireEvent.click(said.getByRole("button", { name: "Back to dirty" }));
+    await waitFor(() => expect(board.lastMark).toBe("dirty"));
+
+    cleanup();
+    useToastStore.setState({ toasts: [] });
+    as("front_desk");
+    render(<App />);
+    fireEvent.click(within(await card("201")).getByRole("button", { name: "Mark room 201 inspected" }));
+    const desk = within(screen.getByRole("region", { name: "Notifications" }));
+    await desk.findByText("Room 201 is inspected.");
+    expect(desk.queryByRole("button", { name: "Back to dirty" })).toBeNull();
   });
 });
 

@@ -8,6 +8,19 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · All bookings keeps its tab and date, New booking where bookings are looked for, New walk-in (D27-400 wave 3, front desk)
+
+**Asked for.** The master, wave 3 (D27-400): PAT-12, UXF-17, UXF-16, UXF-33, UXF-18, maxLength 120 (SEC-38).
+
+**Shipped.**
+- `pages/Reservations.tsx`: the tab (`?tab=`) and the date (`?since=`) in the address, replaced not pushed, so Back and a reload keep them; never the search (names and phones). New booking in the title row and under an empty state, for reservation create. A visible "Leaving from". A guest handed from the Guests list (`searchBookingsFor`, `data/booking.ts`, memory only) opens as the search.
+- `nav.ts`: New booking order 5, first in Bookings (the owner's D27-400 (12)); `navigation.test.ts` updated.
+- `pages/BookingPage.tsx`: `?walkin=1` - tonight, the Walk-in source, Check in now the filled button, the room picked on the page. Visible labels: Percent / ₹ a night, Reason for the discount, Why it is allowed. Full name `maxLength` 120.
+
+**Proved.** `allBookingsWindow.test.tsx` 3 of 3 (new: tab and date in the address, never the search; New booking's link; the handed search); `onePage.test.tsx` (new: New walk-in's page, the 120 cap); `newBookingFields.test.tsx` reads the new labels.
+
+**Left open.** FilterBar not adopted (council: delete it if unused - the shared lane's call). No Source filter (an owner question).
+
 ## 2026-11-25 · New booking: problems beside the field, folds that open, one Save, check-in in place, 1,500 in the advance (D27-400 wave 2, front desk)
 
 **Asked for.** The master, wave 2 of the council's plan (D27-400 (9), (10)): UXF-06 + PAT-22, UXF-07, UXF-08, UXF-09, and wave 1's left-open advance with commas.

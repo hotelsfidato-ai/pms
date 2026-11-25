@@ -24,8 +24,10 @@
   <ol class="steps">
     <li>Open <span class="ui">All bookings</span>. It opens on the bookings leaving in the last 90 days and everything ahead, says from which date, and how many are <span class="ui">shown</span>.</li>
     <li>Type in <span class="ui">Guest, reference or room</span>: part of the guest's name, the reference, a room number, or three or more digits of the phone. A search of three letters or more looks through <b>every booking ever made</b>, however old.</li>
-    <li>To list older bookings without searching, choose an earlier date in the date box beside the search.</li>
+    <li>To list older bookings without searching, choose an earlier date in the <span class="ui">Leaving from</span> box beside the search.</li>
     <li>Or tap a tile to see one state only: <span class="ui">All</span>, <span class="ui">Due in</span>, <span class="ui">In house</span> (guests due out today too), <span class="ui">Checked out</span>, <span class="ui">Cancelled, void &amp; no-show</span>. Each tile shows its count; the one chosen is dark.</li>
+    <li>The tile and the date stay when you open a booking and come <b>Back</b>, or reload. The search does not: it holds names and phones, and nothing about a guest is kept on the computer (PAT-12, <span class="d">D27-400</span>).</li>
+    <li><span class="ui">New booking</span>, the orange button beside the search, starts a booking for those who may make one (UXF-17). It is also first in the menu's Bookings section now.</li>
     <li>Click a row. The booking opens in the stay panel (A1.4), where <span class="ui">More options</span> holds the changes in A2.8 and A2.9.</li>
   </ol>
 
@@ -201,7 +203,8 @@
   </figure>
 
   <ul>
-    <li><b>Discount.</b> <span class="ui">Up to 10%</span> by hand, with a reason. <span class="ui">₹ off</span> a night, with a reason. More than 10% only through a named <span class="ui">Promotion</span>.</li>
+    <li><b>Discount.</b> <span class="ui">Up to 10%</span> by hand (the box <span class="ui">Percent</span>), with a <span class="ui">Reason for the discount</span>. <span class="ui">₹ off</span> a night (the box <span class="ui">₹ a night</span>), with a reason. More than 10% only through a named <span class="ui">Promotion</span>.</li>
+    <li><b>Over a company's credit limit.</b> The owner, an Admin or the GM types in the box <span class="ui">Why it is allowed</span>, then <span class="ui">Allow, with reason</span>; the reason is kept in the activity log.</li>
   </ul>
 
   <h3>The two buttons</h3>
@@ -261,7 +264,7 @@
 
   <!-- A2.5 -->
   <h2 id="a2-5"><span class="n">A2.5</span>A walk-in: booked and checked in at once</h2>
-  <p>A guest at the desk with no booking. Start from the room, not from the menu.</p>
+  <p>A guest at the desk with no booking. Start from the room, or from <span class="ui">Walk-ins</span>: its orange <span class="ui">New walk-in</span> opens New booking for tonight with the source <span class="ui">Walk-in</span> chosen and <span class="msg">“A walk-in, tonight. Pick their room, then check them in, or save the booking.”</span>; pick the room in the <span class="ui">Room</span> box, then go on from step 2 (UXF-16, <span class="d">D27-400</span>). From a room:</p>
   <ol class="steps">
     <li>Open <span class="ui">Rooms</span> (A1.7) and tap a free room. New booking opens on that room: today, one night, source <span class="ui">Walk-in</span>. Its heading says <span class="msg">“A walk-in into room 301. Check them in, or save the booking.”</span></li>
     <li>Type the guest's name and phone, as in A2.2. Check the room type, meal plan, adults and the price.</li>
@@ -518,7 +521,7 @@
     <ol class="callouts">
       <li>Change dates or guests</li>
       <li>View voucher</li>
-      <li>Move to another room: grey until the guest has arrived, and it says why</li>
+      <li>Move to another room: changes the room already given, before arrival too</li>
       <li>What this booking includes</li>
       <li>Cancel this booking: the guest cancelled (A2.9)</li>
       <li>Void this booking: it should never have existed (A2.9)</li>
@@ -533,7 +536,7 @@
       <tr><td>View voucher</td><td>The voucher to look at, print or save. Sends nothing. Only for a confirmed booking still to arrive.</td></tr>
       <tr><td>Undo check-in</td><td>On a guest in the house: back to confirmed, arriving. The owner, an Admin, or the GM while Front desk rules allow it (A2.9). Reception sees <span class="ui">Ask the GM to undo the check-in</span>.</td></tr>
       <tr><td>Assign room</td><td>A booking still to arrive with no room yet: the rooms as tiles, its own type first, each with its state (A3.1). No need to find the guest again on the Calendar.</td></tr>
-      <tr><td>Move to another room</td><td>Once the guest is in the house. Before that, give the room with Assign room, above.</td></tr>
+      <tr><td>Move to another room</td><td>A guest in the house, or a booking still to arrive that already has a room: before arrival the whole stay goes to the new room and nothing is charged (<span class="d">D27-400</span>). A booking with no room yet says <span class="msg">“They have no room yet - give them one with Assign room.”</span></td></tr>
       <tr><td>Change room type</td><td>On a guest in the house: a move to a room of another type, and the booking becomes that type (A2.8, below).</td></tr>
       <tr><td>Exchange with another guest</td><td>Two guests in the house swap rooms.</td></tr>
       <tr><td>What this booking includes</td><td>The extras on the booking.</td></tr>
