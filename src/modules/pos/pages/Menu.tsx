@@ -14,7 +14,7 @@ import { DishProfitTab } from "@/modules/pos/components/DishProfitTab";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 import { getModules } from "@/data/repositories";
-import { getMenu, addCategory, addItem, toggleItem, takeItemOff, putItemBack, takeAddonOff, putAddonBack, importMenu, importAddons, setItemPrepMinutes, setItemMrp, setCategoryPrepMinutes, setItemCourse, setCategoryCourse, setCategoryTaxKind, type SectionHeading, listPromotions, addPromotion, amendPromotion, saveVariations, listAddonGroups, addAddonGroup, editAddonGroup, setGroupDishes, addAddonOption, editAddonOption, removeAddonOption, type OffFor, type Promotion, type MenuCategory, type MenuItem, type VariationKind, type Addon, type AddonGroupSetup } from "@/modules/pos/data/till";
+import { getMenu, addCategory, addItem, toggleItem, takeItemOff, putItemBack, takeAddonOff, putAddonBack, importMenu, importAddons, setItemPrepMinutes, setItemMrp, setCategoryPrepMinutes, setItemCourse, setCategoryCourse, setCategoryTaxKind, setCategoryLiquorBill, type SectionHeading, listPromotions, addPromotion, amendPromotion, saveVariations, listAddonGroups, addAddonGroup, editAddonGroup, setGroupDishes, addAddonOption, editAddonOption, removeAddonOption, type OffFor, type Promotion, type MenuCategory, type MenuItem, type VariationKind, type Addon, type AddonGroupSetup } from "@/modules/pos/data/till";
 import { ReadFailed, ReadStale } from "@/components/ui";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
 import { ImportDialog } from "@/components/flows/ImportDialog";
@@ -803,6 +803,13 @@ function CategoryCard({ category, hotelId, servesAlcohol, dishesByGroup, onChang
     onChanged();
   };
 
+  const setLiquorBill = async (on: boolean) => {
+    const res = await setCategoryLiquorBill(hotelId, category.id, on);
+    if (!res.ok) return toast.error("Not changed", res.reason ?? "Refused.");
+    toast.success("Saved", `${category.name}: ${on ? "prints on the liquor bill" : "prints on the food bill"}.`);
+    onChanged();
+  };
+
   return (
     <Card>
       {/* Wraps on a phone: the heading picker goes under the name rather
@@ -860,6 +867,16 @@ function CategoryCard({ category, hotelId, servesAlcohol, dishesByGroup, onChang
           )}
           <option value="other">Everything else</option>
         </NativeSelect>
+        {/* Which paper it prints on when food and liquor are billed apart
+            (Amrapali, 29 November; 279). Alcohol always does: shown ticked. */}
+        <div className="basis-full">
+          <Checkbox
+            label="Prints on the liquor bill (for example cigarettes). Alcohol always does."
+            checked={category.taxKind === "alcohol" || Boolean(category.onLiquorBill)}
+            disabled={category.taxKind === "alcohol"}
+            onCheckedChange={(on) => void setLiquorBill(on)}
+          />
+        </div>
       </div>
 
       <ul className="divide-y divide-grey-100">

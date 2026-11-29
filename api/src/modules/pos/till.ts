@@ -211,7 +211,7 @@ till.get("/:code/till/menu", async (c) => {
     if (!hotelId) return null;
 
     const { rows } = await client.query<{
-      category_id: string; category: string; tax_kind: string | null;
+      category_id: string; category: string; tax_kind: string | null; on_liquor_bill: boolean;
       id: string | null;
       name: string | null; price: string | null; mrp: string | null; tax_rate: string | null;
       is_active: boolean | null; sort_order: number;
@@ -228,7 +228,7 @@ till.get("/:code/till/menu", async (c) => {
       /* Left join, so a category with nothing in it still appears.
          A kitchen that has created "Desserts" and not filled it needs
          to see the empty shelf, not wonder where it went. */
-      `select c.id::text as category_id, c.name as category, c.tax_kind,
+      `select c.id::text as category_id, c.name as category, c.tax_kind, c.on_liquor_bill,
               i.id::text, i.name, i.price::text, i.mrp::text,
               ${DISH_TAX_RATE}::text as tax_rate,
               i.is_active, coalesce(i.sort_order, 0) as sort_order,
@@ -261,6 +261,8 @@ till.get("/:code/till/menu", async (c) => {
       /** The tax heading it sells under (D22-4). Null is not set: a dish
           in it with no rate of its own cannot be rung. */
       taxKind: string | null;
+      /** Prints on the Liquor bill when billed apart (279); alcohol always does. */
+      onLiquorBill: boolean;
       /** The default for everything in it. Null means nobody has said. */
       prepMinutes: number | null;
       /** Which course everything in here belongs to. Null is not part of
@@ -302,6 +304,7 @@ till.get("/:code/till/menu", async (c) => {
       if (!cat) {
         cat = {
           id: r.category_id, name: r.category, taxKind: r.tax_kind,
+          onLiquorBill: r.on_liquor_bill,
           prepMinutes: r.category_prep_minutes,
           course: r.category_course, items: [],
         };
@@ -987,6 +990,30 @@ till.post("/:code/till/menu/categories/:id/tax-kind", async (c) => {
     );
     if (!rows[0]) return refuse("No such category.");
     return { ok: true as const, name: rows[0].name, kind };
+  });
+
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
+});
+
+/* PRINTS ON THE LIQUOR BILL (Amrapali, 29 November; migration 279): a section
+   whose dishes go on the Liquor bill when food and liquor are billed apart -
+   cigarettes, say. Alcohol always does, whatever this says. */
+till.post("/:code/till/menu/categories/:id/liquor-bill", async (c) => {
+  const input = await c.req.json<{ on?: unknown }>().catch(() => ({} as { on?: unknown }));
+  if (typeof input.on !== "boolean") return c.json(refuse("On or off?"), 409);
+
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const { rows } = await client.query<{ name: string }>(
+      `update pos_menu_categories set on_liquor_bill = $3, updated_at = now()
+        where id = $1 and hotel_id = $2
+        returning name`,
+      [c.req.param("id"), hotelId, input.on],
+    );
+    if (!rows[0]) return refuse("No such category.");
+    return { ok: true as const, name: rows[0].name, onLiquorBill: input.on };
   });
 
   if (!result) return c.json({ error: "No such property." }, 404);
@@ -1859,7 +1886,7 @@ export async function readOrder(client: Client, orderId: string) {
     numbered_addons: LineAddons | null;
     extra_kind: "custom" | "numbered" | null;
     kot_no: number | null; kot_kind_id: string | null; kot_kind_name: string | null;
-    packing: boolean;
+    packing: boolean; on_liquor_bill: boolean;
   }>(
     `select l.id::text, l.name, l.qty::text, l.unit_price::text,
             l.tax_rate::text, l.tax_scheme, l.note, l.voided, l.kot_status,
@@ -1867,7 +1894,8 @@ export async function readOrder(client: Client, orderId: string) {
             l.parent_line_id::text, l.variation_id::text, l.addon_id::text,
             l.item_id::text, l.extra_choice_ids::text[] as extra_choice_ids,
             l.numbered_addons, l.extra_kind,
-            l.kot_no, k.id::text as kot_kind_id, k.name as kot_kind_name, l.packing
+            l.kot_no, k.id::text as kot_kind_id, k.name as kot_kind_name, l.packing,
+            app.pos_line_on_liquor_bill(l.id) as on_liquor_bill
        from pos_order_lines l
        left join staff s on s.id = l.added_by
        /* A sent line's kind; one sent before kinds were stamped (211) by its
@@ -1902,17 +1930,28 @@ export async function readOrder(client: Client, orderId: string) {
     [orderId]);
 
   /* Food and liquor on separate bills (the owner, 25 November): each
-     scheme's own figures, from the same split, so the two papers add up. */
-  const { rows: schemes } = await client.query<{
-    tax_scheme: "gst" | "vat"; net: string; discount: string; service: string; taxable: string; tax: string;
+     paper's share of the same split, so the two add up (279: a ticked
+     section such as Cigarettes goes on the Liquor bill with the alcohol). */
+  const { rows: partRows } = await client.query<{
+    part: "food" | "liquor"; tax_scheme: "gst" | "vat"; tax_rate: string;
+    net: string; discount: string; service: string; taxable: string; tax: string;
   }>(
-    `select t.tax_scheme, sum(t.rate_net)::text as net, sum(t.discount)::text as discount,
-            sum(t.taxable - t.rate_net + t.discount)::text as service,
-            sum(t.taxable)::text as taxable, sum(t.tax)::text as tax
-       from app.pos_order_by_tax($1) t
-      group by t.tax_scheme
-      order by t.tax_scheme`,
+    `select p.part, p.tax_scheme, p.tax_rate::text, p.net::text, p.discount::text,
+            p.service::text, p.taxable::text, p.tax::text
+       from app.pos_order_parts($1) p`,
     [orderId]);
+  const partOf = (part: "food" | "liquor") => {
+    const mine = partRows.filter((r) => r.part === part);
+    /* In paise, so the sum is not a float accident. */
+    const sum = (k: "net" | "discount" | "service" | "taxable" | "tax") =>
+      mine.reduce((t, r) => t + Math.round(Number(r[k]) * 100), 0) / 100;
+    return {
+      net: sum("net"), discount: sum("discount"), service: sum("service"),
+      taxable: sum("taxable"), tax: sum("tax"),
+      taxes: mine.filter((r) => Number(r.tax) !== 0)
+        .map((r) => ({ scheme: r.tax_scheme, rate: Number(r.tax_rate), tax: Number(r.tax) })),
+    };
+  };
 
   /* What was actually taken, and how. One row for an ordinary bill,
      several when the guest paid part cash and part card. Empty while the
@@ -2066,6 +2105,8 @@ export async function readOrder(client: Client, orderId: string) {
          (typed) or numbered (on a dish already sent). Null on a dish or a
          side. Its own quantity; the bill reads "+ Extra papad". */
       extra: l.extra_kind,
+      /* Prints on the Liquor bill when billed apart (279). */
+      onLiquorBill: l.on_liquor_bill,
     })),
     net: Number(total[0]!.net),
     /* The discount as APPLIED, which is what the arithmetic used. type and
@@ -2084,10 +2125,8 @@ export async function readOrder(client: Client, orderId: string) {
     tax: Number(total[0]!.tax),
     taxes: taxes.map((t) => ({ scheme: t.tax_scheme, rate: Number(t.tax_rate), tax: Number(t.tax) })),
     separateBills: h.separate_bills,
-    schemes: schemes.map((t) => ({
-      scheme: t.tax_scheme, net: Number(t.net), discount: Number(t.discount),
-      service: Number(t.service), taxable: Number(t.taxable), tax: Number(t.tax),
-    })),
+    /* The Food and Liquor bills' own figures and tax lines (279). */
+    parts: { food: partOf("food"), liquor: partOf("liquor") },
     gross: Number(total[0]!.gross),
     roundOff: Number(total[0]!.round_off),
     payable: Number(total[0]!.payable),

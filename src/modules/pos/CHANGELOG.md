@@ -11,6 +11,45 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-29 · Cigarettes on the Liquor bill (Amrapali, via the owner; D27-396)
+
+**Asked for:** "In food & liquor separate bills, cigarette should be added in liquor bill." Built on the master's
+recommendation under D27-396 (build all, don't ask): a tick per menu section, alcohol always on the liquor bill.
+
+**Shipped**
+- Migration 279: `pos_menu_categories.on_liquor_bill` (off by default); `app.pos_line_on_liquor_bill(line)` - a VAT
+  line, a line in an Alcohol or ticked section, or an add-on under such a dish (a typed line with no dish: food);
+  `app.pos_order_parts(order)` - `app.pos_order_by_tax`'s groups cut into food and liquor by each part's share of the
+  group's net (discount, service charge and tax alike), liquor rounded and food the rest, so the parts add up to each
+  group to the paisa and a group wholly on one paper is that paper's whole (the VAT bill is unchanged).
+- The order: each line's `onLiquorBill`; `parts.food` / `parts.liquor` (net, discount, service, taxable, tax and the
+  tax lines by scheme and rate) replace `schemes`.
+- `POST /:code/till/menu/categories/:id/liquor-bill` `{ on }` (MENU, as the section's tax heading); the menu read
+  carries `onLiquorBill`. Menu screen: under a section's name, "Prints on the liquor bill (for example cigarettes).
+  Alcohol always does." (ticked and greyed on an Alcohol section).
+- BillSlip: `hasFoodAndLiquor` and `partOf` read the line flag and `parts`; the Liquor bill may carry CGST/SGST beside
+  its VAT, still names the VAT bill and has no round off; the Food bill keeps the round off. The Separate bills button
+  shows when both papers have lines.
+
+**Proved**
+- `api/test/modules/pos/separateBills.test.ts` 5 passed (3 new): food, a whisky under VAT, cigarettes in a ticked Bar
+  section and a cola in an unticked one, both at 28% so they share a group; 10% off and a 5% service charge: every
+  part figure adds up to the bill's, to the paisa; the cigarettes and their GST at 28% on the liquor part, the cola on
+  food; the round off all the food's; paid, the VAT bill equals the VAT lines' taxable + VAT and the liquor part's VAT;
+  unticked, the cigarettes go back to food; the tick refused to a waiter (403) and for "yes" (409). With till.ts and
+  279 taken back to cp6, all 5 failed.
+- `src/modules/pos/separateBills.test.tsx` 3 passed (1 new): the two slips with cigarettes - CGST 14% 37.80 and SGST
+  14% 37.80 beside VAT 10% 54.00 on Liquor, 939.60; the cola's CGST on Food, round off 0.20, 1,060.40. With BillSlip
+  taken back, 2 failed.
+- `db/tests/rerun.sh`: all 279 migrations re-runnable; `db/tests/run.sh`: all 2119 assertions passed. API
+  `test/modules/pos test/modules/reports`: 57 files, 485 passed. `npx vitest run src/modules/pos src/modules/reports`:
+  55 files, 327 passed. Both type checks clean.
+
+**Left open:** the GM at Amrapali ticks Cigarettes on the Menu after the release. Pictures: the Menu's (A8-34 and
+others) have no tick.
+
+---
+
 ## 2026-11-25 · Wave 3, the restaurant, kitchen and approvals (D27-400, the council's plan)
 
 **Asked for:** the owner's "go with the council" and "build everything, don't ask" (D27-400), lane wave 3

@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { DocumentReport } from "@/modules/reports/components/DocumentReport";
+import { Input } from "@/components/ui";
 import { dateShort } from "@/lib/format";
 import { BUSINESS_DATE } from "@/data/repositories";
 
@@ -11,16 +13,22 @@ import { BUSINESS_DATE } from "@/data/repositories";
    manager.ts), where every figure's source is written down once, and
    drawn by ReportView. A "-" is a figure this system does not hold; the
    footnote says so.
+
+   Any day up to the business date (Amrapali, 29 November: "day wise
+   manager report to download"): the screen, its PDF, Excel and CSV and
+   its email all ask for the day chosen.
    ══════════════════════════════════════════════════════════════════ */
 
 export default function ManagerReportPage() {
+  const [asOn, setAsOn] = useState(BUSINESS_DATE);
   return (
     <DocumentReport
       report="manager"
       title="Manager report"
-      period={`As on ${dateShort(BUSINESS_DATE)}`}
-      query={{ asOn: BUSINESS_DATE }}
+      period={asOn ? `As on ${dateShort(asOn)}` : "Choose the date"}
+      query={asOn ? { asOn } : undefined}
       what="the manager report"
+      controls={<Input type="date" aria-label="As on" value={asOn} max={BUSINESS_DATE} onChange={(e) => setAsOn(e.target.value)} />}
     />
   );
 }
