@@ -36,17 +36,17 @@ export const SHOTS = [
   /* N4 free for the run: a paid bill left on it from the last run is cleared,
      as the waiter would. */
   { id: "A8-00b", title: "Clear N4 if a paid bill is on it", noShot: true, as: "General Manager",
-    path: "/pos/5EL/tables", steps: [{ clickIf: "label:Clear N4" }, { wait: 1500 }] },
+    path: "/pos/5EL/tables", steps: [{ waitFor: "text:Non A/C" }, { wait: 1500 }, { clickIf: "label:Clear N4" }, { wait: 1500 }] },
 
   /* ── Tables: a new order ──────────────────────────────────────────── */
   {
-    id: "A8-01", title: "Tables: the room as it stands", as: "General Manager",
+    id: "A8-01", title: "Tables: the room as it stands", as: "General Manager", size: "tall",
     path: "/pos/5EL/tables", steps: [{ clickIf: "text:Got it" }],
     marks: [
       { n: 1, at: "text:Kitchen KOTs: Virtual Kitchen - online", side: "bottom" },
-      { n: 2, at: "text:Free", side: "bottom" },
-      { n: 3, at: "label:Add a round to AC1", side: "right" },
-      { n: 4, at: "label:Print the bill for AC1", side: "bottom" },
+      { n: 2, at: "text:Running", side: "bottom" },
+      { n: 3, at: "label:Add a round to AC3", side: "top" },
+      { n: 4, at: "label:Print the bill for AC3", side: "bottom" },
     ],
   },
   {
@@ -141,12 +141,15 @@ export const SHOTS = [
   },
   {
     id: "A8-10", title: "The Kitchen screen", as: "Chef", size: "wall",
-    path: "/pos/5EL/kitchen", steps: [{ clickIf: "text:All" }, { clickIf: "text:Got it" }],
+    path: "/pos/5EL/kitchen", steps: [{ waitFor: "text:Ordered" }, { clickIf: "text:All" }, { clickIf: "text:Got it" },
+      /* "for Paneer Tikka" is under a custom add-on on the fire column; the first match is further down the left. */
+      { eval: `[...document.querySelectorAll("body *")].filter((e) => e.children.length === 0 && e.innerText?.trim() === "for Paneer Tikka" && e.getBoundingClientRect().left > innerWidth / 2)[0]?.setAttribute("data-m2", "1")` }],
     marks: [
-      { n: 1, at: "text:1 × Paneer Tikka", side: "right" },
-      { n: 2, at: "text:for Paneer Tikka", side: "right" },
+      { n: 1, at: "text:1 × Masala Chai", side: "right" },
+      { n: 2, at: "css:[data-m2]", side: "right" },
       { n: 3, at: "label:Which KOTs", side: "bottom" },
       { n: 4, at: "text:By stage", side: "bottom" },
+      { n: 5, at: "text:Chime on", side: "bottom" },
     ],
   },
   {
@@ -161,7 +164,7 @@ export const SHOTS = [
     path: "/pos/5EL/kitchen", steps: [{ click: "css:[aria-label='Which KOTs'] button:nth-of-type(1)" }] },
   {
     id: "A8-12", title: "The Kitchen screen on a phone", as: "Chef", size: "phone",
-    path: "/pos/5EL/kitchen",
+    path: "/pos/5EL/kitchen", steps: [{ waitFor: "text:Ordered", ms: 30000 }, { wait: 500 }],
     marks: [{ n: 1, at: "css:[data-kitchen-choices]", side: "bottom" }],
   },
 
@@ -189,8 +192,11 @@ export const SHOTS = [
     id: "A8-15", title: "The Till: the bill, and how it is paid", as: "General Manager",
     /* 21 Oct: the order's buttons scrolled into view - with the printers
        online the page no longer sits low enough to show Cash and Part. */
-    path: "/pos/5EL/tables", steps: [{ click: "label:Open N4" }, { waitFor: "text:+ Extra papad" },
-      { scroll: "text:Kitchen has it all" }, { wait: 500 }],
+    /* 26 Nov: Tables' Bill sheet has no Customise; the Till does, and its rarer
+       buttons (Part - pay two ways) are under More. */
+    size: "tall",
+    path: "/pos/5EL/till", steps: [{ clickIf: "text:Got it" }, { click: "text:· N4", nth: 0 }, { waitFor: "text:+ Extra papad", ms: 20000 },
+      { click: "text:More" }, { waitFor: "text:Part - pay two ways" }, { scroll: "text:Kitchen has it all" }, { wait: 500 }],
     marks: [
       { n: 1, at: "text:+ Extra papad", side: "left" },
       { n: 2, at: "label:Customise Paneer Tikka", side: "top" },
@@ -278,8 +284,11 @@ export const SHOTS = [
       { click: "text:N5" }, { waitFor: "text:This round" },
       { click: "text:Dal Tadka" }, { click: "text:Butter Roti" }, { click: "label:One more Butter Roti" },
       { click: "text:Send" }, { waitFor: TOAST, ms: 10000 }, { wait: 1500 },
-      { click: "label:Open N5" }, { waitFor: "text:Kitchen has it all", ms: 10000 },
     ] },
+  /* 26 Nov: Tables' Bill sheet settles over Tables; the Till is where "Settled today" lists the bill (A8-27). */
+  { id: "A8-26a2", title: "The Till, N5 open", as: "General Manager", noShot: true,
+    path: "/pos/5EL/till",
+    steps: [{ clickIf: "text:Got it" }, { click: "text:· N5", nth: 0 }, { waitFor: "text:Kitchen has it all", ms: 20000 }] },
   {
     id: "A8-26", title: "Taking cash for a bill", as: "General Manager",
     marks: [
