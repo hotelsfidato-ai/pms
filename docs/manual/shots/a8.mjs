@@ -418,7 +418,7 @@ export const SHOTS = [
     ],
   },
   {
-    id: "A8-34", title: "The Menu: dishes and sections", as: "Owner",
+    id: "A8-34", title: "The Menu: dishes and sections", as: "Owner", size: "long",
     path: "/pos/5EL/menu", steps: [{ clickIf: "text:Got it" }, { waitFor: "text:PDF" }, { wait: 1500 }, { eval: `[...document.querySelectorAll("button")].find((b) => b.innerText.trim() === "PDF")?.parentElement.setAttribute("data-exp", "1")` }],
     marks: [
       { n: 1, at: "text:Dishes", nth: 0, side: "bottom" },
@@ -428,6 +428,7 @@ export const SHOTS = [
       { n: 5, at: "text:Change variations", nth: 0, side: "bottom" },
       { n: 6, at: "text:Take off", nth: 0, side: "bottom" },
       { n: 7, at: "css:[data-exp]", side: "bottom" },
+      { n: 8, at: "text:Prints on the liquor bill", nth: 0, side: "right" },
     ],
   },
   {
