@@ -6561,6 +6561,16 @@ copy will see of theirs.**
 
 ---
 
+### 485 · The local Postgres dies when a chat session ends (26 and 29 November)
+
+Twice the keeper-started Postgres stopped exactly when the master's chat session ended (pg.log: 0xC000026B, the
+app-close signal, 26 Nov 20:35 and again later), and a helper found it down at the start of its next run. A helper
+correctly reported it instead of starting it. **The rule:** at the start of every resumed session, and before
+sending any helper that needs the database, check `pg_isready` on 55432 and start it through the WMI keeper
+(local-postgres-start) if it is down.
+
+---
+
 ### 484 · A helper's: `npx eslint` downloaded a package nobody approved (25 November)
 
 The Wave 2 restaurant helper ran `npx eslint` to lint its files. The project has no ESLint, so npx fetched
