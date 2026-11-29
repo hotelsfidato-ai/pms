@@ -379,6 +379,8 @@ export const SHOTS = [
       { n: 6, at: "css:[data-m=guest1]", side: "left" },
       { n: 7, at: "text:Due in", nth: 0, side: "left" },
       { n: 8, at: "css:#__box_export", side: "right" },
+      { n: 9, at: "text:New booking", nth: 1, side: "top" },
+      { n: 10, at: "css:thead th", side: "left" },
     ],
   },
   {
@@ -511,12 +513,14 @@ export const SHOTS = [
   },
   {
     id: "A1-17", title: "Walk-ins: the record, and how one is taken", as: "Reception",
-    path: "/h/5EL/walk-ins", steps: [{ clickIf: "text:Got it" }, { waitFor: "text:Take a walk-in from the Calendar", ms: SLOW }, { settle: true }, FRESH,
-      TAG("Take a walk-in from the Calendar", 2, "box")],
+    path: "/h/5EL/walk-ins", steps: [{ clickIf: "text:Got it" }, { waitFor: "text:Or from the Calendar", ms: SLOW }, { settle: true }, FRESH,
+      TAG("Or from the Calendar", 2, "box")],
     marks: [
       { n: 1, at: "text:Guests taken at the desk without a booking", side: "right" },
-      { n: 2, at: "css:[data-m=box]", side: "left" },
-      { n: 3, at: "css:tbody tr:first-child", side: "left" },
+      { n: 2, at: "css:input[type=date]", side: "bottom" },
+      { n: 3, at: "text:New walk-in", nth: 0, side: "right" },
+      { n: 4, at: "css:[data-m=box]", side: "left" },
+      { n: 5, at: "css:tbody tr:first-child", side: "left" },
     ],
   },
   {
