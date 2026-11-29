@@ -2,6 +2,7 @@
 
 One line per chapter and picture set, in the order they were committed; the decision numbers are the owner's.
 
+- 29 Nov, A8 and A11 (Amrapali's asks, 29 November): A11-04 and A11-05 retaken with the Manager report's As on day box; A8-34 retaken long, with arrow 8 and a callout on Prints on the liquor bill (the demo's two Course Wire test sections from 22 Oct push Starters down). A11-39 not retaken: the email window's words changed.
 - 29 Nov, A8 (D27-400): retaken A8-01 (tall; the running table AC3, Print and Bill under their icons), A8-10, A8-11, A8-12 (the Kitchen screen; A8-10 has a fifth arrow and callout, Chime on / off), A8-15 (now on the Till, with More; Tables' Bill sheet has no Customise), A8-26 (the Till), A8-31, A8-32 (Finalize), A8-33 (the Terminal) and A8-40. Not retaken: Ready with Undo, the pad's "Already sent" (no figure shows it), A8-16 and the later Till pictures (the script's route no longer matches the screens), the Restaurant setup pictures (another lane is changing them).
 - 29 Nov, A12 (D27-400): A12-03 retaken (Refuse apart from Approve).
 - 29 Nov, A6 (D27-400): A6-37 ("5 of 5 ticked") and A6-38 (the note's label above its box) retaken. No figure shows Back to dirty.
