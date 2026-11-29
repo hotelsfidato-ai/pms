@@ -904,6 +904,14 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **29 November, Amrapali's asks (via the owner):** (1) day-wise Manager report to download - NOT built: the page is
+> fixed to today; a helper adds the day picker; (2) cigarettes on the liquor bill - NOT built: the split is by tax
+> scheme; a helper adds "Prints on the liquor bill" per menu section (alcohol always; the GM ticks Cigarettes), with
+> per-part figures from the server (migration 279 or next free) - the master's recommendation under D27-396;
+> (3) the itemised sale report - DONE (Item sales, release 23); (4) a cashier-only account - possible today with the
+> Waiter role (orders, KOTs, bills, payment, day end; nothing else). Then a training guide for the hotel (PDF) covering
+> all four. Release 25 still not done by the owner (live: release 24); release 26 will hold 25 + these + the retakes.
+
 > **25 November, 22:15:** (1) the owner's release 25; then the read-only check (bundle, fac7eb37, DB 278, nginx
 > limits, no errors) and recycle release-r25, junctions out; (2) retake the stale manual pictures the lanes listed
 > (CHANGELOG 25 Nov, Waves 1-3, "Left open"); (3) SEC-24 in deploy/n8n/pms-send-crs.json (linkify only the PMS's own
