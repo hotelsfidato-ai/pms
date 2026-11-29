@@ -105,15 +105,13 @@ export const SHOTS = [
   {
     id: "A3-T1", title: "Assign a room: the waiting list, the room, Assign the room", as: "Reception",
     path: "/h/5EL/stay", steps: [{ clickIf: "text:Got it" }, { waitFor: "text:Assign room", ms: SLOW }, { settle: true }, FRESH,
-      { click: "text:Assign room" }, { waitFor: "text:A3 Test Desai", ms: SLOW }, { wait: 800 },
-      { click: "text:A3 Test Desai" }, { waitFor: "css:[role=dialog] select", ms: SLOW }, { wait: 600 },
-      { eval: `(() => { const s = document.querySelector('[role=dialog] select'); const o = [...s.options].find((o) => o.textContent.trim().startsWith('204 ·'));
-        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, o.value);
-        s.dispatchEvent(new Event('change', { bubbles: true })); })()` },
-      { wait: 600 }],
+      /* 29 Nov: the rooms are tiles now, not a drop-down; P6MSG Guest (a Superior, no room) and the clean 208. */
+      { click: "text:Assign room" }, { waitFor: "text:P6MSG Guest", ms: SLOW }, { wait: 800 },
+      { click: "text:P6MSG Guest", nth: 0 }, { waitFor: "text:208", ms: SLOW }, { wait: 600 },
+      { click: "text:208", nth: 1 }, { wait: 600 }],
     marks: [
-      { n: 1, at: "css:[role=dialog] ul", side: "right" },
-      { n: 2, at: "css:[role=dialog] select", side: "right" },
+      { n: 1, at: "text:P6MSG Guest", nth: 0, side: "right" },
+      { n: 2, at: "text:208", nth: 1, side: "right" },
       { n: 3, at: "text:Assign the room", side: "top" },
     ],
   },

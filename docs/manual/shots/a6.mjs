@@ -564,11 +564,11 @@ export const SHOTS = [
     steps: [ROOMS, { scroll: "css:[data-hk-room='209']" }, { click: "label:Mark room 209 inspected" },
       { waitFor: "css:[data-checklist-item]" },
       { click: "label:Linen spotless: OK" }, { click: "label:Bathroom spotless: failed" },
-      { type: ["label:What is wrong with Bathroom spotless", "Hair in the basin"] },
+      { type: ["css:[role=dialog] input:not([type=checkbox]):not([type=radio]), [role=dialog] textarea", "Hair in the basin"] },
       { click: "label:AC and lights work: OK" }, { click: "label:Nothing left behind: OK" }, { wait: 400 }],
     marks: [
       { n: 1, at: "label:Linen spotless: OK", side: "top" },
-      { n: 2, at: "label:What is wrong with Bathroom spotless", side: "top" },
+      { n: 2, at: "css:[role=dialog] input:not([type=checkbox]):not([type=radio]), [role=dialog] textarea", side: "top" },
       { n: 3, at: "css:[data-checklist-save]", side: "top" },
     ],
   },

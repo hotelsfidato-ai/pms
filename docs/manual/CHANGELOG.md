@@ -2,6 +2,17 @@
 
 One line per chapter and picture set, in the order they were committed; the decision numbers are the owner's.
 
+- 29 Nov, A8 (D27-400): retaken A8-01 (tall; the running table AC3, Print and Bill under their icons), A8-10, A8-11, A8-12 (the Kitchen screen; A8-10 has a fifth arrow and callout, Chime on / off), A8-15 (now on the Till, with More; Tables' Bill sheet has no Customise), A8-26 (the Till), A8-31, A8-32 (Finalize), A8-33 (the Terminal) and A8-40. Not retaken: Ready with Undo, the pad's "Already sent" (no figure shows it), A8-16 and the later Till pictures (the script's route no longer matches the screens), the Restaurant setup pictures (another lane is changing them).
+- 29 Nov, A12 (D27-400): A12-03 retaken (Refuse apart from Approve).
+- 29 Nov, A6 (D27-400): A6-37 ("5 of 5 ticked") and A6-38 (the note's label above its box) retaken. No figure shows Back to dirty.
+- 29 Nov, A1 (D27-400): A1-5 (New booking, sort, two new callouts), A1-13 and A1-15 (the Calendar's date box), A1-17 (Leaving from, New walk-in, Or from the Calendar; five callouts), A1-T16 (Figure A5-01) retaken.
+- 29 Nov, A2 (D27-400): A2-01 (Leaving from box, New booking), A2-04 (Save booking and Check in now), A2-05, A2-06, A2-16 (Move to another room open before arrival), A2-19 (the room tiles and the box to type under them) retaken. Not retaken: A2-41 (the demo's waitlist is empty).
+- 29 Nov, A3 (D27-400): A3-T1 retaken (the room tiles). Not retaken: A3-T11 (needs a live check-in of a booking set up for it).
+- 29 Nov, A5 (D27-400): A5-02 retaken (Take payment and check out, the leaving-early question). Not retaken: A5-T6.
+- 29 Nov, A10 (D27-400): A10-01 retaken (Name or phone).
+- 29 Nov, A0 (D27-400): A0-4 and A0-11 retaken (the sidebar's brighter labels, New booking first in Bookings).
+- 29 Nov, A4, A7, A9 (D27-400): pictures not retaken. A4's demo bill (A4 Test Kulkarni) is already at the end of the chapter's run, so A4-03 to A4-17 cannot be taken again without a fresh booking; A7's closed-day card needs a night audit close; A9-04 and A9-05 show no second delivery.
+
 - 25 Nov, A1 (D27-400, wave 3, front desk): Arrivals' New booking; the empty lists' next step (Calendar, New booking, Arrivals); the stay lists sort by Room, Guest, Arrival, Departure or Balance; the Calendar's date box; Walk-ins' New walk-in, Leaving from and Or from the Calendar; Start here's check-out line. Pictures stale: A1-5 (no New booking, no sort marks), A1-17 (Walk-ins' old box, no New walk-in), the Calendar's toolbar pictures (no date box).
 - 25 Nov, A2 (D27-400, wave 3, front desk): A2.1's Leaving from, the tile and date kept on Back and never the search, New booking in the title row and first in the menu; A2.3's Percent, Reason for the discount and Why it is allowed as labels; A2.5's New walk-in; A2.8's Move before arrival. Pictures stale: A2-01 (no New booking, bare date box), A2-05 (the discount boxes), A2-16 (Move no longer grey before arrival).
 - 25 Nov, A3 (D27-400, wave 3, front desk): A3.1 says a yes to offers already given is shown with its day, not asked again; after Check in the panel shows the green Room …, in house card with the next steps, no Settle and check out until opened again; the stay panel's facts are in ordinary type, only the balance bold. Pictures stale: A3-T11 (Figure A3-03 shows Settle and check out), the check-in window pictures where the guest had agreed before.
