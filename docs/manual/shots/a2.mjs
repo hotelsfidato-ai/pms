@@ -65,7 +65,8 @@ export const SHOTS = [
     path: "/h/5EL/reservations", steps: [{ clickIf: "text:Got it" }, { waitFor: "text:FH-", ms: 20000 }],
     marks: [
       { n: 1, at: "css:input[placeholder='Guest, reference or room']", side: "bottom" },
-      { n: 2, at: "css:input[aria-label='Bookings leaving from']", side: "left" },
+      { n: 2, at: "css:input[type=date]", side: "bottom" },
+      { n: 6, at: "text:New booking", nth: 1, side: "right" },
       { n: 3, at: "text:Due in", nth: 0, side: "bottom" },
       { n: 4, at: "text:Cancelled, void & no-show", side: "left" },
       { n: 5, at: "css:tbody tr:first-child td:nth-child(9)", side: "left" },
@@ -110,7 +111,7 @@ export const SHOTS = [
     ],
   },
   {
-    id: "A2-04", title: "The ID, the advance, the folds and the three buttons", as: "Reception",
+    id: "A2-04", title: "The ID, the advance, the folds and the two buttons", as: "Reception",
     steps: [{ scroll: "text:Save booking" }, { wait: 500 }],
     marks: [
       { n: 1, at: "text:Two letters, IN for India.", side: "right" },
@@ -290,7 +291,7 @@ export const SHOTS = [
   /* ── The panel's More options ─────────────────────────────────────── */
   {
     id: "A2-16", title: "More options on a booking still to arrive", as: "Reception",
-    path: "/h/5EL/reservations", steps: [...OPEN("A2 Test Sharma"), { click: "text:More options" }, { wait: 600 }],
+    path: "/h/5EL/reservations", steps: [...OPEN("Sneha Kulkarni"), { click: "text:More options" }, { wait: 600 }],
     marks: [
       { n: 1, at: "text:Change dates or guests", side: "left" },
       { n: 2, at: "text:View voucher", side: "left" },
@@ -316,11 +317,11 @@ export const SHOTS = [
     marks: [{ n: 1, at: TOAST, side: "left" }],
   },
   {
-    id: "A2-19", title: "Move to another room", as: "Reception",
+    id: "A2-19", title: "Move to another room", as: "Reception", size: "tall",
     path: "/h/5EL/reservations",
-    steps: [...OPEN("A2 Test Kumar"), { click: "text:More options" }, { wait: 600 },
-      { click: "text:Move to another room" }, { waitFor: "text:Move A2 Test Kumar" },
-      { type: ["css:input[placeholder='305']", "302"] }, { wait: 300 }],
+    steps: [...OPEN("Sneha Kulkarni"), { click: "text:More options" }, { wait: 600 },
+      { click: "text:Move to another room" }, { waitFor: "text:Move Sneha Kulkarni" },
+      { type: ["css:input[placeholder='Or type the room number']", "208"] }, { wait: 300 }],
     marks: [
       { n: 1, at: "text:To which room", side: "left" },
       { n: 2, at: "text:From which night", side: "left" },
