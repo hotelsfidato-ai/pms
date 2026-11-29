@@ -484,6 +484,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   /* A section's tax heading on the Menu screen (D22-4): the menu's, as the
      import that also sets it. The tax card's own picker stays GST. */
   [`POST ${H}/till/menu/categories/:id/tax-kind`]: MENU,
+  /* A section on the Liquor bill (279): the menu's, as its tax heading. */
+  [`POST ${H}/till/menu/categories/:id/liquor-bill`]: MENU,
   [`POST ${H}/till/menu/items/:id/toggle`]: MENU,
   [`PUT ${H}/till/menu/items/:id/variations`]: MENU,  // the whole set, D27-192
   [`POST ${H}/till/menu/addon-groups`]: MENU,

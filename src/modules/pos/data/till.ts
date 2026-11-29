@@ -114,6 +114,9 @@ export interface MenuCategory {
   /** Its tax heading (D22-4). Null is not set. Absent in a menu cached
       before 23 September, which reads the same. */
   taxKind?: SectionHeading | null;
+  /** Prints on the Liquor bill when billed apart (279): cigarettes, say.
+      Alcohol always does. */
+  onLiquorBill?: boolean;
   /** The preparation time every dish in here inherits unless it sets
       its own. Null means nobody has said. */
   prepMinutes: number | null;
@@ -174,6 +177,15 @@ export interface OrderLine {
       (typed by staff) or numbered (put on a dish already sent). Its own
       quantity; the bill reads "+ Extra papad". Null or absent otherwise. */
   extra?: "custom" | "numbered" | null;
+  /** Prints on the Liquor bill when billed apart (279): alcohol, a ticked
+      section, or under such a dish. Absent before 29 November: VAT lines. */
+  onLiquorBill?: boolean;
+}
+
+/** One of the two papers of Separate bills (279), from the server's split. */
+export interface BillPart {
+  net: number; discount: number; service: number; taxable: number; tax: number;
+  taxes: { scheme: "gst" | "vat"; rate: number; tax: number }[];
 }
 
 /** A custom add-on as Customise and the pad hold it (D27-291): typed by
@@ -344,9 +356,10 @@ export interface Order {
   vatBill?: string | null;
   /** Printed as two bills, food (GST) and liquor (VAT) - the owner, 25 Nov. */
   separateBills?: boolean;
-  /** Each tax scheme's own figures, from the same split as `taxes`: what the
-      two papers print. `service` is the voluntary charge's share (GST only). */
-  schemes?: { scheme: "gst" | "vat"; net: number; discount: number; service: number; taxable: number; tax: number }[];
+  /** The Food and Liquor bills' own figures and tax lines, cut from the same
+      split as `taxes` (279): what the two papers print. `service` is the
+      voluntary charge's share. Absent on an answer from before 29 November. */
+  parts?: Record<"food" | "liquor", BillPart>;
   /** Bills printed after payment (D27-292): the next one is BILL · DUPLICATE. */
   billsPrinted?: number;
   lines: OrderLine[];
@@ -1283,6 +1296,13 @@ export function setCategoryCourse(
     `/api/hotels/${hotelId}/till/menu/categories/${categoryId}/course`,
     { course },
   );
+}
+
+/** A section on the Liquor bill when billed apart, from the Menu screen (279). */
+export function setCategoryLiquorBill(
+  hotelId: string, categoryId: string, on: boolean,
+): Promise<TillResult> {
+  return write(`/api/hotels/${hotelId}/till/menu/categories/${categoryId}/liquor-bill`, { on });
 }
 
 /** A section's tax heading, from the Menu screen (D22-4). */
