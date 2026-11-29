@@ -48,6 +48,14 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **29 November, 20:30: RELEASE 26 READY AT 6b4a2adf (`release/r26`, copy `.claude/worktrees/release-r26`).** It holds
+> all of release 25 (never installed; its copy release-r25 is now unneeded) plus Amrapali's asks of 29 November (the
+> Manager report for any day; cigarettes on the liquor bill by a per-section tick, migration 279), SEC-40 and SEC-24
+> (C1, one n8n line), and ~40 retaken pictures. Gates green on the first run (`.local/gates-release-r26.log`): web
+> 266/1,762, API 265/3,339, db 2,119, replay 279, PG16, restore, to minute. Website `index-BBdEJGK1.js`. Steps:
+> `.local/release-26-steps.md`. Training guide for Amrapali: `.local/guide/Fidato-PMS-Amrapali-training-29-Nov.pdf`.
+> Mobile push to the owner is OFF in /config (the owner asked for confirmations by phone).
+
 > **25 November, 22:15: RELEASE 25 READY AT fac7eb37 (`release/r25`, copy `.claude/worktrees/release-r25`).**
 > Waves 1 to 3 of the council's plan (D27-400), all nine helper lanes merged; migrations 277 and 278; nginx limits
 > (SEC-21). Full gates green on the FIRST run in the clean copy (`.local/gates-release-r25.log`, 48 min): web 265 /

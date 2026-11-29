@@ -141,6 +141,37 @@ changed chapter's contact sheets before copying it to final.
 
 ---
 
+## 2026-11-29 · Amrapali's four asks, the training guide, release 26 (the owner, 29 November)
+
+**Asked for:** the hotel's WhatsApp: a day-wise Manager report to download; cigarettes on the liquor bill; an
+itemised sale report; a cashier login for orders and billing only. "Check if this is completed and make me a guide
+... to be sent to the client for training"; then the release 26 steps.
+
+**Shipped**
+- Manager report: an As on day box; every download uses that day (no server change needed; a past-day API test).
+- Cigarettes: `pos_menu_categories.on_liquor_bill` (migration 279), `app.pos_line_on_liquor_bill` and
+  `app.pos_order_parts` (food and liquor parts to the paisa), the Menu's tick, the slips with GST beside VAT.
+- Item sales (release 23) and the Waiter role already answered the other two.
+- The training guide PDF (7 pages, `.local/guide/`), with pictures from practice copies.
+- Pictures: ~35 retaken after Waves 1-3 (a84d29 lane) and A11-04, A11-05, A8-34 (long, arrow 8).
+- Release 26 = 6b4a2adf, website `index-BBdEJGK1.js`, steps `.local/release-26-steps.md`.
+
+**Found**
+- The local Postgres stopped twice when a session ended (MEMORY 485).
+- A section added straight in the database does not show on the Menu until the browser's offline copy refreshes;
+  through the screen it shows at once (not a fault for the hotel).
+
+**Proved**
+- Gates on 6b4a2adf, first run: all exit 0 (see HANDOVER).
+
+**Left open**
+- The owner's release 26 (A1-A8, B1, B2, C1); Amrapali's GM ticks Cigarettes; A4 Bill-tab pictures, A3-T11, A5-T6,
+  A7's card and A11-39 need a fresh demo stay or a night audit.
+
+**Commits:** `98bb1865 5ad97288 6b4a2adf 40b09dbb 2bb35687`
+
+---
+
 ## 2026-11-25 · Waves 1 to 3 of the council's plan, built while the owner was away (D27-400)
 
 **Asked for:** "go with the council, start wave 1 after release 24"; then "start everything. Don't ask for permission.
