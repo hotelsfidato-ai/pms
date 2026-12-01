@@ -7,7 +7,8 @@ import { forgetKnocksForTests } from "../src/routes/guestDoor.ts";
    THE ROOM AND THE PHONE (D27-235 2.4), through the door
 
    A guest staying now types their room number and their phone number; the
-   WhatsApp code goes only to the BOOKING's own number, and only when both
+   code goes only to the BOOKING's own email (no WhatsApp code since the
+   owner's 2 December), and only when both
    match. Every answer reads the same, matched or not - the body, the status,
    the length of the ticket - so the door is no "is this number in room 101"
    oracle. Limits per address and per booking; over them, the same answer.
@@ -25,10 +26,11 @@ const sql = async (text: string, params: unknown[] = []) => {
 
 const CODE = `RP${String(process.pid).slice(-1)}${String(process.pid).slice(-2, -1)}`;
 const PHONE = "+91 91234 56780";
+const EMAIL = "rptest.guest@example.com";
 let hotelId: string;
 let stay: string;
 
-type Sent = { channel: string; kind: string; to: { phone: string | null }; data: Record<string, string> };
+type Sent = { channel: string; kind: string; to: { email: string | null }; data: Record<string, string> };
 
 /* The one door out, stood in for by a local receiver (guestDoor.test.ts's way). */
 async function withReceiver<T>(fn: (seen: Sent[]) => Promise<T>): Promise<T> {
@@ -73,8 +75,8 @@ beforeAll(async () => {
   hotelId = (await db.query("select app.provision_property_unchecked($1,'Room Phone API','Nowhere')::text as id",
     [CODE])).rows[0].id;
   await db.query("select app.bulk_create_rooms($1, 'STD', 1::smallint, 101, 102)", [hotelId]);
-  const guest = (await db.query("insert into guests (full_name, phone) values ('RPTEST Guest', $1) returning id::text",
-    [PHONE])).rows[0].id;
+  const guest = (await db.query("insert into guests (full_name, phone, email) values ('RPTEST Guest', $1, $2) returning id::text",
+    [PHONE, EMAIL])).rows[0].id;
   stay = (await db.query(
     `insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out, agreed_rate, status)
      values ($1, app.next_reference($1), $2, (select id from room_types where hotel_id = $1 limit 1),
@@ -103,7 +105,7 @@ afterAll(async () => {
 });
 
 describe("the room and the phone (D27-235 2.4)", () => {
-  it("answers a match and a mismatch the same, and sends only to the booking's own number", async () => {
+  it("answers a match and a mismatch the same, and sends only to the booking's own email", async () => {
     await withReceiver(async (seen) => {
       const right = await send("101", "91234 56780");
       const wrong = await send("101", "91234 56781");
@@ -117,7 +119,7 @@ describe("the room and the phone (D27-235 2.4)", () => {
       await arrived(seen, 1);
       await settle();
       expect(seen).toHaveLength(1);
-      expect(seen[0]).toMatchObject({ channel: "whatsapp", kind: "guest-link-code", to: { phone: PHONE } });
+      expect(seen[0]).toMatchObject({ channel: "email", kind: "guest-link-code", to: { email: EMAIL } });
     });
   });
 

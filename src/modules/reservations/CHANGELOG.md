@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The Booked card's guest's page link only where online check-in is on (the owner, 2 December; lane F)
+
+**Shipped:** `BookedCard` reads the voucher's own guest-messages query (same key) and shows "The guest's page link" only where `onlineCheckIn` is true, beside Send check-in link, which already hid itself. Off by default since migration 282. The route behind it (`POST /stays/:id/guest-link`) is unchanged: the guest's page also carries the bill and the in-stay sections.
+
+**Proved:** `testHotel.test.tsx` - off: neither button; on: both.
+
+---
+
 ## 2026-11-07 · An old system's bookings come in through makeBooking (D27-383 item 7, by the build-all helper)
 
 Admin's Bring in old data (`api/src/modules/admin/oldSystem.ts`) makes each booking to come with `makeBooking`,

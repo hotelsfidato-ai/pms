@@ -9,14 +9,16 @@ import { ask, sha256, tooOften } from "./guestDoorKit.ts";
    THE ROOM AND THE PHONE (D27-235 2.4) - the guest's door without a link
 
    A guest staying now types their room number and their phone number at
-   /g/h/<hotel>. The WhatsApp code goes ONLY to the booking's own number, and
-   only when both match; then the code opens the stay like any other.
+   /g/h/<hotel>. The code goes ONLY to the booking's own email (the owner,
+   2 December: no WhatsApp code; it went to the booking's number on WhatsApp
+   until then), and only when both match; then the code opens the stay like
+   any other.
 
      POST /api/guest/by-room/send  {hotel, room, phone}
        ALWAYS {sent: true, ticket, message} - the same words, a ticket of the
        same length - whether anything matched. On a match the ticket is a new
        booking link's token (only its hash is kept, 181) and the code goes
-       through the door's own machinery (158's guest_code_make, sending.ts);
+       through the door's own machinery (167's guest_email_code_make, sending.ts);
        on none it is random and nothing is written.
      POST /api/guest/by-room/open  {ticket, code}
        {verified: true, unlock} - or ONE refusal for everything else: no such
@@ -37,7 +39,7 @@ import { ask, sha256, tooOften } from "./guestDoorKit.ts";
 export const byRoom = new Hono();
 
 const SENT = "If the room and the number match a guest staying now, a code is on its way "
-  + "to that number on WhatsApp.";
+  + "to the email on that booking. No email on the booking? Ask the desk.";
 const CANNOT_SEND = "Codes cannot be sent yet - sending is not set up on this server. Ask the desk.";
 const REFUSED = "That did not work. Check the code, or ask the desk.";
 
@@ -52,22 +54,23 @@ const addressOf = (c: Context) =>
   || c.req.header("x-forwarded-for")?.split(",")[0]?.trim()
   || "direct";
 
-/** The code for a fresh link, to the booking's own number. */
+/** The code for a fresh link, to the booking's own email (the owner,
+    2 December: no WhatsApp code). The room and the phone still have to match. */
 async function deliver(tokenHash: string): Promise<string | null> {
   const client = await pool.connect();
   try {
     const { rows } = await client.query<{
-      code: string | null; phone: string | null; reservation_id: string; reference: string;
+      code: string | null; email: string | null; reservation_id: string; reference: string;
       guest_name: string; hotel_id: string; hotel_code: string; hotel_name: string;
-    }>("select * from app.guest_code_make($1)", [tokenHash]);
+    }>("select * from app.guest_email_code_make($1)", [tokenHash]);
     const made = rows[0];
-    if (!made?.code || !made.phone) return null;
+    if (!made?.code || !made.email) return null;
     if (codeOnScreen()) return made.code;
     await send(client, {
-      channel: "whatsapp",
+      channel: "email",
       kind: "guest-link-code",
       hotel: { id: made.hotel_id, code: made.hotel_code, name: made.hotel_name },
-      to: { name: made.guest_name, phone: made.phone },
+      to: { name: made.guest_name, email: made.email },
       data: { code: made.code, reference: made.reference,
               guestName: made.guest_name, hotelName: made.hotel_name },
       about: { kind: "reservation", id: made.reservation_id },

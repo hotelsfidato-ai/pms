@@ -45,6 +45,23 @@ describe("the printed proforma bill", () => {
     expect(document.body.textContent).not.toContain("Fidato");
   });
 
+  /* The owner, 2 December: a company guest's bill names the company and its
+     GSTIN - the server's recipient, by the tax invoice's own rule. */
+  it("is addressed to the company and its GSTIN where the server says so, else to the guest", () => {
+    const { unmount } = render(<BillPrint bill={bill({
+      recipient: { name: "Acme Traders", gstin: "27AAPFU0939F1ZV", address: "4 Park Street, Pune" },
+    })} />);
+    const row = (label: string) => screen.getByText(label).closest("tr")!.textContent;
+    expect(row("Bill to")).toContain("Acme Traders");
+    expect(row("Bill to GSTIN")).toContain("27AAPFU0939F1ZV");
+    expect(row("Bill to address")).toContain("4 Park Street, Pune");
+    unmount();
+
+    render(<BillPrint bill={bill()} />);
+    expect(row("Bill to")).toContain("A Guest");
+    expect(screen.queryByText("Bill to GSTIN"), "no 'not registered' on a proforma").toBeNull();
+  });
+
   it("prints a dash where the hotel has set no GSTIN", () => {
     render(<BillPrint bill={bill({ hotel: { ...bill().hotel, gstin: null } })} />);
     expect(document.querySelector("[data-bill-gstin]")?.textContent).toBe("-");

@@ -12,6 +12,19 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Online check-in only where switched on; the code by email only (the owner, 2 December; lane F)
+
+**Asked for:** "make this a toggle option ... set this online check-in only to selective hotels" and "remove the WhatsApp code ('get code on WhatsApp')".
+
+**Shipped**
+- The door (`guestDoor.ts`): the opening answer carries `onlineCheckIn` (`app.online_checkin_on`, OFF unless switched on since migration 282); `POST details` and the guest's `POST id-photo` refuse with "This hotel does not offer online check-in. The desk takes your details when you arrive." (409) where it is off; DigiLocker is not offered there. `POST code` takes `{by: "email"}` only: anything else is 400, "The code goes by email only, not on WhatsApp. Ask for it by email, or ask the desk.", nothing counted or issued. `guestDoorByRoom.ts`: the room and the phone still have to match; the code goes to the booking's email (`app.guest_email_code_make`), never WhatsApp.
+- The page (`GuestPage.tsx`): only "Send the code by email"; no email on the booking reads "There is no email address on this booking, so no code can be sent. Ask the desk."; off, one "Online check-in" section with the sentence above in place of the details and the ID photo (and "Your booking is behind a code" before the code). `sendCode(token)` sends `{by: "email"}`.
+- Not deleted: the feature, the desk's Online check-in screen (room cards, requests), `app.guest_code_make` (no caller now).
+
+**Proved:** see the root report of lane F (tests, counts).
+
+---
+
 ## 2026-11-07 · Two sections behind the code: the survey after check-out, and the guest's own preferences (D27-383 item 10, built under D27-396)
 
 **Shipped, by rule 8 (nothing earlier widened):** `SurveySection.tsx` + `api/src/routes/guestSurvey.ts` (`GET/POST /api/guest/:token/survey`, definers `app.guest_survey` / `app.guest_survey_answer`, migration 273) and `PreferencesSection.tsx` + `api/src/routes/guestPreferences.ts` (`GET/PUT /api/guest/:token/preferences`, definers `app.guest_preferences` / `app.guest_preferences_save`, migration 272), each mounted with one line in `guestDoor.ts` and placed with one line in `Behind`, each hiding itself when it has nothing. Data calls in `data/guestCare.ts`. The survey is first on the page (only after check-out, where the hotel's `feedback_survey` module is on, once); the preferences after the ID photo, with guests' own `PreferenceFields`.

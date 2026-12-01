@@ -418,7 +418,9 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
           {stay && <Fact label="Guest name">{stay.guest}</Fact>}
           <Fact label="Bill to">{data.recipient.name ?? "-"}</Fact>
           {data.recipient.address && <Fact label="Bill to address">{data.recipient.address}</Fact>}
-          {!test && !proforma && (
+          {/* The proforma names a company guest's GSTIN too (the owner,
+              2 December); "not registered" is the tax invoice's statement only. */}
+          {!test && (!proforma || data.recipient.gstin) && (
             <Fact label="Bill to GSTIN">
               {data.recipient.gstin
                 ? <span className="tabular">{data.recipient.gstin}</span>

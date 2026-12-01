@@ -61,11 +61,16 @@ import { BillPrint } from "@/modules/finance";
    handed, often on hotel wifi.
    ══════════════════════════════════════════════════════════════════ */
 
-/** A booking with neither a mobile number nor an email - said here without
-    asking the door, because the link already shows there is nowhere to send
-    a code. */
-const NO_WAY = "There is no mobile number or email address on this booking, so "
-  + "no code can be sent. Ask the desk.";
+/** A booking with no email - said here without asking the door, because the
+    link already shows there is nowhere to send a code (by email only, the
+    owner, 2 December). The door's NO_EMAIL says the same. */
+const NO_WAY = "There is no email address on this booking, so no code can be "
+  + "sent. Ask the desk.";
+
+/** Online check-in switched off at this hotel (migration 282): said where
+    the details would be. The door's CHECKIN_NOT_OFFERED says the same. */
+const NOT_OFFERED = "This hotel does not offer online check-in. "
+  + "The desk takes your details when you arrive.";
 
 export default function GuestPage() {
   const token = useParams().token ?? "";
@@ -225,38 +230,34 @@ function Notice({ hotel, className }: { hotel: string; className?: string }) {
   );
 }
 
-/* ── Three ways, the guest's choice (D27-207, D27-210) ──────────────
+/* ── The ways in, the guest's choice (D27-207, D27-210) ─────────────
    Nothing is sent on opening, and nothing is typed but a code. The guest
-   presses WhatsApp or email and the code goes to what THE BOOKING carries;
-   the door says where: the number's last four digits or the address
-   masked, and on a room card nothing of either (D21-14). Or they continue
-   with Google, and the door checks that the account's address is the
-   booking's. */
+   presses Send the code by email and it goes to the address THE BOOKING
+   carries; the door says where, masked, and on a room card nothing of it
+   (D21-14). By email only - the WhatsApp code is gone (the owner,
+   2 December). Or they continue with Google, and the door checks that the
+   account's address is the booking's. */
 function ProveIt(
   { token, view, onVerified }:
   { token: string; view: GuestPageView; onVerified: () => void },
 ) {
   const [code, setCode] = useState("");
 
-  const asked = useMutation({ mutationFn: (by: "whatsapp" | "email") => sendCode(token, by) });
+  const asked = useMutation({ mutationFn: () => sendCode(token) });
   const answered = useMutation({
     mutationFn: () => verifyCode(token, code),
     onSuccess: (r) => { if (r.verified) onVerified(); },
   });
 
-  /* A booking's link already shows whether the booking has a number or an
-     address, so a way that cannot work is not offered. A room card shows
-     nothing of the guest: every way is offered, and the door says "Ask the
-     desk" for the one the booking lacks. */
+  /* A booking's link already shows whether the booking has an address, so
+     a way that cannot work is not offered. A room card shows nothing of the
+     guest: the email is offered, and the door says "Ask the desk" when the
+     booking has none. */
   const card = view.kind === "room";
-  const byWhatsApp = view.canSendCodes && (card || !!view.phoneHint);
   const byEmail = view.canSendCodes && (card || !!view.emailHint);
   const byGoogle = !!view.googleClientId && (card || !!view.emailHint);
-  const byCode = byWhatsApp || byEmail;
-  const where = card ? "on WhatsApp or by email, to the phone or the email on the booking" : [
-    byWhatsApp && `on WhatsApp to the number on the booking, ending ${view.phoneHint!.replace("…", "")}`,
-    byEmail && `by email to ${view.emailHint}`,
-  ].filter(Boolean).join(", or ");
+  const byCode = byEmail;
+  const where = card ? "by email, to the email on the booking" : `by email to ${view.emailHint}`;
 
   const answer = (e: FormEvent) => { e.preventDefault(); answered.mutate(); };
 
@@ -264,7 +265,7 @@ function ProveIt(
     <section className={SECTION}>
       <Notice hotel={view.hotel.name} className="mb-5" />
       <h2 className={H2}>
-        Your check-in details are behind a code
+        {view.onlineCheckIn === false ? "Your booking is behind a code" : "Your check-in details are behind a code"}
       </h2>
       {byCode ? <p className={cn(LEAD, "mb-3")}>We send six digits {where}.</p> : <div className="mb-3" />}
 
@@ -276,13 +277,8 @@ function ProveIt(
           </p>
         )}
         <div className="flex flex-col gap-3">
-          {byWhatsApp && (
-            <Button variant="secondary" disabled={asked.isPending} onClick={() => asked.mutate("whatsapp")}>
-              Send the code on WhatsApp
-            </Button>
-          )}
           {byEmail && (
-            <Button variant="secondary" disabled={asked.isPending} onClick={() => asked.mutate("email")}>
+            <Button variant="secondary" disabled={asked.isPending} onClick={() => asked.mutate()}>
               Send the code by email
             </Button>
           )}
@@ -363,8 +359,17 @@ function Behind(
       </div>
       {/* D27-383 item 10: after check-out, where the hotel asks; once a stay. */}
       <SurveySection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
-      <DetailsSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
-      <IdPhotoSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
+      {/* Online check-in only where the hotel switched it on (the owner,
+          2 December; migration 282): off, one line where the form would be. */}
+      {view.onlineCheckIn === false ? (
+        <section className={SECTION} data-checkin-not-offered>
+          <h2 className={H2}>Online check-in</h2>
+          <p className={LEAD}>{NOT_OFFERED}</p>
+        </section>
+      ) : <>
+        <DetailsSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
+        <IdPhotoSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
+      </>}
       <PreferencesSection token={token} onUnlockGone={onUnlockGone} />
       <BillSection token={token} onUnlockGone={onUnlockGone} />
       {/* Only what this hotel has switched on (D21-63). */}

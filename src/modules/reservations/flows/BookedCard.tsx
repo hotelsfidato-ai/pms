@@ -47,6 +47,13 @@ export function BookedCard({ hotelId, booked, today, onAnother }: {
   /* The group's one voucher is about its lead room - the first booked
      (D22-41, D22-52) - so every question here is asked about that one. */
   const lead = booked.bookings[0]?.id ?? "";
+  /* The guest's page link only where the hotel offers online check-in (the
+     owner, 2 December; migration 282) - the voucher's own read and key. */
+  const messages = useQuery({
+    queryKey: ["guest-messages", hotelId, lead],
+    queryFn: () => getGuestMessages(hotelId, lead),
+    enabled: !!lead,
+  });
 
   const confirm = async () => {
     setBusy(true);
@@ -122,7 +129,7 @@ export function BookedCard({ hotelId, booked, today, onAnother }: {
           </div>
         ) : (
           <>
-            <div className="space-y-2">
+            {messages.data?.onlineCheckIn && <div className="space-y-2">
               {link ? (
                 <div className="flex gap-2">
                   <Input readOnly value={link} aria-label="The guest's page"
@@ -138,7 +145,7 @@ export function BookedCard({ hotelId, booked, today, onAnother }: {
                   <Link2 className="size-4" /> The guest's page link
                 </Button>
               )}
-            </div>
+            </div>}
             {/* The check-in link beside the voucher (D27-105): the guest's own
                 page, sent now; not once they are in house. */}
             {lead && (

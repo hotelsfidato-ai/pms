@@ -270,6 +270,26 @@ describe("the tax invoice and the GST sales register", () => {
     expect(after.rows.find((r) => r.number === cnNumber)).toMatchObject({ creditsInvoice: inv.number, type: "B2B" });
   });
 
+  it("addresses the desk's proforma bill as its invoice will be (the owner, 2 December)", async () => {
+    const stay = await invoiceable();
+    touched.push(stay);
+    const recipient = async () => {
+      const res = await call(owner, "GET", `/stays/${stay}/bill`);
+      expect(res.status, await res.clone().text()).toBe(200);
+      return ((await res.json()) as { recipient: unknown }).recipient;
+    };
+    const guest = (await sql<{ n: string }>(
+      "select g.full_name as n from reservations r join guests g on g.id = r.guest_id where r.id = $1", [stay]))[0]!.n;
+    expect(await recipient()).toMatchObject({ name: guest, gstin: null });
+
+    const company = { name: "Acme Traders", gstin: GOOD, address: "4 Park Street, Pune" };
+    expect((await call(owner, "PUT", `/stays/${stay}/guest-company`, company)).status).toBe(200);
+    expect(await recipient()).toEqual(company);
+    expect(await issue(stay)).toMatchObject({
+      recipient_name: company.name, recipient_gstin: company.gstin, recipient_address: company.address,
+    });
+  });
+
   it("lists an invoice with no GSTIN as B2C (D27-372)", async () => {
     const stay = await invoiceable();
     touched.push(stay);

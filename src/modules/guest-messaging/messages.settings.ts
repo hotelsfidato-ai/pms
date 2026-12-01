@@ -1,10 +1,18 @@
-import { BellRing, FileText } from "lucide-react";
+import { BellRing, FileText, Smartphone } from "lucide-react";
 import type { SettingsPage } from "@/components/app/settingsConsole";
 
 /* Settings → Messages (Settings phase 6; D27-252, D27-261, D27-280). The owner, an
    administrator and the GM (the console's default `setting`); the server asks
    again on every call. */
 export const settingsPages: SettingsPage[] = [
+  {
+    /* The owner, 2 December: online check-in a switch per hotel, off unless
+       switched on (migration 282) - found where the hotel is set up, and
+       still on Guest messages on/off below. */
+    group: "property", slug: "online-checkin", label: "Online check-in", icon: Smartphone, order: 55,
+    keywords: ["web check-in", "pre check-in", "check-in link", "guest page", "qr"],
+    load: () => import("./pages/MessageSwitches").then((m) => ({ default: m.OnlineCheckIn })),
+  },
   {
     group: "messages", slug: "switches", label: "Guest messages on/off", icon: BellRing, order: 40,
     keywords: ["whatsapp", "email", "reminder", "invoice", "voucher", "review", "confirmation"],

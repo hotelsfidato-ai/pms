@@ -217,6 +217,10 @@ beforeAll(async () => {
     await sql("insert into staff_hotels (staff_id, hotel_id, role) values ($1,$2,$3)", [rows[0].id, hotelId, role]);
     return rows[0].id as string;
   };
+  /* Online check-in switched on: off unless it is (the owner, 2 December;
+     migration 282). The scratch database is this run's own. */
+  await sql(`insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', true)
+             on conflict (hotel_id, kind) do update set is_on = true`, [hotelId]);
   deskId = await person("Desk", "front_desk");
   gmId = await person("Manager", "gm");
   housekeeperId = await person("Housekeeping", "housekeeping");

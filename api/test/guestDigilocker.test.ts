@@ -87,6 +87,10 @@ beforeAll(async () => {
     `insert into guest_links (hotel_id, reservation_id, token_hash, origin, expires_at)
      values ($1, $2, $3, 'desk', now() + interval '1 day')`,
     [hotelId, stay, createHash("sha256").update(TOKEN).digest("hex")]);
+  /* DigiLocker's ID waits as online check-in details: offered only where online
+     check-in is switched on (the owner, 2 December; migration 282). */
+  await db.query("insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', true)",
+    [hotelId]);
   await db.end();
 });
 
@@ -102,6 +106,7 @@ afterAll(async () => {
   await db.query("delete from guest_detail_submissions where hotel_id = $1", [hotelId]);
   await db.query("delete from guest_unlocks where link_id in (select id from guest_links where hotel_id = $1)", [hotelId]);
   await db.query("delete from guest_links where hotel_id = $1", [hotelId]);
+  await db.query("delete from guest_message_settings where hotel_id = $1", [hotelId]);
   await db.query("alter table hotels disable trigger hotels_no_delete");
   await db.query("delete from hotels where id = $1", [hotelId]);
   await db.query("alter table hotels enable trigger hotels_no_delete");

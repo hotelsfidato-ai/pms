@@ -15,8 +15,8 @@ import { NOTHING_SENT, useIsTestHotel } from "@/lib/testHotel";
    a booking still waiting for the hotel. Each press sends it again: a clerk
    who presses twice means it. Where nothing can send, the button is off and
    the sender's own sentence says why (D21-25), never a button that was
-   never going to work. HIDDEN where the hotel switched online check-in off
-   (on by default, D27-281).
+   never going to work. HIDDEN unless the hotel switched online check-in on
+   (off by default since the owner's 2 December, migration 282).
    ══════════════════════════════════════════════════════════════════ */
 
 export function SendCheckInLink({ hotelId, stayId }: { hotelId: string; stayId: string }) {

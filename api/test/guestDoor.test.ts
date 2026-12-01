@@ -342,38 +342,26 @@ describe("the six digits that prove it is that guest", () => {
     }
   };
 
-  it("sends the code to the booking's own number, with none typed, and says where", async () => {
+  /* NO WHATSAPP CODE (the owner, 2 December): asked for on WhatsApp - or
+     with no way named - the door says so in words, and sends and issues
+     nothing, though the booking has a number. */
+  it("refuses the WhatsApp way in words, sending and issuing nothing", async () => {
     await withReceiver(async (seen) => {
       forgetKnocksForTests();
-      /* A number in the body is not read: there is nothing to type. */
-      const res = await asGuest(`/${link}/code`, "POST", { phone: "9000000001" });
-      expect(res.status).toBe(200);
-      const body = (await res.json()) as { sent: boolean; message: string };
-      expect(body.sent).toBe(true);
-      expect(body.message).toBe("We sent the code on WhatsApp to the number ending 0011.");
-      expect(seen).toHaveLength(1);
-      expect(seen[0]!.to.phone, "the booking's whole number, never the one posted").toBe(phone);
+      await sql("delete from guest_link_codes where link_id in (select id from guest_links where reservation_id = $1)", [stayId]);
+      for (const body of [{ by: "whatsapp" }, {}, { phone: "9000000001" }]) {
+        const res = await asGuest(`/${link}/code`, "POST", body);
+        expect(res.status).toBe(400);
+        expect(await res.json()).toEqual({
+          sent: false, message: "The code goes by email only, not on WhatsApp. Ask for it by email, or ask the desk.",
+        });
+      }
+      expect(seen, "nothing sent").toHaveLength(0);
+      const { rows } = await sql(
+        `select 1 from guest_link_codes c join guest_links l on l.id = c.link_id
+          where l.reservation_id = $1`, [stayId]);
+      expect(rows, "nothing issued").toHaveLength(0);
     });
-  });
-
-  it("says Ask the desk, and issues nothing, for a booking with no number", async () => {
-    await sql("update guests set phone = null where id = $1", [guestId]);
-    try {
-      await withReceiver(async (seen) => {
-        forgetKnocksForTests();
-        await sql("delete from guest_link_codes where link_id in (select id from guest_links where reservation_id = $1)", [stayId]);
-        const res = await asGuest(`/${link}/code`, "POST", {});
-        expect(res.status).toBe(200);
-        expect(((await res.json()) as { message: string }).message).toMatch(/no mobile number .* Ask the desk/);
-        expect(seen, "nothing sent").toHaveLength(0);
-        const { rows } = await sql(
-          `select 1 from guest_link_codes c join guest_links l on l.id = c.link_id
-            where l.reservation_id = $1`, [stayId]);
-        expect(rows, "a code nobody can receive is not issued").toHaveLength(0);
-      });
-    } finally {
-      await sql("update guests set phone = $2 where id = $1", [guestId, phone]);
-    }
   });
 
   /* ── The code by email (D27-207) ─────────────────────────────────────
@@ -450,7 +438,7 @@ describe("the six digits that prove it is that guest", () => {
     });
   });
 
-  it("is dead after five wrong answers, like a code that went on WhatsApp", async () => {
+  it("is dead after five wrong answers", async () => {
     await withEmail(EMAIL, () => withReceiver(async (seen) => {
       await noCodes();
       await asGuest(`/${link}/code`, "POST", { by: "email" });
@@ -466,15 +454,15 @@ describe("the six digits that prove it is that guest", () => {
   /* The development-only switch (D27-105): the code in the answer, sent to
      nobody - and only beside ALLOW_DEV_AUTH, which env.ts refuses to start
      with under production. The test server runs with it on. */
-  it("hands the code back, and sends nothing, only on a development server told to", async () => {
+  it("hands the code back, and sends nothing, only on a development server told to", async () => withEmail(EMAIL, async () => {
     forgetKnocksForTests();
-    const off = await asGuest(`/${link}/code`, "POST", {});
+    const off = await asGuest(`/${link}/code`, "POST", { by: "email" });
     expect(off.status, "no switch: nothing can be sent, and no code in the answer").toBe(503);
     expect(await off.text()).not.toMatch(/\b\d{6}\b/);
 
     process.env["GUEST_CODE_ON_SCREEN"] = "1";
     try {
-      const on = await asGuest(`/${link}/code`, "POST", {});
+      const on = await asGuest(`/${link}/code`, "POST", { by: "email" });
       expect(on.status).toBe(200);
       const body = (await on.json()) as { devCode: string; message: string };
       expect(body.devCode).toMatch(/^\d{6}$/);
@@ -488,7 +476,7 @@ describe("the six digits that prove it is that guest", () => {
     } finally {
       delete process.env["GUEST_CODE_ON_SCREEN"];
     }
-  });
+  }));
 
   /* ⚠ THIS TEST USED TO SAY `expect([200, 503]).toContain(res.status)` AND
      THEREFORE SAID NOTHING. The door gated on `N8N_SEND_WEBHOOK`, a name
@@ -512,7 +500,7 @@ describe("the six digits that prove it is that guest", () => {
     await sql("delete from guest_link_codes where link_id in (select id from guest_links where reservation_id = $1)", [stayId]);
     forgetKnocksForTests();
 
-    const res = await asGuest(`/${link}/code`, "POST", {});
+    const res = await asGuest(`/${link}/code`, "POST", { by: "email" });
     expect(res.status, "it says plainly that it cannot send").toBe(503);
 
     /* The issue call used to sit ABOVE the check, so a knock at a server that
@@ -539,14 +527,13 @@ describe("the six digits that prove it is that guest", () => {
       await sql("delete from guest_link_codes where link_id in (select id from guest_links where reservation_id = $1)", [stayId]);
       forgetKnocksForTests();
 
-      const res = await asGuest(`/${link}/code`, "POST", {});
+      const res = await withEmail(EMAIL, async () => asGuest(`/${link}/code`, "POST", { by: "email" }));
       const text = await res.clone().text();
       expect(res.status).toBe(200);
 
       const { rows } = await codesFor();
-      expect(rows.length, "the booking's own number gets a code").toBe(1);
-      expect(rows[0].sent_to, "and only the last four digits are kept")
-        .toMatch(/^…\d{4}$/);
+      expect(rows.length, "the booking's own email gets a code").toBe(1);
+      expect(rows[0].sent_to, "and only the masked address is kept").toBe("A…@example.com");
       expect(rows[0].code_hash, "the code is stored hashed").toHaveLength(64);
       expect(text, "and it is never in the answer, in any environment")
         .not.toMatch(/\b\d{6}\b/);

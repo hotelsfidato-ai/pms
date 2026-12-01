@@ -45,6 +45,15 @@ let emptyRoomId: string;
 let link: string;            // the booking's own link token
 let spaWas: boolean | null;  // this hotel's spa switch, put back after
 const phone = "9876500022";
+const EMAIL = "behind.code@example.com";
+let emailWas: string | null;
+let checkinWas: boolean | null;  // this hotel's online check-in switch, put back after
+
+/** This hotel's online check-in switch: on, off, or none saved (null: off). */
+const setCheckin = (on: boolean | null) => on === null
+  ? sql("delete from guest_message_settings where hotel_id = $1 and kind = 'online-checkin'", [hotelId])
+  : sql(`insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', $2)
+         on conflict (hotel_id, kind) do update set is_on = excluded.is_on`, [hotelId, on]);
 
 const asStaff = (who: string, path: string, method = "GET", body?: unknown) =>
   app.request(`/api/hotels${path}`, {
@@ -160,6 +169,14 @@ beforeAll(async () => {
 
   phoneWas = (await sql("select phone from guests where id = $1", [guestId])).rows[0].phone ?? null;
   await sql("update guests set phone = $2 where id = $1", [guestId, phone]);
+  /* The code goes by email only (the owner, 2 December): the guest has one. */
+  emailWas = (await sql("select email::text from guests where id = $1", [guestId])).rows[0].email ?? null;
+  await sql("update guests set email = $2 where id = $1", [guestId, EMAIL]);
+  /* Online check-in switched on: off unless it is (migration 282). */
+  checkinWas = (await sql(
+    "select is_on from guest_message_settings where hotel_id = $1 and kind = 'online-checkin'",
+    [hotelId])).rows[0]?.is_on ?? null;
+  await setCheckin(true);
   documentsWere = (await sql(
     "select to_jsonb(d) as row from guest_documents d where guest_id = $1", [guestId])).rows[0]?.row ?? null;
 
@@ -181,6 +198,8 @@ afterAll(async () => {
   await sql(`delete from guest_links where hotel_id = $1
                and (reservation_id = $2 or room_id is not null)`, [hotelId, stayId]);
   await sql("update guests set phone = $2 where id = $1", [guestId, phoneWas]);
+  await sql("update guests set email = $2 where id = $1", [guestId, emailWas]);
+  await setCheckin(checkinWas);
   await sql("delete from guest_documents where guest_id = $1", [guestId]);
   if (documentsWere) {
     await sql(`insert into guest_documents
@@ -220,7 +239,7 @@ describe("the two open faults (D21-25)", () => {
     const { server, received } = await standInSender();
     try {
       let last: Response | null = null;
-      for (let i = 0; i < 6; i += 1) last = await asGuest(`/${link}/code`, "POST", {});
+      for (let i = 0; i < 6; i += 1) last = await asGuest(`/${link}/code`, "POST", { by: "email" });
       expect(received.length, "five went").toBe(5);
       expect(last!.status).toBe(200);
       expect(((await last!.json()) as { sent: boolean; message: string }))
@@ -229,20 +248,45 @@ describe("the two open faults (D21-25)", () => {
   });
 });
 
-/* ── OCI-2 · the code goes to the NUMBER, not to its last four digits ── */
+/* ── OCI-2 · the code goes to the ADDRESS, not to its masked form ── */
 
-describe("the code reaches the booking's own number (OCI-2)", () => {
-  it("hands the sender the whole number, not the masked one kept for the record", async () => {
+describe("the code reaches the booking's own email (OCI-2)", () => {
+  it("hands the sender the whole address, not the masked one kept for the record", async () => {
     const { server, received } = await standInSender();
     try {
-      const res = await asGuest(`/${link}/code`, "POST", {});
+      const res = await asGuest(`/${link}/code`, "POST", { by: "email" });
       expect(res.status).toBe(200);
       expect(received.length, "one message went to the stand-in").toBe(1);
-      const sent = JSON.parse(received[0]!) as { to: { phone: string } };
-      /* It passed "…0022" until 21 September - so the first real code would
-         have gone to nobody. */
-      expect(sent.to.phone).toBe(phone);
+      const sent = JSON.parse(received[0]!) as { channel: string; to: { email: string } };
+      /* The WhatsApp code once passed "…0022" (until 21 September), so the
+         first real code would have gone to nobody. */
+      expect(sent).toMatchObject({ channel: "email", to: { email: EMAIL } });
     } finally { await stopSender(server); }
+  });
+});
+
+/* ── Online check-in off (the owner, 2 December; migration 282) ───── */
+
+describe("online check-in switched off at the hotel", () => {
+  it("says so on opening, refuses the details in words, and leaves the rest of the page", async () => {
+    const unlock = await unlockWith(link);
+    await setCheckin(null);
+    try {
+      const open = (await (await asGuest(`/${link}`, "GET", undefined, unlock)).json()) as { onlineCheckIn: boolean };
+      expect(open.onlineCheckIn, "no switch saved: off").toBe(false);
+      const res = await asGuest(`/${link}/details`, "POST", { idType: "voter", idNumber: "ABC1234567" }, unlock);
+      expect(res.status).toBe(409);
+      expect(((await res.json()) as { error: string }).error)
+        .toBe("This hotel does not offer online check-in. The desk takes your details when you arrive.");
+      const { rows } = await sql(
+        "select count(*)::int as n from guest_detail_submissions where reservation_id = $1", [stayId]);
+      expect(rows[0].n, "nothing written").toBe(0);
+      expect((await asGuest(`/${link}/bill`, "GET", undefined, unlock)).status, "the bill still opens").toBe(200);
+    } finally {
+      await setCheckin(true);
+    }
+    const on = (await (await asGuest(`/${link}`, "GET", undefined, unlock)).json()) as { onlineCheckIn: boolean };
+    expect(on.onlineCheckIn).toBe(true);
   });
 });
 
@@ -405,20 +449,6 @@ describe("one fixed card per room", () => {
     const body = (await (await asGuest(`/${card}`)).json()) as { occupied: boolean; booking: unknown };
     expect(body.occupied).toBe(false);
     expect(body.booking).toBeNull();
-  });
-
-  it("sends the code to the phone of whoever is checked in there now", async () => {
-    const card = await printCard(roomId);
-    const { server, received } = await standInSender();
-    try {
-      const res = await asGuest(`/${card}/code`, "POST", {});
-      expect(received.length).toBe(1);
-      expect((JSON.parse(received[0]!) as { to: { phone: string } }).to.phone).toBe(phone);
-      /* D21-14: whoever holds the card is standing in somebody's room - the
-         answer says where the code went without a digit of the number. */
-      const said = ((await res.json()) as { message: string }).message;
-      expect(said).toBe("We sent the code on WhatsApp to the phone on the booking.");
-    } finally { await stopSender(server); }
   });
 
   /* D27-207: the code by email from a room card. Nothing of the guest is
@@ -760,9 +790,11 @@ describe("the guest's bill", () => {
     const guestBill = (await theirs.json()) as { stay: { reference: string }; balance: number };
     /* `nightsToCome` is the desk's Bill-tab count (FIN-24, 1 October), added
        by the staff route beside the bill; it is not part of the bill. So is
-       `upi`, the UPI QR's ID for staff (migration 275): the guest's page has none. */
-    const { nightsToCome, tonight: _tonight, upi: _upi, ...desksBill } =
-      (await desks.json()) as { nightsToCome?: number; tonight?: unknown; upi?: unknown };
+       `upi`, the UPI QR's ID for staff (migration 275): the guest's page has none.
+       And `recipient`, who the desk's proforma is addressed to by the tax
+       invoice's rule (the owner, 2 December): the guest's page keeps the name. */
+    const { nightsToCome, tonight: _tonight, upi: _upi, recipient: _recipient, ...desksBill } =
+      (await desks.json()) as { nightsToCome?: number; tonight?: unknown; upi?: unknown; recipient?: unknown };
     expect(typeof nightsToCome).toBe("number");
     expect(desksBill).toEqual(guestBill);
     expect(guestBill.stay.reference).toBeTruthy();

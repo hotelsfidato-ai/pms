@@ -368,7 +368,7 @@
     <thead><tr><th style="width:20%">Message</th><th style="width:30%">When</th><th>How</th></tr></thead>
     <tbody>
       <tr><td><b>Booking voucher</b></td><td>Once, when a booking is confirmed. A booking waiting for the hotel sends nothing until it is confirmed.</td><td>By <b>email</b> where the guest has an email, with the voucher PDF; and on <b>WhatsApp</b> where the booking is ticked <span class="ui">Agreed to WhatsApp</span> and has a phone, with the same PDF. Each way is its own message.</td></tr>
-      <tr><td><b>The sign-in code</b></td><td>When the guest opens their own check-in page</td><td>On WhatsApp to the booking's own phone, or by email to the booking's email: the guest chooses. No switch: it is how a guest gets in.</td></tr>
+      <tr><td><b>The sign-in code</b></td><td>When the guest opens their own check-in page</td><td>By email to the booking's own email, only; never on WhatsApp (the owner, 2 December). No switch: it is how a guest gets in.</td></tr>
       <tr><td><b>Tax invoice</b></td><td>When an invoice is issued, if the hotel's switch is on and the invoice is made out to the guest. One made out to a company, an agent or a booking site goes only with <span class="ui">Send invoice</span> (chapter A4)</td><td>By email only, with the invoice PDF. Never a credit note.</td></tr>
       <tr><td><b>Review request</b></td><td>When a clerk asks, after check-out (A10.10), if the hotel's switch is on</td><td>WhatsApp or email, as the clerk chooses.</td></tr>
     </tbody>
@@ -387,7 +387,7 @@
   <ul>
     <li><span class="ui">Send voucher</span>: sends the voucher now, instead of waiting for it to go by itself. Once the voucher has gone by email, the button is replaced by <span class="msg">“Voucher sent 9 Oct 2026, 14:05 by …”</span>. It goes once: <span class="msg">“The voucher for this booking has gone already, or three tries to send it failed. It is sent once, and not again from here.”</span></li>
     <li><span class="ui">View voucher</span>: opens the PDF to look at, print or save. It sends nothing. It is also under <span class="ui">More options</span> on a booking's panel, for a confirmed booking still to arrive.</li>
-    <li><span class="ui">Send check-in link</span>: sends the voucher again, with the guest's check-in link, every way the guest can be reached: <span class="msg">“Voucher sent again, with the check-in link”</span>. Hidden where the hotel has switched online check-in off.</li>
+    <li><span class="ui">Send check-in link</span>: sends the voucher again, with the guest's check-in link, every way the guest can be reached: <span class="msg">“Voucher sent again, with the check-in link”</span>. Hidden unless the hotel has switched online check-in on; the server refuses it then too: <span class="msg">“Online check-in is off at this hotel, so there is no check-in link. The owner or the GM switches it on in Settings > Property > Online check-in.”</span></li>
   </ul>
   <p>While sending is not set up, both send buttons are grey and the sentence under them says why (A10.8). Other refusals: <span class="msg">“This booking is waiting for the hotel, so nothing is sent to the guest. Confirm it first.”</span>; <span class="msg">“There is nowhere to send it: no email address, and no telephone number the guest agreed to WhatsApp on.”</span>; <span class="msg">“No voucher could be made for this booking, so nothing went on WhatsApp.”</span> (tell the manager).</p>
 
@@ -400,7 +400,7 @@
     <figcaption><b>Figure A10-11.</b> Guest messages on/off.</figcaption>
     <ol class="callouts">
       <li>Booking voucher: on unless switched off</li>
-      <li>Online check-in: the link and QR code in the voucher, and Send check-in link</li>
+      <li>Online check-in: off until switched on; the link and QR code in the voucher, the guest's page link and Send check-in link</li>
       <li>Tax invoice: off until switched on; only invoices issued after that, and only one made out to the guest</li>
       <li>Review request: off until switched on</li>
       <li>The catch-up hours for bookings made before sending began: fixed</li>
@@ -419,7 +419,7 @@
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Fewer messages: the voucher is the confirmation, sent once, with the check-in link printed in its PDF; no day-before reminder; the desk's button stays to send it again: <span class="d">D27-264</span>. The voucher both ways, email and WhatsApp: <span class="d">D27-235</span>. WhatsApp through the central system's already-approved voucher template for now: <span class="d">D27-266</span>; online check-in on for every hotel, a hotel may switch it off: <span class="d">D27-281</span>. The tax invoice by email only: <span class="d">D27-284</span>; by itself only when it is made out to the guest, never when it is made out to a booking site, an agent or a company: <span class="d">D27-313</span>. One voucher per group, to its lead guest: <span class="d">D22-41</span>, <span class="d">D22-52</span>. Every future booking confirmed on switch-on day, soonest arrival first, at the owner's pace: <span class="d">D21-33</span>, <span class="d">D21-34</span>; the catch-up only from 09:00 to 21:00: <span class="d">D22-42</span>. English only: <span class="d">D21-73</span>.</p>
+    <p>Fewer messages: the voucher is the confirmation, sent once, with the check-in link printed in its PDF; no day-before reminder; the desk's button stays to send it again: <span class="d">D27-264</span>. The voucher both ways, email and WhatsApp: <span class="d">D27-235</span>. WhatsApp through the central system's already-approved voucher template for now: <span class="d">D27-266</span>; online check-in on for every hotel (<span class="d">D27-281</span>) until the owner, 2 December: off unless a hotel is switched on, and the sign-in code by email only. The tax invoice by email only: <span class="d">D27-284</span>; by itself only when it is made out to the guest, never when it is made out to a booking site, an agent or a company: <span class="d">D27-313</span>. One voucher per group, to its lead guest: <span class="d">D22-41</span>, <span class="d">D22-52</span>. Every future booking confirmed on switch-on day, soonest arrival first, at the owner's pace: <span class="d">D21-33</span>, <span class="d">D21-34</span>; the catch-up only from 09:00 to 21:00: <span class="d">D22-42</span>. English only: <span class="d">D21-73</span>.</p>
   </div>
 
   <!-- A10.8 -->

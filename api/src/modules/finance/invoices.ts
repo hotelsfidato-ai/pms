@@ -327,10 +327,33 @@ invoices.post("/:code/stays/:id/invoice", async (c) => {
       return refuse("That bill is not on this stay.");
     }
 
-    const { rows: bills } = await client.query<{
-      id: string; name: string; gstin: string | null; address: string | null;
-      charged: boolean;
-    }>(
+    const bills = await stayBills(client, hotelId, c.req.param("id"), body.folioId ?? null);
+
+    if (!bills[0]) {
+      return refuse(body.folioId ? "That bill is not on this stay." : "No folio for that reservation.");
+    }
+    /* Unnamed, an empty second bill is not a choice (FIN-10): only the bills
+       that carry a charge are. Two of those is a split stay - say which. */
+    const charged = bills.filter((b) => b.charged);
+    if (!body.folioId && charged.length > 1) {
+      return refuse("This stay's bill is split: each bill is its own tax invoice. Say which bill to invoice.");
+    }
+    const { id, charged: _, ...recipient } = (body.folioId ? bills[0] : charged[0] ?? bills[0])!;
+    return issueFolioInvoice(client, hotelId, id, recipient);
+  });
+
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, "ok" in result && result.ok ? 200 : 409);
+});
+
+/* EACH BILL OF ONE STAY, AND WHO ITS TAX INVOICE IS ADDRESSED TO - the one
+   definition, read by the invoice above and by the desk's proforma bill
+   (folios.ts, the owner's 2 December: a company guest's printed bill names
+   the company and its GSTIN, as the invoice will). Oldest bill first. */
+export async function stayBills(
+  client: Client, hotelId: string, stayId: string, folioId: string | null,
+): Promise<(InvoiceRecipient & { id: string; charged: boolean })[]> {
+  const { rows } = await client.query<InvoiceRecipient & { id: string; charged: boolean }>(
       `select f.id::text,
               ${recipientName("co")} as name,
               case when co.id is not null then nullif(co.gstin, '')
@@ -358,25 +381,21 @@ invoices.post("/:code/stays/:id/invoice", async (c) => {
         where f.hotel_id = $1 and f.reservation_id = $2
           and ($3::uuid is null or f.id = $3::uuid)
         order by f.opened_at, f.id`,
-      [hotelId, c.req.param("id"), body.folioId ?? null],
+      [hotelId, stayId, folioId],
     );
+  return rows;
+}
 
-    if (!bills[0]) {
-      return refuse(body.folioId ? "That bill is not on this stay." : "No folio for that reservation.");
-    }
-    /* Unnamed, an empty second bill is not a choice (FIN-10): only the bills
-       that carry a charge are. Two of those is a split stay - say which. */
-    const charged = bills.filter((b) => b.charged);
-    if (!body.folioId && charged.length > 1) {
-      return refuse("This stay's bill is split: each bill is its own tax invoice. Say which bill to invoice.");
-    }
-    const { id, charged: _, ...recipient } = (body.folioId ? bills[0] : charged[0] ?? bills[0])!;
-    return issueFolioInvoice(client, hotelId, id, recipient);
-  });
-
-  if (!result) return c.json({ error: "No such property." }, 404);
-  return c.json(result, "ok" in result && result.ok ? 200 : 409);
-});
+/** Who the stay's bill is addressed to when no bill is named: the bill that
+    carries the charges (the first, on a split stay), else the first - the
+    invoice route's own choice. Null: the stay has no bill. */
+export async function stayRecipient(
+  client: Client, hotelId: string, stayId: string,
+): Promise<InvoiceRecipient | null> {
+  const bills = await stayBills(client, hotelId, stayId, null);
+  const bill = bills.find((b) => b.charged) ?? bills[0];
+  return bill ? { name: bill.name, gstin: bill.gstin, address: bill.address } : null;
+}
 
 /* A GROUP'S MASTER BILL (the owner's D27-305 (10)): its tax invoice through
    the same door and series. Addressed as a stay's: the company the master is
