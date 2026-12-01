@@ -11,6 +11,35 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · NC bills' items, links to the bill, search and sort on the server, a better Excel, a queue for files (lane R)
+
+**Asked for:** the owner on NC bills: "bill history should be linked", "convert the report in excel", an
+itemised column and a list of every item given free, and "the front end is just a show" — the weighed decision
+(`.local/dec02/reports-decision.md`, B): search, sort and totals made by the reports service, files queued.
+
+**Shipped:**
+- `builders/ncBills.ts`: an **Items** column after Section (`2 × Paneer Tikka, 1 × Water`; live lines only, as
+  `app.pos_order_by_tax` counts them; a size in brackets as Item sales names it) and a section **Items given free,
+  by item** (item, category, quantity, value at menu prices before GST, most valuable first, a total). Footnotes.
+- `ReportRow.links` (both type copies): column key → app path. NC bills and Voids link the bill number to
+  `/pos/<code>/bill-history?order=<id>`; Bill history (pos) opens that bill. `ReportView` draws a router link
+  only where `mayReach` lets this person go; the .xlsx a hyperlink to `CORS_ORIGIN[0]` + path; PDF/CSV text.
+- `view.ts`: `readView` + `applyView` (`q` search over text cells, bands kept only with a row, builder totals
+  replaced by one **Shown** total of money/rupees/count; `sort=key:asc|desc` within each band, nulls last).
+  Applied by every report route, the group routes and the .pdf/.xlsx/.csv routes. The screen: a search box
+  (300 ms) and sortable headings (▲/▼, `aria-sort`) in `DocumentReport`/`ReportView`, kept in the address;
+  the downloads ask the same. Email still sends the whole report.
+- `reportRender.ts`: column widths fitted (8–60), a one-table report's header frozen with an auto-filter; a
+  several-table report keeps sheet 1 as printed and adds a sheet per table, each frozen and filtered (Excel
+  allows one of each per sheet). `inTurn`: two files at a time, the rest in order, 503 after a minute; used by
+  the report, group and list file routes.
+
+**Proved:** see the lane report (tests, the screen at 5181).
+
+**Left open:** the Shown total uses only a column's own unit (Manager report rows with another unit print "-").
+
+---
+
 ## 2026-11-16 · Arrivals, All bookings and Walk-ins as files need the download right (the owner, 16 November)
 
 **Asked for:** "yes to arrivals and bookings needing download right" (the recommendation: whole guest lists as files

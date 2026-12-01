@@ -29,7 +29,7 @@ type Kind = keyof typeof KIND;
 const KINDS = Object.keys(KIND) as Kind[];
 
 interface Void {
-  kind: Kind; outlet: string; day: string; order_no: string; table_ref: string | null;
+  kind: Kind; id: string; outlet: string; day: string; order_no: string; table_ref: string | null;
   dish: string | null; qty: string | null; amount: string; by: string | null; asked: string | null;
   at: string | null; reason: string | null; reference: string | null; sent: boolean | null;
 }
@@ -71,7 +71,7 @@ export async function voidsReport(client: Client, property: Property, from: stri
          join pos_orders o on o.id = l.order_id
          left join pos_order_lines p on p.id = l.parent_line_id
         where o.hotel_id = $1 and l.voided and (l.parent_line_id is null or l.extra_kind is not null))
-     select v.kind, ou.name as outlet, to_char(v.business_date, 'YYYY-MM-DD') as day,
+     select v.kind, v.order_id::text as id, ou.name as outlet, to_char(v.business_date, 'YYYY-MM-DD') as day,
             v.order_no, v.table_ref, v.dish, v.qty, v.amount::text, w.full_name as by, a.full_name as asked,
             to_char(v.at at time zone 'UTC', ${AT}) as at, v.reason, v.reference, v.sent
        from voids v
@@ -107,7 +107,8 @@ export async function voidsReport(client: Client, property: Property, from: stri
           qty: v.qty === null ? null : String(Number(v.qty)),
           amount: round2(Number(v.amount)), by: v.by, asked: v.asked, at: v.at, reason: v.reason,
           reference: v.reference, sent: v.sent === null ? null : v.sent ? "Yes" : "No",
-        }));
+          /* The bill, opened in Bill history (the owner, 2 December). */
+        }, { links: { bill: `/pos/${property.code}/bill-history?order=${v.id}` } }));
       }
     }
     summary.push(summaryRow(`${outlet}, all days`, null, mine, true));
@@ -144,6 +145,7 @@ export async function voidsReport(client: Client, property: Property, from: stri
       "Done by is the person who voided or struck. Asked by is the waiter whose request to the GM it was, when it was one.",
       "Kitchen had it: Yes when the dish was struck after its KOT was sent (the GM's yes, and a reason, are needed); No when it was struck before.",
       "Days are business days. A bill given free (NC) and a discount are not voids and are not here.",
+      "A bill's number opens it in Bill history.",
     ],
   };
 }

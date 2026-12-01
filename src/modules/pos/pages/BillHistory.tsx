@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { Download, Printer, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { moneyPrecise, dateShort } from "@/lib/format";
@@ -61,7 +61,9 @@ export default function BillHistoryPage() {
   const today = useSession((s) => s.hotels.find((h) => h.code === code)?.businessDate) ?? "";
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [applied, setApplied] = useState<Draft | null>(null);
-  const [opened, setOpened] = useState<string | null>(null);
+  /* A report's bill number lands here with ?order= (NC bills, Voids; 2 December): that bill opens. */
+  const [params] = useSearchParams();
+  const [opened, setOpened] = useState<string | null>(params.get("order"));
   const [problem, setProblem] = useState("");
   const set = (k: keyof Draft) => (v: string) => setDraft((d) => ({ ...d, [k]: v }));
 

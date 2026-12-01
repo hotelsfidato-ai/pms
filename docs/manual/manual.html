@@ -5609,7 +5609,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>It opens on today's business day. Change <span class="ui">From</span> and <span class="ui">To</span> to any dates. Leave one empty to go on without an end.</li>
     <li>To narrow the list, fill any of these (all optional, and they work together): the <span class="ui">Bill number</span> (a part is enough), the <span class="ui">Table</span>, the <span class="ui">Guest name or phone</span> (a part of either; a phone is found however it was typed), <span class="ui">Paid by</span>, the <span class="ui">Waiter</span> and the <span class="ui">Outlet</span>. Tap <span class="ui">Show bills</span>. <span class="ui">Clear</span> empties the boxes.</li>
     <li>Each line says the bill number, its date and the time it was settled, outlet, table, guest (a bill charged to a room shows the stay's guest and room, and is found by them too), waiter, how it was paid, its total and its state: <span class="ui">Paid</span>, <b>VOID</b> (the total struck through) or <b>NC</b> (no value). A bill paid in two ways says both. A figure nobody holds shows a dash.</li>
-    <li>Tap a bill to see the whole bill, as it is on paper. <span class="ui">Print the bill</span> prints it as in A8.6, headed <b>BILL · DUPLICATE</b>.</li>
+    <li>Tap a bill to see the whole bill, as it is on paper. <span class="ui">Print the bill</span> prints it as in A8.6, headed <b>BILL · DUPLICATE</b>. A bill number clicked in the NC bills or Voids report (A11.4) lands here with that bill already open.</li>
     <li><span class="ui">PDF</span> and <span class="ui">Excel</span> save the list on the screen, with its dates and filters, as a real file (A11.2, <span class="d">D27-383</span>); it carries money, so it is for those who download reports. <span class="ui">CSV</span> (it was called Download to Excel) saves the same list as a CSV, named with the hotel and the dates. Totals are plain numbers so Excel can add them; an NC bill's total is left empty. A VOID bill keeps its total in the file, so filter its <span class="ui">State</span> column before adding up.</li>
   </ol>
   <p>One ask shows at most 500 bills. If more matched, the screen says <b>Showing the first 500 bills</b> and the file holds those 500: narrow the dates or add a filter to see the rest.</p>
@@ -7999,6 +7999,16 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Guest ledger, Cashier shift, GST sales register and the Form III register have <span class="ui">Print</span>, <span class="ui">PDF</span>, <span class="ui">Excel</span> and <span class="ui">CSV</span>, and no <span class="ui">Email</span>.</li>
   </ul>
 
+  <h3>Search and sort a report</h3>
+  <ul>
+    <li><span class="ui">Search the report</span>, beside the report's own choices, keeps the rows whose words hold what you type (a bill number, a table, a reason, a name, an item), in any case. A heading over rows stays only when a row under it does. The totals of the whole report no longer fit what is left, so each table instead ends in one <b>Shown</b> line adding up the amounts and counts of the rows kept; a percent or a rate cannot be added up and shows “-”. Nothing kept: <span class="msg">“Nothing here matches "biryani".”</span></li>
+    <li>Click a column's heading to sort by it, again to turn it round: ▲ smallest or A first, ▼ largest or Z first. The rows are sorted under each heading (each outlet and day); the headings and totals stay where they are. A dash sorts last.</li>
+    <li><b>The files are what is on screen.</b> PDF, Excel and CSV are made with the same search and sort, and the file says <b>Showing rows with</b> and the words. The search and the sort are in the page's address, so a link sent to a colleague opens the report the same way. Email sends the whole report.</li>
+    <li><b>In Excel</b> a table's headings stay at the top as you scroll and carry filter arrows. A report of several tables has its first sheet as it prints, and a sheet of its own for each table, to filter. A column is as wide as what it holds; an amount is a number, so it sums.</li>
+    <li><b>A bill number opens the bill.</b> In NC bills and Voids a bill's number is a link: it opens that bill in Bill history (A8), in the same tab, for those who may open Bill history; others see the number only. In Excel it is a link to the same bill on the site.</li>
+    <li>A file is made two at a time; others wait their turn. One that has waited a minute is refused with <span class="msg">“The server is busy making other files. Try again in a minute.”</span></li>
+  </ul>
+
   <h3>To email a report</h3>
   <figure class="shot" id="fig-A11-39">
     <img src="img/A11-39.png" alt="The Manager report with Email the Manager report open: Send to with an address, the hotel's report addresses, File PDF or Excel, a note, and Send">
@@ -8224,6 +8234,7 @@ figure.shot.phone img { max-width: 72mm; }
     </ol>
   </figure>
   <ul>
+    <li>A bill's number opens that bill in Bill history.</li>
     <li><b>Voided bill:</b> a paid bill the owner, an administrator or the general manager voided. Its amount is what the guest had paid. <b>Asked by</b> names the waiter, when the general manager voided it on a waiter's request.</li>
     <li><b>Closed unpaid:</b> an order closed without payment, with the reason typed. Its amount is what the guest would have paid.</li>
     <li><b>Struck dish:</b> a dish taken off an order. Its amount is its price times its quantity, before GST. <b>Kitchen had it</b> says <span class="ui">Yes</span> when it was struck after its kitchen ticket was sent, <span class="ui">No</span> when it was struck before.</li>
@@ -8259,6 +8270,9 @@ figure.shot.phone img { max-width: 72mm; }
     </ol>
   </figure>
   <ul>
+    <li><b>Items</b> lists what was on the bill, “2 × Water bottle, 1 × Paneer Tikka”, a dish's size in brackets. A dish struck off the bill is not there.</li>
+    <li><b>The bill number opens the bill</b> in Bill history, to see it whole or print it again.</li>
+    <li><b>Items given free, by item</b>, under the list, adds every item given free in those days: its category, how many and their value at menu prices, the most valuable first, with the total. In Excel it is a sheet of its own, to sort and filter.</li>
     <li><b>Value</b> is the bill at menu prices before GST: what it would have been had it been charged. It is in no sales or tax figure.</li>
     <li><b>Asked by</b> names the waiter or cashier who asked the GM (A8.7, Giving a bill free). It shows “-” when the owner, an administrator or the GM gave the bill free at the till themselves.</li>
     <li><b>Approval comment</b> is the note typed on the yes in Approvals. It shows “-” when none was typed.</li>
@@ -8285,7 +8299,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>The NC bills over any days with the approval comment, the sale of each item, and Bar stock over any days: the owner, 16 November 2026.</p>
+    <p>The NC bills over any days with the approval comment, the sale of each item, and Bar stock over any days: the owner, 16 November 2026. Each NC bill's items, the items given free added up, the bill number opening the bill, and the report in Excel: the owner, 2 December 2026. Search, sort, totals and files made on the server, so the file is what is on screen, two files at a time: the owner's choice of 2 December 2026.</p>
   </div>
 
   <!-- A11.5 -->

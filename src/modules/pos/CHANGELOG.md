@@ -11,6 +11,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Bill history opens `?order=` (reports lane R)
+
+**Shipped:** `pages/BillHistory.tsx` opens the bill named by `?order=<id>` on arrival, so a bill number clicked
+in the NC bills or Voids report lands on that bill (the owner, 2 December). One line; nothing else changed.
+
+---
+
 ## 2026-11-25 · Food and liquor on separate bills (the owner, 25 November)
 
 **Asked for:** "Few guests want separate bill for liquor & food. So need such option at the time of billing."

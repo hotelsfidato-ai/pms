@@ -51,6 +51,10 @@ export interface ReportRow {
       unit for every column of this row that is not text. */
   unit?: CellKind;
   cells: Record<string, Cell>;
+  /** Column key -> the app's own path, e.g. a NC bill's number -> the bill
+      (the owner, 2 December). The screen draws that cell as a link, the
+      .xlsx as a hyperlink to the site; the PDF and CSV print the text. */
+  links?: Record<string, string>;
 }
 
 export interface ReportSection {

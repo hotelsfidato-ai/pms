@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { useSession } from "@/lib/session";
 import { ReportView, formatCell } from "@/modules/reports/components/ReportView";
 import type { ReportDoc } from "@/modules/reports/data/document";
 
@@ -94,5 +96,37 @@ describe("a report document on screen", () => {
   it("prints the footnotes the accountant reads", () => {
     render(<ReportView doc={DOC} />);
     expect(screen.getByText("* Bill numbers are contiguous per day.")).toBeDefined();
+  });
+
+  /* 2 December: the headings sort the report on the server, and a bill's number opens the bill. */
+  it("sorts by a heading, and says which way", () => {
+    const asked: string[] = [];
+    render(<ReportView doc={DOC} sort={{ key: "bill", dir: "desc" }} onSort={(k) => asked.push(k)} />);
+    const bill = screen.getByRole("columnheader", { name: /Total Bill Amount/ });
+    expect(bill.getAttribute("aria-sort")).toBe("descending");
+    expect(screen.getByRole("columnheader", { name: /Net Amt/ }).getAttribute("aria-sort")).toBe("none");
+    fireEvent.click(within(screen.getByRole("columnheader", { name: /^Date/ })).getByRole("button"));
+    expect(asked).toEqual(["date"]);
+  });
+
+  const LINKED: ReportDoc = {
+    ...DOC,
+    sections: [{
+      key: "nc", title: "NC bills", columns: [{ key: "bill", label: "Bill", kind: "text" }],
+      rows: [{ kind: "row", cells: { bill: "R-0012" }, links: { bill: "/pos/5EL/bill-history?order=abc" } }],
+    }],
+  };
+
+  it("draws a bill's number as a link to the bill for one who may open it", () => {
+    useSession.setState({ scope: { isGroupAdmin: true, hotels: [] } as never });
+    render(<MemoryRouter><ReportView doc={LINKED} /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: "R-0012" }).getAttribute("href")).toBe("/pos/5EL/bill-history?order=abc");
+    useSession.setState({ scope: null });
+  });
+
+  it("prints only the words for one who may not (mayReach fails closed)", () => {
+    render(<ReportView doc={LINKED} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByText("R-0012")).toBeDefined();
   });
 });
