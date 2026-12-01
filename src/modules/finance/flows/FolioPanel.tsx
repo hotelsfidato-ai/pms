@@ -603,7 +603,7 @@ function LedgerList({
   };
   const heading = (title: string) => (
     <div className="bg-grey-50 border-b border-grey-200 px-3 py-2">
-      <p className="text-2xs font-semibold uppercase tracking-wide text-grey-500">{title}</p>
+      <p className="text-xs font-semibold text-grey-600">{title}</p>
     </div>
   );
   const sum = (label: string, amount: string, strong = false) => (

@@ -330,7 +330,7 @@ function StayFacts({ stay: s }: { stay: Stay }) {
 
       {s.voidReason && (
         <div className="rounded-lg bg-brand-red-50 border border-brand-red-100 px-4 py-3.5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand-red-700 mb-1">
+          <p className="text-xs font-semibold text-brand-red-700 mb-1">
             Voided
           </p>
           <p className="text-base text-grey-700 leading-relaxed">
@@ -342,7 +342,7 @@ function StayFacts({ stay: s }: { stay: Stay }) {
 
       {s.notes && (
         <div className="rounded-lg bg-grey-50 border border-grey-200 px-4 py-3.5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-grey-600 mb-1">
+          <p className="text-xs font-semibold text-grey-600 mb-1">
             Note
           </p>
           <p className="text-base text-grey-700 leading-relaxed">{s.notes}</p>
@@ -355,7 +355,7 @@ function StayFacts({ stay: s }: { stay: Stay }) {
 function FactGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-grey-600
+      <h3 className="text-sm font-semibold text-ink-900
                      pb-2 mb-3.5 border-b border-grey-200">
         {title}
       </h3>

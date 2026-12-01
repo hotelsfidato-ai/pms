@@ -238,7 +238,7 @@ export function DataTable<T>({
                     scope="col"
                     data-numeric={col.numeric || undefined}
                     className={cn(
-                      "text-2xs font-semibold uppercase tracking-wide text-grey-500",
+                      "text-xs font-semibold text-grey-600",
                       "px-4 h-10 whitespace-nowrap",
                       col.numeric ? "text-right" : "text-left",
                       col.width,

@@ -890,7 +890,7 @@ function DiscountDialog({
           )}
           {live.length > 0 && (
             <div className="space-y-2">
-              <p className="text-2xs font-semibold uppercase tracking-wide text-grey-500">
+              <p className="text-xs font-semibold text-grey-600">
                 Promotions
               </p>
               <div className="grid grid-cols-2 gap-2">

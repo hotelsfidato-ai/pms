@@ -277,6 +277,40 @@
   }
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   THE SMALL-MONITOR STEP (the owner, 2 December: "its size is big ...
+   the menus are too big"). The hotel's PC is 1280-1366 wide; there the
+   app read like a page zoomed to 110%: 56px of top bar, 36px menu rows,
+   45px table rows, a 28px title, and about half the first screen chrome.
+
+   One step, here, not screen by screen. Every Tailwind size (padding,
+   gap, height, width, icon) is `--spacing` times a number, so one value
+   tightens them all by an eighth: the top bar 56 -> 49, a button 36 ->
+   31.5, a table row's padding 12 -> 10.5. Body text stays 14 and the
+   caption 12 (the ladder's floor); only the big steps come down one rung:
+   the page title 28 -> 24, the lead figure 30 -> 24, a figure 24 -> 20.
+
+   Only for a mouse on a desktop-sized window that is narrow (< 1500) or
+   short (<= 800). A finger (`pointer: coarse`), a phone or tablet
+   (< 1024), print, and anything marked `data-roomy` (the POS Terminal's
+   thumb buttons, the guest's own pages) keep today's sizes; so does a
+   large screen.
+   ══════════════════════════════════════════════════════════════════ */
+@media screen and (pointer: fine) and (1024px <= width < 1500px),
+  screen and (pointer: fine) and (width >= 1024px) and (height <= 800px) {
+  :root:not(:has([data-roomy])) {
+    --spacing: 0.21875rem;
+    --text-2xl: 1.25rem;
+    --text-2xl--line-height: 1.75rem;
+    --text-3xl: 1.5rem;
+    --text-3xl--line-height: 2rem;
+  }
+  :root:not(:has([data-roomy])) .page-title {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+}
+
 /* Press feedback (fidato-design-eng § 2): a press shrinks the control
    on pointer-down. 0.97 for buttons, `press-tile` 0.98 for big tiles.
    Transform only, so it never moves the layout; off under reduced motion. */

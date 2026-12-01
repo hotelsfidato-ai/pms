@@ -40,7 +40,7 @@ export default function GoogleReturn() {
     : null;
 
   return (
-    <main className="min-h-dvh bg-grey-50 px-5 py-6 sm:py-10">
+    <main data-roomy className="min-h-dvh bg-grey-50 px-5 py-6 sm:py-10">
       <div className="mx-auto w-full max-w-md">
         <Card><CardBody>
           <p className="text-base text-ink-900" aria-live="polite">{said ?? "Checking with Google…"}</p>

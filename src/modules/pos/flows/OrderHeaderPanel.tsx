@@ -157,7 +157,7 @@ export function OrderHeaderPanel({
         >
           <div className="space-y-4">
             <div>
-              <h4 className="text-2xs font-semibold uppercase tracking-wide text-grey-500 mb-3">
+              <h4 className="text-xs font-semibold text-grey-600 mb-3">
                 Where it is going
               </h4>
               <div className="grid grid-cols-2 gap-2">
@@ -218,7 +218,7 @@ export function OrderHeaderPanel({
             </div>
 
             <div>
-              <h4 className="text-2xs font-semibold uppercase tracking-wide text-grey-500 mb-3">
+              <h4 className="text-xs font-semibold text-grey-600 mb-3">
                 Customer
               </h4>
               {channel === "delivery" && !phone.trim() && (

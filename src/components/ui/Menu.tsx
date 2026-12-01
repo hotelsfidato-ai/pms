@@ -141,8 +141,7 @@ export function MenuSeparator() {
 export function MenuLabel({ children }: { children: ReactNode }) {
   return (
     <DropdownPrimitive.Label
-      className="px-2.5 pt-2 pb-1 text-2xs font-semibold uppercase
-                 tracking-wide text-grey-500"
+      className="px-2.5 pt-2 pb-1 text-xs font-semibold text-grey-600"
     >
       {children}
     </DropdownPrimitive.Label>

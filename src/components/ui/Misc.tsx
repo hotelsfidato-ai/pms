@@ -271,7 +271,7 @@ export function Stat({
 }) {
   return (
     <div className={className}>
-      <p className="text-2xs font-medium uppercase tracking-wide text-grey-500">{label}</p>
+      <p className="text-xs font-medium text-grey-600">{label}</p>
       <p className="text-lg font-semibold text-ink-900 tabular mt-1">{value}</p>
       {hint && <p className="text-xs text-grey-500 mt-0.5">{hint}</p>}
     </div>

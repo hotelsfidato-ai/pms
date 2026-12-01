@@ -670,7 +670,7 @@ export function OrderPad({
                   Customise on it, and the add-on joins this round. */}
               {sentDishes.length > 0 && (
                 <div className="mb-4">
-                  <p className="text-2xs uppercase tracking-wide text-grey-500 mb-1.5">
+                  <p className="text-xs font-semibold text-grey-600 mb-1.5">
                     Already sent
                   </p>
                   <ul className="divide-y divide-grey-100 border-y border-grey-100">

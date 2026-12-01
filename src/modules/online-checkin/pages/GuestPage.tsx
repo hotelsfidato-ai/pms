@@ -895,7 +895,7 @@ function TextField(
    its parts in cards on the grey page. */
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="min-h-dvh bg-grey-50 px-5 py-6 sm:py-10">
+    <main data-roomy className="min-h-dvh bg-grey-50 px-5 py-6 sm:py-10">
       <div className="mx-auto w-full max-w-md">
         {children}
       </div>

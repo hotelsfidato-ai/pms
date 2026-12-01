@@ -265,7 +265,7 @@ export default function GroupPanelPage() {
           <div className="overflow-x-auto scrollbar-quiet">
             <table className="w-full text-base border-collapse">
               <thead className="bg-grey-50 border-b border-grey-200">
-                <tr className="[&>th]:px-4 [&>th]:h-10 [&>th]:whitespace-nowrap [&>th]:text-2xs [&>th]:font-semibold [&>th]:uppercase [&>th]:tracking-wide [&>th]:text-grey-500">
+                <tr className="[&>th]:px-4 [&>th]:h-10 [&>th]:whitespace-nowrap [&>th]:text-xs [&>th]:font-semibold [&>th]:text-grey-600">
                   <th className="text-left">Guest</th>
                   <th className="text-left">Room</th>
                   <th className="text-left">Dates</th>

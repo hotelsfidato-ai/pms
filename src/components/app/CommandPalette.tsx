@@ -300,7 +300,7 @@ export function CommandPalette() {
                 <li role="presentation">
                   <ul role="group" aria-labelledby={`${listId}-bookings`}>
                     <li role="presentation" id={`${listId}-bookings`}
-                        className="px-3 pt-3 pb-1 text-2xs font-semibold uppercase tracking-[0.025em] text-grey-500">
+                        className="px-3 pt-3 pb-1 text-xs font-semibold text-grey-600">
                       Bookings
                     </li>
                     {found.map((stay, j) => {

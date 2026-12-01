@@ -373,7 +373,9 @@ a clearer lowercase) so 1, l and I never blur in a room number or a total.
   tile labels, breakdown rows.
 - **Caption** (500, 0.75rem / 12px, the floor): pills, timestamps, room
   codes. Nothing renders below 12px.
-- **Table header** (600, 0.75rem, uppercase, tracking 0.025em, `grey-500`).
+- **Table header** (600, 0.75rem, `grey-600`, in the words' own case; since
+  2 December, when the owner found the spaced capitals hard to read). A
+  printed document's column names keep their small capitals on paper.
 
 ### Named Rules
 **The Twelve Pixel Floor Rule.** No text below 0.75rem. The scale was moved
@@ -406,6 +408,16 @@ a "Sort by" select replacing the column headers.
 
 Breakpoints are Tailwind's: 640, 768, 1024, 1280px. Touch size is decided by
 the pointer, not the width (see Components).
+
+**The Small-Monitor Step** (the owner, 2 December: "its size is big"). With a
+mouse, on a window 1024px wide or more that is narrower than 1500px or at most
+800px tall (the hotel's 1280-1366 PCs), `theme.css` sets Tailwind's
+`--spacing` to 3.5px instead of 4px: every padding, gap, height and icon an
+eighth smaller (the top bar 49px, a nav row 32px, a button 31.5px). Text stays
+on the ladder; only the big steps come down a rung (the page title 24px, the
+lead figure 24px, a figure 20px). A coarse pointer, a phone or tablet, print,
+and anything marked `data-roomy` (the POS Terminal, the guest's own pages)
+keep the sizes above.
 
 ## Elevation & Depth
 
@@ -512,7 +524,7 @@ line or a split bar is plain SVG and CSS.
 
 ### Tables
 - **Frame:** white, 1px `grey-200` border, 10px corners.
-- **Header:** 40px, `grey-50`, uppercase table-header type in `grey-500`, a
+- **Header:** 40px, `grey-50`, table-header type in `grey-600`, a
   `grey-200` rule below; sortable headers show a chevron.
 - **Cells:** Body text, numbers right-aligned and tabular.
 - **Phone:** each row becomes a card (see Layout).
@@ -520,7 +532,7 @@ line or a split bar is plain SVG and CSS.
 ### Navigation
 - **Sidebar:** Fidato Black, white logo. Items in white at 65% on a
   transparent row; hover 100% white on a 6% white wash; the current screen
-  white on a 10% white wash. Section labels uppercase caption at 35% white,
+  white on a 10% white wash. Section labels a caption at 60% white,
   collapsible. "Find a screen" and "Collapse" sit at the foot.
 - **Top bar:** white, 56px, `grey-200` rule below: the menu button (under
   1024px), "Find a screen" with its Ctrl K hint, notifications and the

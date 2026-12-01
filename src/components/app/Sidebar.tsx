@@ -181,9 +181,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   type="button"
                   onClick={() => toggleSection(key, isFolded)}
                   aria-expanded={!isFolded}
-                  className="w-full flex items-center gap-1 px-2.5 mb-1.5 text-2xs
-                             font-semibold uppercase tracking-wider text-white/35
-                             hover:text-white/60 focus-visible:outline-none
+                  className="w-full flex items-center gap-1 px-2.5 mb-1.5 text-xs
+                             font-semibold text-white/60
+                             hover:text-white/85 focus-visible:outline-none
                              focus-visible:ring-1 focus-visible:ring-white/40 rounded"
                 >
                   <ChevronDown
@@ -195,7 +195,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   {/* How many are folded away, so a closed section never
                       reads as an empty one. */}
                   {isFolded && (
-                    <span className="ml-auto tabular-nums text-white/25">
+                    <span className="ml-auto tabular-nums text-white/45">
                       {section.items.length}
                     </span>
                   )}
