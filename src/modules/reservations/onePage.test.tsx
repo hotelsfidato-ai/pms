@@ -152,6 +152,16 @@ const pick = (label: RegExp, value: string) =>
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const reasons = () => document.querySelector("[data-booking-reasons]")?.textContent ?? "";
 
+describe("the reason under the buttons (2 December)", () => {
+  it("counts the things to fix and names the first; one left, just its words", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    await waitFor(() => expect(reasons()).toMatch(/^\d+ things to fix · Type the guest's name\.$/));
+    type(/^Full name/, "Anna Smith");
+    await waitFor(() => expect(reasons()).toBe("Choose the booking source."));
+  });
+});
+
 describe("Check in now", () => {
   it("is greyed with its reason until it can go: today, a clean room, the ID", async () => {
     open();
@@ -508,7 +518,8 @@ describe("problems beside the field (UXF-06, PAT-22)", () => {
     open();
     await screen.findByRole("heading", { name: "Guest" });
     expect(errorOf(/^Full name/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Type the guest's name." }));
+    /* "2 things to fix · Type the guest's name." (2 December). */
+    fireEvent.click(screen.getByRole("button", { name: /Type the guest's name\.$/ }));
     await waitFor(() => expect(errorOf(/^Full name/)).toBe("Type the guest's name."));
     expect(errorOf(/^Booking source/)).toBe("Choose the booking source.");
   });

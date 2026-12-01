@@ -309,6 +309,8 @@ function SidebarItem({
     <NavLink
       to={item.to}
       onClick={onNavigate}
+      /* The count said in words, not as a bare figure after the label. */
+      {...(count > 0 ? { "aria-label": `${item.label}, ${count} waiting` } : {})}
       className={cn(
         "relative flex items-center gap-2.5 rounded-md text-base font-medium",
         /* A service not built yet takes a second line for its mark
@@ -335,7 +337,7 @@ function SidebarItem({
           "rounded-full bg-brand-orange-600 text-white text-2xs font-semibold tabular text-center",
           collapsed ? "absolute top-0.5 right-1.5 min-w-4 h-4 px-1 leading-4" : "ml-auto min-w-5 h-5 px-1.5 leading-5",
         )}>
-          {count > 9 ? "9+" : count}<span className="sr-only"> waiting</span>
+          {count > 9 ? "9+" : count}
         </span>
       )}
       {/* A console link to a Front office screen: it leaves the console. */}

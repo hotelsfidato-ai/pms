@@ -34,13 +34,13 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe("the Approvals entry", () => {
   it("counts only what this person may decide", async () => {
     menu([row("a", true), row("b", true), row("c", false)]);
-    expect(await screen.findByRole("link", { name: "Approvals 2 waiting" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Approvals, 2 waiting" })).toBeTruthy();
   });
 
   it("has no badge when nothing waits", async () => {
     menu([row("c", false)]);
     expect(await screen.findByRole("link", { name: "Approvals" })).toBeTruthy();
     await new Promise((r) => setTimeout(r, 50)); /* the answer is in */
-    expect(screen.queryByText(/waiting/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Approvals" })).toBeTruthy();
   });
 });
