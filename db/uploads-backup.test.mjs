@@ -26,6 +26,9 @@ const HOTEL = "6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5";
 const BILL = `${HOTEL}/0b9a8c7d-6e5f-4a3b-9c2d-1e0f2a3b4c5d.jpg`;
 const RECEIPT = `${HOTEL}/1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f.pdf`;
 const LATER = `${HOTEL}/2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f60.png`;
+/* 2 December: a kept invoice, and an encrypted ID bundle, are names too. */
+const KEPT = `${HOTEL}/kept/4f5a6b7c-8d9e-4f0a-8b1c-2d3e4f5a6b7c.pdf`;
+const BUNDLE = "id-photos/5EL/5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d.zip";
 
 let dir, server, url, answer;
 const puts = [];
@@ -139,16 +142,23 @@ it("get: puts back what is missing from the read link, leaves what is there, and
   const at = (n) => `/p/read/n/ns/b/pms-backups/o/uploads/fidato/${n}`;
   kept.set(at(BILL), Buffer.from("the bill, from the bucket"));
   kept.set(at(RECEIPT), Buffer.from("the receipt, from the bucket"));
+  kept.set(at(KEPT), Buffer.from("the kept invoice, from the bucket"));
+  kept.set(at(BUNDLE), Buffer.from("the encrypted bundle, from the bucket"));
   rmSync(`${dir}/uploads/${HOTEL}`, { recursive: true });
   mkdirSync(`${dir}/uploads/${HOTEL}`);
   writeFileSync(`${dir}/uploads/${RECEIPT}`, "the receipt, still on the server");
 
-  const r = await sh(["get", `${dir}/uploads`, "fidato"], { from, input: `${BILL}\n${RECEIPT}\n${LATER}\n../../etc/passwd\n\n` });
+  const r = await sh(["get", `${dir}/uploads`, "fidato"], {
+    from, input: `${BILL}\n${RECEIPT}\n${LATER}\n${KEPT}\n${BUNDLE}\n${HOTEL}/kept/../x.pdf\n../../etc/passwd\n\n`,
+  });
   expect(r.code).toBe(1);
   expect(readFileSync(`${dir}/uploads/${BILL}`, "utf8")).toBe("the bill, from the bucket");
   expect(readFileSync(`${dir}/uploads/${RECEIPT}`, "utf8"), "left alone").toBe("the receipt, still on the server");
   expect(existsSync(`${dir}/uploads/${LATER}`)).toBe(false);
   expect(r.out).toContain(`x not in the bucket (HTTP 404): ${LATER}`);
+  expect(readFileSync(`${dir}/uploads/${KEPT}`, "utf8")).toBe("the kept invoice, from the bucket");
+  expect(readFileSync(`${dir}/uploads/${BUNDLE}`, "utf8")).toBe("the encrypted bundle, from the bucket");
   expect(r.out).toContain("x not a stored file's name: ../../etc/passwd");
-  expect(r.out).toContain("put back 1 file(s); the ones above are NOT back");
+  expect(r.out).toContain(`x not a stored file's name: ${HOTEL}/kept/../x.pdf`);
+  expect(r.out).toContain("put back 3 file(s); the ones above are NOT back");
 });

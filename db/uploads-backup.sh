@@ -53,8 +53,10 @@ if [ "${1:-}" = get ]; then
   back=0 rc=0
   while IFS= read -r k; do
     [ -n "$k" ] || continue
-    # The database's word for it, so checked: <hotel id>/<id>.<ext>, never a path.
-    [[ "$k" =~ ^[0-9a-f-]{36}/[0-9a-f-]{36}\.[a-z]{3,4}$ ]] \
+    # The database's word for it, so checked: <hotel id>/<id>.<ext>, a kept
+    # invoice or voucher <hotel id>/kept/<id>.pdf, or an encrypted ID bundle
+    # id-photos/<HOTEL CODE>/<id>.zip (2 December) - never a path.
+    [[ "$k" =~ ^([0-9a-f-]{36}(/kept)?|id-photos/[A-Z0-9]+)/[0-9a-f-]{36}\.[a-z]{3,4}$ ]] \
       || { echo "  x not a stored file's name: $k" >&2; rc=1; continue; }
     [ -e "$DIR/$k" ] && continue
     # ⚠ The status code, not curl's exit code: with --retry, curl 8.14 exits 0

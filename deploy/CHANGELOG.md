@@ -5,6 +5,15 @@ shape as the root `CHANGELOG.md`, which is the master's.
 
 ---
 
+## 2026-12-02 · The file store on its own disk: the owner's steps, optional (lane S)
+
+**Asked for:** the owner, 2 December: "partition 100 GB for storage, for the invoices and vouchers"; then: the volume is OPTIONAL for now, the account stays on Always Free.
+
+**Shipped**
+- `deploy/STORAGE-VOLUME.md`: A1-A7 and B, each labelled with where it runs, marked optional. Decision: the volume mounts AT today's `UPLOAD_DIR` (`/var/lib/fidato/uploads`), not `/srv/fidato-files`, so the API's env, its unit's writable path, the nightly copy's cron and its `.sent`/`.status` all stay as they are and survive the next `launch.sh`.
+- `db/uploads-backup.sh`: `get` also takes a kept copy's name (`<hotel id>/kept/<id>.pdf`) and an encrypted ID bundle's (`id-photos/<CODE>/<id>.zip`). Proved: `db/uploads-backup.test.mjs`.
+- `IF-THE-SERVER-DIES.md` and `README.md`: the kept copies, and ID photos on disk once `ID_PHOTO_STORE=disk`.
+
 ## 2026-11-26 · Guest links out of the logs; only the PMS's own link clickable in emails (SEC-40, SEC-24, D27-400)
 
 **Asked for:** the council's plan, approved by the owner ("go with the council"; "build everything").

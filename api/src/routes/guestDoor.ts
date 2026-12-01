@@ -13,7 +13,7 @@ import {
 } from "./guestDoorKit.ts";
 import {
   ID_PHOTOS_OFF, MAX_UPLOAD, NOTICE_VERSION, get as getPhotos, idPhotosOn, photosFrom,
-  put as putPhotos, remove as removePhotos,
+  put as putPhotos, remove as removePhotos, type PhotoStore,
 } from "./idPhotos.ts";
 import { guestTables } from "./guestTables.ts";
 import { messagesDesk, messagesDoor } from "./guestMessages.ts";
@@ -536,6 +536,16 @@ const REMOVED_SAYS: Readonly<Record<string, string>> = {
   not_an_id: "The photo was not a government photo ID. Send one, or show your ID at the desk.",
 };
 const REMOVED_OTHERWISE = "The hotel removed your ID photo.";
+const ALL_HAVE_ONE = "There is already an ID for each guest on this booking. "
+  + "To send one again, send it under the same name.";
+const NAME_TOO_LONG = "Type the name in 80 letters or fewer.";
+
+/** Whose ID it is, as typed (2 December): blank is the booker. False: too long. */
+function personFrom(form: FormData): string | null | false {
+  const typed = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
+  if (typed.length > 80) return false;
+  return typed || null;
+}
 
 guestDoor.get("/:token/id-photo", async (c) => {
   const door = await openedHere(c);
@@ -546,7 +556,21 @@ guestDoor.get("/:token/id-photo", async (c) => {
   }>("select * from app.guest_id_photo_state($1, $2)", [door.hash, door.unlock]);
   const it = rows[0];
   if (!it) return refused(c);
+  /* AN ID FOR EACH PERSON STAYING (2 December, migration 285): whose, and
+     whether each is there or was removed and why - up to the stay's adults. */
+  const mine = await ask<{
+    person_name: string | null; status: string | null; sides: string[] | null; stored_at: string | null;
+    removed_reason: string | null; booker: string; most: number;
+  }>("select * from app.guest_id_photos_mine($1, $2)", [door.hash, door.unlock]);
   return c.json({
+    people: mine.filter((p) => p.status).map((p) => ({
+      name: p.person_name,
+      sent: p.status === "stored" ? { sides: p.sides, at: p.stored_at } : null,
+      removed: p.status === "removed" ? REMOVED_SAYS[p.removed_reason ?? ""] ?? REMOVED_OTHERWISE : null,
+    })),
+    /* As many people as the booking has adults; the first is the booker. */
+    most: mine[0]?.most ?? 1,
+    booker: mine[0]?.booker ?? null,
     /* Whether this hotel takes them at all: its password and the store -
        never a test hotel, whose photos would go to Drive (D27-296). */
     offered: idPhotosOn(door.it.hotel_code) && !(await isTestHotelCode(door.it.hotel_code)),
@@ -584,31 +608,37 @@ guestDoor.post("/:token/id-photo", async (c) => {
   }
   const photos = await photosFrom(form);
   if (typeof photos === "string") return c.json({ error: photos }, 400);
+  const person = personFrom(form);
+  if (person === false) return c.json({ error: NAME_TOO_LONG }, 400);
 
-  /* The row first (167), so a file that reaches Drive always has one. */
+  /* The row first (167), so a file that reaches the store always has one;
+     and the stay's cap, one ID per person up to its adults (285). */
   const begun = await ask<{
-    id: string; hotel_code: string; reference: string; guest_name: string;
-  }>("select * from app.guest_id_photo_begin($1, $2, $3::text[], $4)",
-    [door.hash, door.unlock, photos.map((p) => p.side), NOTICE_VERSION]);
+    id: string | null; hotel_code: string; reference: string; guest_name: string;
+    person_name: string; no_room: boolean;
+  }>("select * from app.guest_id_photo_begin_named($1, $2, $3::text[], $4, $5)",
+    [door.hash, door.unlock, photos.map((p) => p.side), NOTICE_VERSION, person]);
   const row = begun[0];
   if (!row) return c.json({ error: PHOTO_NOT_NOW }, 409);
+  if (row.no_room || !row.id) return c.json({ error: ALL_HAVE_ONE }, 409);
+  const rowId = row.id;
 
   const stored = await putPhotos({
-    id: row.id, hotelCode: row.hotel_code, reference: row.reference,
-    guestName: row.guest_name, by: "the guest",
+    id: rowId, hotelCode: row.hotel_code, reference: row.reference,
+    guestName: row.person_name, by: "the guest",
   }, photos);
   if (!stored) {
-    await ask("select app.guest_id_photo_abandon($1, $2, $3)", [door.hash, door.unlock, row.id]);
+    await ask("select app.guest_id_photo_abandon($1, $2, $3)", [door.hash, door.unlock, rowId]);
     return c.json({ error: PHOTO_NOT_STORED }, 503);
   }
 
-  const done = await ask<{ done: { replaced: { id: string; driveFileId: string }[] } | null }>(
-    "select app.guest_id_photo_stored($1, $2, $3, $4, $5, $6) as done",
-    [door.hash, door.unlock, row.id, stored.driveFileId, stored.sha256, stored.bytes]);
+  const done = await ask<{ done: { replaced: { id: string; driveFileId: string; store: PhotoStore }[] } | null }>(
+    "select app.guest_id_photo_stored_in($1, $2, $3, $4, $5, $6, $7) as done",
+    [door.hash, door.unlock, rowId, stored.driveFileId, stored.sha256, stored.bytes, stored.store]);
   if (!done[0]?.done) {
-    /* The unlock ended while Drive was answering: take the file back. */
-    await removePhotos(row.hotel_code, stored.driveFileId);
-    await ask("select app.guest_id_photo_abandon($1, $2, $3)", [door.hash, door.unlock, row.id]);
+    /* The unlock ended while the store was answering: take the file back. */
+    await removePhotos(row.hotel_code, stored.driveFileId, stored.store);
+    await ask("select app.guest_id_photo_abandon($1, $2, $3)", [door.hash, door.unlock, rowId]);
     return refused(c);
   }
 
@@ -616,7 +646,7 @@ guestDoor.post("/:token/id-photo", async (c) => {
      one must not stay in Drive. If Drive will not delete it now, that is
      written down for a manager. */
   for (const old of done[0].done.replaced) {
-    if (!(await removePhotos(row.hotel_code, old.driveFileId))) {
+    if (!(await removePhotos(row.hotel_code, old.driveFileId, old.store))) {
       await ask("select app.guest_id_photo_delete_failed($1, $2, $3)", [door.hash, door.unlock, old.id]);
     }
   }
@@ -717,13 +747,14 @@ guestLinks.get("/:code/online-checkin", async (c) => {
       address_line: string | null; city: string | null; country: string | null;
       submitted_at: string; more: Record<string, string | boolean | null>;
       photo_id: string | null; photo_sides: string[] | null; photo_at: string | null;
+      photos: { id: string; sides: string[]; at: string; person: string }[];
     }>(
       `select d.id::text, g.full_name as guest, r.reference, d.id_type, d.id_number, d.source,
               d.passport_expiry::text, d.visa_number, d.visa_expiry::text,
               d.address_line, d.city, d.country, d.submitted_at,
               -- The ID photo sent with them, if any: that it is there, never
               -- where. The image is fetched only when a clerk opens it.
-              p.id::text as photo_id, p.sides as photo_sides, p.stored_at as photo_at,
+              p.id::text as photo_id, p.sides as photo_sides, p.stored_at as photo_at, ps.photos,
               -- D27-169: what else the guest sent, for the clerk to check.
               -- Only what was filled in; the screen names each one.
               jsonb_strip_nulls(jsonb_build_object(
@@ -750,6 +781,14 @@ guestLinks.get("/:code/online-checkin", async (c) => {
            select x.id, x.sides, x.stored_at from guest_id_photos x
             where x.submission_id = d.id and x.status = 'stored'
             order by x.created_at desc limit 1) p on true
+         -- And every one of them, each person's (285): "photo" above stays for
+         -- an answer a screen from before reads.
+         cross join lateral (
+           select coalesce(jsonb_agg(jsonb_build_object(
+                    'id', x.id, 'sides', x.sides, 'at', x.stored_at,
+                    'person', coalesce(x.person_name, g.full_name)) order by x.created_at), '[]'::jsonb) as photos
+             from guest_id_photos x
+            where x.submission_id = d.id and x.status = 'stored') ps
         where d.hotel_id = $1 and d.status = 'waiting'
         order by d.submitted_at`, [hotelId]);
     const keeps = (await deskAt(client, c.req.param("code"), KEEPER_ROLES)) !== null;
@@ -786,6 +825,7 @@ guestLinks.get("/:code/online-checkin", async (c) => {
         visaExpiry: d.visa_expiry, addressLine: d.address_line, city: d.city,
         country: d.country, submittedAt: d.submitted_at, more: d.more,
         photo: d.photo_id ? { id: d.photo_id, sides: d.photo_sides, at: d.photo_at } : null,
+        photos: d.photos,
       })),
       requests: requests.map((q) => ({
         id: q.id, kind: q.kind, what: q.what, wanted: q.wanted,
@@ -830,7 +870,7 @@ const NO_PHOTO = "No such photo here.";
 const DESK_REASONS: readonly string[] = ["not_masked", "not_readable", "not_an_id"];
 
 type PhotoRow = {
-  id: string; hotel_code: string; status: string; drive_file_id: string | null;
+  id: string; hotel_code: string; status: string; drive_file_id: string | null; store: PhotoStore;
   cipher_sha256: string | null; waiting: boolean; delete_failed: boolean;
 };
 
@@ -842,7 +882,7 @@ async function photoFor(client: Db, code: string, id: string): Promise<PhotoRow 
   const hotelId = await deskAt(client, code);
   if (!hotelId) return 403;
   const { rows } = await client.query<PhotoRow>(
-    `select p.id::text, p.hotel_code, p.status, p.drive_file_id, p.cipher_sha256,
+    `select p.id::text, p.hotel_code, p.status, p.drive_file_id, p.store, p.cipher_sha256,
             coalesce(d.status = 'waiting', false) as waiting,
             p.drive_delete_failed_at is not null as delete_failed
        from guest_id_photos p
@@ -859,10 +899,11 @@ guestLinks.get("/:code/online-checkin/id-photos", async (c) => {
     const hotelId = await deskAt(client, c.req.param("code"), KEEPER_ROLES);
     if (!hotelId) return null;
     const { rows } = await client.query<{
-      id: string; guest: string; reference: string; sides: string[]; stored_at: string;
+      id: string; guest: string; person: string; reference: string; sides: string[]; stored_at: string;
       by: string | null; status: string; removed_reason: string | null;
     }>(
-      `select p.id::text, g.full_name as guest, r.reference, p.sides, p.stored_at,
+      `select p.id::text, g.full_name as guest, coalesce(p.person_name, g.full_name) as person,
+              r.reference, p.sides, p.stored_at,
               s.full_name as by, p.status, p.removed_reason
          from guest_id_photos p
          join reservations r on r.id = p.reservation_id
@@ -877,6 +918,8 @@ guestLinks.get("/:code/online-checkin/id-photos", async (c) => {
     return {
       photos: rows.map((p) => ({
         id: p.id, guest: p.guest, reference: p.reference, sides: p.sides, at: p.stored_at,
+        /* Whose ID it is (285): the booker's own, or another guest's. */
+        person: p.person,
         /* Null: the guest sent it from their own page. */
         addedBy: p.by,
         /* Removed, but Drive has not deleted its file yet: "Try again". */
@@ -903,6 +946,7 @@ guestLinks.get("/:code/online-checkin/id-photos/:id", async (c) => {
 
   const photos = await getPhotos({
     hotelCode: found.hotel_code, driveFileId: found.drive_file_id!, sha256: found.cipher_sha256!,
+    store: found.store,
   });
   c.header("Cache-Control", "no-store");
   if (photos === "unreachable") {
@@ -949,7 +993,7 @@ guestLinks.post("/:code/online-checkin/id-photos/:id/remove", async (c) => {
   if (result === 404) return c.json({ error: NO_PHOTO }, 404);
   if (result === 400) return c.json({ error: "Say why it is being removed." }, 400);
 
-  const deleted = await removePhotos(result.hotel_code, result.drive_file_id!);
+  const deleted = await removePhotos(result.hotel_code, result.drive_file_id!, result.store);
   await withSession(c.get("subject"), (client) => client.query(
     "update guest_id_photos set drive_delete_failed_at = $2 where id = $1",
     [result.id, deleted ? null : new Date()]));
@@ -996,18 +1040,32 @@ guestLinks.post("/:code/stays/:id/id-photo", async (c) => {
   }
   const photos = await photosFrom(form);
   if (typeof photos === "string") return c.json({ error: photos }, 400);
+  const typed = personFrom(form);
+  if (typed === false) return c.json({ error: NAME_TOO_LONG }, 400);
+  const person = typed ?? who.stay.guest;
 
-  const id = await withSession(c.get("subject"), async (client) => (await client.query<{ id: string }>(
-    `insert into guest_id_photos
-       (hotel_id, hotel_code, reservation_id, guest_id, uploaded_by, sides, notice_version)
-     values ($1, $2, $3, $4, $5, $6::text[], $7)
-     returning id::text`,
-    [who.hotelId, who.stay!.hotel_code, stayId, who.stay!.guest_id, who.staffId,
-     photos.map((p) => p.side), NOTICE_VERSION])).rows[0]!.id);
+  /* One ID per person, up to the stay's adults (285), under the same lock
+     per stay as the guest's own upload. Null: no room. */
+  const id = await withSession(c.get("subject"), async (client) => {
+    await client.query("select pg_advisory_xact_lock(hashtext('guest-id-photo:' || $1::uuid::text))", [stayId]);
+    const room = await client.query<{ ok: boolean }>("select app.id_photo_room_for($1, $2) as ok", [stayId, person]);
+    if (!room.rows[0]?.ok) return null;
+    return (await client.query<{ id: string }>(
+      `insert into guest_id_photos
+         (hotel_id, hotel_code, reservation_id, guest_id, uploaded_by, sides, notice_version, person_name)
+       values ($1, $2, $3, $4, $5, $6::text[], $7, $8)
+       returning id::text`,
+      [who.hotelId, who.stay!.hotel_code, stayId, who.stay!.guest_id, who.staffId,
+       photos.map((p) => p.side), NOTICE_VERSION, person])).rows[0]!.id;
+  });
+  if (!id) {
+    return c.json({ error: "This booking already has an ID for each of its adults. Add another "
+      + "photo under one of their names, or change the number of adults on the booking." }, 409);
+  }
 
   const stored = await putPhotos({
     id, hotelCode: who.stay.hotel_code, reference: who.stay.reference,
-    guestName: who.stay.guest, by: `${who.clerk}, at the desk`,
+    guestName: person, by: `${who.clerk}, at the desk`,
   }, photos);
   if (!stored) {
     await withSession(c.get("subject"), (client) => client.query(
@@ -1026,8 +1084,8 @@ guestLinks.post("/:code/stays/:id/id-photo", async (c) => {
   await withSession(c.get("subject"), (client) => client.query(
     `update guest_id_photos
         set status = 'stored', stored_at = now(), drive_file_id = $2,
-            cipher_sha256 = $3, cipher_bytes = $4
-      where id = $1 and status = 'pending'`, [id, stored.driveFileId, stored.sha256, stored.bytes]));
+            cipher_sha256 = $3, cipher_bytes = $4, store = $5
+      where id = $1 and status = 'pending'`, [id, stored.driveFileId, stored.sha256, stored.bytes, stored.store]));
   return c.json({ added: true });
 });
 

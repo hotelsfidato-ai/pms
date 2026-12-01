@@ -83,6 +83,16 @@ export async function invoiceMessage(client: Client, owed: OwedInvoice): Promise
   };
 }
 
+/** THE COPY WE KEPT (2 December, api/src/keptCopies.ts): an invoice or a
+    credit note drawn as the guest's PDF is, for finance to keep when it
+    issues one. Null for a test hotel's, which is not a valid invoice and is
+    not kept. */
+export async function invoiceToKeep(client: Client, hotelId: string, number: string) {
+  if (await isTestHotelId(client, hotelId)) return null;
+  const facts = await invoiceFacts(client, hotelId, number);
+  return facts ? invoiceFile(facts, false, await invoiceBrand(client, hotelId)) : null;
+}
+
 /** One invoice, one way: the turn, the question again, then the one door out. */
 async function sendOne(
   client: Client, owed: OwedInvoice, sentBy: { id: string; name: string } | null,

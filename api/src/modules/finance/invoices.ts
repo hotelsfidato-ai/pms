@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import type { Client } from "../../db.ts";
+import { keepCopy } from "../../keptCopies.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    TAX INVOICES AND FORM C
@@ -295,6 +296,7 @@ export async function issueFolioInvoice(
   const { rows: vat } = await client.query<{ n: string | null }>(
     "select app.issue_vat_bill($1, null) as n", [made[0]!.id],
   );
+  await keepInvoice(client, hotelId, made[0]!.id, number.rows[0]!.n);
 
   return {
     ok: true as const,
@@ -309,6 +311,16 @@ export async function issueFolioInvoice(
     recipient: recipient.name,
     businessDate,
   };
+}
+
+/** THE COPY WE KEPT (2 December, api/src/keptCopies.ts): the invoice or
+    credit note just issued, drawn once as the guest's PDF and kept, inside
+    this transaction and never in its way. Guest messaging draws it; its
+    front door is loaded when first needed, because it imports finance's own
+    (a cycle at load time otherwise). */
+async function keepInvoice(client: Client, hotelId: string, id: string, number: string) {
+  const { invoiceToKeep } = await import("../guest-messaging/index.ts");
+  await keepCopy(client, hotelId, { table: "invoices", id }, () => invoiceToKeep(client, hotelId, number));
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -532,6 +544,8 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
   const gstin = i["gstin"];
 
   return {
+    /* The kept copy is filed against it (2 December, keptCopies.ts). */
+    id: i["id"],
     number: i["number"],
     finYear: i["fin_year"],
     issuedAt: i["issued_at"],
@@ -796,7 +810,7 @@ invoices.post("/:code/invoices/:number{.+}/credit-note", async (c) => {
        is the same supply with the opposite sign, so the two together
        sum to nothing — which is what "this invoice was wrong" means in
        a GST return. */
-    await client.query(
+    const { rows: note } = await client.query<{ id: string }>(
       `insert into invoices
          (hotel_id, folio_id, fin_year, number, gstin, fssai_number,
           recipient_name, recipient_gstin, recipient_address,
@@ -807,7 +821,8 @@ invoices.post("/:code/invoices/:number{.+}/credit-note", async (c) => {
                (select fssai_number from hotels where id = $1),
                $5,$6,$7,$8,$9,$10,$11,$12,$13,
                app.business_date($1), $14::uuid, $15,
-               app.current_user_id())`,
+               app.current_user_id())
+       returning id::text`,
       [hotelId, inv.folio_id, inv.fin_year, number.rows[0]!.n,
        inv.recipient_name, inv.recipient_gstin, inv.recipient_address,
        inv.place_of_supply,
@@ -815,6 +830,7 @@ invoices.post("/:code/invoices/:number{.+}/credit-note", async (c) => {
        -Number(inv.sgst_total), -Number(inv.tax_total), -Number(inv.total),
        inv.id, reason],
     );
+    await keepInvoice(client, hotelId, note[0]!.id, number.rows[0]!.n);
 
     return {
       ok: true, number: number.rows[0]!.n, credits: inv.number,

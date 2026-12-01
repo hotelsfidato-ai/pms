@@ -45,6 +45,7 @@ const server = (over: Partial<ServerFacts> = {}): ServerFacts => ({
     wal: null, walPush: null, uploads: null, n8n: null,
   },
   disk: { usedBytes: 50, freeBytes: 50 },
+  files: { root: "/srv/fidato-files", problem: null, usedBytes: 50, freeBytes: 50 },
   ...over,
 });
 const row = (key: string, h = facts(), s = server()) => judge(h, s, NOW).find((r) => r.key === key)!;
@@ -282,6 +283,25 @@ describe("the disk (resilience A2)", () => {
   });
 });
 
+describe("the file store (2 December)", () => {
+  const at = (freePercent: number) => row("files", facts(), server({ files: {
+    root: "/srv/fidato-files", problem: null,
+    usedBytes: (100 - freePercent) * 1024 ** 3, freeBytes: freePercent * 1024 ** 3 } }));
+  it("says where it is, what is used and what is free, and is red under 10% free", () => {
+    expect(at(50).status).toBe("green");
+    expect(at(50).summary).toBe("/srv/fidato-files: 50.0 GB used, 50.0 GB free (50%).");
+    expect(at(10).status).toBe("green");
+    expect(at(9.9).status).toBe("red");
+    expect(at(9.9).summary).toMatch(/Add space: a full store keeps no more invoices/);
+  });
+  it("is red when the folder is missing or may not be written, amber when its space cannot be read", () => {
+    const problem = "The file store's folder (/srv/fidato-files) is missing or this server may not write in it.";
+    expect(row("files", facts(), server({ files: { root: "/x", problem, usedBytes: 1, freeBytes: 99 } })).status).toBe("red");
+    expect(row("files", facts(), server({ files: { root: "/x", problem: null, usedBytes: null, freeBytes: null } })).status)
+      .toBe("amber");
+  });
+});
+
 describe("rivals' prices", () => {
   it("is grey while switched off here", () => {
     expect(row("rivals").status).toBe("grey");
@@ -379,7 +399,7 @@ describe("the page's read", () => {
     const res = await call(gmId);
     expect(res.status).toBe(200);
     const body = await res.json() as { alertsTo: boolean; connections: Array<{ key: string; status: string }> };
-    expect(body.connections.map((c) => c.key)).toEqual(["email", "whatsapp", "crs", "firebase", "backups", "disk", "rivals"]);
+    expect(body.connections.map((c) => c.key)).toEqual(["email", "whatsapp", "crs", "firebase", "backups", "disk", "files", "rivals"]);
     expect(body.connections.find((c) => c.key === "email")!.status, "no sending settings in the tests").toBe("grey");
     /* pg_stat_archiver read for real: archiving is off here, so the Backups
        row is the log's alone (no log on this PC: grey). */

@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, writeFile, readFile, unlink } from "node:fs/promises";
-import { join, resolve, sep } from "node:path";
+import { constants } from "node:fs";
+import { access, mkdir, writeFile, readFile, rm, statfs, unlink } from "node:fs/promises";
+import { dirname, join, resolve, sep } from "node:path";
 import { env } from "./env.ts";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -116,22 +117,41 @@ export function checkAcceptable(contentType: string, bytes: Buffer): void {
  * the file is kept in the database for display and never touches a path.
  *
  * Sharded by hotel so one property's files can be moved, counted or
- * removed on their own.
+ * removed on their own. `kept`: the copies of the documents this system
+ * issued (keptCopies.ts), in their own folder so a full reset can take
+ * them as one.
  */
 export async function put(
-  hotelId: string, contentType: string, bytes: Buffer,
+  hotelId: string, contentType: string, bytes: Buffer, folder?: "kept",
 ): Promise<Stored> {
   checkAcceptable(contentType, bytes);
 
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   const ext = ALLOWED.get(contentType)!;
-  const key = `${hotelId}/${randomUUID()}.${ext}`;
-
-  const path = safePath(key);
-  await mkdir(join(ROOT, hotelId), { recursive: true });
-  await writeFile(path, bytes);
+  const key = `${hotelId}/${folder ? `${folder}/` : ""}${randomUUID()}.${ext}`;
+  await putAt(key, bytes);
 
   return { key, backend: "disk", sha256, byteSize: bytes.byteLength };
+}
+
+/** Bytes under a key, NEVER over a file already there (`wx`): a name is
+    written once, which the nightly copy off the box relies on
+    (db/uploads-backup.sh). `put` above for anything a person uploads; this
+    directly only for the ID photo store's encrypted bundles (idPhotos.ts),
+    whose key is the row's own id. */
+export async function putAt(key: string, bytes: Buffer): Promise<void> {
+  const path = safePath(key);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, bytes, { flag: "wx" });
+}
+
+/** THE OWNER'S FULL RESET, AFTER ITS CLEAR HAS COMMITTED: the hotel's kept
+    copies of its invoices and vouchers, all of them - the clear has removed
+    every invoice and booking they were kept for, and their rows with them
+    (migration 285). The only deletion of a kept copy there is. */
+export async function removeKept(hotelId: string): Promise<void> {
+  if (!/^[0-9a-f-]{36}$/.test(hotelId)) throw new StorageRefused("That is not a hotel.");
+  await rm(safePath(`${hotelId}/kept`), { recursive: true, force: true });
 }
 
 export async function get(key: string): Promise<Buffer> {
@@ -166,6 +186,39 @@ export function storageRoot(): { root: string; insideCheckout: boolean } {
     root: ROOT,
     insideCheckout: ROOT === cwd || ROOT.startsWith(cwd + sep),
   };
+}
+
+export interface StoreFacts {
+  root: string;
+  /** Null when the folder is there and this process may write in it. */
+  problem: string | null;
+  /** The disk the folder is on, as `df` counts it; null where unreadable. */
+  usedBytes: number | null;
+  freeBytes: number | null;
+}
+
+/** THE STORE'S OWN CHECK, at start-up and on Connection health: the folder
+    UPLOAD_DIR names (whatever it is today) is there, this process may write
+    in it, and how much room its disk has. Nothing here knows of any one
+    disk: the 100 GB volume is optional (the owner, 2 December), and where
+    it is mounted its mount point is root's, so a volume that did not mount
+    reads "may not write", never bills quietly landing on the boot disk
+    (deploy/STORAGE-VOLUME.md). */
+export async function storeFacts(): Promise<StoreFacts> {
+  const { root } = storageRoot();
+  let problem: string | null = null;
+  try {
+    await mkdir(root, { recursive: true });
+    await access(root, constants.W_OK);
+  } catch {
+    problem = `The file store's folder (${root}) is missing or this server may not write in it.`;
+  }
+  try {
+    const s = await statfs(root);
+    return { root, problem, usedBytes: (s.blocks - s.bfree) * s.bsize, freeBytes: s.bavail * s.bsize };
+  } catch {
+    return { root, problem, usedBytes: null, freeBytes: null };
+  }
 }
 
 /** Configured mirror. Null when nothing is set, and null is not a
