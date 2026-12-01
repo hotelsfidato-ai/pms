@@ -172,7 +172,8 @@ describe("NC bills", () => {
     const res = await call(gm, `/reports/nc-bills.xlsx?from=${day}&asOn=${day}&q=${encodeURIComponent(`${TAG} asked`)}`);
     expect(res.status, await res.clone().text()).toBe(200);
     const book = new ExcelJS.Workbook();
-    await book.xlsx.load(Buffer.from(await res.arrayBuffer()));
+    /* `as never`: exceljs types its Buffer against an older @types/node (reportFiles.test.ts trips on the same). */
+    await book.xlsx.load(Buffer.from(await res.arrayBuffer()) as never);
     const texts: string[] = [];
     let link = "";
     book.worksheets[0]!.eachRow((r) => r.eachCell((cell) => {

@@ -82,7 +82,7 @@ describe("applyView", () => {
 describe("the .xlsx", () => {
   it("makes a link a hyperlink, and freezes the table's header with filter arrows on it", async () => {
     const book = new ExcelJS.Workbook();
-    await book.xlsx.load(await renderXlsx(doc, { name: "GM", at: new Date("2026-08-02T10:00:00Z"), timezone: "Asia/Kolkata" }));
+    await book.xlsx.load(await renderXlsx(doc, { name: "GM", at: new Date("2026-08-02T10:00:00Z"), timezone: "Asia/Kolkata" }) as never); // exceljs's Buffer type, as in ncAndItemSales.test.ts
     const sheet = book.worksheets[0]!;
     let head = 0;
     let link: ExcelJS.CellHyperlinkValue | null = null;
