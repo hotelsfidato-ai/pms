@@ -571,56 +571,89 @@ function IdPhotoSection(
 
   const [chosen, setChosen] = useState<ChosenPhotos>({ front: null, back: null });
   const [agreed, setAgreed] = useState(false);
-  const [again, setAgain] = useState(false);
+  /* AN ID FOR EACH PERSON STAYING (the owner, 2 December), one person at a
+     time. Whose ID the form is for: null until the guest opens it - and
+     while nothing is sent, it is open for the booker. */
+  const [whose, setWhose] = useState<string | null>(null);
+  const close = () => { setWhose(null); setChosen({ front: null, back: null }); setAgreed(false); };
   const send = useMutation({
-    mutationFn: async () => sendIdPhoto(token, {
+    mutationFn: async (name: string) => sendIdPhoto(token, {
       front: await shrinkPhoto(chosen.front!),
       back: chosen.back ? await shrinkPhoto(chosen.back) : null,
-    }),
+    }, name),
     onSuccess: async () => {
-      setChosen({ front: null, back: null });
-      setAgreed(false);
-      setAgain(false);
+      close();
       await qc.invalidateQueries({ queryKey: ["guest-behind", token, "id-photo"] });
     },
   });
   useUnlockGone(state.error ?? send.error, onUnlockGone);
 
   const it = state.data;
-  if (!it?.offered || (!it.maySend && !it.sent && !it.removed)) return null;
+  /* An answer from before (MEMORY 201) has no `people`: its one photo is the booker's. */
+  const people = it?.people
+    ?? (it?.sent || it?.removed ? [{ name: it.booker ?? "", sent: it.sent, removed: it.removed }] : []);
+  if (!it?.offered || (!it.maySend && people.length === 0)) return null;
   const notice = idPhotoNotice(hotel, it.contact);
-  const asking = it.maySend && (!it.sent || again);
+  const most = it.most ?? 1;
+  const said = (name: string) => name.trim().toLowerCase();
+  const kept = new Set(people.filter((p) => p.sent).map((p) => said(p.name)));
+  const full = kept.size >= most;
+  /* Open by itself while no ID is there: for the person whose ID the desk
+     removed, else the booker. */
+  const asking = it.maySend && (whose !== null || kept.size === 0);
+  const typed = whose ?? (people.find((p) => p.removed)?.name || it.booker || "");
+  /* Another photo of a person already sent is not another person. */
+  const noRoom = full && !kept.has(said(typed));
+  const allSent = most === 1
+    ? "There is already an ID for the one guest on this booking."
+    : `There is already an ID for each of the ${most} guests on this booking.`;
 
   return (
     <section className={SECTION} data-id-photo>
       <h2 className={cn(H2, "mb-3")}>{notice.heading}</h2>
       <Card><CardBody>
-        {it.sent && !asking && (
-          <div className="text-sm text-grey-600">
-            <p className="text-base text-ink-900">
-              {it.sent.sides.includes("back") ? "Front and back sent" : "Photo sent"}
-            </p>
-            <p className="mt-1">
-              {dateTime(it.sent.at)}. {it.maySend
-                ? "The desk will check it against your ID when you arrive."
-                : "The desk has checked your details. Nothing more is needed."}
-            </p>
-            {it.maySend && (
-              <Button variant="secondary" className="mt-3.5 w-full" onClick={() => setAgain(true)}>
-                Send a different photo
-              </Button>
-            )}
-          </div>
+        {people.length > 0 && (
+          <ul className={cn("flex flex-col divide-y divide-grey-100", asking && "mb-3")} data-id-photo-people>
+            {people.map((p, i) => (
+              <li key={`${p.name}-${i}`} className="py-2.5 first:pt-0 text-sm text-grey-600">
+                <p className="text-base text-ink-900">{p.name}</p>
+                {p.sent && (
+                  <p className="mt-0.5">
+                    <span>{p.sent.sides.includes("back") ? "Front and back sent" : "Photo sent"}</span>, {dateTime(p.sent.at)}.
+                  </p>
+                )}
+                {/* The desk's reason, in the door's words. */}
+                {p.removed && <p className="mt-0.5 text-brand-red-700">{p.removed}</p>}
+                {it.maySend && !asking && (
+                  <Button variant="ghost" className="mt-1.5 -ml-3" onClick={() => setWhose(p.name)}>
+                    {p.sent ? "Send a different photo" : "Send it again"}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
         )}
 
-        {/* The desk's reason, in the door's words. */}
-        {it.removed && !it.sent && (
-          <p className={cn("text-sm text-brand-red-700", asking && "mb-3")}>{it.removed}</p>
+        {!asking && (
+          <div className="text-sm text-grey-600 flex flex-col gap-3.5">
+            <p>
+              {it.maySend
+                ? "The desk will check each one against the ID itself when you arrive."
+                : "The desk has checked your details. Nothing more is needed."}
+            </p>
+            {it.maySend && (full
+              ? <p data-id-photo-all-sent>{allSent}</p>
+              : (
+                <Button variant="secondary" className="w-full" onClick={() => setWhose("")}>
+                  Add another guest's ID
+                </Button>
+              ))}
+          </div>
         )}
 
         {asking && (
           <form
-            onSubmit={(e) => { e.preventDefault(); send.mutate(); }}
+            onSubmit={(e) => { e.preventDefault(); send.mutate(typed); }}
             className="flex flex-col gap-3"
           >
             {/* THE NOTICE, before the first button. */}
@@ -632,6 +665,16 @@ function IdPhotoSection(
                 </div>
               ))}
             </dl>
+            <Field label="Whose ID is this?">
+              {(f) => (
+                <Input
+                  {...fieldProps(f)} autoComplete="name" maxLength={80}
+                  value={typed} onChange={(e) => setWhose(e.target.value)}
+                  disabled={send.isPending}
+                />
+              )}
+            </Field>
+            {noRoom && <p className="text-sm text-brand-red-700">{allSent}</p>}
             <IdPhotoInputs value={chosen} onChange={setChosen} disabled={send.isPending} />
             <label className="flex items-start gap-2.5 text-sm text-ink-900 pointer-coarse:min-h-11 cursor-pointer">
               <input
@@ -640,13 +683,12 @@ function IdPhotoSection(
               />
               {notice.agree}
             </label>
-            <Button type="submit" variant="secondary" disabled={send.isPending || !chosen.front || !agreed}>
+            <Button type="submit" variant="secondary"
+              disabled={send.isPending || !chosen.front || !agreed || (kept.size > 0 && !typed.trim()) || noRoom}>
               {send.isPending ? "Sending…" : "Send the photo"}
             </Button>
-            {again && (
-              <Button type="button" variant="ghost" onClick={() => { setAgain(false); setChosen({ front: null, back: null }); }}>
-                Cancel
-              </Button>
+            {kept.size > 0 && (
+              <Button type="button" variant="ghost" onClick={close}>Cancel</Button>
             )}
             <p className="text-sm text-grey-600">{notice.skip}</p>
             {send.error && !unlockGone(send.error) && (

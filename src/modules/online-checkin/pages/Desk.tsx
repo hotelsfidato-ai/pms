@@ -55,7 +55,10 @@ const WAITING_EXPORT: ExportColumn<WaitingDetails>[] = [
   { label: "Address", value: (w) => w.addressLine },
   { label: "City", value: (w) => w.city },
   { label: "Country", value: (w) => w.country },
-  { label: "ID photo", value: (w) => (w.photo ? "Sent" : null) },
+  { label: "ID photo", value: (w) => {
+    const n = w.photos?.length ?? (w.photo ? 1 : 0);
+    return n === 0 ? null : n === 1 ? "Sent" : `${n} sent`;
+  } },
 ];
 
 export default function DeskPage() {

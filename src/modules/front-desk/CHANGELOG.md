@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · More options: The voucher we sent (lane S, the owner's 2 December)
+
+See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.
+
+- `StayActions.tsx`: **The voucher we sent** opens the very voucher PDF that went to the guest, kept when it was sent (guest-messaging's `sendVoucher`, `api/src/keptCopies.ts`). A booking whose voucher went before 2 December says none was kept. Picture A1-7 is stale.
+
 ## 2026-11-25 · Wave 3, the front desk (D27-400): just checked in, offers already agreed, sorting, the Calendar's date, New walk-in, Move before arrival
 
 **Asked for.** The master, wave 3 of the council's plan (D27-400): UXF-02, UXF-34, UXF-13, UXF-16, UXF-29, UXF-18, UXF-33, VIS-10, MOT-03/VIS-24, the master's additions (Move before arrival, maxLength 120).

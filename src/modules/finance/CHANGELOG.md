@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The copy we kept: every tax invoice and credit note kept as a PDF when issued (lane S, the owner's 2 December)
+
+See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.
+
+- `api/src/keptCopies.ts` (core): drawn once by guest-messaging's invoice renderer (`invoiceToKeep`, through its front door, loaded on first use), kept in the file store under `<hotel id>/kept/`, recorded in `attachments` against the invoice with its sha256; never written over, never deleted but by the owner's full reset; inside the issuing transaction under a savepoint, so it never stops an issue. A test hotel's are not kept.
+- `invoiceFacts` answers the invoice's `id`; the Invoice page has **Download the copy we kept** (`src/lib/keptCopy.ts`).
+- Proved: api/test/keptCopies.test.ts.
+
 ## 2026-11-25 · Open bill on the payment's message, labelled credit-limit reasons, no ₹0 for an unpriced charge (D27-400 wave 3, front desk lane)
 
 **Shipped.** `flows/FolioPanel.tsx`: SettleDialog's `billPath` - "₹… received" carries Open bill (the printed bill, for invoice view); "Why it is allowed" in Add charge and Settle is a labelled Field (UXF-33); the hotel's charge list prints a dash for a null price, never `money(0)` (such charges are already left out of the list; this is the guard).
