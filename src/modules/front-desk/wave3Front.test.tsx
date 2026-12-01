@@ -139,6 +139,19 @@ describe("the stay lists sort by a column (UXF-29)", () => {
     fireEvent.click(within(document.querySelector("thead")!).getByRole("button", { name: /Balance/ }));
     expect(rooms()).toEqual(["2", "1", "3"]);
   });
+
+  it("sorts the phone's cards too, by a Sort by above them (2 December)", () => {
+    try { localStorage.removeItem("fidato-stay-sort"); } catch { /* none */ }
+    table([row("a", "10", "Bose"), row("b", "9", "Iyer"), row("c", "101", "Das")]);
+    const cardRooms = () => [...document.querySelectorAll("[data-stay-cards] > li")]
+      .map((li) => (li.textContent ?? "").match(/\d+/)![0]);
+    expect(cardRooms()).toEqual(["10", "9", "101"]);
+    fireEvent.change(document.getElementById("stay-card-sort")!, { target: { value: "room" } });
+    expect(cardRooms()).toEqual(["9", "10", "101"]);
+    /* The cards' own; the table's phone list (hidden here) has one too. */
+    fireEvent.click(screen.getAllByRole("button", { name: "Sort highest first" })[0]!);
+    expect(cardRooms()).toEqual(["101", "10", "9"]);
+  });
 });
 
 describe("an empty list offers the next step (UXF-18)", () => {

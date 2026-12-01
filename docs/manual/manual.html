@@ -923,7 +923,7 @@ figure.shot.phone img { max-width: 72mm; }
       <li><span class="ui">Check in</span> is shown only to people who may check guests in. Housekeeping and the Revenue Manager see the list without it.</li>
       <li>Nobody expected? <span class="msg">“No arrivals today. Nobody is expected. A walk-in can be taken from any empty cell on the Calendar.”</span>, with <span class="ui">Calendar</span> under it (Upcoming, empty: <span class="ui">New booking</span>; UXF-18).</li>
       <li><span class="ui">New booking</span> sits beside Today and Upcoming, for those who may make one (UXF-17, <span class="d">D27-400</span>).</li>
-      <li>Click a column's heading - Room, Guest, Arrival, Departure or Balance - to sort the list by it; click again for the other way. The choice is kept on this computer for every list of stays (UXF-29). On Due out, Balance puts the guests who owe most last, or first the other way.</li>
+      <li>Click a column's heading - Room, Guest, Arrival, Departure or Balance - to sort the list by it; click again for the other way. The choice is kept on this computer for every list of stays (UXF-29). As cards, and always on a phone, the same choice is a <span class="ui">Sort by</span> box above the cards, with an arrow beside it for the other way. On Due out, Balance puts the guests who owe most last, or first the other way.</li>
     </ul>
   </div>
   <div class="box why">
@@ -1504,7 +1504,7 @@ figure.shot.phone img { max-width: 72mm; }
     </tbody>
   </table>
   <p>The filled (orange) button is the job the page was opened for: Save booking on the phone, Check in now for a walk-in. A button that cannot be used says why under the buttons, for example <span class="msg">“Check in now: Check in now is for an arrival today.”</span> or <span class="msg">“Type the guest's name.”</span></p>
-  <p>Each box also says its own problem in red under it once you leave it, for example <span class="msg">“"98" is not a phone number. Type 10 to 15 digits, e.g. +91 98765 43210.”</span>, never while you are still typing. Click the reason under the buttons and every box in trouble says its problem, and the first one comes into view. A folded section that holds a field the hotel requires (Settings, A17) opens by itself, and the field carries a red star.</p>
+  <p>Each box also says its own problem in red under it once you leave it, for example <span class="msg">“"98" is not a phone number. Type 10 to 15 digits, e.g. +91 98765 43210.”</span>, never while you are still typing. With more than one problem the reason starts with how many, for example <span class="msg">“3 things to fix · Type the guest's name.”</span> Click the reason under the buttons and every box in trouble says its problem, and the first one comes into view. A folded section that holds a field the hotel requires (Settings, A17) opens by itself, and the field carries a red star.</p>
 
   <div class="box watch">
     <h4>Watch out</h4>
@@ -2801,13 +2801,12 @@ figure.shot.phone img { max-width: 72mm; }
       <li>Total charges: everything posted, with tax</li>
       <li>Add charge (A4.3)</li>
       <li>Settle: take a payment (A4.7). Orange while money is owed</li>
-      <li>Proforma bill: print the bill as it stands (A4.9)</li>
-      <li>Split the bill: a second bill, for a company (A4.8)</li>
+      <li>More: Proforma bill, print the bill as it stands (A4.9); Split the bill, a second bill for a company (A4.8); Change rate (A4.6)</li>
       <li>Why Check out is not open yet: <span class="msg">“₹3,884 is still owed on this bill.”</span></li>
     </ol>
   </figure>
 
-  <p>The bill's one orange button is the next step, at the top under the balance, full size: <span class="ui">Settle</span> while money is owed, then <span class="ui">Check out</span> once nothing is (chapter A5). Check out sits beside Settle, greyed with its reason under it while money is owed. The rarer acts, <span class="ui">Add charge</span>, <span class="ui">Proforma bill</span>, <span class="ui">Split the bill</span> and <span class="ui">Change rate</span>, are the small buttons under them. A button you may not use is not offered; one that cannot be used yet is greyed, and says why when you point at it.</p>
+  <p>The bill's one orange button is the next step, at the top under the balance, full size: <span class="ui">Settle</span> while money is owed, then <span class="ui">Check out</span> once nothing is (chapter A5). Check out sits beside Settle, greyed with its reason under it while money is owed. Under them: <span class="ui">Add charge</span>, and <span class="ui">More</span>, which holds the rarer acts: <span class="ui">Proforma bill</span>, <span class="ui">Split the bill</span> and <span class="ui">Change rate</span>. A button you may not use is not offered; one that cannot be used yet is greyed, and says why when you point at it.</p>
 
   <div class="box why">
     <h4>Why it works this way</h4>
@@ -2984,7 +2983,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- A4.6 -->
   <h2 id="a4-6"><span class="n">A4.6</span>Changing the rate</h2>
-  <p>Also for the owner, an administrator and the GM: <span class="ui">Change rate</span>, after the other buttons, gives the whole stay a new rate a night.</p>
+  <p>Also for the owner, an administrator and the GM: <span class="ui">More</span>, <span class="ui">Change rate</span>, under the bill's buttons, gives the whole stay a new rate a night.</p>
 
   <figure class="shot" id="fig-A4-09b">
     <img src="img/A4-09b.png" alt="Change rate, under Add charge, Settle, Proforma bill and Split the bill">
@@ -2994,7 +2993,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <h3>To change the rate</h3>
   <ol class="steps">
-    <li>Click <span class="ui">Change rate</span>. The window <span class="ui">Change the rate</span> names the guest and the rate now.</li>
+    <li>Click <span class="ui">More</span>, then <span class="ui">Change rate</span>. The window <span class="ui">Change the rate</span> names the guest and the rate now.</li>
     <li>Type the <span class="ui">New rate a night</span>, before tax. The room's GST slab follows it.</li>
     <li>If the figure you typed already includes GST, tick <span class="ui">Includes GST</span>. The window then shows how it splits, for example <span class="msg">“₹… a night + ₹… GST (5%).”</span></li>
     <li>Type <span class="ui">Why</span>. It is kept with every night it corrects.</li>
@@ -3097,7 +3096,7 @@ figure.shot.phone img { max-width: 72mm; }
   <p>A company pays the room; the guest pays their own extras. Split the bill: the stay gets a second bill in the company's name, and each line goes on the bill that pays it.</p>
   <h3>To split the bill</h3>
   <ol class="steps">
-    <li>On the Bill tab, click <span class="ui">Split the bill</span>.</li>
+    <li>On the Bill tab, click <span class="ui">More</span>, then <span class="ui">Split the bill</span>.</li>
     <li>Under <span class="ui">Who is paying the second bill?</span> choose the company: click the box, type part of its name (each company shows its GSTIN under the name), then <kbd>↓</kbd> and <kbd>Enter</kbd> or a click. Then click <span class="ui">Open the second bill</span>. The message: <span class="msg">“Second bill opened - Move charges onto it from the ledger above.”</span></li>
     <li>Above the lines, the bills now show side by side: <span class="ui">Everything</span>, <span class="ui">Guest</span>, and the company, each with what it owes. Click one to see only its lines.</li>
     <li>To move a line, click the two-arrow button at its end, then under <span class="ui">Move to</span> the bill it belongs on. The message: <span class="msg">“Moved - Reversed on one bill and posted on the other - nothing was edited.”</span></li>
@@ -3158,7 +3157,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h2 id="a4-9"><span class="n">A4.9</span>The proforma bill</h2>
   <p>The guest asks to see the bill before paying, or a company wants a copy.</p>
   <ol class="steps">
-    <li>On the Bill tab, click <span class="ui">Proforma bill</span>. The window <span class="ui">Proforma bill</span> is the print preview.</li>
+    <li>On the Bill tab, click <span class="ui">More</span>, then <span class="ui">Proforma bill</span>. The window <span class="ui">Proforma bill</span> is the print preview.</li>
     <li>Click <span class="ui">Print</span>. The bill opens on a page of its own; print it from there.</li>
   </ol>
   <p>It is laid out as the tax invoice is (Figure A4-21): the hotel, the stay in two columns, every line with its HSN/SAC, its taxable value and each tax, the payments, the tax by rate and the totals. Under the <span class="ui">Total</span> come <span class="ui">Paid</span>, any night still to be posted tonight, and <span class="ui">Balance due</span> (or <span class="ui">Overpaid</span>). A reversed line and its reversal are left off it. It says <span class="msg">“Proforma Bill”</span> and that it is not a tax invoice, and carries the booking's reference, never an invoice number: the numbered tax invoice is issued at check-out (A5.9).</p>
@@ -3333,9 +3332,9 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>The minibar</td><td>Housekeeping records it on the room's card; it reaches the bill by itself. What waits: Minibar, Charge to the bill or Not charged.</td><td>A4.3, A6.12</td></tr>
       <tr><td>A charge is wrong</td><td>The curved arrow on its line, Why, Reverse.</td><td>A4.4</td></tr>
       <tr><td>A price or words need correcting (managers)</td><td>The pencil, Why, Correct the charge.</td><td>A4.5</td></tr>
-      <tr><td>A new rate for the stay (managers)</td><td>Change rate, Why, Change the rate.</td><td>A4.6</td></tr>
-      <tr><td>The guest asks for the bill</td><td>Proforma bill, Print.</td><td>A4.9</td></tr>
-      <tr><td>A company pays part</td><td>Split the bill, move the lines, settle each bill.</td><td>A4.8</td></tr>
+      <tr><td>A new rate for the stay (managers)</td><td>More, Change rate, Why, Change the rate.</td><td>A4.6</td></tr>
+      <tr><td>The guest asks for the bill</td><td>More, Proforma bill, Print.</td><td>A4.9</td></tr>
+      <tr><td>A company pays part</td><td>More, Split the bill, move the lines, settle each bill.</td><td>A4.8</td></tr>
       <tr><td>The guest pays</td><td>Settle, the method, Take payment. Then Check out.</td><td>A4.7</td></tr>
       <tr><td>Money not a payment</td><td>Cashiering, In and out of the drawer, Record.</td><td>A4.10</td></tr>
       <tr><td>End of your shift</td><td>Cashiering: count, Save the count, Close and hand over.</td><td>A4.10</td></tr>
@@ -3465,7 +3464,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- A5.3 -->
   <h2 id="a5-3"><span class="n">A5.3</span>Printing the bill for the guest</h2>
-  <p>The guest asks to see the bill before paying. On the Bill tab click <span class="ui">Proforma bill</span>. The window shows the print preview. Click <span class="ui">Print</span>: the bill opens on a page of its own, and you print it from there (A4.9).</p>
+  <p>The guest asks to see the bill before paying. On the Bill tab click <span class="ui">More</span>, then <span class="ui">Proforma bill</span>. The window shows the print preview. Click <span class="ui">Print</span>: the bill opens on a page of its own, and you print it from there (A4.9).</p>
   <ul>
     <li>It says <span class="msg">“Proforma Bill”</span>, with the booking's reference and the stay's dates and room under it, and the line <span class="msg">“A proforma bill: what the stay comes to so far. It is not a tax invoice; the tax invoice is issued at check-out.”</span></li>
     <li>It is laid out as the tax invoice: the hotel's address, GSTIN and PAN, the stay in two columns, every line with its HSN/SAC, its taxable value and each tax (drinks with their <span class="ui">VAT</span>, never CGST and SGST), the payments and the tax by rate.</li>
@@ -3851,7 +3850,7 @@ figure.shot.phone img { max-width: 72mm; }
     <tbody>
       <tr><td>A guest is leaving</td><td>Due out, the guest, the Bill tab. In house, Settle and check out, for any other guest.</td><td>A5.1</td></tr>
       <tr><td>Money is owed</td><td>Settle, the method, Take payment. Cash is taken to the rupee, with a round-off.</td><td>A5.2</td></tr>
-      <tr><td>The guest asks for the bill</td><td>Proforma bill, then Print.</td><td>A5.3</td></tr>
+      <tr><td>The guest asks for the bill</td><td>More, Proforma bill, then Print.</td><td>A5.3</td></tr>
       <tr><td>The bill owes nothing</td><td>Check out, then Check out again in the window.</td><td>A5.4</td></tr>
       <tr><td>On the day, after the check-out time</td><td>Say why. A manager may waive a late charge. Settle it if there is one, then check out again.</td><td>A5.5</td></tr>
       <tr><td>Before the departure date</td><td>Settle what is posted. Say why they are leaving early. The nights not stayed are not charged and go back on sale.</td><td>A5.6</td></tr>
@@ -4877,7 +4876,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>When the card shows no reason, tap <span class="ui">Run night audit</span>.</li>
     <li>It asks first: <span class="msg">“Close Friday, 9 October 2026?”</span>, and shows three things to read: <span class="ui">Closing</span> (the day being closed), <span class="ui">Today at the hotel</span> (the date by the hotel's own clock) and <span class="ui">Last audit</span> (when the last one finished). Then <span class="msg">“The property moves to Saturday, 10 October 2026. Tonight's room charges are posted to every guest in house and arrivals who did not come become no-shows. A closed day cannot be edited, only corrected afterwards.”</span></li>
     <li>Read them, and tick <span class="ui">I have checked the day being closed, today's date and the last audit.</span> Until it is ticked, the button stays grey.</li>
-    <li>Tap <span class="ui">Close 9 Oct 2026</span> (the day being closed), or <span class="ui">Cancel</span>. While it works, the button reads <span class="ui">Closing the day…</span>.</li>
+    <li>Tap <span class="ui">Close 9 Oct 2026</span> (the day being closed), or <span class="ui">Cancel</span>. While it works, the button reads <span class="ui">Closing the day…</span> and the card lists what it is doing: <span class="ui">Tonight's room charges</span>, <span class="ui">Arrivals who did not come</span>, <span class="ui">Allotment rooms back on sale</span> and <span class="ui">The restaurant's day</span>.</li>
     <li>A green card says <span class="msg">“Friday, 9 October 2026 is closed. The property is now operating in Saturday, 10 October 2026.”</span>, with what it did, in ordinary type: rooms posted and their revenue, rooms given free (<span class="msg">“complimentary, not charged”</span>), and no-shows. A count the server did not send is a dash (<span class="msg">“- rooms posted”</span>), never a zero (UXF-30, <span class="d">D27-400</span>).</li>
   </ol>
   <p>When the restaurant sold something that day, the card also shows its day: orders, covers, the total with its tax, and each way it was paid. Under it, the two drawers side by side, never added together: <span class="ui">Front desk</span> (its shifts) and <span class="ui">Till</span> (its outlets), each with what it opened on, what was counted, and how many differences were explained. These are read from what the till and the desk already wrote; the audit adds none of it to a bill.</p>
@@ -5790,7 +5789,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>A dish the kitchen made Ready shows <b>Ready</b> with <span class="ui">Taken</span>: tap it when you carry it out. Its message carries <span class="ui">Undo</span> for ten seconds, which puts it back to Ready.</li>
     <li>Under the dishes, the open order's <span class="ui">KOTs sent</span>, each with <span class="ui">Reprint</span>: it prints again at the computer that printed it (A8.4).</li>
     <li><b>Room-service orders waiting</b>: a checked-in guest's order from their own page. <span class="ui">Accept</span> makes it a room-service order for their room and sends it to the kitchen; <span class="ui">Decline</span> asks a reason, which the guest reads. It is charged to the room at delivery. A new order chimes, and the browser tab counts the orders waiting, for example <span class="msg">“(1) Terminal · …”</span>, even with another order open or the tab in the background. <span class="ui">Chime on</span> / <span class="ui">Chime off</span> beside the heading turns the sound on or off on this screen only (the same switch as the Kitchen's).</li>
-    <li>Dishes, quantities and strikes show on the bill as soon as the server has them, and a dish the kitchen marks Ready shows at once, as on the Till.</li>
+    <li>Dishes, quantities and strikes show on the bill as soon as the server has them, and a dish the kitchen marks Ready shows at once, as on the Till. When a dish goes on, the bar at the foot of a phone and the dish's line on the bill flash orange once: it is on, so there is no need to tap it again (with reduced motion set on the device, a colour only).</li>
     <li>Payment works as on the Till: each of Cash, Card and UPI shows its amount, and <span class="ui">Cash given</span> works out the change (A8.7). Above them, <span class="ui">Charge to a room</span> (then the <span class="ui">Room</span>) and <span class="ui">Tip for the staff</span>, taken with the payment.</li>
     <li>Everything rarer is under <span class="ui">More</span>, so a phone keeps room for the dishes: <span class="ui">Service charge 5%, if the guest agrees</span> (where the GM set a rate), <span class="ui">Coupon</span> (the GM, the owner or an Admin), <span class="ui">Separate bills for food and liquor</span> (on a bill with food and drinks), <span class="ui">Part - pay two ways</span>, Move and Join, <span class="ui">No charge (NC)</span> and, last, <span class="ui">Close unpaid</span>. <span class="ui">Part - pay two ways</span> is the Till's own: each way with its amount, <span class="ui">Settle</span> when they add up. There is no discount and no owner's allowance on the Terminal: they are given on the Till (<span class="d">D27-400</span>).</li>
     <li><span class="ui">Print the bill</span>, under <span class="ui">Send to the kitchen</span>, prints the bill before payment, for a guest who asks for it (A8.6).</li>
@@ -7254,7 +7253,8 @@ figure.shot.phone img { max-width: 72mm; }
   <!-- A10.2 -->
   <h2 id="a10-2"><span class="n">A10.2</span>Guests</h2>
   <p>Open <span class="ui">Guests</span>. Every guest booked at this hotel is one line, put together from their bookings by the name on the booking. Repeat guests come first. The pill beside the heading counts them.</p>
-  <p>The search box (<span class="ui">Name or phone</span>) finds a guest by part of the name, or by three or more digits of the phone however it was written - the list itself shows no phones. Click a guest to open <span class="ui">All bookings</span> searching their name, with every booking of theirs (for those who see bookings; UXF-28, <span class="d">D27-400</span>). With no guests yet, <span class="ui">New booking</span> is under the words.</p>
+  <p>The search box (<span class="ui">Name or phone</span>) finds a guest by part of the name, or by three or more digits of the phone however it was written - the list itself shows no phones. Click a guest: the owner, an Admin and the GM get their <span class="ui">Guest 360</span> (A10.5), the guest of their latest booking; anyone else who sees bookings gets <span class="ui">All bookings</span> searching their name, with every booking of theirs (UXF-28, <span class="d">D27-400</span>). With no guests yet, <span class="ui">New booking</span> is under the words.</p>
+  <p>When names have overlapping stays, the yellow box has <span class="ui">Show only these</span>: the list keeps just those names, to open each; <span class="ui">Show every guest</span> brings the rest back.</p>
 
   <figure class="shot" id="fig-A10-01">
     <img src="img/A10-01.png" alt="The Guests screen: the guest count, Find a guest by name, PDF and Excel, the yellow box about overlapping stays, and the list with a name marked overlapping stays">
@@ -7280,7 +7280,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Balance</td><td>What they still owe, in red; what they are owed, in blue; a dash for nothing.</td></tr>
     </tbody>
   </table>
-  <p>On a narrower screen Booked via is hidden first, then Last stay, then Nights. A row does not open: to correct a guest, use <span class="ui">Edit guest</span> (A10.3).</p>
+  <p>On a narrower screen Booked via is hidden first, then Last stay, then Nights. To correct a guest, use <span class="ui">Edit guest</span> (A10.3).</p>
 
   <div class="box watch">
     <h4>Watch out</h4>
@@ -9018,7 +9018,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- A12.3 -->
   <h2 id="a12-3"><span class="n">A12.3</span>Approving or refusing</h2>
-  <p><span class="ui">Approvals</span> is at the top of the menu, after the Dashboard, and the bell counts what waits for you: <span class="msg">“2 requests waiting for your approval”</span>, with a link here. The list refreshes by itself every few seconds.</p>
+  <p><span class="ui">Approvals</span> is at the top of the menu, after the Dashboard, and the bell counts what waits for you: <span class="msg">“2 requests waiting for your approval”</span>, with a link here. The menu's <span class="ui">Approvals</span> carries an orange count of the requests you may decide (none when nothing waits), read again with the bell every half minute and after each decision. The list refreshes by itself every few seconds.</p>
   <p>Open <span class="ui">Approvals</span>. The line under the title says <span class="msg">“Everything waiting at this hotel, from every part of the system.”</span> <span class="ui">Waiting</span> lists every request still waiting, newest first. Each card says what kind of request it is, what it is for in the asker's own words, the amount, who asked and when.</p>
   <p>A request from the restaurant says exactly what it is in a line of its own, such as <span class="msg">“NC, the bill free: ₹672.00 - Table 7 · bill 20261011-128”</span>, and the waiter's reason under it. <span class="ui">Approve</span> does it at once; the waiter's bill says so.</p>
 

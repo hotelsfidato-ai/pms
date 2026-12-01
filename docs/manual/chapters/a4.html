@@ -91,13 +91,12 @@
       <li>Total charges: everything posted, with tax</li>
       <li>Add charge (A4.3)</li>
       <li>Settle: take a payment (A4.7). Orange while money is owed</li>
-      <li>Proforma bill: print the bill as it stands (A4.9)</li>
-      <li>Split the bill: a second bill, for a company (A4.8)</li>
+      <li>More: Proforma bill, print the bill as it stands (A4.9); Split the bill, a second bill for a company (A4.8); Change rate (A4.6)</li>
       <li>Why Check out is not open yet: <span class="msg">“₹3,884 is still owed on this bill.”</span></li>
     </ol>
   </figure>
 
-  <p>The bill's one orange button is the next step, at the top under the balance, full size: <span class="ui">Settle</span> while money is owed, then <span class="ui">Check out</span> once nothing is (chapter A5). Check out sits beside Settle, greyed with its reason under it while money is owed. The rarer acts, <span class="ui">Add charge</span>, <span class="ui">Proforma bill</span>, <span class="ui">Split the bill</span> and <span class="ui">Change rate</span>, are the small buttons under them. A button you may not use is not offered; one that cannot be used yet is greyed, and says why when you point at it.</p>
+  <p>The bill's one orange button is the next step, at the top under the balance, full size: <span class="ui">Settle</span> while money is owed, then <span class="ui">Check out</span> once nothing is (chapter A5). Check out sits beside Settle, greyed with its reason under it while money is owed. Under them: <span class="ui">Add charge</span>, and <span class="ui">More</span>, which holds the rarer acts: <span class="ui">Proforma bill</span>, <span class="ui">Split the bill</span> and <span class="ui">Change rate</span>. A button you may not use is not offered; one that cannot be used yet is greyed, and says why when you point at it.</p>
 
   <div class="box why">
     <h4>Why it works this way</h4>
@@ -274,7 +273,7 @@
 
   <!-- A4.6 -->
   <h2 id="a4-6"><span class="n">A4.6</span>Changing the rate</h2>
-  <p>Also for the owner, an administrator and the GM: <span class="ui">Change rate</span>, after the other buttons, gives the whole stay a new rate a night.</p>
+  <p>Also for the owner, an administrator and the GM: <span class="ui">More</span>, <span class="ui">Change rate</span>, under the bill's buttons, gives the whole stay a new rate a night.</p>
 
   <figure class="shot" id="fig-A4-09b">
     <img src="img/A4-09b.png" alt="Change rate, under Add charge, Settle, Proforma bill and Split the bill">
@@ -284,7 +283,7 @@
 
   <h3>To change the rate</h3>
   <ol class="steps">
-    <li>Click <span class="ui">Change rate</span>. The window <span class="ui">Change the rate</span> names the guest and the rate now.</li>
+    <li>Click <span class="ui">More</span>, then <span class="ui">Change rate</span>. The window <span class="ui">Change the rate</span> names the guest and the rate now.</li>
     <li>Type the <span class="ui">New rate a night</span>, before tax. The room's GST slab follows it.</li>
     <li>If the figure you typed already includes GST, tick <span class="ui">Includes GST</span>. The window then shows how it splits, for example <span class="msg">“₹… a night + ₹… GST (5%).”</span></li>
     <li>Type <span class="ui">Why</span>. It is kept with every night it corrects.</li>
@@ -387,7 +386,7 @@
   <p>A company pays the room; the guest pays their own extras. Split the bill: the stay gets a second bill in the company's name, and each line goes on the bill that pays it.</p>
   <h3>To split the bill</h3>
   <ol class="steps">
-    <li>On the Bill tab, click <span class="ui">Split the bill</span>.</li>
+    <li>On the Bill tab, click <span class="ui">More</span>, then <span class="ui">Split the bill</span>.</li>
     <li>Under <span class="ui">Who is paying the second bill?</span> choose the company: click the box, type part of its name (each company shows its GSTIN under the name), then <kbd>↓</kbd> and <kbd>Enter</kbd> or a click. Then click <span class="ui">Open the second bill</span>. The message: <span class="msg">“Second bill opened - Move charges onto it from the ledger above.”</span></li>
     <li>Above the lines, the bills now show side by side: <span class="ui">Everything</span>, <span class="ui">Guest</span>, and the company, each with what it owes. Click one to see only its lines.</li>
     <li>To move a line, click the two-arrow button at its end, then under <span class="ui">Move to</span> the bill it belongs on. The message: <span class="msg">“Moved - Reversed on one bill and posted on the other - nothing was edited.”</span></li>
@@ -448,7 +447,7 @@
   <h2 id="a4-9"><span class="n">A4.9</span>The proforma bill</h2>
   <p>The guest asks to see the bill before paying, or a company wants a copy.</p>
   <ol class="steps">
-    <li>On the Bill tab, click <span class="ui">Proforma bill</span>. The window <span class="ui">Proforma bill</span> is the print preview.</li>
+    <li>On the Bill tab, click <span class="ui">More</span>, then <span class="ui">Proforma bill</span>. The window <span class="ui">Proforma bill</span> is the print preview.</li>
     <li>Click <span class="ui">Print</span>. The bill opens on a page of its own; print it from there.</li>
   </ol>
   <p>It is laid out as the tax invoice is (Figure A4-21): the hotel, the stay in two columns, every line with its HSN/SAC, its taxable value and each tax, the payments, the tax by rate and the totals. Under the <span class="ui">Total</span> come <span class="ui">Paid</span>, any night still to be posted tonight, and <span class="ui">Balance due</span> (or <span class="ui">Overpaid</span>). A reversed line and its reversal are left off it. It says <span class="msg">“Proforma Bill”</span> and that it is not a tax invoice, and carries the booking's reference, never an invoice number: the numbered tax invoice is issued at check-out (A5.9).</p>
@@ -623,9 +622,9 @@
       <tr><td>The minibar</td><td>Housekeeping records it on the room's card; it reaches the bill by itself. What waits: Minibar, Charge to the bill or Not charged.</td><td>A4.3, A6.12</td></tr>
       <tr><td>A charge is wrong</td><td>The curved arrow on its line, Why, Reverse.</td><td>A4.4</td></tr>
       <tr><td>A price or words need correcting (managers)</td><td>The pencil, Why, Correct the charge.</td><td>A4.5</td></tr>
-      <tr><td>A new rate for the stay (managers)</td><td>Change rate, Why, Change the rate.</td><td>A4.6</td></tr>
-      <tr><td>The guest asks for the bill</td><td>Proforma bill, Print.</td><td>A4.9</td></tr>
-      <tr><td>A company pays part</td><td>Split the bill, move the lines, settle each bill.</td><td>A4.8</td></tr>
+      <tr><td>A new rate for the stay (managers)</td><td>More, Change rate, Why, Change the rate.</td><td>A4.6</td></tr>
+      <tr><td>The guest asks for the bill</td><td>More, Proforma bill, Print.</td><td>A4.9</td></tr>
+      <tr><td>A company pays part</td><td>More, Split the bill, move the lines, settle each bill.</td><td>A4.8</td></tr>
       <tr><td>The guest pays</td><td>Settle, the method, Take payment. Then Check out.</td><td>A4.7</td></tr>
       <tr><td>Money not a payment</td><td>Cashiering, In and out of the drawer, Record.</td><td>A4.10</td></tr>
       <tr><td>End of your shift</td><td>Cashiering: count, Save the count, Close and hand over.</td><td>A4.10</td></tr>

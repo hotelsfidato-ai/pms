@@ -25,6 +25,8 @@ import { fetchOr } from "@/data/repositories/http";
 
 export interface GuestRecord {
   id: string;
+  /** The latest stay's guest: the Guest 360 a row opens. */
+  guestId?: string;
   name: string;
   stays: number;
   nights: number;

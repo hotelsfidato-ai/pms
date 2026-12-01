@@ -18,7 +18,7 @@ import {
   Button, Checkbox, Combobox, Field, Input, NativeSelect, StatusPill, Tooltip, toast, Textarea, fieldProps,
   Dialog, DialogContent, DialogTrigger,
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
-  DropdownMenuItem, DropdownMenuLabel,
+  DropdownMenuItem, DropdownMenuLabel, Menu, MenuItem,
 } from "@/components/ui";
 import { getFolioPostings, getFolioBalance, postCharge, reverseCharge, settle, reverseChargeAllowed, editCharge, changeRate, changePaymentMethod, type BillLine, type SettleInput } from "@/modules/finance/data/postings";
 import { checkOut, earlyArrival, expressCheckIn, leavingEarly, LeavingEarlyStep, type StayRow } from "@/modules/front-desk";
@@ -184,6 +184,8 @@ export function FolioPanel({
   /* PAID, BUT NOT OUT (UXF-01): the payment stands - it is its own posting -
      and the panel says in red that the guest is still in the house, and why. */
   const [notOut, setNotOut] = useState<string | null>(null);
+  const [more, setMore] = useState<"proforma" | "split" | "rate" | null>(null);
+  const shutMore = (o: boolean) => { if (!o) setMore(null); };
   const outFor = async (earlyReason?: string): Promise<{ ok: boolean; reason?: string; why?: string }> => {
     const res = await checkOut(hotelId, stay.id,
       earlyReason ? { earlyReason } : undefined, nextDestination.trim());
@@ -305,10 +307,22 @@ export function FolioPanel({
               onDone={refresh}
             />
           )}
-          {mayPrint && <InvoiceDialog hotelId={hotelId} stayId={stay.id} />}
-          {mayCharge && <SplitBillButton hotelId={hotelId} stayId={stay.id} onDone={refresh} />}
-          {mayEdit && <ChangeRateButton hotelId={hotelId} stay={stay} onDone={refreshAll} />}
+          {/* The rarer acts under one More (the owner, 2 December), as the
+              Till's: the daily ones above stand out. */}
+          {(mayPrint || mayCharge || mayEdit) && (
+            <Menu label="More" align="start">
+              {mayPrint && <MenuItem icon={Printer} onSelect={() => setMore("proforma")}>Proforma bill</MenuItem>}
+              {mayCharge && <MenuItem icon={SplitIcon} onSelect={() => setMore("split")}>Split the bill</MenuItem>}
+              {mayEdit && <MenuItem icon={Pencil} onSelect={() => setMore("rate")}>Change rate</MenuItem>}
+            </Menu>
+          )}
         </div>
+        {mayPrint && <InvoiceDialog hotelId={hotelId} stayId={stay.id}
+          open={more === "proforma"} onOpenChange={shutMore} />}
+        {mayCharge && <SplitBillDialog hotelId={hotelId} stayId={stay.id} onDone={refresh}
+          open={more === "split"} onOpenChange={shutMore} />}
+        {mayEdit && <ChangeRateDialog hotelId={hotelId} stay={stay} onDone={refreshAll}
+          open={more === "rate"} onOpenChange={shutMore} />}
       </div>
 
       <FolioStrip folios={folios} active={only} onPick={setOnly} />
@@ -915,24 +929,10 @@ function MethodButton({
    reason. Every night already charged is corrected to it - a closed day's
    through Closed days, where it shows with its old and new figures - and
    the night audit charges the nights to come at it. All or nothing: if one
-   night cannot be corrected, the server says which and nothing changes. */
-function ChangeRateButton({
-  hotelId, stay, onDone,
-}: {
-  hotelId: string; stay: Stay; onDone: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>Change rate</Button>
-      <ChangeRateDialog hotelId={hotelId} stay={stay} open={open} onOpenChange={setOpen} onDone={onDone} />
-    </>
-  );
-}
-
-/** The same dialog, opened from the booking panel's menu before check-in too
-    (D27-187): the agreed rate changes, and with nothing charged yet nothing
-    is posted. */
+   night cannot be corrected, the server says which and nothing changes.
+   Opened from the Bill tab's More, and from the booking panel's menu before
+   check-in too (D27-187): the agreed rate changes, and with nothing charged
+   yet nothing is posted. */
 export function ChangeRateDialog({
   hotelId, stay, open, onOpenChange: setOpen, onDone,
 }: {
@@ -1712,8 +1712,9 @@ export function SettleDialog({
    and after (the owner, 24 September): it carries no invoice number, and
    "Tax Invoice" read as the final one. The numbered tax invoice is issued
    on Invoices. The button says the same words (D24-25). */
-function InvoiceDialog({ hotelId, stayId }: { hotelId: string; stayId: string }) {
-  const [open, setOpen] = useState(false);
+function InvoiceDialog({ hotelId, stayId, open, onOpenChange: setOpen }: {
+  hotelId: string; stayId: string; open: boolean; onOpenChange: (o: boolean) => void;
+}) {
   const bill = useQuery({
     queryKey: ["stay-bill", hotelId, stayId],
     queryFn: () => getStayBill(hotelId, stayId),
@@ -1723,12 +1724,6 @@ function InvoiceDialog({ hotelId, stayId }: { hotelId: string; stayId: string })
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <Printer className="size-4" />
-          Proforma bill
-        </Button>
-      </DialogTrigger>
       <DialogContent title="Proforma bill" description="Print preview" size="xl">
         {/* QA FI-8: a Print, as the invoice and the restaurant bill have. The
             print is its own page, so the screen behind stays off the paper. */}
@@ -1975,10 +1970,9 @@ function FolioTab({ label, balance, active, onClick }: {
 }
 
 /** Open a second bill on this stay. */
-function SplitBillButton({ hotelId, stayId, onDone }: {
-  hotelId: string; stayId: string; onDone: () => void;
+function SplitBillDialog({ hotelId, stayId, onDone, open, onOpenChange: setOpen }: {
+  hotelId: string; stayId: string; onDone: () => void; open: boolean; onOpenChange: (o: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [companyId, setCompanyId] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -2011,11 +2005,6 @@ function SplitBillButton({ hotelId, stayId, onDone }: {
 
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
-        <SplitIcon className="size-4" />
-        Split the bill
-      </Button>
-
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           title="Split the bill"

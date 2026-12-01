@@ -64,7 +64,7 @@ directory.get("/:code/guests", async (c) => {
     const asOn = asOnParam ?? bd;
 
     const { rows } = await client.query<{
-      id: string; name: string; stays: string; nights: string;
+      id: string; guest_id: string; name: string; stays: string; nights: string;
       last_stay: string | null; next_stay: string | null;
       total_spend: string; open_balance: string;
       sources: string[]; overlapping: boolean;
@@ -105,6 +105,8 @@ directory.get("/:code/guests", async (c) => {
             and b.check_in < greatest(a.check_out, a.check_in + 1)
        )
        select m.key                                             as id,
+              /* The latest stay's guest, whose Guest 360 a row opens (UXF-28). */
+              (array_agg(m.guest_id order by m.check_in desc))[1]::text as guest_id,
               min(m.full_name)                                  as name,
               /* Stays and Nights are live bookings, as the mark above (the
                  owner's D27-330 (5)): voided, cancelled or no-show is not a stay. */
@@ -140,6 +142,7 @@ directory.get("/:code/guests", async (c) => {
 
     return rows.map((r) => ({
       id: r.id,
+      guestId: r.guest_id,
       name: r.name,
       stays: Number(r.stays),
       nights: Number(r.nights),

@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The Bill tab's More: Proforma bill, Split the bill, Change rate (UXF-26's last part; lane L)
+
+**Asked for.** The owner, 2 December: "fix all pending stuff"; lane L item 2 (wave 2 left the menu unmade).
+
+**Shipped.** `flows/FolioPanel.tsx`: beside Add charge, the kit's `Menu` "More" (the Till's) holds Proforma bill, Split the bill and Change rate, each for the same roles as before. `InvoiceDialog` and `SplitBillDialog` (was `SplitBillButton`) are opened by the panel; `ChangeRateButton` went, `ChangeRateDialog` is opened directly. What each does is unchanged; Settle and its window untouched (lane P's).
+
+**Proved.** `billTabControls.test.tsx` (each role's acts, Proforma and Split read from More), `billPrint.test.tsx`, `printedBills.test.tsx`, `editCharge.test.tsx` (Change rate from More; reception has none in More): numbers in the lane's report.
+
 ## 2026-11-25 · Open bill on the payment's message, labelled credit-limit reasons, no ₹0 for an unpriced charge (D27-400 wave 3, front desk lane)
 
 **Shipped.** `flows/FolioPanel.tsx`: SettleDialog's `billPath` - "₹… received" carries Open bill (the printed bill, for invoice view); "Why it is allowed" in Add charge and Settle is a labelled Field (UXF-33); the hotel's charge list prints a dash for a null price, never `money(0)` (such charges are already left out of the list; this is the guard).

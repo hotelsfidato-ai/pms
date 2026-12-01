@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, Link } from "react-router";
 import {
@@ -30,6 +30,7 @@ import { CustomiseDialog } from "@/modules/pos/flows/CustomiseDialog";
 import { useBillPrint } from "@/modules/pos/flows/printBill";
 import { addonBreakdown } from "@/modules/pos/lib/pricing";
 import { oneLinePerDish } from "@/modules/pos/lib/oneLinePerDish";
+import { useAddPulse } from "@/modules/pos/lib/addPulse";
 import { GuestOrders, useGuestOrderAlert } from "@/modules/pos/components/GuestOrders";
 import { AskDialog, SENT_STRIKE, roomAsk, type Ask } from "@/modules/pos/components/AskDialog";
 import { useTableShift } from "@/modules/pos/components/TableShift";
@@ -532,6 +533,10 @@ export default function TerminalPage() {
     void menu.refetch();
     if (orderId) void current.refetch();
   };
+  /* A dish went on: the bar and its line flash once (MOT-05). */
+  const barRef = useRef<HTMLButtonElement>(null);
+  const billRef = useRef<HTMLUListElement>(null);
+  useAddPulse(order, barRef, billRef);
 
   /* ── Choosing the outlet, once ──────────────────────────────── */
   if (!outlet) {
@@ -933,11 +938,11 @@ export default function TerminalPage() {
                 )}
               </div>
 
-              <ul className="flex-1 min-h-0 overflow-y-auto p-3 space-y-1.5">
+              <ul ref={billRef} className="flex-1 min-h-0 overflow-y-auto p-3 space-y-1.5">
                 {/* The same dish of two rounds is one line (D27-353); its buttons
                     act on the newest round's own line (`own`), whose id it carries. */}
                 {oneLinePerDish(order.lines).map((l) => (
-                  <li key={l.id} className={cn(
+                  <li key={l.id} data-line={l.id} className={cn(
                     "py-1", l.voided && "opacity-45",
                     /* A side sits under its dish and follows its quantity
                        (D27-192, Q8), as on the Till; an add-on line too
@@ -1335,6 +1340,7 @@ export default function TerminalPage() {
           tap target is the whole width — this is used one-handed while
           carrying something. */}
       <button
+        ref={barRef}
         type="button"
         onClick={() => setBillOpen(true)}
         className={cn(
