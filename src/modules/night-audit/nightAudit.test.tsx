@@ -355,3 +355,20 @@ describe("correcting a closed day", TEST_LIMIT, () => {
     expect(screen.getByText("The tax stays at the rate it was charged at.")).toBeTruthy();
   });
 });
+
+describe("while the night audit runs (UXF-30, 2 December)", TEST_LIMIT, () => {
+  it("lists what the close is doing, not only Closing the day", async () => {
+    server({ closedDays: [], onRun: () => new Promise(() => {}) });
+    renderScreen();
+    fireEvent.click(await screen.findByRole("button", { name: "Run night audit" }, SLOW));
+    fireEvent.click(await screen.findByRole("checkbox", {}, SLOW));
+    fireEvent.click(screen.getByRole("button", { name: /^Close 16 Sep/ }));
+    const stages = await waitFor(() => {
+      const ul = document.querySelector("[data-audit-stages]");
+      expect(ul).toBeTruthy();
+      return ul!;
+    }, SLOW);
+    expect(stages.textContent).toContain("Tonight's room charges");
+    expect(stages.textContent).toContain("The restaurant's day");
+  });
+});

@@ -11,6 +11,19 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · A dish going on flashes once on the Terminal (MOT-05); Approvals counts in the menu (UXO-31); lane L
+
+**Asked for.** The owner, 2 December: "fix all pending stuff"; lane L item 6 (Waves 1-3 left MOT-05's pulse).
+
+**Shipped.** `lib/addPulse.ts` (`useAddPulse`, `pulse`): when a bill line is new or its quantity rises on the same order, the phone's running-total bar and that line (`data-line`) flash once, orange-50 to white with a 1.02 swell, 300ms, through the browser's Web Animations; under prefers-reduced-motion the colour only. Not on the first read of an order, another order, or a strike. `pages/Terminal.tsx` wires it (two refs).
+- UXO-31's last part, in the core: `components/app/Sidebar.tsx` puts the count of requests this person may decide
+  (pending, `mayDecide`) on Approvals' entry, from the page's own query key (`["approvals", code, "pending"]`); no
+  timer of its own - `NotificationBell` invalidates it after each of its half-minute reads, and a decision does too.
+
+**Proved.** `addPulse.test.tsx`, `components/app/approvalsBadge.test.tsx`: numbers in the lane's report.
+
+**Not built (the owner's).** Undo on a strike and on Clear: new money and permission rules (wave 3's reasons stand).
+
 ## 2026-11-29 · Cigarettes on the Liquor bill (Amrapali, via the owner; D27-396)
 
 **Asked for:** "In food & liquor separate bills, cigarette should be added in liquor bill." Built on the master's

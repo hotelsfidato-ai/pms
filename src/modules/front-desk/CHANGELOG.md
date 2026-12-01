@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The stay lists' cards sort too (lane L, the leftovers of Waves 1-3)
+
+**Asked for.** The owner, 2 December: "fix all pending stuff"; lane L item 5 (wave 3: "On a phone the stay lists show cards, which have no sort control").
+
+**Shipped.** `components/StayTable.tsx`: above the cards (a phone, or Cards chosen) a "Sort by" of the sortable columns the page shows (As listed while unsorted) and an arrow for the other way; the same remembered sort as the table's headings.
+
+**Proved.** `wave3Front.test.tsx` "sorts the phone's cards too": numbers in the lane's report.
+
 ## 2026-11-25 · Wave 3, the front desk (D27-400): just checked in, offers already agreed, sorting, the Calendar's date, New walk-in, Move before arrival
 
 **Asked for.** The master, wave 3 of the council's plan (D27-400): UXF-02, UXF-34, UXF-13, UXF-16, UXF-29, UXF-18, UXF-33, VIS-10, MOT-03/VIS-24, the master's additions (Move before arrival, maxLength 120).

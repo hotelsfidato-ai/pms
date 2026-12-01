@@ -9,6 +9,7 @@ import { navigationFor, sidebarFor, spaceOf, spacesFor, type NavItem } from "./n
 import { SpaceSwitcher } from "./SpaceSwitcher";
 import { Tooltip } from "@/components/ui";
 import { getModules } from "@/data/repositories";
+import { decidesSomething, listApprovals } from "@/data/repositories/approvals";
 
 /* ══════════════════════════════════════════════════════════════════
    SIDEBAR
@@ -78,6 +79,15 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     - sections.reduce(
       (n, s) => n + s.items.reduce((m, i) => m + 1 + (i.children?.length ?? 0), 0), 0);
   const setCommandOpen = useUi((s) => s.setCommandOpen);
+  /* WHAT WAITS ON YOU, ON APPROVALS' ENTRY (UXO-31): the page's own query,
+     kept fresh by the bell's half-minute read (NotificationBell) and by every
+     decision - no second timer. */
+  const approvals = useQuery({
+    queryKey: ["approvals", hotelId, "pending"],
+    queryFn: () => listApprovals(hotelId, "pending"),
+    enabled: Boolean(hotelId) && decidesSomething(role),
+  });
+  const waiting = approvals.data?.rows?.filter((a) => a.status === "pending" && a.mayDecide).length ?? 0;
 
   /* The open page's entry in view: the Settings console's menu is longer
      than the window, and a page near its foot opened on the menu's top. */
@@ -214,6 +224,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       collapsed={collapsed}
                       currentPath={location.pathname}
                       onNavigate={onNavigate}
+                      count={item.to.endsWith("/approvals") ? waiting : 0}
                     />
                   ))}
                 </ul>
@@ -273,12 +284,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function SidebarItem({
-  item, collapsed, currentPath, onNavigate,
+  item, collapsed, currentPath, onNavigate, count = 0,
 }: {
   item: NavItem;
   collapsed: boolean;
   currentPath: string;
   onNavigate?: () => void;
+  /** How many wait on this entry (Approvals): a badge, nothing at 0. */
+  count?: number;
 }) {
   const Icon = item.icon;
 
@@ -297,7 +310,7 @@ function SidebarItem({
       to={item.to}
       onClick={onNavigate}
       className={cn(
-        "flex items-center gap-2.5 rounded-md text-base font-medium",
+        "relative flex items-center gap-2.5 rounded-md text-base font-medium",
         /* A service not built yet takes a second line for its mark
            (D27-87), so its name is never cut to fit it. */
         item.notBuilt && !collapsed ? "min-h-9 py-1.5" : "h-9",
@@ -317,6 +330,14 @@ function SidebarItem({
       ) : (
         <span className="truncate">{item.label}</span>
       ))}
+      {count > 0 && (
+        <span className={cn(
+          "rounded-full bg-brand-orange-600 text-white text-2xs font-semibold tabular text-center",
+          collapsed ? "absolute top-0.5 right-1.5 min-w-4 h-4 px-1 leading-4" : "ml-auto min-w-5 h-5 px-1.5 leading-5",
+        )}>
+          {count > 9 ? "9+" : count}<span className="sr-only"> waiting</span>
+        </span>
+      )}
       {/* A console link to a Front office screen: it leaves the console. */}
       {item.leaves && !collapsed && (
         <>

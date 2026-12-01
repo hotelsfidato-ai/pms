@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · New booking counts what is left to fix (UXF-06's summary; lane L, the leftovers of Waves 1-3)
+
+**Asked for.** The owner, 2 December: "fix all pending stuff"; the master's lane L, item 1 (wave 2 left it open).
+
+**Shipped.** `pages/BookingPage.tsx`: the reasons are one list (`fixes`), in the order the line under the buttons named them; the line is the first, and with more than one it starts "3 things to fix · ". A hotel's required fields all count, not only the first; nothing else changed (the buttons' gate is still the first reason).
+
+**Proved.** See the lane's report (`onePage.test.tsx`, `newBookingReturning.test.tsx` read the line with `toContain`).
+
 ## 2026-11-25 · All bookings keeps its tab and date, New booking where bookings are looked for, New walk-in (D27-400 wave 3, front desk)
 
 **Asked for.** The master, wave 3 (D27-400): PAT-12, UXF-17, UXF-16, UXF-33, UXF-18, maxLength 120 (SEC-38).

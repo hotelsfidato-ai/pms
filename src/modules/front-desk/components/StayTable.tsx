@@ -1,10 +1,10 @@
 import { useState, useMemo, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { Search, X, Rows3, LayoutGrid, ChevronRight } from "lucide-react";
+import { Search, X, Rows3, LayoutGrid, ChevronRight, ChevronUp, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { money, dateShort } from "@/lib/format";
 import {
-  DataTable, EmptyState, StatusPill, Input, type Column, type Tone,
+  Button, DataTable, EmptyState, NativeSelect, StatusPill, Input, type Column, type Tone,
 } from "@/components/ui";
 import { StayDrawer } from "@/modules/front-desk/flows/StayDrawer";
 import { PreferenceMark } from "@/modules/guests";
@@ -386,9 +386,6 @@ export function StayTable({
     return [...list].sort((a, b) => by(a, b) * sign);
   }, [rows, query, sorting]);
 
-  /* Cards — either kind — only once there is something to show. */
-  const hasRows = !isLoading && !error && filtered.length > 0;
-
   const selected = (rows ?? []).find((s) => s.id === selectedId) ?? null;
 
   const open = (id: string) => {
@@ -399,6 +396,34 @@ export function StayTable({
     searchParams.delete("res");
     setSearchParams(searchParams);
   };
+
+  /* Cards — either kind — only once there is something to show. */
+  const hasRows = !isLoading && !error && filtered.length > 0;
+  /* THE CARDS SORT TOO (2 December): they have no header row to press, so
+     the sortable columns this page shows are a "Sort by" above them, the
+     same remembered sort as the table's. */
+  const sortKeys = columns.filter((c): c is SortKey => c in SORTS);
+  const cards = (
+    <>
+      {sortKeys.length > 0 && (
+        <div className="flex items-center gap-2 mb-2">
+          <label htmlFor="stay-card-sort" className="text-sm text-grey-600 shrink-0">Sort by</label>
+          <NativeSelect id="stay-card-sort" value={sorting?.by ?? ""} className="flex-1 sm:flex-none sm:w-48"
+            onChange={(e) => sortBy(e.target.value)}>
+            {!sorting && <option value="">As listed</option>}
+            {sortKeys.map((k) => <option key={k} value={k}>{ALL_COLUMNS[k].header as string}</option>)}
+          </NativeSelect>
+          {sorting && (
+            <Button variant="secondary" size="icon" onClick={() => sortBy(sorting.by)}
+              aria-label={sorting.dir === "asc" ? "Sort highest first" : "Sort lowest first"}>
+              {sorting.dir === "asc" ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+            </Button>
+          )}
+        </div>
+      )}
+      <StayCards rows={filtered} columns={columns} onOpen={open} rowAction={rowAction} />
+    </>
+  );
 
   return (
     <>
@@ -474,9 +499,7 @@ export function StayTable({
           and an empty list are all states DataTable already renders
           properly, and a second set of them would be a second set to
           get wrong. */}
-      {view === "cards" && hasRows ? (
-        <StayCards rows={filtered} columns={columns} onOpen={open} rowAction={rowAction} />
-      ) : (
+      {view === "cards" && hasRows ? cards : (
       <>
       {/* The same cards on a phone, whatever the toggle remembers. Both
           branches render when there are rows; the breakpoint decides
@@ -484,9 +507,7 @@ export function StayTable({
           error and an empty list are not here at all — DataTable draws
           those at every width. */}
       {hasRows && (
-        <div className="sm:hidden">
-          <StayCards rows={filtered} columns={columns} onOpen={open} rowAction={rowAction} />
-        </div>
+        <div className="sm:hidden">{cards}</div>
       )}
       <div className={hasRows ? "hidden sm:block" : undefined}>
       <DataTable<StayRow>

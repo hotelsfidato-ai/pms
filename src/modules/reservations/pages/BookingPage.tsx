@@ -560,8 +560,6 @@ export default function BookingPage() {
     businessSource: ["The business source", sourceChosen], salesPerson: ["The sales person", salesPerson],
   };
   /* D27-392: a normal guest is never asked a business source. */
-  const missing = (rules?.requiredBookingFields ?? [])
-    .find((k) => !required[k]?.[1]?.trim() && (k !== "businessSource" || companyGuest));
   const isRequired = (k: string) => (rules?.requiredBookingFields ?? []).includes(k);
   const need = (k: string) => isRequired(k) && (k !== "businessSource" || companyGuest)
     && !required[k]?.[1]?.trim() ? `${required[k]![0]} is needed for a booking at this hotel.` : null;
@@ -604,26 +602,31 @@ export default function BookingPage() {
     });
   };
 
-  const saveReason =
-    !guestName.trim() ? "Type the guest's name."
-      /* X-2 (round D): the server's own phone and email rules, said first. */
-      : (missing ? `${required[missing]![0]} is needed for a booking at this hotel.` : null)
-      ?? phoneProblem(phone) ?? emailProblem(email)
-      ?? (show.company && companyGuest
-        ? (!companyName.trim() ? "Type the company's name."
-          : !companyGstin.trim() ? "Type the company's GSTIN." : gstinProblem(companyGstin))
-        : null)
-      ?? (!bookingSourceId ? "Choose the booking source."
-        : lines.length === 0 ? "Add a room."
-          : (dayUse && lines.some((l) => !l.comp && !(Number(l.rate) > 0)) ? "Type the day-use price." : null)
-            ?? discountProblem
-            ?? (show.company && billTo === "company" && !companyId ? "Choose the company." : null)
-            ?? (salesPick === OTHER && !salesOther.trim() ? "Type the sales person's name." : null)
-            ?? lines.map((l, i) => {
-              const s = splits[i]?.data;
-              return inclusive(l, i) && !l.comp && s && !s.ok ? s.reason : null;
-            }).find((r) => r !== null)
-            ?? advanceProblem);
+  /* Every problem, in the order the line under the buttons names them: the
+     first is said, and the count when there are more ("3 things to fix",
+     UXF-06's summary). */
+  const fixes = [
+    !guestName.trim() ? "Type the guest's name." : null,
+    /* X-2 (round D): the server's own phone and email rules, said first. */
+    ...(rules?.requiredBookingFields ?? []).map(need),
+    phoneProblem(phone), emailProblem(email),
+    ...(show.company && companyGuest
+      ? [!companyName.trim() ? "Type the company's name."
+        : !companyGstin.trim() ? "Type the company's GSTIN." : gstinProblem(companyGstin)]
+      : []),
+    !bookingSourceId ? "Choose the booking source." : null,
+    lines.length === 0 ? "Add a room." : null,
+    dayUse && lines.some((l) => !l.comp && !(Number(l.rate) > 0)) ? "Type the day-use price." : null,
+    discountProblem,
+    show.company && billTo === "company" && !companyId ? "Choose the company." : null,
+    salesPick === OTHER && !salesOther.trim() ? "Type the sales person's name." : null,
+    ...lines.map((l, i) => {
+      const s = splits[i]?.data;
+      return inclusive(l, i) && !l.comp && s && !s.ok ? s.reason : null;
+    }),
+    advanceProblem,
+  ].filter((r): r is string => !!r);
+  const saveReason = fixes[0] ?? null;
   /* The rooms a save gives (D27-163): none while waiting for the hotel. */
   const givenRooms = waiting ? [] : lines.filter((l) => l.rooms === 1 && l.room).map((l) => l.room);
   const checkInReason =
@@ -1338,7 +1341,7 @@ export default function BookingPage() {
             <button type="button" onClick={showProblems}
               className="text-left underline underline-offset-4 hover:text-ink-900 cursor-pointer
                          rounded-sm focus-visible:outline-2 focus-visible:outline-brand-orange">
-              {saveReason}
+              {fixes.length > 1 && `${fixes.length} things to fix · `}{saveReason}
             </button>
           ) : checkInReason && <p>Check in now: {checkInReason}</p>}
         </div>

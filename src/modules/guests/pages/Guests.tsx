@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router";
 import { AlertTriangle, Building2, Handshake, Home, Plus, Search, Users, Wallet } from "lucide-react";
 import { searchBookingsFor } from "@/modules/reservations";
+import { seesGuest360, guest360Path } from "@/modules/crm";
 import { cn } from "@/lib/cn";
 import { money, dateShort } from "@/lib/format";
 import { useUi } from "@/lib/ui";
@@ -116,11 +117,17 @@ export function GuestsPage() {
   });
 
   const dupes = (data ?? []).filter((g) => g.possibleDuplicate);
-  const shown = (data ?? []).filter((g) => digits || !q || g.name.toLowerCase().includes(q));
-  /* A row opens the guest's bookings (UXF-28): All bookings searching their
-     name, handed in memory, never in the address (PAT-12). */
+  /* The banner's one act (UXF-28): only the names it counts, to open each. */
+  const [onlyDupes, setOnlyDupes] = useState(false);
+  const shown = (data ?? []).filter((g) => (digits || !q || g.name.toLowerCase().includes(q))
+    && (!onlyDupes || g.possibleDuplicate));
+  /* A row opens the guest (UXF-28): Guest 360 for the three who may see it
+     (D21-4, PII), else All bookings searching their name, handed in memory,
+     never in the address (PAT-12). */
+  const sees360 = seesGuest360(role);
   const mayOpen = can(role, "view", "reservation");
   const open = (g: GuestRecord) => {
+    if (sees360 && g.guestId) return navigate(guest360Path(g.guestId));
     searchBookingsFor(g.name);
     navigate(`/h/${hotelId}/reservations`);
   };
@@ -137,7 +144,8 @@ export function GuestsPage() {
                  leadingIcon={<Search className="size-4" />}
                  value={search} onChange={(e) => setSearch(e.target.value)} className="w-64 max-w-full" />
           <ExportButtons screen="guests" rows={data ? shown : undefined} columns={GUEST_EXPORT}
-            facts={[["Search", search.trim()], ["Sorted", "repeat guests first"]]} />
+            facts={[["Search", search.trim()], ["Sorted", "repeat guests first"],
+              ...(onlyDupes ? [["Shown", "overlapping stays only"] as [string, string]] : [])]} />
         </>}
       />
 
@@ -154,6 +162,10 @@ export function GuestsPage() {
               merged - a wrong merge is far harder to undo than a visible duplicate.
             </p>
           </div>
+          <Button variant="secondary" size="sm" className="ml-auto shrink-0" aria-pressed={onlyDupes}
+            onClick={() => setOnlyDupes((o) => !o)}>
+            {onlyDupes ? "Show every guest" : "Show only these"}
+          </Button>
         </div>
       )}
 

@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · Guest 360 from the Guests list; the overlapping-stays box's Show only these (UXF-28's rest; lane L)
+
+**Asked for.** The owner, 2 December: "fix all pending stuff"; lane L items 3 and 7 (wave 3 left both open).
+
+**Shipped.** API `directory.ts`: each row carries `guestId`, the guest of the name's latest booking. `pages/Guests.tsx`: a row opens that guest's Guest 360 for the owner, Admin and GM (`seesGuest360`, crm's front door); everyone else who sees bookings still gets All bookings searching the name. The yellow box has Show only these / Show every guest (the export says so).
+
+**Proved.** `guestsList.test.tsx` (the GM's row opens Guest 360 and hands no search; the box's two states); API `directoryNextStay.test.ts` (the row's guestId is the guest's). Numbers in the lane's report.
+
+**Left open.** Book again from the row (the list carries no phone, on purpose).
+
 ## 2026-11-25 · The Guests list opens a guest and finds a phone (UXF-28, D27-400 wave 3, front desk lane)
 
 **Shipped.** `pages/Guests.tsx`: a row opens All bookings searching the guest's name (handed in memory, never the address; for whoever sees bookings); a search of digits asks `GET /guests?phone=` (API `directory.ts`: guests one of whose stays has a phone with those digits; no phone is sent back); "Name or phone" with a search mark; New booking under an empty list. `EditGuestFlow` and `StayCompanions`: Full name `maxLength` 120 (SEC-38).

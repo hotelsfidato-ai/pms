@@ -86,6 +86,12 @@ afterAll(async () => {
 });
 
 describe("a guest's next stay in the directory", () => {
+  it("carries the guest whose Guest 360 the row opens (2 December)", async () => {
+    const r = (await row("coming")) as unknown as { guestId: string };
+    const [g] = await sql<{ id: string }>("select id from guests where full_name = $1", [`${tag} coming`]);
+    expect(r.guestId).toBe(g!.id);
+  });
+
   it("is a confirmed booking ahead", async () => {
     expect(await nextStay("coming")).toBe(ahead);
   });
