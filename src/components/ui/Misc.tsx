@@ -252,8 +252,10 @@ export function ProgressBar({
   return (
     <div className={cn("h-1.5 w-full rounded-full bg-grey-100 overflow-hidden", className)}>
       <div
-        className={cn("h-full rounded-full transition-[width] duration-200 ease-out", tones[tone])}
-        style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
+        /* Full width, slid back by what is missing: a transform, so a
+           change moves the fill without laying the page out again. */
+        className={cn("h-full w-full rounded-full transition-transform duration-[var(--duration-base)] ease-out", tones[tone])}
+        style={{ transform: `translateX(${Math.max(0, Math.min(100, value)) - 100}%)` }}
       />
     </div>
   );

@@ -64,10 +64,11 @@ export function Menu({
             "z-50 min-w-56 rounded-lg border border-grey-200 bg-white p-1.5",
             "shadow-lg",
             /* Radix reports where it opened, so the animation comes
-               from the trigger rather than from nowhere. */
-            "data-[side=bottom]:origin-top data-[side=top]:origin-bottom",
-            "data-[state=open]:animate-in data-[state=open]:fade-in-0",
-            "data-[state=open]:zoom-in-95",
+               from the trigger rather than from nowhere. The classes
+               here before (`animate-in`, `zoom-in-95`) belonged to a
+               plugin this app never installed, so the menu popped in
+               with no motion at all (2 December). */
+            "motion-menu",
           )}
         >
           {children}

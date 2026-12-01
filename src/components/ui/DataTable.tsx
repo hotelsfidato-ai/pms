@@ -149,7 +149,8 @@ export function DataTable<T>({
           </div>
         )}
 
-        <ul>
+        {/* motion-enter (theme.css): the rows fade in where the skeleton stood. */}
+        <ul className="motion-enter">
           {rows.map((row, index) => {
             const [first, ...rest] = columns;
             const body = (
@@ -277,7 +278,7 @@ export function DataTable<T>({
             </tr>
           </thead>
 
-          <tbody>
+          <tbody className="motion-enter">
             {rows.map((row, index) => (
               <tr
                 key={rowKey(row)}

@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as DropdownPrimitive from "@radix-ui/react-dropdown-menu";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
@@ -300,9 +300,35 @@ export function Tooltip({
 export const Tabs = TabsPrimitive.Root;
 
 export function TabsList({ children, className }: { children: ReactNode; className?: string }) {
+  /* THE ACTIVE LINE SLIDES (the owner, 2 December: smooth, the Apple way).
+     One orange bar under the list, moved to the active tab with transform
+     only, so it travels from tab to tab instead of blinking off one and
+     on under the next. Measured on every change of the tabs' data-state
+     and every resize; the first placing does not animate. */
+  const listRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const list = listRef.current, bar = barRef.current;
+    if (!list || !bar) return;
+    const place = () => {
+      const tab = list.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
+      bar.style.opacity = tab ? "1" : "0";
+      if (tab) bar.style.transform = `translateX(${tab.offsetLeft}px) scaleX(${tab.offsetWidth})`;
+    };
+    place();
+    const raf = requestAnimationFrame(() => bar.setAttribute("data-ready", ""));
+    const watch = new MutationObserver(place);
+    watch.observe(list, { subtree: true, attributes: true, attributeFilter: ["data-state"] });
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    resize?.observe(list);
+    return () => { cancelAnimationFrame(raf); watch.disconnect(); resize?.disconnect(); };
+  }, []);
+
   return (
     <TabsPrimitive.List
+      ref={listRef}
       className={cn(
+        "relative",
         /* overflow-y-hidden: `overflow-x-auto` makes the other axis auto
            as well, and the triggers' -mb-px overlap is one pixel of
            vertical overflow — so Windows drew a small scrollbar beside
@@ -312,6 +338,14 @@ export function TabsList({ children, className }: { children: ReactNode; classNa
       )}
     >
       {children}
+      <span
+        ref={barRef}
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute bottom-0 left-0 h-0.5 w-px origin-left bg-brand-orange opacity-0",
+          "data-[ready]:transition-transform data-[ready]:duration-[var(--duration-base)] data-[ready]:ease-out",
+        )}
+      />
     </TabsPrimitive.List>
   );
 }
@@ -329,8 +363,9 @@ export function TabsTrigger({
       className={cn(
         "relative px-3 py-2.5 text-base font-medium whitespace-nowrap",
         "text-grey-500 hover:text-ink-900 transition-colors duration-150",
+        /* The orange line is TabsList's sliding bar; the border keeps the place. */
         "border-b-2 border-transparent -mb-px",
-        "data-[state=active]:text-ink-900 data-[state=active]:border-brand-orange",
+        "data-[state=active]:text-ink-900",
       )}
     >
       {children}
@@ -349,7 +384,8 @@ export function TabsContent({
   className?: string;
 }) {
   return (
-    <TabsPrimitive.Content value={value} className={cn("pt-5 outline-none", className)}>
+    /* motion-enter: the new tab's content fades in, no movement. */
+    <TabsPrimitive.Content value={value} className={cn("pt-5 outline-none motion-enter", className)}>
       {children}
     </TabsPrimitive.Content>
   );

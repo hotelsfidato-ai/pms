@@ -111,7 +111,7 @@ export function StartHere({ className }: { className?: string }) {
                   >
                     {body}
                     <ChevronRight
-                      className="size-4 text-grey-300 shrink-0 mt-1 transition-all duration-150
+                      className="size-4 text-grey-300 shrink-0 mt-1 transition-[color,translate] duration-150
                                  group-hover:text-grey-500 group-hover:translate-x-0.5"
                       aria-hidden
                     />

@@ -282,7 +282,8 @@ failed instead of showing an empty screen.
 - Every colour pair used for text measured to WCAG AA (4.5:1) or better.
 - Compact, scannable type in one family (Inter), tabular numbers.
 - Controls grow to 44px under a finger, not by window width.
-- Motion is short (110 to 200ms) and only for things that open and close.
+- Motion is short (120 to 320ms), moves only opacity and transform, and
+  never makes anybody wait.
 
 ## Colors
 
@@ -588,8 +589,14 @@ button: status pills and counts stay flat.
   dialogs, drawers, menus and toasts.
 - **Do** put a section's description directly under its heading.
 - **Do** say what failed and how to recover, and say why a control is off.
-- **Do** keep motion to 110 to 200ms with `cubic-bezier(0.16, 1, 0.3, 1)`, for
-  opening and closing only; everything stops under reduced motion.
+- **Do** use the motion tokens in `theme.css` and nothing else (2 December):
+  `--ease-out`, `--ease-in-out`, `--ease-drawer`; `--duration-quick` 120,
+  `--duration-menu` 160, `--duration-base` 200, `--duration-slow` 320.
+  Dialogs fade and swell from 0.96; drawers slide from their edge on the
+  sheet curve; menus come 4px out of their trigger; toasts rise from their
+  corner; the active tab's line slides; a new screen and a tab's content
+  fade in; a skeleton shows only after 150ms. Exit faster than enter.
+  Under reduced motion nothing moves: those surfaces only fade.
 - **Do** write in plain words the desk uses: sentence case, "Month so far",
   "Needs cleaning", "Owed by guests".
 

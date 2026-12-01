@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { CheckCircle2, AlertCircle, Info, X, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -110,13 +110,24 @@ function ToastItem({ toast: t }: { toast: Toast }) {
      refreshes it rather than adding a second card, and this is what
      makes the timer restart — without it the toast would vanish on the
      first press's clock while the reader was still reading it. */
+  /* It LEAVES the way it came (2 December): marked leaving, it slides back
+     into its corner (`motion-toast[data-leaving]`, 200ms) and only then is
+     removed. A repeat while it leaves brings it back. */
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => dismiss(t.id), t.duration);
+    setLeaving(false);
+    const timer = setTimeout(() => setLeaving(true), t.duration);
     return () => clearTimeout(timer);
-  }, [t.id, t.duration, t.shownAt, dismiss]);
+  }, [t.id, t.duration, t.shownAt]);
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => dismiss(t.id), 200);
+    return () => clearTimeout(timer);
+  }, [leaving, t.id, dismiss]);
 
   return (
     <div
+      data-leaving={leaving ? "" : undefined}
       role="status"
       className={cn(
         "pointer-events-auto flex items-start gap-3 p-3.5",
@@ -133,7 +144,7 @@ function ToastItem({ toast: t }: { toast: Toast }) {
       </div>
       <button
         type="button"
-        onClick={() => dismiss(t.id)}
+        onClick={() => setLeaving(true)}
         aria-label="Dismiss"
         className="text-grey-500 hover:text-ink-900 transition-colors duration-150 shrink-0"
       >

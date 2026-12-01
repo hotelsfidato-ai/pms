@@ -134,7 +134,9 @@ export function ErrorState({
 export function Skeleton({ className }: { className?: string }) {
   return (
     <div
-      className={cn("animate-pulse rounded-sm bg-grey-200/70", className)}
+      /* motion-skeleton (theme.css): shows only after 150ms, so a fast read
+         never flashes grey; it breathes in colour while it waits. */
+      className={cn("motion-skeleton rounded-sm bg-grey-200/70", className)}
       aria-hidden
     />
   );

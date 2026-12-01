@@ -327,7 +327,7 @@ async function printPage(chrome, WEBURL, doc) {
     const problem = `(() => { const t = document.querySelector("main")?.innerText ?? "";
       return /Something went wrong|could not be loaded|Could not load|No such|not found/i.test(t) ? t.slice(0, 200) : ""; })()`;
     const settled = `document.readyState === "complete" && document.querySelector("main")
-      && !document.querySelector("[aria-busy='true'], .animate-pulse, .animate-spin") && !${problem}`;
+      && !document.querySelector("[aria-busy='true'], .animate-pulse, .motion-skeleton, .animate-spin") && !${problem}`;
     const wait = async (what, expr, ms) => {
       try { await until(what, () => ev(expr), ms); } catch (e) {
         const said = await ev(problem).catch(() => "");
