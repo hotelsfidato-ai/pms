@@ -29,6 +29,7 @@ import { getStayBill } from "@/modules/finance/data/bill";
 import { getChargeList } from "@/modules/finance/data/money";
 import { billSections, sectionsTotal } from "@/modules/finance/sections";
 import { BillPrint } from "./BillPrint";
+import { MoreWays, waysPayload, waysProblem, waysTotal, waysWords, type WayLine } from "./MoreWays";
 import { RefundStep } from "./RefundStep";
 import { TaxInvoiceStep } from "./TaxInvoiceStep";
 import { useGroupSettings } from "@/modules/admin";
@@ -307,7 +308,8 @@ const DASH_MARK = "-";
 function closing(balance: number | null, toCome: ToCome | null): { label: string; amount: number | null } {
   if (toCome) {
     const a = toCome.after;
-    return { label: a === null || a > 0 ? "Due" : a < 0 ? "Overpaid" : "Settled", amount: a };
+    /* Everything to come paid already: "Paid in full" (the owner, 2 December). */
+    return { label: a === null || a > 0 ? "Due" : a < 0 ? "Overpaid" : toCome.received > 0 ? "Paid in full" : "Settled", amount: a };
   }
   if (balance === null) return { label: "Balance", amount: null };
   return { label: balance > 0 ? "Outstanding" : balance < 0 ? "Overpaid" : "Settled", amount: balance };
@@ -332,7 +334,11 @@ function BalanceHeader({ stay, balance, toCome }: {
             {after === null ? DASH_MARK : moneyPrecise(Math.abs(after))}
           </p>
           {received > 0 && (
-            <p className="text-sm text-grey-600 tabular mt-0.5">Received {moneyPrecise(received)}</p>
+            /* Before arrival what was paid is the advance (the owner, 2 December):
+               "Advance ₹x" over the balance due. */
+            <p className="text-sm text-grey-600 tabular mt-0.5">
+              {stay.status === "due-in" ? "Advance" : "Received"} {moneyPrecise(received)}
+            </p>
           )}
         </div>
         <div className="text-right">
@@ -538,6 +544,12 @@ function LedgerList({
     payments.filter((l) => l.category === c).reduce((n, l) => n + Math.round(l.amount * 100), 0) / 100;
   const received = -total("payment") || 0;
   const refunded = total("refund") || 0;
+  /* ONE PAYMENT, SEVERAL WAYS (2 December): each line says the payment it
+     was part of. A line reversed (its way changed) is not counted twice. */
+  const together = new Map<string, number>();
+  for (const l of lines) {
+    if (l.receiptId && !l.reversed) together.set(l.receiptId, (together.get(l.receiptId) ?? 0) - Math.round(l.amount * 100));
+  }
 
   const row = (p: BillLine) => {
     const isReversal = p.kind === "reversal";
@@ -562,6 +574,8 @@ function LedgerList({
           <p className="text-2xs text-grey-500 tabular mt-0.5">
             {dateShort(p.businessDate)} · {p.category}
             {p.method ? ` · ${p.method}` : ""} · {p.user ?? "-"}
+            {p.receiptId && together.has(p.receiptId)
+              && ` · part of one payment of ${moneyPrecise(together.get(p.receiptId)! / 100)}`}
           </p>
         </div>
 
@@ -1326,6 +1340,10 @@ export function SettleDialog({
   const desk = useCurrentHotel()?.deskRules;
   const [method, setMethod] = useState(desk?.defaultPaymentMethod ?? "Cash");
   const [amount, setAmount] = useState("");
+  /* ONE PAYMENT, SEVERAL WAYS (2 December): the lines after Method and
+     Amount; empty, it is the one-way payment it always was. */
+  const [more, setMore] = useState<WayLine[]>([]);
+  const all = [{ method, amount }, ...more];
   const [pan, setPan] = useState("");
   const [form97, setForm97] = useState(false);
   const [asCredit, setAsCredit] = useState(false);
@@ -1334,7 +1352,8 @@ export function SettleDialog({
   const [pressKey, setPressKey] = useState(() => crypto.randomUUID());
 
   const outstanding = owedOn(folioId);
-  const value = Number(amount) || 0;
+  const value = more.length ? waysTotal(all) : Number(amount) || 0;
+  const waysWrong = more.length ? waysProblem(all) : null;
   /* An advance before arrival is credit by what it is: no tick (D27-328). */
   const advanceDue = !split && (advance ?? 0) > 0 ? advance! : null;
   /* A DEPOSIT BEFORE ARRIVAL (D27-330 (2)): no advance asked and nothing
@@ -1348,20 +1367,22 @@ export function SettleDialog({
   const extra = Math.round((value - outstanding) * 100) / 100;
   /* D25-40 (Rule 159): more than ₹1,00,000 in cash at once needs the PAN or
      Form 97. The server decides, and refuses cash of ₹2,00,000 or more. */
-  const asksPan = method === "Cash" && value > 100000;
-  /* CASH TO THE RUPEE (D27-317): the bill is credited with `value`, the
-     drawer takes the nearest rupee. The server works it out the same way. */
-  const isCash = (desk?.paymentMethods ?? [{ label: "Cash", kind: "cash" }])
-    .find((m) => m.label === method)?.kind === "cash";
-  const roundOff = roundCash && isCash
-    ? Math.round((Math.round(value) - value) * 100) / 100 : 0;
+  const asksPan = (Number(all.find((l) => l.method === "Cash")?.amount) || 0) > 100000;
+  /* CASH TO THE RUPEE (D27-317): the bill is credited with the cash line's
+     amount, the drawer takes the nearest rupee. The server works it out the
+     same way. */
+  const cashLine = all.find((l) => (desk?.paymentMethods ?? [{ label: "Cash", kind: "cash" }])
+    .find((m) => m.label === l.method)?.kind === "cash");
+  const cash = Number(cashLine?.amount) || 0;
+  const roundOff = roundCash && cashLine
+    ? Math.round((Math.round(cash) - cash) * 100) / 100 : 0;
 
   return (
     <Dialog
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (o) { const id = pick(); setFolioId(id); setAmount(deposit ? "" : String(advanceDue ?? owedOn(id))); }
+        if (o) { const id = pick(); setFolioId(id); setAmount(deposit ? "" : String(advanceDue ?? owedOn(id))); setMore([]); }
       }}
     >
       <DialogTrigger asChild>
@@ -1433,6 +1454,10 @@ export function SettleDialog({
             )}
           </Field>
 
+          <MoreWays ways={payingWays(desk)} first={{ method, amount }} more={more}
+            onChange={(m) => { setMore(m); setAsCredit(false); setOverLimit(null); }}
+            target={deposit ? null : owedFigure} />
+
           {asksPan && (
             <div className="space-y-3">
               <Field label="Guest's PAN"
@@ -1490,7 +1515,7 @@ export function SettleDialog({
             <Row label="Paying" value={roundOff ? moneyPrecise(value) : money(value)} muted />
             {roundOff !== 0 && (
               <div data-round-off>
-                <Row label="Cash to take" value={moneyPrecise(value + roundOff)} bold />
+                <Row label="Cash to take" value={moneyPrecise(cash + roundOff)} bold />
                 <Row label="Round-off" value={`${roundOff > 0 ? "+" : "-"}${moneyPrecise(Math.abs(roundOff))}`} muted />
               </div>
             )}
@@ -1506,13 +1531,13 @@ export function SettleDialog({
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button variant="primary"
-              disabled={value <= 0 || (extra > 0 && !asCredit && !beforeArrival)}
+              disabled={value <= 0 || waysWrong !== null || (extra > 0 && !asCredit && !beforeArrival)}
               loading={saving}
               onClick={async () => {
                 setSaving(true);
                 try {
                   const res = await pay({
-                    method, amount: value, businessDate,
+                    ...waysPayload(all), businessDate,
                     ...(asksPan ? (form97 ? { form97 } : { pan }) : {}),
                     ...(extra > 0 ? { heldAsCredit: true } : {}),
                     ...(split && folioId ? { folioId } : {}),
@@ -1520,14 +1545,15 @@ export function SettleDialog({
                   }, pressKey);
                   if (res.ok) {
                     setPressKey(crypto.randomUUID());
-                    toast.success(roundOff
-                      ? `${moneyPrecise(value + roundOff)} cash taken` : `${money(value)} received`, method);
+                    toast.success(roundOff && !more.length
+                      ? `${moneyPrecise(value + roundOff)} cash taken` : `${money(value)} received`,
+                      more.length ? waysWords(all) : method);
                     /* NOTHING LEFT TO TAKE AGAIN (speed finding 7): the
                        dialog animates out while the bill refreshes to ₹0,
                        and with the amount still typed it offered the same
                        money "as the guest's credit" - a tick and a press
                        from taking it twice. */
-                    setAmount(""); setAsCredit(false); setOverLimit(null); setAllowReason("");
+                    setAmount(""); setMore([]); setAsCredit(false); setOverLimit(null); setAllowReason("");
                     setOpen(false);
                     onDone();
                   } else if (res.needs === "credit-limit") {

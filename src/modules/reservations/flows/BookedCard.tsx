@@ -33,7 +33,21 @@ export interface Booked {
   /* The one page (D27-163): what its later doors did, each after the booking
      stood. Absent when that button did not ask for it. */
   checkedIn?: { room: string } | { failed: string };
-  advance?: { amount: number } | { failed: string };
+  /** What was taken; `total` the booking's (null: not known), `ways` the
+      lines when paid several ways (2 December). */
+  advance?: { amount: number; total?: number | null; ways?: string } | { failed: string };
+}
+
+/* PAID IN FULL OR AN ADVANCE (the owner, 2 December): said from the amounts,
+   the balance only where the booking's total is known. */
+function paidWords(a: { amount: number; total?: number | null; ways?: string }): string {
+  const how = a.ways ? ` (${a.ways})` : "";
+  const total = a.total ?? null;
+  if (total !== null && a.amount >= total) {
+    return `Paid in full: ${moneyPrecise(a.amount)}${how}, held as the guest's credit until the nights are charged.`;
+  }
+  return `Advance of ${moneyPrecise(a.amount)} taken${how}, held as the guest's credit.`
+    + (total === null ? "" : ` Balance ${moneyPrecise(Math.round((total - a.amount) * 100) / 100)}.`);
 }
 
 export function BookedCard({ hotelId, booked, today, onAnother }: {
@@ -101,7 +115,7 @@ export function BookedCard({ hotelId, booked, today, onAnother }: {
               ? <p className="text-grey-600">In house, room {booked.checkedIn.room}.</p>
               : <p className="text-warning-dark">Not checked in: {booked.checkedIn.failed} Check them in from Arrivals.</p>)}
             {booked.advance && ("amount" in booked.advance
-              ? <p className="text-grey-600">Advance of {moneyPrecise(booked.advance.amount)} taken, held as the guest's credit.</p>
+              ? <p className="text-grey-600">{paidWords(booked.advance)}</p>
               : <p className="text-warning-dark">Advance not taken: {booked.advance.failed} Take it on the bill.</p>)}
           </div>
         )}

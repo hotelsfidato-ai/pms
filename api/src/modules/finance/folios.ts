@@ -225,6 +225,7 @@ folios.get("/:code/stays/:id/postings", async (c) => {
       tax_scheme: string;
       tax_rate: string | null;
       source: string | null;
+      receipt_id: string | null;
     }>(
       `select fp.id::text, fp.folio_id::text, f.bill_to, co.name as company,
               fp.business_date::text, fp.category, fp.description,
@@ -250,10 +251,13 @@ folios.get("/:code/stays/:id/postings", async (c) => {
               -- "admin" for nobody. The night's room charge says "Night
               -- audit", not whoever pressed Run (the owner, 24 September).
               case when fp.source_type = 'night_audit' then 'Night audit'
-                   else app.posted_by_name(fp.id) end as posted_by
+                   else app.posted_by_name(fp.id) end as posted_by,
+              -- One payment taken in several ways shares this (280).
+              pay.receipt_id::text
          from folio_postings fp
          join folios f on f.id = fp.folio_id
          left join companies co on co.id = f.company_id
+         left join payments pay on pay.posting_id = fp.id
         where f.hotel_id = $1 and f.reservation_id = $2
         order by f.opened_at, fp.business_date, fp.id`,
       [hotelId, c.req.param("id")],
@@ -290,6 +294,7 @@ folios.get("/:code/stays/:id/postings", async (c) => {
       scheme: p.tax_scheme,
       rate: p.tax_rate === null ? null : Number(p.tax_rate),
       source: p.source,
+      ...(p.receipt_id ? { receiptId: p.receipt_id } : {}),
     }));
   });
 

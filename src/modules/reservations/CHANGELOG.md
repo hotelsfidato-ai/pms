@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · Advance or Full payment at booking, in one or several ways (lane P, the owner's 2 December)
+
+**Shipped:** `pages/BookingPage.tsx`: the Advance card is now **Payment**, with **Advance** / **Full payment**. Full payment fills the Amount with the booking's total, tax in (`bookingBill`, the summary's own figures, now one function); not known (a room unpriced, no tax rule), nothing is filled in and the card says why. Finance's `MoreWays` adds Method 2 / Amount 2 (the rest of a full payment offered), sent as one payment through the bill's door. The summary's row reads "Full payment" or "Advance". `flows/BookedCard.tsx` says, from the amounts: "Paid in full: ₹… (Cash ₹…, UPI ₹…)" or "Advance of ₹… taken, held as the guest's credit. Balance ₹…" (no balance where the total is not known). No new column: derived.
+
+**Proved:** `onePage.test.tsx` (four new cases; the first advance case now reads Paid in full, its ₹3,150 being the whole total).
+
+---
+
 ## 2026-11-07 · An old system's bookings come in through makeBooking (D27-383 item 7, by the build-all helper)
 
 Admin's Bring in old data (`api/src/modules/admin/oldSystem.ts`) makes each booking to come with `makeBooking`,

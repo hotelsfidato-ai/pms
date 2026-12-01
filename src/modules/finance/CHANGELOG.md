@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · One payment in several ways (lane P, the owner's 2 December)
+
+**Asked for:** "if there is a full payment of 1000, it could be 500 cash and 500 online like UPI ... same when we are settling."
+
+**Shipped:** migration `280_one_payment_several_ways.sql` - `payments.receipt_id uuid` (null on a one-way payment and on every payment before it). `postings.ts` `takePayment`: the stay's and the group's payment routes take `lines: [{method, amount}]` adding up to `amount`; each above 0, each way once, cash on one line, every way one the hotel takes - refused before any write; then each line through `takeFolioPayment` (the drawer, the cash limit, the PAN, D27-4, round-off all per line, unchanged) inside a savepoint, so a line refused undoes the ones before it; the lines share the press key as their receipt id; a repeat press finds line 1 and takes nothing. Without `lines`, the payment is exactly as before (a `receiptId` sent by a client is dropped). Changing a line's way keeps its receipt id. `folios.ts` postings read returns `receiptId`. Web: `flows/MoreWays.tsx` (`MoreWays`, `waysPayload`, `waysProblem`, `waysTotal`, `waysWords`, exported for reservations): "Another way of paying" adds Method 2 / Amount 2 with what is left, and says "₹1,000.00 in all: Cash ₹500.00, UPI ₹500.00" or why not. `SettleDialog` (a stay's bill, check-out, a group's host bill) uses it; Cash to take and the PAN follow the cash line. The Bill tab's line under each split payment: "part of one payment of ₹1,000.00"; the headline with charges to come reads "Paid in full" when what was paid covers them, and "Advance ₹…" before arrival. The tax invoice's payments block, Payments and the Cashier's by-method needed nothing: each line is its own posting.
+
+**Proved:** see the lane report (API `severalWays.test.ts`, web `severalWays.test.tsx`).
+
+---
+
 ## 2026-11-13 · The UPI QR code on an unpaid bill (D27-396 wave 4, "build all")
 
 **Asked for.** The master, wave 4 of D27-396: a UPI QR code on the bill. The guest scans it with any UPI app and pays the amount due to the hotel's own UPI ID; nothing is charged, sent or recorded by the system, and the desk records the payment when it arrives. No money moves through Fidato and no service is called.

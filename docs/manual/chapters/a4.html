@@ -77,7 +77,7 @@
   </figure>
 
   <ul>
-    <li><b>The first night is posted at check-in, each later night by the night audit.</b> Until then, the nights to come are shown in the dashed box, at the agreed rate with their GST, and counted in <span class="ui">Due</span>. Any advance and anything paid are counted too.</li>
+    <li><b>The first night is posted at check-in, each later night by the night audit.</b> Until then, the nights to come are shown in the dashed box, at the agreed rate with their GST, and counted in <span class="ui">Due</span>. Any advance and anything paid are counted too: under the figure, <span class="ui">Received ₹…</span>, or before arrival <span class="ui">Advance ₹…</span>. When it covers the nights to come, the figure reads <span class="ui">Paid in full</span>.</li>
     <li>If no GST rule covers the room's rate, the box shows a dash, never a figure the system guessed.</li>
     <li>When no nights are to come, the top shows <span class="ui">Balance</span>, marked <span class="ui">Outstanding</span>, <span class="ui">Overpaid</span> or <span class="ui">Settled</span>.</li>
     <li><b>The bill is in sections</b>: <span class="ui">Room</span>, <span class="ui">Restaurant</span>, <span class="ui">Bar</span> (alcohol, under VAT), then <span class="ui">Other charges</span>. Each line shows its amount before tax; each section has its subtotal and its tax. The early check-in and late check-out fees charged when the guest checks in early or leaves late sit under Room.</li>
@@ -324,9 +324,10 @@
     <li>On a stay with two bills, choose <span class="ui">Which bill</span> (A4.8). One bill is settled at a time.</li>
     <li>Choose the <span class="ui">Method</span>. The list is the hotel's own ways of paying (Settings); the hotel's default is chosen first. Every hotel started with Cash, UPI, Credit Card, Debit Card and Bill to company.</li>
     <li>The <span class="ui">Amount</span> is filled in with what is owed. Change it for a part payment.</li>
+    <li><b>Paid in two or more ways</b> (₹500 cash and ₹500 UPI): type the first way's amount, click <span class="ui">Another way of paying</span>, and choose <span class="ui">Method 2</span>; <span class="ui">Amount 2</span> offers what is left. Under the lines: <span class="msg">“₹1,000.00 in all: Cash ₹500.00, UPI ₹500.00”</span>. Each way once, each line above 0. All the lines are taken together, or none.</li>
     <li>Check <span class="ui">Outstanding</span>, <span class="ui">Paying</span> and <span class="ui">Remaining</span>, and click <span class="ui">Take payment</span>. The message names the amount received and the method.</li>
   </ol>
-  <p>The payment shows under <span class="ui">Payments received</span>: <span class="msg">“Received - Cash”</span>, or for Bill to company <span class="msg">“Transferred to city ledger”</span>. Cash goes into <b>your</b> drawer, which opens by itself with your first cash (A4.10). When nothing is owed, <span class="ui">Check out</span> opens (chapter A5).</p>
+  <p>The payment shows under <span class="ui">Payments received</span>: <span class="msg">“Received - Cash”</span>, or for Bill to company <span class="msg">“Transferred to city ledger”</span>. Paid several ways, each way is its own line, and each says <span class="msg">“part of one payment of ₹1,000.00”</span>; the tax invoice lists each line too, and Payments and the cash drawer count each by its own way. Cash goes into <b>your</b> drawer, which opens by itself with your first cash (A4.10). When nothing is owed, <span class="ui">Check out</span> opens (chapter A5).</p>
 
   <figure class="shot" id="fig-A4-16">
     <img src="img/A4-16.png" alt="Settle bill for the guest's own bill, Method Cash, the amount and Remaining 0">
