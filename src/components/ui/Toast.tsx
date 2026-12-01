@@ -11,11 +11,22 @@ import { cn } from "@/lib/cn";
 
 export type ToastTone = "success" | "error" | "info" | "warning";
 
+/** One thing to do from the message: "Undo", "Open the bill" (UXF-21). */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+/** At most this many on screen; a new one lets the oldest go (UXF-21). */
+export const MAX_TOASTS = 3;
+
 export interface Toast {
   id: string;
   tone: ToastTone;
   title: string;
   description?: string;
+  action?: ToastAction;
+  /** Milliseconds, or Infinity: stays until closed (an error, UXF-21). */
   duration: number;
   /** When it was last raised. A repeat of the same message moves this
       forward instead of adding a second card. */
@@ -53,30 +64,39 @@ export const useToastStore = create<ToastStore>((set, get) => ({
     if (existing) {
       set((state) => ({
         toasts: state.toasts.map((t) =>
-          t.id === existing.id ? { ...t, shownAt: Date.now() } : t),
+          /* The newer message's action: "Undo" on a second "Roti is
+             ready" must undo the second roti, not the first. */
+          t.id === existing.id ? { ...t, action: toast.action, duration, shownAt: Date.now() } : t),
       }));
       return existing.id;
     }
 
     const id = `toast-${++counter}`;
+    /* AT MOST THREE (UXF-21). An error now stays until it is closed, so a
+       busy hour would otherwise stack them up the screen; the oldest goes. */
     set((state) => ({
-      toasts: [...state.toasts, { ...toast, id, duration, shownAt: Date.now() }],
+      toasts: [...state.toasts, { ...toast, id, duration, shownAt: Date.now() }].slice(-MAX_TOASTS),
     }));
     return id;
   },
   dismiss: (id) => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
 }));
 
+type ToastOptions = { action?: ToastAction; duration?: number };
+
 /** Imperative helper so any handler can fire one without a hook. */
 export const toast = {
-  success: (title: string, description?: string) =>
-    useToastStore.getState().push({ tone: "success", title, description }),
-  error: (title: string, description?: string) =>
-    useToastStore.getState().push({ tone: "error", title, description, duration: 6000 }),
-  info: (title: string, description?: string) =>
-    useToastStore.getState().push({ tone: "info", title, description }),
-  warning: (title: string, description?: string) =>
-    useToastStore.getState().push({ tone: "warning", title, description }),
+  success: (title: string, description?: string, options?: ToastOptions) =>
+    useToastStore.getState().push({ tone: "success", title, description, ...options }),
+  /* AN ERROR STAYS UNTIL IT IS CLOSED (UXF-21, UXO-08). It carries the
+     server's "how to put it right", and at six seconds it was often gone
+     before a clerk with a guest in front of them had read it. */
+  error: (title: string, description?: string, options?: ToastOptions) =>
+    useToastStore.getState().push({ tone: "error", title, description, duration: Infinity, ...options }),
+  info: (title: string, description?: string, options?: ToastOptions) =>
+    useToastStore.getState().push({ tone: "info", title, description, ...options }),
+  warning: (title: string, description?: string, options?: ToastOptions) =>
+    useToastStore.getState().push({ tone: "warning", title, description, ...options }),
 };
 
 const TONE_STYLES: Record<ToastTone, { icon: typeof Info; className: string }> = {
@@ -111,6 +131,8 @@ function ToastItem({ toast: t }: { toast: Toast }) {
      makes the timer restart — without it the toast would vanish on the
      first press's clock while the reader was still reading it. */
   useEffect(() => {
+    /* Infinity is "until closed": setTimeout would read it as 0. */
+    if (!Number.isFinite(t.duration)) return;
     const timer = setTimeout(() => dismiss(t.id), t.duration);
     return () => clearTimeout(timer);
   }, [t.id, t.duration, t.shownAt, dismiss]);
@@ -131,11 +153,22 @@ function ToastItem({ toast: t }: { toast: Toast }) {
           <p className="text-sm text-grey-500 mt-0.5 leading-snug">{t.description}</p>
         )}
       </div>
+      {/* The message's one act (UXF-21): a text button, finger-sized on a
+          phone (44px, UXO-08), that closes the message as it acts. */}
+      {t.action && (
+        <button
+          type="button"
+          onClick={() => { dismiss(t.id); t.action!.onClick(); }}
+          className="shrink-0 -my-1 px-2 h-7 pointer-coarse:h-11 rounded-sm text-sm font-semibold text-brand-orange-700 hover:text-brand-orange-800 hover:underline underline-offset-4 transition-colors duration-150 ease-out cursor-pointer"
+        >
+          {t.action.label}
+        </button>
+      )}
       <button
         type="button"
         onClick={() => dismiss(t.id)}
         aria-label="Dismiss"
-        className="text-grey-500 hover:text-ink-900 transition-colors duration-150 shrink-0"
+        className="p-1 -m-1 pointer-coarse:p-3.5 pointer-coarse:-m-3.5 rounded-sm text-grey-500 hover:text-ink-900 transition-colors duration-150 shrink-0"
       >
         <X className="size-3.5" />
       </button>

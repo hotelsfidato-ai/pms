@@ -18,7 +18,7 @@ import { Button } from "./Button";
    enough. A new size added without one is the failure this catches.
    ══════════════════════════════════════════════════════════════════ */
 
-const SIZES = ["sm", "md", "lg", "icon"] as const;
+const SIZES = ["sm", "md", "lg", "xl", "icon"] as const;
 
 describe("touch targets", () => {
   it.each(SIZES)("%s reaches 44px under a coarse pointer", (size) => {
@@ -27,13 +27,21 @@ describe("touch targets", () => {
 
     /* h-11 is 2.75rem — 44px. A size already that tall needs no
        variant; anything shorter must grow when a finger arrives. */
-    const alreadyTall = /\bh-11\b/.test(cls);
+    const alreadyTall = /\bh-(11|16)\b/.test(cls);
     const growsOnTouch = /\bpointer-coarse:min-h-11\b/.test(cls);
 
     expect(
       alreadyTall || growsOnTouch,
       `size "${size}" is under 44px on a phone and does not grow: ${cls}`,
     ).toBe(true);
+  });
+
+  it("xl is the terminal's thumb: 64px with a 20px label and the kit's disabled grey (VIS-07)", () => {
+    render(<Button size="xl" variant="primary" disabled>Send to the kitchen</Button>);
+    const cls = screen.getByRole("button").className;
+    expect(cls).toMatch(/\bh-16\b/);
+    expect(cls).toMatch(/\btext-xl\b/);
+    expect(cls).toMatch(/\bdisabled:bg-grey-300\b/);
   });
 
   it("keeps desktop density - it does not just make every button tall", () => {

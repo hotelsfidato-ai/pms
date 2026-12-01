@@ -32,31 +32,34 @@ import { UpiQr } from "@/modules/finance";
 
    FOOD AND LIQUOR APART (the owner, 25 November): with Separate bills ticked,
    BillPaper prints two slips on the one roll, a tear line between - the Food
-   bill (the GST lines) and the Liquor bill (the VAT lines). Each takes its
-   scheme's own Sub total, discount share, service charge and tax from the
-   database's split (`schemes`). The Liquor bill's total is exactly its VAT
-   bill's (taxable + VAT); the Food bill carries the round off, so the two
-   GRAND TOTALs add up to `payable`, what the guest pays once.
+   bill and the Liquor bill. Alcohol (VAT) is always on the Liquor bill, and
+   since 29 November (Amrapali; migration 279) so is a menu section ticked
+   "Prints on the liquor bill" - cigarettes, with their CGST and SGST. Each
+   paper takes its own Sub total, discount share, service charge and tax
+   lines from the database's split (`parts`). The Liquor bill has no round
+   off and still names the VAT bill for its alcohol; the Food bill carries the
+   round off, so the two GRAND TOTALs add up to `payable`, paid once.
    ══════════════════════════════════════════════════════════════════ */
 
 /** A figure in a column: paise, no rupee sign, as a restaurant bill prints. */
 const fig = (v: number) => moneyPrecise(v).replace("₹", "");
 
 type Part = "food" | "liquor";
-const schemeOf = (p: Part) => (p === "liquor" ? "vat" : "gst");
 const r2 = (v: number) => Math.round(v * 100) / 100;
+/** Which paper a line goes on (279): the server's word, else VAT is liquor. */
+const onLiquor = (l: Order["lines"][number]) => l.onLiquorBill ?? l.taxScheme === "vat";
 
 /** Both kinds of line on a live bill: what Separate bills can split. */
 export const hasFoodAndLiquor = (o: Pick<Order, "lines">) => {
   const live = o.lines.filter((l) => !l.voided);
-  return live.some((l) => l.taxScheme === "vat") && live.some((l) => l.taxScheme !== "vat");
+  return live.some(onLiquor) && live.some((l) => !onLiquor(l));
 };
 
 /** The bill as it prints: one slip, or Food and Liquor apart when the
     cashier ticked Separate bills on an open or paid bill with both. */
 export function BillPaper({ order: o, heading }: { order: Order; heading: BillHeading }) {
   const apart = Boolean(o.separateBills) && (o.status === "open" || o.status === "settled")
-    && hasFoodAndLiquor(o) && Boolean(o.schemes?.length);
+    && hasFoodAndLiquor(o) && Boolean(o.parts);
   if (!apart) return <BillSlip order={o} heading={heading} />;
   return (
     <>
@@ -241,21 +244,18 @@ export function BillSlip({ order: whole, heading, sample, part }: {
   );
 }
 
-/* One part of the bill as an Order of its own: its lines and its scheme's
-   figures; the Food bill takes the round off so the two add up to the whole
-   (the owner, 25 November). */
+/* One part of the bill as an Order of its own: its lines and the server's
+   figures for that paper; the Food bill takes the round off so the two add up
+   to the whole (the owner, 25 November; 279). */
 function partOf(o: Order, part: Part): Order {
-  const scheme = schemeOf(part);
-  const mine = (x: string | undefined) => (x === "vat" ? "vat" : "gst") === scheme;
-  const f = o.schemes?.find((t) => t.scheme === scheme)
-    ?? { net: 0, discount: 0, service: 0, taxable: 0, tax: 0 };
-  const vat = o.schemes?.find((t) => t.scheme === "vat");
-  const liquorTotal = vat ? r2(vat.taxable + vat.tax) : 0;
+  const f = o.parts![part];
+  const liquor = o.parts!.liquor;
+  const liquorTotal = r2(liquor.taxable + liquor.tax);
   const payable = part === "liquor" ? liquorTotal : r2(o.payable - liquorTotal);
   return {
     ...o,
-    lines: o.lines.filter((l) => mine(l.taxScheme)),
-    taxes: o.taxes.filter((t) => t.scheme === scheme),
+    lines: o.lines.filter((l) => onLiquor(l) === (part === "liquor")),
+    taxes: f.taxes,
     net: f.net,
     discount: f.discount,
     serviceCharge: f.service,

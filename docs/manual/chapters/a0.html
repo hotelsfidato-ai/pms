@@ -161,7 +161,7 @@
       <tr><td>The menu (dark, on the left)</td><td>Your working menu, in sections such as <span class="ui">Front desk</span> and <span class="ui">Bookings</span>. Click a section's name to fold or open it: one click does it, also for a section that starts folded (<span class="ui">Point of sale</span>, <span class="ui">Banquet</span>, <span class="ui">Laundry</span>, <span class="ui">Spa</span>, <span class="ui">Reports</span>, <span class="ui">System</span>, <span class="ui">Sales and marketing</span> and <span class="ui">Distribution</span>); the computer remembers. A folded section shows how many screens it holds. The section holding the screen you are on never folds. Only the Front office menu starts with sections folded; the Restaurant's and Settings' menus are short, and start open. <span class="ui">Collapse</span> at the foot shrinks the menu to icons.</td></tr>
       <tr><td><span class="ui">Find a screen…</span> (top)</td><td>Finds any screen you may open, and guests and bookings (A0.6). <kbd>Ctrl</kbd> <kbd>K</kbd> opens it from anywhere.</td></tr>
       <tr><td>The space switcher (top right)</td><td><span class="ui">Front office</span> · <span class="ui">Restaurant</span> · <span class="ui">Settings</span>. Only shown to people who have two or more (A0.4).</td></tr>
-      <tr><td>The bell</td><td>Your notifications: things the system or a colleague wants you to know.</td></tr>
+      <tr><td>The bell</td><td>Your notifications: things the system or a colleague wants you to know. While some are unread, the browser tab shows how many in front of its name, for example <span class="msg">“(2) Dashboard · …”</span>, so a tab in the background shows it too.</td></tr>
       <tr><td>Your name and role</td><td>The account menu: your property, where you start, Start here, and <span class="ui">Sign out</span>.</td></tr>
       <tr><td>A yellow line under the top bar</td><td>Only when the hotel's business date is behind the real date, on every screen, with a link to <span class="ui">Night audit</span> for those who may open it (A1.1).</td></tr>
       <tr><td>An orange line under the top bar</td><td>Only for the owner, an Admin or the GM, while they walk through <span class="ui">Set up this hotel</span>: it names the step and has <span class="ui">Back to setup</span> (A17.2).</td></tr>
@@ -180,6 +180,14 @@
     <figcaption><b>Figure A0-5.</b> The account menu.</figcaption>
     <ol class="callouts"><li>Who is signed in</li><li>Property</li><li>Start on</li><li>Sign out</li></ol>
   </figure>
+
+  <p><b>A window</b> (Check in, Settle, Move and every other) closes with its <span class="ui">✕</span>, its Cancel button or <kbd>Esc</kbd>. A click on the page beside it does not close it, so a stray tap does not throw away what was typed in it.</p>
+  <p><b>Messages in the corner.</b> What the system says after a press (<span class="msg">“Room 204 is inspected.”</span>, <span class="msg">“Not moved”</span>) appears at the bottom right. A message that something worked goes by itself after a few seconds. <b>A message that something was refused stays until you close it</b> with its <span class="ui">✕</span>, so there is time to read the reason. At most three show at once; a new one lets the oldest go. Some carry one button, such as <span class="ui">Undo</span> on the Kitchen (A8): press it, and the message closes as it acts.</p>
+  <p><b>An address that is no screen</b> (an old bookmark, a mistyped address, a screen that has moved) shows <span class="msg">“Page not found”</span> with the address you asked for, inside the usual frame. <span class="ui">Go to my first screen</span> takes you to where you start (A0.2); <span class="ui">Find a screen</span> opens the search (A0.6).</p>
+  <p><b>If a screen breaks</b>, it says <span class="msg">“Something went wrong on this screen”</span> with what went wrong, and <span class="ui">Try again</span> reloads it. The menu and the top bar still work: choose another screen, and report the sentence on the screen.</p>
+  <p><b>When something cannot be read or done</b>, the screen says which kind of problem it is, in plain words: <span class="msg">“No connection”</span> (the server could not be reached; the last data received stays on screen), <span class="msg">“Your role cannot do this”</span> with the server's own sentence saying who may, or <span class="msg">“Signed out”</span>. A refusal for any other reason shows the server's sentence as it is.</p>
+  <p><b>A greyed control says why.</b> Rest the pointer on it, or, on a touch screen, tap it: the reason opens beside it, and a tap elsewhere closes it. Tapping a greyed control does nothing else. Some screens write the reason under the button instead (Invoices' <span class="ui">Issue</span>, A4).</p>
+  <p><b>An empty list offers the next step.</b> Where the words name a screen or a button (<span class="msg">“No rooms set up yet. Add them in Room types.”</span>), a button under them goes there: <span class="ui">Room types</span>, <span class="ui">New booking</span>, <span class="ui">Calendar</span>, <span class="ui">Arrivals</span>, <span class="ui">Add a checklist</span>. It shows only to people who may open that screen.</p>
 
   <p>Your menu is short on purpose. It lists the screens you work from, not everything you are allowed.
      Everything else you may open is still one search away: if your menu leaves anything out, a <span class="ui">Find a screen</span> button sits at its foot.
@@ -284,13 +292,15 @@
     <li>Type a word: the screen's name, or the word you would say. Old and trade words work too: <span class="msg">folio</span> finds <span class="ui">Folios</span>, <span class="msg">day end</span> finds <span class="ui">Close restaurant day</span>, <span class="msg">floor</span> finds <span class="ui">Tables</span>.</li>
     <li>Move with the arrow keys <kbd>↑</kbd> <kbd>↓</kbd> and press <kbd>Enter</kbd>, or click the line.</li>
   </ol>
+  <p><b>The desk's jobs by the words you say.</b> <span class="msg">new booking</span> opens New booking, <span class="msg">walk in</span> Walk-ins, <span class="msg">check in</span> Arrivals, and <span class="msg">settle</span> or <span class="msg">check out</span> Due out: <kbd>Ctrl</kbd> <kbd>K</kbd>, the word, <kbd>Enter</kbd>.</p>
+  <p><b>The <kbd>/</kbd> key</b> puts the cursor in the screen's own search box (All bookings, Guests and every list with one), unless you are already typing somewhere.</p>
   <p>Each line shows the screen's section on the right (not on a phone). A screen that is yours to open but not in your menu says <span class="msg">“Not in your menu”</span>. A service not built yet says <span class="msg">“Not built yet”</span>.</p>
 
   <h3>To find a guest or a booking</h3>
   <ol class="steps">
     <li>Open Find a screen. If you work with bookings, the box says <span class="msg">“Find a screen, a guest or a booking”</span>.</li>
-    <li>Type at least <b>three letters</b> of the guest's name or of the booking reference, or at least <b>four digits</b> of their phone number.</li>
-    <li>Up to eight bookings appear under <span class="ui">Bookings</span>, below the screens: guests in the house first, then those coming, then those gone. Each line shows the guest, the reference, the dates and the room, and its status on the right (<span class="ui">Due in</span>, <span class="ui">In house</span> …).</li>
+    <li>Type at least <b>three letters</b> of the guest's name or of the booking reference, at least <b>four digits</b> of their phone number, or the <b>room number</b> exactly (<span class="msg">204</span> finds who is in 204, not 2041; a short room number such as <span class="msg">7</span> or <span class="msg">12</span> works too).</li>
+    <li>While the bookings are read the first time, the box says <span class="msg">“Looking for bookings…”</span>. Up to eight bookings then appear under <span class="ui">Bookings</span>, below the screens: guests in the house first, then those coming, then those gone. Each line shows the guest, the reference, the dates and the room, and its status on the right (<span class="ui">Due in</span>, <span class="ui">In house</span> …).</li>
     <li>Click one. It opens in <span class="ui">All bookings</span> with its panel open.</li>
   </ol>
   <p>If nothing matches: <span class="msg">“Nothing called that. Try a shorter word, or what a guest would call it.”</span> (For somebody who does not work with bookings it says <span class="msg">“No screen called that”</span>.)</p>
@@ -316,7 +326,7 @@
   </div>
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>“Off the menu, still findable by search” was the owner's condition for shorter menus (15 September). Finding guests and bookings from the same box: <span class="d">D27-239</span>. Guests' phone and email kept from roles that read bookings but not guests: <span class="d">D27-143</span>.</p>
+    <p>“Off the menu, still findable by search” was the owner's condition for shorter menus (15 September). Finding guests and bookings from the same box: <span class="d">D27-239</span>. Guests' phone and email kept from roles that read bookings but not guests: <span class="d">D27-143</span>. The desk's jobs by word and the <kbd>/</kbd> key, rather than a key for each job that would need its own sheet to learn: <span class="d">D27-400</span>.</p>
   </div>
 
   <!-- A0.7 -->

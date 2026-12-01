@@ -244,7 +244,8 @@ export const SHOTS = [
       { n: 2, at: "css:[role=dialog] input[inputmode=decimal]", side: "left" },
       { n: 3, at: "text:Cash to take", side: "left" },
       { n: 4, at: "text:Round-off", side: "right" },
-      { n: 5, at: "text:Take payment", side: "top" },
+      { n: 5, at: "text:Take payment", nth: 0, side: "bottom" },
+      { n: 6, at: "text:Take payment and check out", side: "bottom" },
     ],
   },
   {

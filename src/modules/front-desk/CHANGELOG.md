@@ -8,6 +8,76 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The stay lists' cards sort too (lane L, the leftovers of Waves 1-3)
+
+**Asked for.** The owner, 2 December: "fix all pending stuff"; lane L item 5 (wave 3: "On a phone the stay lists show cards, which have no sort control").
+
+**Shipped.** `components/StayTable.tsx`: above the cards (a phone, or Cards chosen) a "Sort by" of the sortable columns the page shows (As listed while unsorted) and an arrow for the other way; the same remembered sort as the table's headings.
+
+**Proved.** `wave3Front.test.tsx` "sorts the phone's cards too": numbers in the lane's report.
+
+## 2026-11-25 · Wave 3, the front desk (D27-400): just checked in, offers already agreed, sorting, the Calendar's date, New walk-in, Move before arrival
+
+**Asked for.** The master, wave 3 of the council's plan (D27-400): UXF-02, UXF-34, UXF-13, UXF-16, UXF-29, UXF-18, UXF-33, VIS-10, MOT-03/VIS-24, the master's additions (Move before arrival, maxLength 120).
+
+**Shipped.**
+- `flows/StayDrawer.tsx`: after Check in (CheckInFlow's `onDone`) a green card "Room 204, in house" with Print registration card, Take an advance (opens Bill) and the key cards; no Settle and check out until the panel is opened again (UXF-02; AfterCheckIn.tsx is undo/ask-the-GM, it had no next steps). Facts in regular weight, the group headings sentence case with no rule; only the balance at the foot is bold (VIS-10).
+- `flows/CheckInFlow.tsx`: a yes to offers already on record shows "Agreed to offers on …" instead of the switch; none, the switch, off (UXF-34, DPDP). API: `GET …/express-check-in` sends `offersAgreedOn` (the phone's or email's earliest yes, nothing when either said no).
+- `flows/StayActions.tsx`, `flows/MoveRoomFlow.tsx`: Move for a booking due in that has a room (the server's move already took it; proved); the greyed reason corrected; the window's words before arrival.
+- `components/StayTable.tsx`: Room, Guest, Arrival, Departure and Balance sort (kept on the device, `fidato-stay-sort`, a column name only); the view toggle's lift is `shadow-raise`. The empty list's next step is the shared lane's `emptyNext` (merged in; this lane's own `emptyAction` dropped for it), used by All bookings too.
+- `pages/Arrivals.tsx`: New booking in the title row (reservation create); `pages/WalkIns.tsx`: New walk-in (`/book?walkin=1`), a visible Leaving from; `pages/StayView.tsx`: a DatePicker beside the arrows sets the fortnight's start (UXF-13; drag and shift-click not built).
+- In the shared kit, small wiring (MOT-03, VIS-24): `components/ui/Menu.tsx` uses Overlays' now-exported `MENU_SURFACE` (motion-menu, shadow-popover, rounded-md; the uninstalled plugin's animate-in classes gone) and `bg-brand-red-50`; `Misc.tsx` Segmented's lift is `shadow-raise`; `components/app/startHereCards.ts`' check-out line names Take payment and check out.
+
+**Proved.** `wave3Front.test.tsx` 8 of 8 (the card and no Settle and check out after Check in, back when reopened; offers said or asked off; sort by room both ways and remembered, balance with a missing one lowest; the empty action; Move enabled before arrival, the no-room reason). API `moveBeforeArrival.test.ts` 1 (whole stay in the new room, the old released, nothing posted), `expressCheckIn.test.ts` 5 (new: the day, then nothing after a no).
+
+**Left open.** On a phone the stay lists show cards, which have no sort control (the remembered sort still applies). The night audit's stage checklist (UXF-30, optional) not built.
+
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Asked for:** the council's wave 3 for the shared parts, wired into this service's pages by props only. **Shipped:** StayTable takes `emptyNext` (a link under an empty list, UXF-18); Arrivals offers Calendar (today) and New booking (Upcoming, for whoever may book), In house offers Arrivals; Rooms with no rooms offers Room types (who may see room setup). Check-in's room tiles that cannot take the guest are `aria-disabled`, so a tap opens the reason and chooses nothing (UXF-20). Due out is found by settle, check out, checkout, leaving in Ctrl K (PAT-07). **Proved:** checkInChecks.test.tsx (8 pass, a new one for the tapped reason), front-desk suite green. **Left open:** the page layouts are the front-desk lane's.
+
+## 2026-11-25 · Wave 2, In house and Due out balances in one request (D27-400, UXF-23)
+
+**Shipped:** In house and Due out read every guest's balance with one `GET /folios?stays=…` (finance's
+`getFolioBalances`) instead of one bill read per row. A stay with no bill stays a dash.
+
+**Proved:** `menuWordsOfflineBalances.test.tsx` 6 (new: no per-stay folio read, one `?stays=` read, figures
+shown); `billRefresh.test.tsx` 1; API `noBill.test.ts` 4.
+
+**Left open:** the front-desk flows' bare `invalidateQueries()` stay - by default it refetches only what is on
+screen, and the per-row balances were most of the 36 requests; the front-desk lane is in CheckIn/Assign.
+
+## 2026-11-25 · Check out from Due out, rooms as tiles for Assign and Move, check-in seeded with a typed ID (D27-400 wave 2, front desk)
+
+**Asked for.** The master, wave 2 of the council's plan (D27-400): PAT-16, UXF-10, UXF-11, UXF-09 (front desk's half), PAT-22 (the Check in dialog's ID).
+
+**Shipped.**
+- `components/StayTable.tsx`: `rowAction`, one act on a row besides opening it (a last column in the table, under the card on a phone; its clicks do not open the row). `pages/InHouse.tsx`: on Due out, a guest whose balance is ₹0, not foreign, whom `canCheckOut` allows, has finance's `QuickCheckOut` for whoever may edit a reservation.
+- `flows/RoomTiles.tsx`: check-in's room grid as its own part, used by `CheckInFlow` (unchanged on screen), `AssignRoomFlow` and `MoveRoomFlow`. `allowDirty` lets a later arrival or move be given a room dirty now.
+- `flows/AssignRoomFlow.tsx`: a `stay` prop (controlled open) skips the list of every unplaced booking; the room is picked from `assignableRooms` tiles asked from the arrival, so the nights are the stay's own. `flows/StayActions.tsx`: The room › **Assign room** for a booking due in with no room; Move's greyed reason points to it.
+- `flows/MoveRoomFlow.tsx`: To which room is the tiles (their own type first, from the chosen night to departure, their own room not offered); typing stays in the box under them.
+- `flows/CheckInFlow.tsx`: `startId` seeds the ID (New booking's Booked card); `onDone(room)`. Exported from the front door.
+
+**Proved.** `quickCheckOut.test.tsx` 2 of 2 (offered at ₹0, asks first, the row does not open; not offered at ₹500 - fails without the balance guard, tried once); `roomTiles.test.tsx` 2 of 2; `checkInChecks.test.tsx` (a wrong ID said once the box is left).
+
+**Left open.** A booking due in that already has a room still cannot change it from the panel (the server's assign refuses it, "Move them from the room"; Move is for a guest in the house); the old reason "change the room with Assign room on the Calendar" stays for it, and the Calendar's list does not show it either. Recommend letting Move work before arrival (the server already takes a confirmed booking).
+
+**Commits:** `9088fcfe`, `74ad615d`, and this session's last.
+
+## 2026-11-25 · Room move asks before taking a guest out; check-in's dialog keeps what was typed (D27-400 wave 1)
+
+**Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): UXF-12, "take them out of the room" asks first; PAT-03/UXF-04, a click beside the Check in dialog no longer closes it.
+
+**Shipped.**
+- `flows/MoveRoomFlow.tsx`: "Take them out of the room without assigning another" opens a question in the Move window ("Take … out of room …? The booking stays; they will have no room.") with Keep the room and Take them out (danger); only the answer calls `unassignRoom`. Closing the window drops the question.
+- The Check in dialog (and every dialog) keeps its typed ID, party and early reason on a click beside it: one change in the shared `components/ui/Overlays.tsx`. Esc still closes it and `CheckInFlow`'s reset on close is unchanged (the plan: "Esc still closes it").
+
+**Proved.** `moveRoomWords.test.tsx` 2 of 2 (the new case: the first tap sends nothing, Keep the room clears the question, Take them out sends one request); `src/modules/front-desk` with the lane's other folders, 605 of 605 web tests in 110 files.
+
+**Left open.** The brief's version moved the line to its own menu item in StayActions; the question was put in place in the window instead, the smaller change. Say if the menu item is wanted.
+
+**Commits:** `f3e44b6c`
+
 ## 2026-11-07 · Check-in refuses a booking brought in with no rate; a dash for a stay with none (D27-383 item 7, by the build-all helper)
 
 A booking brought in from an old system with no rate (admin's Bring in old data, migration 280) is refused at

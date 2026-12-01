@@ -11,6 +11,27 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Shipped:** the voucher's bank details Remove asks Remove them? before Yes, remove (PAT-20). **Proved:** voucherSettings.test.tsx asserts nothing is sent on the first press.
+
+## 2026-11-25 · The sign-in history's address and the SVG logo filter (SEC-13, SEC-25, the council's wave 1, D27-400)
+
+**Asked for:** SEC-13: the sign-in history took the first X-Forwarded-For entry, which the caller writes. SEC-25: the logo's SVG filter let `&#106;avascript:` and an href changed by `<set>` through.
+
+**Shipped**
+- `api/src/signIns.ts`: the address is X-Real-IP only (nginx sets it to the address it saw); X-Forwarded-For is no longer read.
+- `api/src/modules/admin/groupSettings.ts`: `SVG_ACTIVE` also refuses `&#` and any `href`/`xlink:href` that does not start with `#`.
+
+**Proved**
+- `signIns.test.ts` 6/6: X-Forwarded-For starting with another address, X-Real-IP recorded.
+- `groupSettings.test.ts` 25/25: two new refusals (an encoded javascript link; a link out of the picture).
+
+**Left open**
+- An SVG with an embedded picture (`<image href="data:image/png...">`, as Canva and Illustrator often export) is now refused too. Letting `data:image/` through, or PNG only (the council's alternative), is the owner's choice; not decided here.
+
+**Commits:** see the master's merge of the wave 1 security lane.
+
 ## 2026-11-07 · Bring in old data: an old system's guests and bookings (D27-383 item 7, D27-396)
 
 **Asked for:** item 7 of the owner's approved list (D27-383, `.local/hms-audit.html` Step 2): onboard a hotel with

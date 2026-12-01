@@ -15,8 +15,9 @@ import BillPage from "@/modules/pos/pages/Bill";
    split sends them.
    ══════════════════════════════════════════════════════════════════ */
 
-const line = (id: string, name: string, qty: number, unitPrice: number, taxRate: number, taxScheme: "gst" | "vat") => ({
-  id, name, qty, unitPrice, taxRate, taxScheme, note: null, voided: false,
+const line = (id: string, name: string, qty: number, unitPrice: number, taxRate: number, taxScheme: "gst" | "vat",
+               onLiquorBill = taxScheme === "vat") => ({
+  id, name, qty, unitPrice, taxRate, taxScheme, onLiquorBill, note: null, voided: false,
   kotStatus: "served", addedBy: "Waiter", parentLineId: null, isAddon: false, variationId: null,
 });
 
@@ -33,10 +34,10 @@ const ORDER = {
   taxable: 1440, tax: 99,
   taxes: [{ scheme: "gst", rate: 5, tax: 45 }, { scheme: "vat", rate: 10, tax: 54 }],
   separateBills: true,
-  schemes: [
-    { scheme: "gst", net: 1000, discount: 100, service: 0, taxable: 900, tax: 45 },
-    { scheme: "vat", net: 600, discount: 60, service: 0, taxable: 540, tax: 54 },
-  ],
+  parts: {
+    food: { net: 1000, discount: 100, service: 0, taxable: 900, tax: 45, taxes: [{ scheme: "gst", rate: 5, tax: 45 }] },
+    liquor: { net: 600, discount: 60, service: 0, taxable: 540, tax: 54, taxes: [{ scheme: "vat", rate: 10, tax: 54 }] },
+  },
   tenders: [],
 };
 
@@ -85,6 +86,50 @@ describe("food and liquor on separate bills", () => {
     expect(grand(liquor)).toMatch(/594\.00/);
     expect(within(liquor).getByText(/VAT\/5EL\/2026-27\/0007/)).toBeTruthy();
     /* 945.40 + 594.00 = 1,539.40, what the guest paid. */
+  });
+
+  it("puts a ticked section's cigarettes and their CGST/SGST on the Liquor bill, the cold drink on the Food bill", async () => {
+    /* Amrapali, 29 November (279). 10% off: food 900 + 45 GST and cola 90 +
+       25.20 GST; whisky 540 + 54 VAT and cigarettes 270 + 75.60 GST. 1,999.80,
+       round off +0.20, 2,000.00 to pay: Liquor 939.60, Food 1,060.40. */
+    open({
+      ...ORDER,
+      lines: [
+        line("l-1", "Paneer Tikka", 2, 500, 5, "gst"), line("l-2", "Whisky 30 ml", 2, 300, 10, "vat"),
+        line("l-3", "Cola", 2, 50, 28, "gst"), line("l-4", "Classic Milds", 1, 300, 28, "gst", true),
+      ],
+      net: 2000, discount: 200, taxable: 1800, tax: 199.8, gross: 1999.8, roundOff: 0.2, payable: 2000,
+      taxes: [{ scheme: "gst", rate: 5, tax: 45 }, { scheme: "gst", rate: 28, tax: 100.8 }, { scheme: "vat", rate: 10, tax: 54 }],
+      parts: {
+        food: { net: 1100, discount: 110, service: 0, taxable: 990, tax: 70.2,
+          taxes: [{ scheme: "gst", rate: 5, tax: 45 }, { scheme: "gst", rate: 28, tax: 25.2 }] },
+        liquor: { net: 900, discount: 90, service: 0, taxable: 810, tax: 129.6,
+          taxes: [{ scheme: "gst", rate: 28, tax: 75.6 }, { scheme: "vat", rate: 10, tax: 54 }] },
+      },
+    });
+    await screen.findByText("Bill · Food");
+    const food = slip("food");
+    const liquor = slip("liquor");
+    const row = (el: HTMLElement, label: string) => within(el).getByText(label).parentElement!.textContent!;
+
+    expect(within(liquor).getByText("Classic Milds")).toBeTruthy();
+    expect(within(liquor).getByText("Whisky 30 ml")).toBeTruthy();
+    expect(within(liquor).queryByText("Cola")).toBeNull();
+    expect(row(liquor, "CGST 14%")).toMatch(/37\.80/);
+    expect(row(liquor, "SGST 14%")).toMatch(/37\.80/);
+    expect(row(liquor, "VAT 10%")).toMatch(/54\.00/);
+    expect(row(liquor, "Sub total")).toMatch(/900\.00/);
+    expect(within(liquor).queryByText("Round off")).toBeNull();
+    expect(grand(liquor)).toMatch(/939\.60/);
+    expect(within(liquor).getByText(/VAT\/5EL\/2026-27\/0007/)).toBeTruthy();
+
+    expect(within(food).getByText("Cola")).toBeTruthy();
+    expect(within(food).queryByText("Classic Milds")).toBeNull();
+    expect(row(food, "CGST 14%")).toMatch(/12\.60/);
+    expect(row(food, "CGST 2.5%")).toMatch(/22\.50/);
+    expect(within(food).queryByText("VAT 10%")).toBeNull();
+    expect(row(food, "Round off")).toMatch(/0\.20/);
+    expect(grand(food)).toMatch(/1,060\.40/);
   });
 
   it("prints one bill when not ticked, or when the bill has only food", async () => {

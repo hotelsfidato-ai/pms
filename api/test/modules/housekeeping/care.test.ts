@@ -278,7 +278,8 @@ describe("housekeeping checklists", () => {
 
   it("off by default: the board's tap marks a room as it always has", async () => {
     expect((await call(gm, "/checklists")).body.required).toBe(false);
-    expect((await call(keeper, "/rooms/101/housekeeping", "PUT", { state: "dirty" })).status).toBe(200);
+    /* Back to dirty is a manager's since UXF-22 (backToDirty.test.ts). */
+    expect((await call(gm, "/rooms/101/housekeeping", "PUT", { state: "dirty" })).status).toBe(200);
     expect((await call(keeper, "/rooms/101/housekeeping", "PUT", { state: "clean" })).status).toBe(200);
   });
 

@@ -44,7 +44,7 @@ function MonthGrid({
         <button
           type="button"
           onClick={() => onMonthChange(subMonths(month, 1))}
-          className="p-1 rounded-sm text-grey-500 hover:bg-grey-100 hover:text-ink-900 transition-colors duration-150"
+          className="p-1 pointer-coarse:p-3.5 pointer-coarse:-m-2.5 rounded-sm text-grey-500 hover:bg-grey-100 hover:text-ink-900 transition-colors duration-150"
           aria-label="Previous month"
         >
           <ChevronLeft className="size-4" />
@@ -53,7 +53,7 @@ function MonthGrid({
         <button
           type="button"
           onClick={() => onMonthChange(addMonths(month, 1))}
-          className="p-1 rounded-sm text-grey-500 hover:bg-grey-100 hover:text-ink-900 transition-colors duration-150"
+          className="p-1 pointer-coarse:p-3.5 pointer-coarse:-m-2.5 rounded-sm text-grey-500 hover:bg-grey-100 hover:text-ink-900 transition-colors duration-150"
           aria-label="Next month"
         >
           <ChevronRight className="size-4" />
@@ -84,7 +84,7 @@ function MonthGrid({
               onMouseEnter={() => onHover?.(day)}
               onMouseLeave={() => onHover?.(undefined)}
               className={cn(
-                "h-8 text-sm tabular relative transition-colors duration-150",
+                "h-8 pointer-coarse:h-11 text-sm tabular relative transition-colors duration-150",
                 "hover:bg-grey-100 rounded-sm",
                 outside && "text-grey-300",
                 !outside && "text-ink-900",
@@ -133,7 +133,7 @@ export function DatePicker({
           disabled={disabled}
           aria-invalid={invalid || undefined}
           className={cn(
-            "flex items-center justify-between gap-2 w-full h-9 px-3 text-base text-left",
+            "flex items-center justify-between gap-2 w-full h-9 px-3 text-base text-left pointer-coarse:h-11 pointer-coarse:text-[16px]",
             "bg-white border border-grey-300 rounded-md",
             "transition-colors duration-150 ease-out hover:border-grey-400",
             "focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/20",
@@ -215,7 +215,7 @@ export function DateRangePicker({
           disabled={disabled}
           aria-invalid={invalid || undefined}
           className={cn(
-            "flex items-center justify-between gap-2 w-full h-9 px-3 text-base text-left",
+            "flex items-center justify-between gap-2 w-full h-9 px-3 text-base text-left pointer-coarse:h-11 pointer-coarse:text-[16px]",
             "bg-white border border-grey-300 rounded-md",
             "transition-colors duration-150 ease-out hover:border-grey-400",
             "focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/20",

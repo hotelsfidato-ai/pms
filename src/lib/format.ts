@@ -29,6 +29,22 @@ export function bottlesAndMl(quantity: number, unit: string, sizeMl: number | nu
   return ml > 0 ? `${plural(whole, unit)} + ${ml} ml` : plural(whole, unit);
 }
 
+/** An amount as a person types it (UXF-25, D27-400): "1,500", "1,50,000"
+    and "₹ 1500.50" are numbers. `Number("1,500")` is NaN, and every money
+    box read that as 0 and greyed its button with no word. Null for an
+    empty box or anything that is not a number - never a made-up zero. */
+export function parseAmount(text: string): number | null {
+  const t = text.replace(/[,\s₹]/g, "");
+  if (t === "") return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** The money box's error: said only once something unreadable is typed. */
+export function amountError(text: string): string | undefined {
+  return text.trim() !== "" && parseAmount(text) === null ? "Type the amount, like 1500" : undefined;
+}
+
 export function money(value: number): string {
   return inr.format(value);
 }

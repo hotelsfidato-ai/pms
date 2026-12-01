@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCheck } from "lucide-react";
@@ -5,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { useUi } from "@/lib/ui";
 import { notificationsRepo } from "@/data/repositories";
 import { relative } from "@/lib/format";
+import { useTitleCount } from "@/lib/documentTitle";
 import {
   Button, Drawer, DrawerContent, DrawerTrigger, StatusPill,
   EmptyState, Skeleton, type Tone,
@@ -28,14 +30,29 @@ export function NotificationBell() {
   const queryClient = useQueryClient();
   const hotelId = useUi((s) => s.hotelId);
 
-  const { data: notifications, isLoading } = useQuery({
+  const { data: notifications, isLoading, dataUpdatedAt } = useQuery({
     queryKey: ["notifications", hotelId],
     queryFn: () => notificationsRepo.list(hotelId),
-    /* A request sent to the GM shows within half a minute (D27-363). */
+    /* A request sent to the GM shows within half a minute (D27-363) -
+       in a tab in the background too, where its count is in the title. */
     refetchInterval: 30_000,
+    refetchIntervalInBackground: true,
   });
 
   const unread = notifications?.filter((n) => !n.isRead).length ?? 0;
+  /* THE UNREAD COUNT IN THE TAB'S TITLE (PAT-19, D27-400; the owner's
+     answer 14): a GM with the PMS behind another window sees "(2)". No
+     chime here and no WhatsApp: a count in the tab first. */
+  useTitleCount("notifications", unread);
+  /* The same half-minute keeps the sidebar's Approvals count fresh (UXO-31):
+     its query is read again after each of these, not on a timer of its own. */
+  const seen = useRef(0);
+  useEffect(() => {
+    if (seen.current && dataUpdatedAt !== seen.current) {
+      void queryClient.invalidateQueries({ queryKey: ["approvals", hotelId, "pending"] });
+    }
+    seen.current = dataUpdatedAt;
+  }, [dataUpdatedAt, hotelId, queryClient]);
 
   const markAll = useMutation({
     mutationFn: () => notificationsRepo.markAllRead(hotelId),

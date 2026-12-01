@@ -8,6 +8,56 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 · Back to dirty on the Inspected message; Out of order and Repair refresh only the board (D27-400 wave 3, front desk lane)
+
+**Shipped.** `pages/Housekeeping.tsx`: "Room … is inspected." carries Back to dirty for the same four the server allows (owner, Admin, GM, hotel manager) - the same rule, not widened. `data/housekeeping.ts`: `BOARD_KEYS` and `refreshBoard(qc)`, used by the board, `flows/OutOfOrderFlow.tsx` and `flows/RepairFlow.tsx` instead of `invalidateQueries()`.
+
+**Proved.** `housekeeping.test.tsx` (new: the GM's message has it and sends dirty; the desk's has none).
+
+## 2026-11-25 · Back to dirty, a manager's (UXF-22, D27-400 wave 2, front desk lane)
+
+**Asked for.** The council's question 8, the owner's answer "go with the council": allow back to dirty, for the supervisor and the GM.
+
+**Shipped.** `api/src/modules/housekeeping/roomStatus.ts`: PUT `rooms/:number/housekeeping` with `dirty` on a clean or inspected room is refused (409, "Putting a cleaned room back to dirty is for the owner, an administrator, the general manager or the hotel manager. Ask one of them.") unless the person's role here (`repairRoles.roleAt`) is in `BACK_TO_DIRTY`: owner, admin, gm, hotel_manager. A room already dirty is left as it is for anybody. The board (`pages/Housekeeping.tsx`) shows **Back to dirty** under a clean or inspected room's buttons to those four only; `markRoom` takes `dirty`.
+
+**Decided under the master's instruction:** there is no housekeeping-supervisor role, so the hotel manager stands for the supervisor; the owner and an administrator, above the GM everywhere else, are included. Not an Undo on the toast: the link stays as long as the room is clean or inspected.
+
+**Proved.** `api/test/modules/housekeeping/backToDirty.test.ts` 3 of 3 (a housekeeper and the desk refused on inspected and on clean, the room unchanged; the GM and the hotel manager allowed; the forward taps unchanged) - fails with the check removed, tried once; `care.test.ts`'s first checklist test now puts the room back as the GM. Web: `housekeeping.test.tsx` (not on the board for the desk; the GM's tap sends dirty and says "Room 201 is dirty.").
+
+**Commits:** this session's last two.
+
+---
+
+## 2026-11-25 · Wave 3, a checklist counts, and a failed item's note has its label (D27-400, UXO-23 safe half)
+
+**Shipped** (by the restaurant's wave-3 helper): `ChecklistFlow`'s description ends "7 of 12 ticked." or "3 of 12
+answered."; a failed item's note is a `Field` labelled "What is wrong with <item>" (was a placeholder and an
+aria-label). **No "All OK"** (the owner, D27-400 Q13): every item is answered by itself.
+**Proved** `housekeeping.test.tsx`'s inspection test: "0 of 2 answered.", then "1 of 2", no All OK button, the label
+in sight; the rest of the test unchanged.
+
+---
+
+---
+
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Shipped:** Checklists' Remove asks Remove it? before Yes, remove (PAT-20); an empty Checklists offers Add a checklist, an empty minibar list Add an item where the Store has items (PAT-08). **Proved:** checklistRemove.test.tsx, 2 pass (nothing deleted on the first press).
+
+---
+
+## 2026-11-25 · Wave 2, a mark asks only the board again (D27-400, UXO-22, PAT-14)
+
+**Shipped:** Clean, Inspected and a checklist's mark no longer call `invalidateQueries()`: everything is marked
+stale without a refetch, and only the board's own reads (`housekeeping`, `hk-assignments`, `rooms`,
+`work-orders`, `item-repairs` - the live channel's list, now one constant) are asked again.
+
+**Proved:** `housekeeping.test.tsx` 21 (new: after a mark the rooms are read again and the checklists and
+minibar are not; it failed with the old bare refresh, 4 reads against 2).
+
+**Left open:** Out of order and Repair still refresh everything (rare taps); UXF-22 (back to dirty) is
+another lane's.
+
 ## 2026-11-12 · One minibar take, one record (D27-396)
 
 `MinibarFlow` mints a key when it opens and sends it with every tap; `minibar.ts` takes a turn on it and answers a

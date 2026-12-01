@@ -116,11 +116,12 @@ describe("each person's menu", () => {
       "Guest requests",
       /* 2 October (the owner's D27-241). */
       "Wake-up calls", "Lost property",
+      /* First in Bookings since 25 November (UXF-17, D27-400). */
+      "New booking",
       "All bookings",
       /* 29 September (the owner's D27-174): what the CRS sold, and the
          notes the desk acts on when it changes there. */
       "CRS bookings",
-      "New booking",
       /* Guests & CRM, from 21 September (the owner): the same screen, its
          own section. */
       "Guests",

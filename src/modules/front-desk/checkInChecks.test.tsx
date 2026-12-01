@@ -6,7 +6,7 @@ import * as apiModule from "@/lib/api";
 import * as operations from "@/modules/front-desk/data/operations";
 import { startSignedIn } from "@/test/app";
 import { CheckInFlow } from "@/modules/front-desk/flows/CheckInFlow";
-import { toast } from "@/components/ui";
+import { toast, TooltipProvider } from "@/components/ui";
 import { AmendStayFlow } from "@/modules/front-desk/flows/AmendStayFlow";
 import type { Stay } from "@/data/repositories";
 
@@ -70,6 +70,11 @@ describe("the check-in, on one page", () => {
 
     fireEvent.change(screen.getByLabelText("Document"), { target: { value: "aadhaar" } });
     fireEvent.change(screen.getByLabelText(/^Number/), { target: { value: "12ab" } });
+    /* Said once the box is left, not at the first digits (PAT-22); the
+       greyed button's line says it meanwhile. */
+    expect(document.querySelector("[data-id-wrong]")).toBeNull();
+    expect(document.querySelector("[data-checkin-blocked]")?.textContent).toMatch(/12 digits/);
+    fireEvent.blur(screen.getByLabelText(/^Number/));
     expect(document.querySelector("[data-id-wrong]")?.textContent).toMatch(/12 digits/);
     expect(cont().disabled).toBe(true);
 
@@ -96,6 +101,33 @@ describe("the check-in, on one page", () => {
     fireEvent.click(await screen.findByText("204"));
     expect(cont().disabled).toBe(false);
     expect(document.querySelector("[data-checkin-blocked]")).toBeNull();
+  });
+
+  /* UXF-20 (D27-400): a room that cannot take the guest says why under a
+     finger, and a tap on it chooses nothing. */
+  it("tells a finger why a room cannot be chosen, and does not choose it", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    vi.mocked(operations.assignableRooms).mockResolvedValue([
+      { number: "204", type: "Superior", status: "clean", housekeeping: "clean", allowed: true },
+      { number: "305", type: "Superior", status: "dirty", housekeeping: "dirty", allowed: false,
+        reason: "Room 305 is dirty." },
+    ] as never);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <TooltipProvider><MemoryRouter>
+          <CheckInFlow hotelId="5EL" stay={{ ...STAY, roomNumber: "" } as Stay} businessDate="2026-08-25" />
+        </MemoryRouter></TooltipProvider>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Check in/ }));
+    const room = (await screen.findByText("305")).closest("button")!;
+    expect(room.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.pointerDown(room, { pointerType: "touch" });
+    fireEvent.click(room);
+    expect(screen.getAllByText("Room 305 is dirty.").length).toBeGreaterThan(0);
+    expect(document.querySelector("[data-checkin-blocked]")?.textContent).toBe("Pick a room.");
+    vi.unstubAllGlobals();
   });
 });
 

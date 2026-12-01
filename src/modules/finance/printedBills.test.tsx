@@ -72,7 +72,7 @@ describe("the proforma bill's Print (FI-8)", () => {
         <MemoryRouter><FolioPanel hotelId="5EL" stay={stay} businessDate="2026-08-25" /></MemoryRouter>
       </QueryClientProvider>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: /Proforma bill/ }));
+    await fromMore("Proforma bill");
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findAllByText("₹6,157.20");
     fireEvent.click(within(dialog).getByRole("button", { name: /Print/ }));
@@ -130,3 +130,9 @@ describe("a function's tax invoice (round E)", () => {
     expect(line.textContent).toMatch(/s\.12\(3\)\(c\)/);
   });
 });
+
+/* The Bill tab's rarer acts are under More (2 December). */
+async function fromMore(name: string) {
+  fireEvent.keyDown(await screen.findByRole("button", { name: "More" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+}

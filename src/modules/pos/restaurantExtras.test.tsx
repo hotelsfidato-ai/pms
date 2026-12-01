@@ -105,12 +105,19 @@ function tillWith(order: () => Order, extra: Record<string, (body: unknown) => u
   return calls;
 }
 
+/** The open bill's More menu (UXO-04): the service charge and the discount live there. */
+const more = async () => {
+  fireEvent.keyDown(await screen.findByRole("button", { name: /^More/ }), { key: "Enter" });
+  return screen.findByRole("menu");
+};
+
 describe("the voluntary service charge on the Till (260)", () => {
   it("is offered only where the GM set a rate", async () => {
     as("gm");
     tillWith(() => bill({ serviceChargeOffered: null }));
-    await screen.findByRole("button", { name: "Round off" });
-    expect(screen.queryByRole("button", { name: /Service charge/ })).toBeNull();
+    const menu = await more();
+    within(menu).getByRole("menuitem", { name: "Round off" });
+    expect(within(menu).queryByRole("menuitem", { name: /Service charge/ })).toBeNull();
   });
 
   it("goes on only once the cashier says the guest agreed, and the bill says it is voluntary", async () => {
@@ -122,7 +129,7 @@ describe("the voluntary service charge on the Till (260)", () => {
         return { ok: true, ...now };
       },
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Service charge 5%, if the guest agrees" }));
+    fireEvent.click(within(await more()).getByRole("menuitem", { name: "Service charge 5%, if the guest agrees" }));
     expect(await screen.findByText(/Only if the guest agrees to pay it\. By law it is never added by default/)).toBeTruthy();
     expect(calls.some((c) => c.method === "POST")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "The guest agreed" }));
@@ -140,7 +147,7 @@ describe("a tip on the Till (260)", () => {
       [`POST ${API}/till/orders/o-5/settle`]: () => ({ ok: true, ...bill({ status: "settled", paymentMethod: "cash" }) }),
     });
     fireEvent.change(await screen.findByLabelText("Tip for the staff"), { target: { value: "50" } });
-    fireEvent.click(screen.getByRole("button", { name: "Cash" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cash ₹672.00" }));
     await waitFor(() => expect(calls.find((c) => c.path.endsWith("/settle"))?.body)
       .toMatchObject({ method: "cash", tip: 50 }));
   });
@@ -163,7 +170,7 @@ describe("a coupon on the Till (261)", () => {
     const calls = tillWith(() => bill(), {
       [`POST ${API}/till/orders/o-5/promotion`]: () => ({ ok: true, ...bill({ discount: 64, couponCode: "DIWALI10" }) }),
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Discount" }));
+    fireEvent.click(within(await more()).getByRole("menuitem", { name: "Discount" }));
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByRole("button", { name: /House guests/ });
     expect(within(dialog).queryByRole("button", { name: /Diwali/ })).toBeNull();

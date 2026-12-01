@@ -5,6 +5,40 @@ shape as the root `CHANGELOG.md`, which is the master's.
 
 ---
 
+## 2026-11-26 · Guest links out of the logs; only the PMS's own link clickable in emails (SEC-40, SEC-24, D27-400)
+
+**Asked for:** the council's plan, approved by the owner ("go with the council"; "build everything").
+
+**Shipped**
+- `nginx.conf`: `access_log off` on `/api/guest/` and the guest's gallery and ID-photo locations: their address
+  holds the guest's own link, and a log line let anybody who reads the logs open the page (SEC-40, 2bb35687).
+  launch.sh applies it with the next release.
+- `n8n/pms-send-crs.json` ("Read the message"): an address in a line becomes a link only when it is the PMS's own
+  check-in link (`d.link`); one a guest typed into a name or a note stays text, so nobody can plant a "pay your
+  deposit" link in a Fidato email (SEC-24). The owner pastes the workflow into n8n with the next release.
+
+**Proved**
+- `customer.test.mjs` 4/4 (nginx); `n8n/dryrun.test.mjs` 14/14, the new SEC-24 case failing on the old workflow.
+
+**Left open**
+- The owner's n8n paste and A5 with the next release.
+
+## 2026-11-25 · The monitor screen on the HP laptop (D27-401)
+
+**Asked for:** the owner: the HP laptop as the server's screen (requests, errors,
+storage, usage, crashes) and the machine to deploy from.
+
+**Shipped**
+- `MONITOR-SCREEN.md`: Netdata on `127.0.0.1:19999`, reached only through an SSH
+  tunnel whose key can open that port and nothing else; the HP shows it full screen
+  at sign-in. Steps A1-A8 for the owner; undo.
+- `README.md` "Watching it": one line pointing to it.
+
+**Left open**
+- Not yet run on the server. Root `CHANGELOG.md` has the rest.
+
+---
+
 ## 2026-10-29 · The one-hotel restore brings a guest's ID documents back (release 15, D27-376)
 
 **Asked for:** the owner, D27-376: "a brought-back guest's ID documents come

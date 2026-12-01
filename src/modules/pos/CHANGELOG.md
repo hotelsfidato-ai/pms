@@ -18,6 +18,226 @@ in the NC bills or Voids report lands on that bill (the owner, 2 December). One 
 
 ---
 
+## 2026-12-02 · A dish going on flashes once on the Terminal (MOT-05); Approvals counts in the menu (UXO-31); lane L
+
+**Asked for.** The owner, 2 December: "fix all pending stuff"; lane L item 6 (Waves 1-3 left MOT-05's pulse).
+
+**Shipped.** `lib/addPulse.ts` (`useAddPulse`, `pulse`): when a bill line is new or its quantity rises on the same order, the phone's running-total bar and that line (`data-line`) flash once, orange-50 to white with a 1.02 swell, 300ms, through the browser's Web Animations; under prefers-reduced-motion the colour only. Not on the first read of an order, another order, or a strike. `pages/Terminal.tsx` wires it (two refs).
+- UXO-31's last part, in the core: `components/app/Sidebar.tsx` puts the count of requests this person may decide
+  (pending, `mayDecide`) on Approvals' entry, from the page's own query key (`["approvals", code, "pending"]`); no
+  timer of its own - `NotificationBell` invalidates it after each of its half-minute reads, and a decision does too.
+
+**Proved.** `addPulse.test.tsx`, `components/app/approvalsBadge.test.tsx`: numbers in the lane's report.
+
+**Not built (the owner's).** Undo on a strike and on Clear: new money and permission rules (wave 3's reasons stand).
+
+## 2026-11-29 · Cigarettes on the Liquor bill (Amrapali, via the owner; D27-396)
+
+**Asked for:** "In food & liquor separate bills, cigarette should be added in liquor bill." Built on the master's
+recommendation under D27-396 (build all, don't ask): a tick per menu section, alcohol always on the liquor bill.
+
+**Shipped**
+- Migration 279: `pos_menu_categories.on_liquor_bill` (off by default); `app.pos_line_on_liquor_bill(line)` - a VAT
+  line, a line in an Alcohol or ticked section, or an add-on under such a dish (a typed line with no dish: food);
+  `app.pos_order_parts(order)` - `app.pos_order_by_tax`'s groups cut into food and liquor by each part's share of the
+  group's net (discount, service charge and tax alike), liquor rounded and food the rest, so the parts add up to each
+  group to the paisa and a group wholly on one paper is that paper's whole (the VAT bill is unchanged).
+- The order: each line's `onLiquorBill`; `parts.food` / `parts.liquor` (net, discount, service, taxable, tax and the
+  tax lines by scheme and rate) replace `schemes`.
+- `POST /:code/till/menu/categories/:id/liquor-bill` `{ on }` (MENU, as the section's tax heading); the menu read
+  carries `onLiquorBill`. Menu screen: under a section's name, "Prints on the liquor bill (for example cigarettes).
+  Alcohol always does." (ticked and greyed on an Alcohol section).
+- BillSlip: `hasFoodAndLiquor` and `partOf` read the line flag and `parts`; the Liquor bill may carry CGST/SGST beside
+  its VAT, still names the VAT bill and has no round off; the Food bill keeps the round off. The Separate bills button
+  shows when both papers have lines.
+
+**Proved**
+- `api/test/modules/pos/separateBills.test.ts` 5 passed (3 new): food, a whisky under VAT, cigarettes in a ticked Bar
+  section and a cola in an unticked one, both at 28% so they share a group; 10% off and a 5% service charge: every
+  part figure adds up to the bill's, to the paisa; the cigarettes and their GST at 28% on the liquor part, the cola on
+  food; the round off all the food's; paid, the VAT bill equals the VAT lines' taxable + VAT and the liquor part's VAT;
+  unticked, the cigarettes go back to food; the tick refused to a waiter (403) and for "yes" (409). With till.ts and
+  279 taken back to cp6, all 5 failed.
+- `src/modules/pos/separateBills.test.tsx` 3 passed (1 new): the two slips with cigarettes - CGST 14% 37.80 and SGST
+  14% 37.80 beside VAT 10% 54.00 on Liquor, 939.60; the cola's CGST on Food, round off 0.20, 1,060.40. With BillSlip
+  taken back, 2 failed.
+- `db/tests/rerun.sh`: all 279 migrations re-runnable; `db/tests/run.sh`: all 2119 assertions passed. API
+  `test/modules/pos test/modules/reports`: 57 files, 485 passed. `npx vitest run src/modules/pos src/modules/reports`:
+  55 files, 327 passed. Both type checks clean.
+
+**Left open:** the GM at Amrapali ticks Cigarettes on the Menu after the release. Pictures: the Menu's (A8-34 and
+others) have no tick.
+
+---
+
+## 2026-11-25 · Wave 3, the restaurant, kitchen and approvals (D27-400, the council's plan)
+
+**Asked for:** the owner's "go with the council" and "build everything, don't ask" (D27-400), lane wave 3
+(`.local/w3-pos.md`): UXO-33, UXO-12, UXO-13, VIS-07, UXO-17, UXO-35, UXO-31, UXO-14, UXO-24, UXO-34 (safe half), and
+the master's Wave 2 addition: Undo on the message for strike, Taken and Clear. No migration.
+
+**Shipped**
+- Tables (UXO-33): the tile's two actions say **Print** and **Bill** under the printer and the eye (the house's stacked
+  button, 10px corners), the joined tile's too; their aria-labels are unchanged.
+- Labels in sight (UXO-12): the Till's and the Terminal's table box is "Table, or where it goes"; the Till's room box is
+  "Room" and 144px wide, not 96; the Terminal's room is "Room" and its tip "Tip for the staff" (was an aria-label and
+  "Tip ₹").
+- Enter opens the order (UXO-13): the table box and its button are a `<form>` on the Till and the Terminal.
+- VIS-07: the kit's `Button` has `xl` - 64px (the Terminal's own thumb height, not the brief's 56: the Terminal's rule
+  is 64), a 20px label, the kit's grey when disabled. The Terminal's Open the order, Send to the kitchen and Charge to
+  the room use it; the two hand-made orange copies are gone.
+- UXO-14: the pad's search, Restaurant/Bar and section chips are one hook, `components/MenuFilter.tsx`
+  (`useMenuFilter`), used by the pad, the Till (which had none) and the Terminal (which had only "Find a dish"; it now
+  finds by short code too, and is "Search the menu").
+- UXO-17: on the pad, the dishes already sent and the KOTs sent fold into "6 dishes already sent" (`<details>`), closed
+  below 1024px, open on a wide screen where they are a column of their own. Read once as the pad opens.
+- UXO-35: the Terminal's Change outlet asks "Unlock this terminal from <outlet>?" (Unlock it) and is 44px tall.
+- UXO-24: `GET /till/day-end` adds `orders: [{id, orderNo}]` to the `open_orders` blocker; Finalize shows each as
+  "Open 20260825-9 on the Till" (`/pos/:code/till?order=`), and the uncleared-tables blocker "Clear them on Tables".
+- UXO-31 (Approvals, `src/pages/Approvals.tsx`, core): Refuse with no note says so under the note (Field's error), the
+  server's refusal shows in red under the buttons (was a message in the corner); Refuse sits after a spacer, at the
+  other end of the row; the empty state names "a void, NC or discount from the restaurant".
+- UXO-34, the safe half (Q13): the dish dialog's − and + are named "One fewer" and "One more". No add on pick.
+- Undo on Taken: `POST /till/orders/:id/taken {lineIds, undo: true}` puts the dishes back to Ready - only those
+  still served, on a bill still open; the same route and gate (TILL). The Terminal's Taken and Tables' "2 ready" show
+  "Paneer Tikka taken" / "Taken at AC7" with Undo for ten seconds.
+
+**Decided (the safest small option, for the owner to see)**
+- No Undo on a strike: a pending dish is struck, not removed (the audit trail of add-and-cancel is the point), and a
+  sent dish's strike is a manager's with a reason and writes the kitchen's wastage - its reverse is a new money and
+  permission rule. Tapping the dish again re-adds a pending one.
+- No Undo on Clear: `app.pos_clear_is_final` (migration 047) refuses un-clearing by design ("a settled bill is cleared,
+  not reopened"); undoing it would be a new rule and a migration. A mistaken Clear only frees a paid table.
+- No count badge on the Approvals menu entry: the sidebar has no badge support (council: skip if absent).
+
+**Proved**
+- Web: `wave3.test.tsx` 9/9 (the tile's words; labels; Enter submits on the Till and the Terminal; the xl button;
+  Change outlet asks and only Unlock it unlocks; chips and search on both; Taken's Undo posts `undo: true` on the
+  Terminal and on Tables; the pad folded on a phone and open on a wide screen; the Day end's two links).
+  `variationTypes.test.tsx` (the named quantity buttons; a pick does not add), `Button.test.tsx` (xl 64px, 20px, grey),
+  `purchasing.test.tsx` (Approvals: Refuse with no note is shown at the note, nothing sent). Updated for the new
+  words: `customAddons.test.tsx`, `oneMore.test.tsx` ("… already sent"), `restaurantFixes.test.tsx` (the Room box by
+  its label). Run together: `src/modules/pos`, `src/modules/stores`, `housekeeping.test.tsx`, `purchasing.test.tsx`,
+  `Button.test.tsx` - 51 files, 343 tests passed; `src/test`, `src/components`, `src/pages`, `src/modules/housekeeping`
+  184 of 185, the one `manual.test.ts` (manual.html is the master's to build). `tsc -p tsconfig.app.json` clean.
+- API: `kitchenTwo.test.ts` "a mistaken Taken is undone" (refused before it is taken; served back to ready; refused on a
+  closed bill, the dish stays served) and `till.test.ts`'s day end (the open bill by id): 92/92 with both files; the
+  API's `tsc --noEmit` clean.
+
+**Left open**
+- Pictures to retake (manual CHANGELOG): A8-01, A8-15, A8-26, A8-31, A8-33, the pad's, A12-03.
+- The Floor's Clear and a strike keep no Undo (above).
+
+---
+
+## 2026-11-25 · Wave 2, the Till, the Terminal, Tables and Restaurant setup (D27-400, the council's plan)
+
+**Asked for:** the owner's "go with the council" and "build everything, don't ask" (D27-400), lane POS wave 2:
+UXO-04 + UXO-16, UXO-02, UXO-32, UXO-09, UXO-19, UXO-15 (`.local/w2-pos.md`), and Wave 1's open point: the pay
+buttons at a hotel on automatic round-off. Migration 278.
+
+**Shipped**
+- Till (UXO-04): Send, the function charge, the room, the tip, Cash/Card/UPI and Cash given stay in sight; Discount,
+  Round off, the service charge, Separate bills, Part, Move, Join, then NC, the owner's allowance and Close unpaid (last,
+  red) are behind the kit's `Menu` "More"; a greyed row says why. A ticked Separate bills is said under the bill.
+- Terminal (UXO-16, UXO-15): the same More (service charge, Coupon, Separate bills, Part, Move, Join, NC, Close unpaid);
+  Charge to a room and the tip share one row. Part - pay two ways is the Till's exported `SplitPanel`; no discount and
+  no allowance on the Terminal (Q7). `TableShift` is now the hook `useTableShift`, for both menus.
+- Tables (UXO-02): the eye opens the Till's exported `OrderPanel` in a Drawer over the floor; once the bill is finished
+  the sheet offers `Clear <table>`. `OrderPanel` now owns its strike, one fewer and one more (was the Till page's);
+  Customise only where the page passes it (the Till).
+- Tables (UXO-32): Close early for `can(role, "edit", "room_config")` only (the server's own rule; `mayReach(SETUP)`
+  would have shown it to the kitchen manager, whom the server refuses), set apart from New parcel. **The server let every
+  waiter close the restaurant** (`TILL`): `POST /till/outlet/:outlet/closed` is now `OUTLET_CLOSE`, `room_config` edit -
+  the owner, an Admin, the GM (Restaurant setup's three). The hotel manager loses it too: the safest small reading.
+- Reasons (UXO-09, 278): `pos_outlets.reasons text[]`, empty by default, at most 20 (a check), each up to 60 letters
+  (the route); `POST /till/setup/reasons` (TILL_SETUP); the setup read and every order carry them (the restaurant's,
+  REST). Restaurant setup has a Reasons card, one per line. `AskDialog`'s field takes `presets`: chips over the box,
+  one tap fills it, the box stays to type in. Offered on: a sent dish taken off or sent to the GM, one fewer of it,
+  Close unpaid, NC (and sent to the GM), a paid bill's void (its first question). Both Till and Terminal.
+- Bill printing (UXO-19): where the KOT section (already read by every restaurant screen) says no bill printer, the tab
+  opens in the tap and is pointed at the bill when the server answers; a printer hotel opens none. A tab refused
+  anyway is offered as "Open the bill", whose own tap opens it.
+- Round-off (Wave 1's open point): the order carries `autoRoundOff` (`hotels.pos_round_off = 'automatic'`);
+  `toPay(method, payable, autoRound)` and the Part panel's bill round card and UPI to the rupee there, as the settle does.
+- Kit: `Menu` takes an optional `className` for its trigger (full width in the till's column). Nothing else changes.
+
+**Proved**
+- `api/test/modules/pos/wave2Pos.test.ts` (3): a waiter refused Close early and Reopen (403), the owner both - failed
+  with 200 before the gate; reasons empty, refused for a waiter, a non-list, 21, 61 letters, trimmed and de-duplicated,
+  on the order; `autoRoundOff` on the order and a card settle taking `Math.round(gross)`.
+- `src/modules/pos/wave2.test.tsx` (10): the Till's visible buttons and More's order; card/UPI at ₹725.00 on automatic
+  round-off (Till, Terminal, `toPay`); the Terminal's More without Discount or allowance and a cash + card split; a
+  reason tapped is the reason sent, none set is as before, the GM's list saved trimmed; Tables settles in the sheet and
+  Clears there; Close early for the GM, not a waiter, the bar or the kitchen manager. `KotStation.test.tsx`: the tab opens in the tap with no
+  bill printer, none opens with one, a refused tab is offered. Fail-first: toPay without the round, Close early for
+  all, no pre-opened tab, no chips - each failed its test; restored.
+- Updated to the More menu, not weakened: `noCharge`, `restaurantExtras`, `restaurantFixes`, `tableShift`,
+  `functionOrders` (Part greyed with its reason), `KotStation` (the print cases now wait for the KOT section).
+
+**Left open**
+- Pictures: A8-01 and A8-40 (Tables' header), A8-15 and A8-26 (the Till's open bill) show the old buttons.
+- The reasons have no words: the GM types them (the master's note, the owner away).
+- The hotel manager can no longer Close early; if the owner wants them to, a grant names them.
+
+---
+## 2026-11-25 · Wave 2, the Kitchen and room-service orders (D27-400, the council's plan)
+
+**Asked for:** PAT-13 + UXO-07 (the Kitchen moves a dish at once; a mistaken Ready undone), UXO-20 + PAT-18
+(a chime and a tab count for new tickets and room-service orders, one sound, on/off per device).
+
+**Shipped**
+- Kitchen: Start and Ready move the dish on the tap (setQueryData on `["kitchen", hotel]`); a refusal re-reads
+  the board, which puts it back, and the error stays until closed. Ready's message carries Undo for 10 s,
+  which moves the dish back to preparing.
+- Server: `POST /kitchen/lines/:id/:to` moves only a dish that is sent, preparing or ready - a dish the waiter has
+  taken (served) is refused ("not with the kitchen"); before, anything not pending moved.
+- Kitchen: a new Ordered dish chimes; the tab reads "(n) Kitchen · …" for the dishes nobody has started;
+  Chime on/off in the header (this device, `pms.chime`).
+- Terminal: `useGuestOrderAlert` (one line) - a new room-service order chimes and the tab counts the waiting
+  orders, whatever is open; the list polls in the background too. The switch sits beside the list's heading.
+
+**Proved:** web `kitchenTwo.test.tsx` 5 (two new: moves before the server answers + Undo; a refusal puts it
+back); API `kitchenTwo.test.ts` 4 (new: ready back to preparing reaches the board; a taken dish is refused);
+`restaurantFixes`, `kitchenTimings`, `roleGate` pass.
+
+**Left open:** the 2-second ring highlight on a new ticket (UXO-20) - skipped, the animation rule is under
+300 ms; the Undo on strike, Taken and Clear (UXO-08) is the restaurant lane's to wire - the toast takes an
+action now. Pictures A8-10, A8-11, A8-12 do not show the Chime switch.
+
+---
+
+## 2026-11-25 · Wave 1, the Till, the Terminal and Close restaurant day (D27-400, the council's plan)
+
+**Asked for:** the owner's "go with the council" (D27-400), lane POS: UXO-01, UXO-03, UXO-05 + MOT-05, UXO-06,
+VIS-15, UXO-10, UXO-11, UXO-25, UXO-26 (`.local/wave1-pos.md`). No migration, no server change.
+
+**Shipped**
+- Terminal (UXO-01): `Print the bill` under Send to the kitchen on an open order; a settle no longer clears the order -
+  the paid bill stays with Print the bill and Next order. `bill.dialog` is mounted once, at the top.
+- Till and Terminal (UXO-03): Cash, Card and UPI show what they take (`toPay`: cash to the rupee as the server's NA-2
+  settle, card and UPI to the paisa); `components/CashGiven.tsx` under them: Cash given, then "Change due ₹X" or
+  "Still to take ₹X", the tip out of the same notes. Display only: nothing new is sent.
+- Terminal (UXO-05): the Till's `applyOrder` - add, dish dialog, note, Customise, −/+, Taken, strike put the server's
+  order straight on screen; only the list and the folio refetch. The settle too.
+- Terminal (UXO-06): `useLiveOrders(hotelId)`; the 30-second poll stays. (VIS-15) the phone bar shows "-" with no order.
+- Till (UXO-10): `ml-4` on the strike, apart from +. (UXO-11) `pointer-coarse:text-[16px]` on the Till's table, room
+  and tip boxes and the Terminal's find, room and tip boxes (and Cash given).
+- Close restaurant day (UXO-25): the typed note counts live in `DayEndPage`, keyed to the property and the day;
+  (UXO-26) Close asks through `AskDialog` with Counted, kept and to deposit; a refusal is read in the box.
+
+**Proved**
+- `src/modules/pos/payAndPrint.test.tsx` (11): the change and `toPay`; the Terminal's live channel, dash, amounts and
+  change, print before and after payment, one journey a dish; the Till's amounts and change after a tip, the strike's
+  gap; the drawer count across Finalize and back; the close asks and sends nothing before yes.
+- `functionOrders.test.tsx` and `restaurantExtras.test.tsx` updated to the buttons' new names.
+
+**Left open**
+- MOT-05's pulse on the running-total bar: not built (the council: UXO-05 is the root fix).
+- Cash given is not sent as the tender's `tendered`; the Finalize tab does not warn of a typed, unsaved count.
+- A hotel on automatic round-off settles card and UPI to the rupee too, but the screen does not know the setting, so
+  their buttons show the paise.
+
 ## 2026-11-25 · Food and liquor on separate bills (the owner, 25 November)
 
 **Asked for:** "Few guests want separate bill for liquor & food. So need such option at the time of billing."
