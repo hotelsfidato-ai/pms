@@ -50,6 +50,16 @@ describe("Guest messages on/off", () => {
     expect(spy.mock.calls.find((c) => c[0] === `${SWITCHES}/invoice`)?.[1]?.method).toBe("PUT");
     expect(screen.getByText(/only from 09:00 to 21:00/)).toBeTruthy();
   });
+
+  it("reads the hotel list again after a save, so New booking's switch starts on the new default (audit 10)", async () => {
+    serve({ [SWITCHES]: () => switches, [`${SWITCHES}/review`]: () => ({ ok: true }) });
+    const hotels = vi.spyOn(apiModule, "getSession").mockResolvedValue({ hotels: [] } as never);
+    mount(<MessageSwitches />);
+    const row = (await screen.findByText("Review request", { selector: "p" })).closest("li")!;
+    expect(hotels).not.toHaveBeenCalled();
+    fireEvent.click(within(row).getByRole("switch"));
+    await waitFor(() => expect(hotels).toHaveBeenCalledTimes(1));
+  });
 });
 
 /* The owner, 2 December: online check-in a switch per hotel, off unless

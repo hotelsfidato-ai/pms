@@ -106,7 +106,9 @@ interface RateBand {
   tax: number;
 }
 
-function rateWise(lines: { taxRate: number; amount: number; taxAmount: number }[]): RateBand[] {
+function rateWise(
+  lines: { taxRate: number; amount: number; taxAmount: number }[], cgstTotal: number, sgstTotal: number,
+): RateBand[] {
   const bands = new Map<number, RateBand>();
   for (const l of lines) {
     const band = bands.get(l.taxRate)
@@ -121,7 +123,17 @@ function rateWise(lines: { taxRate: number; amount: number; taxAmount: number }[
     /* CGST takes the odd paisa, as the invoice's totals do (invoices.ts). */
     b.half = Math.ceil(Math.round(b.tax * 100) / 2) / 100;
   }
-  return [...bands.values()].sort((a, b) => a.rate - b.rate);
+  const out = [...bands.values()].sort((a, b) => a.rate - b.rate);
+  /* Each band rounds its own CGST, so two odd-paisa bands made the rows a
+     paisa off the totals (audit 4, 2 December): the last band takes what
+     keeps the CGST rows equal to the invoice's own CGST - when the bands hold
+     the invoice's tax, as splitByLine's last line does. */
+  const p = (n: number) => Math.round(n * 100);
+  const last = out[out.length - 1];
+  if (last && out.reduce((n, b) => n + p(b.tax), 0) === p(cgstTotal) + p(sgstTotal)) {
+    last.half = (p(cgstTotal) - out.slice(0, -1).reduce((n, b) => n + p(b.half), 0)) / 100;
+  }
+  return out;
 }
 
 /** Each line's CGST and SGST: its tax in whole paise, CGST the odd paisa (the
@@ -342,10 +354,14 @@ export interface Proforma {
    the ladder stay at 8 pt or more. Every item Rule 46 asks for stays. A long
    bill breaks between its lines, their header repeated (theme.css); the
    lines' Total and the block under it (words, payments, tax, ladder, foot,
-   signatures) keep with the last line, so no page holds that block alone. */
+   signatures) keep with the last line, so no page holds that block alone.
+   A test hotel's TEST · NOT VALID mark, drawn before the sheet, is on the
+   same named page: without one Chrome began a new page between them and
+   printed the mark alone (audit 2). */
 const PAGE_CSS = `@page invoice { margin: 8mm 14mm 10mm;
   @bottom-right { content: "Page " counter(page) " of " counter(pages);
     font: 7.5pt "Inter", Arial, sans-serif; color: #67737E; } }
+[data-test-document] { page: invoice; }
 @media print {
   [data-invoice-sheet] > header img { height: 7.5mm; }
   [data-invoice-sheet] > header > div:nth-of-type(2) { margin-top: 1.5mm; }
@@ -396,9 +412,13 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
   /* Derived on every render from the lines themselves — nothing to
      keep in step, and nothing to be stale. */
   /* GST lines only (VAT has rows of its own), and no 0% row for a line with no tax. */
-  const bands = rateWise(data.lines.filter((l) => !l.vat)).filter((b) => b.rate > 0);
+  /* The lines' tax is as posted (positive) and a credit note's totals are
+     stored negated: both in the lines' sign, or the paisa fix never applies
+     (audit 1, 2 December). */
+  const bands = rateWise(data.lines.filter((l) => !l.vat), sign(data.cgst.amount), sign(data.sgst.amount))
+    .filter((b) => b.rate > 0);
   const vat = proforma?.vat ?? [];
-  const halves = splitByLine(data.lines, data.cgst.amount, data.sgst.amount);
+  const halves = splitByLine(data.lines, sign(data.cgst.amount), sign(data.sgst.amount));
 
   /* The supplier's place, once: an address that already names its city is
      complete, so nothing is appended to it (../place.ts, shared with the VAT
@@ -494,7 +514,9 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
           <p>
             <span className="font-semibold">This is a credit note.</span>{" "}
             It cancels tax invoice{" "}
-            <span className="tabular font-medium">{data.creditsNumber ?? "-"}</span>.
+            <span className="tabular font-medium">{data.creditsNumber ?? "-"}</span>
+            {/* Its date (CGST Rule 53(1A)(g); audit 6). */}
+            {data.creditsDate && <> of <span className="tabular">{data.creditsDate}</span></>}.
           </p>
         </DocPanel>
       )}
@@ -517,7 +539,12 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
           <Fact label="Bill To">{data.recipient.name ?? "-"}</Fact>
           <Fact label="Company" data-bill-company>{company ?? <DocBlank />}</Fact>
           <Fact label="Bill To Address">{data.recipient.address ?? <DocBlank />}</Fact>
-          <Fact label="State">{data.recipient.state ?? <DocBlank />}</Fact>
+          {/* With its GST state code (Rule 46(e); audit 7). */}
+          <Fact label="State">
+            {data.recipient.state
+              ? <>{data.recipient.state}{data.recipient.stateCode && <span className="tabular"> ({data.recipient.stateCode})</span>}</>
+              : <DocBlank />}
+          </Fact>
           {/* Not on a test hotel's paper: no GSTIN there at all (D27-296 (8)). */}
           {!test && (
             <Fact label="Bill To GSTIN No" data-bill-recipient-gstin>

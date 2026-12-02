@@ -158,6 +158,14 @@ export async function setAccountPassword(
   await getAuth(firebaseApp()).updateUser(uid, { password });
 }
 
+/** Deletes an account this system has just made, when the staff row that was
+    to hold its uid was not written (the audit of 2 December): left behind, a
+    user ID's account could later be handed to somebody else. Never called on
+    an account that was adopted - that one is somebody's. */
+export async function deleteAccount(uid: string): Promise<void> {
+  await getAuth(firebaseApp()).deleteUser(uid);
+}
+
 /** Switches a person's sign-in off or back on (the owner's D27-275 part 4). */
 export async function setSignIn(uid: string, on: boolean): Promise<void> {
   await getAuth(firebaseApp()).updateUser(uid, { disabled: !on });

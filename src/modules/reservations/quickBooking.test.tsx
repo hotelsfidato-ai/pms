@@ -211,10 +211,26 @@ describe("Quick booking", () => {
     });
     /* No price is sent: the server prices it (app.tariff_for). */
     expect((booking.body["lines"] as Array<Record<string, unknown>>)[0]).not.toHaveProperty("agreedRate");
+    /* Record only untouched: not sent, so the hotel's default as the server
+       holds it applies - not this tab's stale copy (audit 10). */
+    expect(booking.body).not.toHaveProperty("messagesOff");
     const order = calls.map((c) => c.path.split("/").pop());
     expect(order.indexOf("bookings")).toBeLessThan(order.indexOf("assign"));
     expect(calls.some((c) => c.body["heldAsCredit"] === true)).toBe(true);
     await waitFor(() => expect((within(done).getByRole("button", { name: "Add guest details" }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it("sends record only when the clerk moved the switch (audit 10)", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Book room 102" }));
+    await dialog();
+    await waitFor(() => expect((box("Room") as HTMLSelectElement).value).toBe("102"));
+    set("Phone", "9822012345"); set("Full name", "Rohit Deshpande"); set("Booking source", "src-1");
+    fireEvent.click(screen.getByRole("switch", { name: /Send nothing to the guest/ }));
+    await waitFor(() => expect((document.querySelector("[data-quick-book]") as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(document.querySelector("[data-quick-book]")!);
+    await screen.findByRole("dialog", { name: "Booked" });
+    expect(calls.find((c) => c.path.endsWith("/bookings"))!.body).toMatchObject({ messagesOff: true });
   });
 
   it("More details opens the full page with everything typed", async () => {

@@ -36,6 +36,9 @@ export interface ReportColumn {
   key: string;
   label: string;
   kind: CellKind;
+  /** false: a running figure (a balance after each row, Not yet banked) -
+      never added into a search's "Shown" total (audit 13). */
+  sum?: false;
   /** Consecutive columns sharing a group print under one spanning
       heading, as Lodging tax's "CGST @2.5%" spans Net Amt. and Tax Amt. */
   group?: string;

@@ -71,6 +71,24 @@ describe("applyView", () => {
       .toEqual(["row:R-2", "row:R-3", "row:R-10"]);
   });
 
+  it("leaves a running column out of the Shown total: its figures are not to be added (audit 13)", () => {
+    const running: ReportDoc = { ...doc, sections: [{ key: "days", title: "Days",
+      columns: [{ key: "day", label: "Day", kind: "text" }, { key: "difference", label: "Difference", kind: "money" },
+        { key: "open", label: "Not yet banked", kind: "money", sum: false }],
+      rows: [{ kind: "row", cells: { day: "Monday", difference: 100, open: 100 } },
+        { kind: "row", cells: { day: "Tuesday", difference: 50, open: 150 } }] }] };
+    expect(applyView(running, { q: "day" }).sections[0]!.rows.at(-1)!.cells).toEqual({ day: "Shown", difference: 150, open: null });
+  });
+
+  it("every running or balance column a builder makes opts out (audit 13)", async () => {
+    const builders = "../src/modules/reports/builders/";
+    const { readFileSync } = await import("node:fs");
+    const read = (f: string) => readFileSync(new URL(`${builders}${f}`, import.meta.url), "utf8");
+    expect(read("cashReconciliation.ts")).toMatch(/\{ \.\.\.col\("open", "Not yet banked"\), sum: false \}/);
+    expect(read("supplierDues.ts")).toMatch(/\{ \.\.\.col\("balance", "Balance"\), sum: false \}/);
+    expect(read("cityLedger.ts")).toMatch(/\{ \.\.\.col\("balance", "Balance"\), sum: false \}/);
+  });
+
   it("reads the view from the address and refuses a malformed one in a sentence", () => {
     expect(readView({ q: "  water ", sort: "value:desc" })).toEqual({ q: "water", sort: { key: "value", dir: "desc" } });
     expect(readView({ q: "   " })).toEqual({});

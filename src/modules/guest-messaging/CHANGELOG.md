@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The release-28 audit: the training hotel's DEMO marks, and the record-only default (lane F2)
+
+**Shipped:** (10) Settings › Guest messages on/off reads the hotel list again after a save, so New booking's record-only switch starts on the hotel's new default without a reload. (11) n8n "Mark DEMO": a body carrying the PMS's `<!--pms:banner-->` marker gets the DEMO line in the marker's place and before `</body>`, inside the document; any other email is wrapped as before. `IMPORT.md` and `.local/dec02/release28-email-steps.md`: both nodes (Read the message, Mark DEMO) pasted in one step, BEFORE the API of release 28 (`.local/n8n/paste-2dec-email/mark-demo.js` new). (12) The training hotel's sign-in code is refused on WhatsApp in a sentence (`TRAINING_CODE_BY_EMAIL`; the authentication template holds the code alone, unmarked); by email it goes, marked DEMO. Every caller already sends it by email. The PDF (items 1-7): see finance's entry.
+**Proved:** `settings.test.tsx` (10), `deploy/n8n/dryrun.test.mjs` (11), api `demoAndRecordOnly.test.ts` (12; its record-only test already holds that an absent `messagesOff` takes the hotel's default).
+**Commits:** branch dec02/audit-fixes.
+
+---
+
 ## 2026-12-02 · The training hotel sends, marked DEMO; record only (lane X, migration 288)
 
 **Asked for:** the owner, 2 December: "The demo can also send the booking for this, like on WhatsApp and mail - so the booking can go, but it needs to be marked as demo." And, 21:15: "Add an option for not sending mail or WhatsApp - it's just for recording the data."

@@ -170,11 +170,16 @@ so n8n does not take it for a retry - but unmarked.
 
 ### The 2 December paste: the voucher email's whole body from the PMS (release 28)
 
-**Read the message** only, from `D:\fidato pms\.local\n8n\paste-2dec-email\read-the-message.js`:
-a `booking-confirmation` email whose message carries `data.html` (and `data.text`) is sent with
-that body as it came - the whole booking laid out (api/src/modules/guest-messaging/voucherEmail.ts);
-without it, today's short letter. Either half may go first. The steps:
-`.local/dec02/release28-email-steps.md`. It holds everything the pastes below put in Read the message.
+**Two nodes, pasted together, BEFORE the API of release 28 goes on the server** - Read the message
+and Mark DEMO, from `D:\fidato pms\.local\n8n\paste-2dec-email\` (`read-the-message.js`,
+`mark-demo.js`). Read the message: a `booking-confirmation` email whose message carries `data.html`
+(and `data.text`) is sent with that body as it came - the whole booking laid out
+(api/src/modules/guest-messaging/voucherEmail.ts); without it, today's short letter. Mark DEMO: a
+body carrying the PMS's `<!--pms:banner-->` marker gets the DEMO line in the marker's place and
+before `</body>`, inside the document; any other is wrapped as before (the audit of 2 December: the
+old wrap put the line outside the PMS's `<html>`). Both work with the PMS as it is today, which is why
+they go first. The steps: `.local/dec02/release28-email-steps.md`. It holds everything the pastes
+below put in Read the message.
 
 ### The 7 November paste: any report by email, and on a schedule (D27-383 item 5)
 

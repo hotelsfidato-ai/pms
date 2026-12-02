@@ -210,6 +210,8 @@ export interface InvoiceDetail {
     name: string | null; gstin: string | null; address: string | null;
     /** The recipient's State: its GSTIN's, else the party's as recorded; null: blank. */
     state?: string | null;
+    /** Its GST state code, "29" (Rule 46(e)); null where the State names none. */
+    stateCode?: string | null;
   };
   /** The PROPERTY's state, always — IGST Act s.12(3)(b). */
   placeOfSupply: string | null;
@@ -227,6 +229,8 @@ export interface InvoiceDetail {
   creditsInvoiceId: string | null;
   /** The number of the invoice this note cancels. */
   creditsNumber: string | null;
+  /** The date of the invoice this note cancels, "17 Oct 2026" (CGST Rule 53(1A)(g)). */
+  creditsDate?: string | null;
   reason: string | null;
   creditedBy: string | null;
   /** D22-44: the VAT bill issued with it for the alcohol, if any. */

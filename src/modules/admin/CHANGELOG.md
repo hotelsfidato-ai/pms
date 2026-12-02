@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Sign-in: a user-ID person is not re-added by email; a leftover account is never handed on (lane F2, audit 8, 9)
+
+**Shipped:** (8) adding by email somebody whose row has a user ID is refused before Firebase is touched: "<email> signs in with the user ID <id>. Use their card." - before, a new account was made at the email and their row pointed at it, so the user ID signed in as nobody. (9) Edit › password for a user ID with no account makes it new, never adopts (`{ adopt: !user_id }`); an account already there is refused with the "taken" sentence. The add route deletes the Firebase account it MADE when its transaction then fails (best effort, logged; `identity.deleteAccount`); an adopted account is never deleted.
+**Proved:** api `userIds.test.ts` (Firebase test double: `existing` addresses, `deleteAccount` recorded; a trigger in the run's own database makes the insert fail) - each failed before its fix.
+**Commits:** branch dec02/audit-fixes.
+
+---
+
 ## 2026-12-02 · Documents: Preview the confirmation email (lane E)
 
 **Asked for:** the owner, 2 December: see the voucher email before any guest does.

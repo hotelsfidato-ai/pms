@@ -98,17 +98,22 @@ export async function cashReconciliationReport(
 
   /* The slips standing (not reversed) on the window's days, a slip being the
      lines written together (finance/deposits.ts). */
+  /* WHOLE SLIPS (the audit of 2 December): every line of a slip that banks
+     any day of the window, so a slip straddling its edge shows its full
+     amount and all its days; By day takes only its own days' lines. */
   const { rows: slips } = await client.query<{
     d: string; slip: string; bank: string; on: string; amount: string; verified: boolean; batch: string;
   }>(
-    `select d.business_date::text as d, d.slip_no as slip, d.bank, d.deposited_on::text as on,
-            d.amount::text, d.verified_at is not null as verified,
-            md5(concat_ws('|', d.recorded_by, d.recorded_at, d.slip_no, d.bank, d.deposited_on)) as batch
-       from cash_deposits d
-      where d.hotel_id = $1 and d.reverses_id is null
-        and d.business_date between $2::date and $3::date
-        and not exists (select 1 from cash_deposits r where r.reverses_id = d.id)
-      order by d.deposited_on, d.recorded_at, d.business_date`,
+    `with standing as (
+       select d.*, md5(concat_ws('|', d.recorded_by, d.recorded_at, d.slip_no, d.bank, d.deposited_on)) as batch
+         from cash_deposits d
+        where d.hotel_id = $1 and d.reverses_id is null
+          and not exists (select 1 from cash_deposits r where r.reverses_id = d.id))
+     select s.business_date::text as d, s.slip_no as slip, s.bank, s.deposited_on::text as on,
+            s.amount::text, s.verified_at is not null as verified, s.batch
+       from standing s
+      where s.batch in (select batch from standing where business_date between $2::date and $3::date)
+      order by s.deposited_on, s.recorded_at, s.business_date`,
     [id, from, last]);
 
   const { rows: notes } = await client.query<{ d: string; reason: string }>(
@@ -120,12 +125,15 @@ export async function cashReconciliationReport(
 
   const deposited = new Map(banked.map((b) => [b.d, round2(Number(b.sum))]));
   const dates = [...new Set([...points.map((p) => p.d), ...banked.map((b) => b.d)])].sort();
-  /* The log starts on the first day a close kept its float (D27-191). */
-  const start = points.find((p) => p.due !== null)?.d ?? null;
   const dueOf = (d: string) => {
     const ps = points.filter((p) => p.d === d);
     return ps.length ? add(ps.map((p) => n(p.due))) : null;
   };
+  /* The log starts on the first day whose every close kept its float
+     (D27-191). Not the first day ANY close did (the audit of 2 December): a
+     day mixing a close from before the release with one after it has no
+     whole figure, and starting there left every later day a dash. */
+  const start = [...new Set(points.map((p) => p.d))].find((d) => dueOf(d) !== null) ?? null;
 
   /* Nil until the log starts; the figure on the eve of the window is the opening. */
   let running: number | null = 0;
@@ -176,7 +184,8 @@ export async function cashReconciliationReport(
     const first = lines[0]!;
     slipRows.push(row({
       slip: first.slip, bank: first.bank, on: first.on,
-      days: lines.map((l) => reportDate(l.d)).join(", "), count: lines.length,
+      days: lines.map((l) => `${reportDate(l.d)}${l.d < from || l.d > last ? " (outside this report)" : ""}`).join(", "),
+      count: lines.length,
       amount: round2(lines.reduce((s, l) => s + Number(l.amount), 0)),
       verified: lines.every((l) => l.verified) ? "Verified" : "Not yet",
     }, { links: { slip: slipPath(property.code, first.slip) } }));
@@ -207,7 +216,7 @@ export async function cashReconciliationReport(
         columns: [
           col("date", "Day", "date"), col("taken", "Cash taken"), col("paid", "Paid out"),
           col("due", "Cash to deposit"), col("deposited", "Deposited"), col("slips", "Slips", "text"),
-          col("difference", "Difference"), col("open", "Not yet banked"), col("note", "Why it differs", "text"),
+          col("difference", "Difference"), { ...col("open", "Not yet banked"), sum: false }, col("note", "Why it differs", "text"),
         ],
         rows: days,
         empty: "No cash point closed and nothing was deposited in these days.",
@@ -240,9 +249,9 @@ export async function cashReconciliationReport(
       "Cash to deposit: each close's count less the float kept, plus what went to the safe, less change brought from it. A dash: a close kept no figure.",
       "Difference: the cash to deposit less what was deposited for that day. Above nil the bank is short of it (not yet banked); below, over.",
       start === null
-        ? "Not yet banked is added up from the first day a close kept its float; none has yet."
-        : `Not yet banked is added up from ${reportDate(start)}, the first day a close kept its float.`,
-      "A collective slip shows against each day it banks. A reversed deposit and its reversal add to nothing and are left out of the slips.",
+        ? "Not yet banked is added up from the first day every close kept its float; none has yet."
+        : `Not yet banked is added up from ${reportDate(start)}, the first day every close kept its float.`,
+      "A collective slip shows against each day it banks, and whole in Deposit slips: every day it banks, a day outside these marked. A reversed deposit and its reversal add to nothing and are left out of the slips.",
       "Only days the night audit has closed.",
     ],
   };

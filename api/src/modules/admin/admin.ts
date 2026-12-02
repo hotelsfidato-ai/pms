@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { withSession } from "../../auth.ts";
 import {
   ensureAccount, setAccountPassword, setSignIn, passwordProblem, minPasswordFor, MIN_MANAGER_PASSWORD,
-  AccountExists, addressForUserId, isInternalAddress, userIdProblem, setAccountEmail,
+  AccountExists, addressForUserId, isInternalAddress, userIdProblem, setAccountEmail, deleteAccount,
 } from "../../identity.ts";
 import { TEST_PEOPLE } from "./testHotelRoutes.ts";
 import { isTestHotelCodeIn } from "../../testHotels.ts";
@@ -1177,6 +1177,9 @@ admin.post("/admin/staff", async (c) => {
     ), 403);
   }
 
+  /* An account this call made (never one it adopted), deleted if the
+     transaction then fails (audit 9). */
+  let made: string | null = null;
   try {
     const result = await withSession(c.get("subject"), async (client, session) => {
       let hotelId: string | null = null;
@@ -1263,14 +1266,26 @@ admin.post("/admin/staff", async (c) => {
             + "use Give access: their password and their account stay as they are.");
         }
       }
+      /* ⚠ SOMEBODY WHO SIGNS IN WITH A USER ID IS NOT ADDED AGAIN BY THEIR
+         EMAIL (the audit of 2 December). Their account moved to the user ID's
+         address, so the email is free in Firebase: `ensureAccount` would make
+         a new account there and the update below would point their row at it -
+         and their user ID would sign in as nobody. Asked before Firebase. */
+      if (!userId && email) {
+        const { rows: had } = await client.query<{ user_id: string | null }>(
+          "select user_id from staff where email = $1::citext", [email]);
+        if (had[0]?.user_id) return refuse(`${email} signs in with the user ID ${had[0].user_id}. Use their card.`);
+      }
+
       /* ⚠ THE ACCOUNT FIRST, THE ROW SECOND. Firebase is not in the
          transaction — nothing can roll it back — so the order is chosen
          so the survivable failure is the one that happens.
 
          Account then row: a failed insert leaves a Firebase account
-         with no staff row. It signs in, resolves to nobody, and the
-         next attempt at the same address ADOPTS it, so the state heals
-         itself.
+         with no staff row. An account this call MADE is deleted then
+         (below, audit 9): a user ID's is never adopted, so a leftover one
+         would block the ID - or be handed, by Edit > password, to whoever
+         is given it next. An ADOPTED one is somebody's and is kept.
 
          Row then account: a failed account leaves exactly the defect
          this endpoint exists to fix — a person on the People screen
@@ -1281,6 +1296,7 @@ admin.post("/admin/staff", async (c) => {
            user ID's: an account already at its address belongs to nobody we
            know, and is not handed over with a new password (287). */
         account = await ensureAccount(signInAddress, name, password, { adopt: !testHotel && !userId });
+        if (!account.existed) made = account.uid;
       } catch (e) {
         if (e instanceof AccountExists && userId) return refuse(takenUserId(userId));
         if (e instanceof AccountExists) {
@@ -1353,6 +1369,11 @@ admin.post("/admin/staff", async (c) => {
     const { forbidden, ...answer } = result as typeof result & { forbidden?: true };
     return c.json(answer, "ok" in answer && answer.ok ? 200 : forbidden ? 403 : 409);
   } catch (error) {
+    if (made) {
+      const uid = made;
+      await deleteAccount(uid).catch((e: unknown) =>
+        console.error(`[admin] add failed, and the account it made (${uid}) was not deleted`, e));
+    }
     const reason = reasonFor(error);
     if (reason) return c.json(refuse(reason), 403);
     throw error;
@@ -1413,9 +1434,12 @@ admin.post("/admin/staff/:id/password", async (c) => {
        and resolves to nobody. */
     try {
       if (!rows[0].uid) {
+        /* A user ID's account is made new, never adopted (287; audit 9): one
+           already at its address is a leftover nobody here owns, and is not
+           handed over with a new password. */
         const account = await ensureAccount(
           rows[0].user_id ? addressForUserId(rows[0].user_id) : rows[0].email!,
-          rows[0].full_name, password);
+          rows[0].full_name, password, { adopt: !rows[0].user_id });
         await client.query("update staff set firebase_uid = $2 where id = $1",
           [c.req.param("id"), account.uid]);
         await noteSet(client);
@@ -1426,6 +1450,7 @@ admin.post("/admin/staff/:id/password", async (c) => {
       await noteSet(client);
       return { ok: true as const, linked: false, temporary };
     } catch (e) {
+      if (e instanceof AccountExists && rows[0].user_id) return refuse(takenUserId(rows[0].user_id));
       if (!env.firebaseServiceAccount) return refuse(NO_SIGN_IN);
       throw e;
     }

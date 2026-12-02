@@ -212,6 +212,12 @@ export async function send(client: Client, message: Message): Promise<SendResult
     await record(client, message, "failed", NOTHING_SENT);
     return { ok: false, reason: NOTHING_SENT };
   }
+  /* The training hotel's sign-in code goes by email, where it is marked DEMO:
+     WhatsApp's authentication template holds the code alone (audit 12). */
+  if (demo && message.kind === "guest-link-code" && message.channel === "whatsapp") {
+    await record(client, message, "failed", TRAINING_CODE_BY_EMAIL);
+    return { ok: false, reason: TRAINING_CODE_BY_EMAIL };
+  }
 
   /* RECORD ONLY (288): a booking saved to send nothing is sent nothing, unless
      a clerk said yes to "Send anyway?". Not attempted, so not written down;
@@ -313,6 +319,9 @@ export const DEMO_KINDS: ReadonlySet<string> =
 export const DEMO_SUBJECT = "[DEMO] ";
 export const DEMO_LINE = "This is a demo message from Fidato Training Hotel. It is not a real booking.";
 export const DEMO_WHATSAPP = "DEMO · not a real booking — ";
+/** The training hotel's code on WhatsApp, refused (audit 12): the guest's page sends it by email. */
+export const TRAINING_CODE_BY_EMAIL =
+  "The training hotel sends the sign-in code by email only, marked DEMO: WhatsApp's code message cannot carry the mark.";
 
 type Posted = { name: string; contentType: string; base64: string };
 function demoBody(body: {

@@ -355,7 +355,7 @@ export async function companyStatement(
         title: "Bills sent, payments and reversals",
         columns: [
           col("on", "Date", "date"), col("what", "Entry", "text"), col("detail", "Detail", "text"),
-          col("debit", "Sent to the account"), col("credit", "Received"), col("balance", "Balance"),
+          col("debit", "Sent to the account"), col("credit", "Received"), { ...col("balance", "Balance"), sum: false },
         ],
         rows: lines,
       },

@@ -238,7 +238,7 @@ export async function supplierStatement(
     sections: [{
       key: "ledger", title: "Bills, payments, TDS, credit notes and reversals",
       columns: [col("on", "Date", "date"), col("what", "Entry", "text"), col("detail", "Detail", "text"),
-        col("billed", "Owed more"), col("settled", "Paid or credited"), col("balance", "Balance")],
+        col("billed", "Owed more"), col("settled", "Paid or credited"), { ...col("balance", "Balance"), sum: false }],
       rows: lines,
     }],
     footnotes: [

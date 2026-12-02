@@ -12,7 +12,8 @@ import type { Cell, ReportDoc, ReportRow, ReportSection } from "./document.ts";
               only when a row under it does. The builder's totals were of
               every row, so they go, and each section gets one "Shown" row
               adding up its money and counts over the rows kept (a percent
-              or a ratio does not add up: "-").
+              or a ratio does not add up: "-"; nor does a running column,
+              one marked `sum: false`).
      sort     key:asc or key:desc - the rows between two bands or totals,
               in that order; bands and totals stay where they are. A figure
               nobody holds sorts last either way.
@@ -71,7 +72,7 @@ function viewSection(section: ReportSection, view: ReportViewParams): ReportSect
       const cells: Record<string, Cell> = {};
       section.columns.forEach((c, i) => {
         /* Added up only where every row kept holds this column's own unit. */
-        const summed = SUMMED.has(c.kind) && plain.every((r) => (r.unit ?? c.kind) === c.kind);
+        const summed = c.sum !== false && SUMMED.has(c.kind) && plain.every((r) => (r.unit ?? c.kind) === c.kind);
         cells[c.key] = i === 0 ? "Shown"
           : summed ? Math.round(plain.reduce((s, r) => s + (Number(r.cells[c.key]) || 0), 0) * 100) / 100
           : null;

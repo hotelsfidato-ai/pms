@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The release-28 audit: the tax invoice and credit note to the paisa and to Rules 46 and 53; cash deposits (lane F2)
+
+**Asked for:** the independent audit of release 28 (items 1-7) and the review of lane C (15), each with a test that fails without its fix.
+**Shipped:** (1) a credit note's line taxes split in the lines' own sign (`splitByLine(…, sign(cgst), sign(sgst))`), so its CGST and SGST columns add up to its Total row (two nights at 2,801 @5% printed -140.06 / -140.04 under -140.05), sheet and PDF. (2) TEST · NOT VALID on the invoice's named page (`[data-test-document] { page: invoice; }`), never a page alone. (3) The e-mailed PDF measures each line's real height before breaking, and a bill whose block under the lines cannot fit one page (forty payments) carries its payments on a row at a time with their header again, the ladder on the page the words began, the strip and signatures together after. (4) The tax details' last rate takes the paisa that keeps the rows equal to the invoice's CGST and SGST (5% ₹0.05 + 18% ₹0.09), sheet and PDF. (5) No "@ 0.00%" rows in the PDF, as the sheet. (6) A credit note says "It cancels tax invoice X of <date>" (CGST Rule 53(1A)(g)): `invoiceFacts` returns `creditsDate` (the original's issue day on the hotel's clock). (7) The recipient's State with its GST state code, "Karnataka (29)" (Rule 46(e)): `recipient.stateCode`, the GSTIN's first two, else looked up by name in `GST_STATES`. (15) A deposit line or slip total that rounds to no paise (0.004) is refused in a sentence, not a 500.
+**Proved:** `invoiceLayout.test.tsx` (1, 2, 4, 6, 7), api `invoicePdf.test.ts` (1, 3, 4, 5, 6, 7), api `invoices.test.ts` (6, 7), api `cashDeposits.test.ts` (15) - each failed before its fix.
+**Left open:** pictures of the invoice (A4-19, A4-19u, A5-P1) are stale for the State's code and a credit note's date line.
+**Commits:** branch dec02/audit-fixes.
+
+---
+
 ## 2026-12-02 · A tax invoice prints on one A4 page per copy, not half on one sheet and half on the next (lane Z)
 
 **Asked for:** the owner, 2 December, with a photo of release 27's printed invoice (one night, cash): each copy, ORIGINAL and DUPLICATE, came out over two sheets, the head, facts and lines on one and the words, payments, tax details, strip, signatures and ladder on the next. "This 50/50 should not be the case - fix it."
