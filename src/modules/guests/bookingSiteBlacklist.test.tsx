@@ -78,8 +78,10 @@ describe("a booking site's guest on a blacklisted phone or email (CRM-3)", () =>
   it("asks about the next fortnight on the upcoming tab", async () => {
     go(`/h/${HOTEL}/arrivals/upcoming`);
     render(<App />);
+    /* The whole App mounts here: under the full suite's load it took 6 s, past
+       waitFor's 1 s default (release 27's gates, 2 December). */
     await vi.waitFor(() =>
-      expect(asked.some((p) => p.includes("from=2026-08-26&to=2026-09-08"))).toBe(true));
+      expect(asked.some((p) => p.includes("from=2026-08-26&to=2026-09-08"))).toBe(true), { timeout: 15_000 });
     /* Lata arrives today, so she is not on this tab and not warned of. */
     expect(screen.queryByText(WARNING)).toBeNull();
   });
