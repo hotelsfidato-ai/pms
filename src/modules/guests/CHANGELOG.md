@@ -8,6 +8,51 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · Guest 360 from the Guests list; the overlapping-stays box's Show only these (UXF-28's rest; lane L)
+
+**Asked for.** The owner, 2 December: "fix all pending stuff"; lane L items 3 and 7 (wave 3 left both open).
+
+**Shipped.** API `directory.ts`: each row carries `guestId`, the guest of the name's latest booking. `pages/Guests.tsx`: a row opens that guest's Guest 360 for the owner, Admin and GM (`seesGuest360`, crm's front door); everyone else who sees bookings still gets All bookings searching the name. The yellow box has Show only these / Show every guest (the export says so).
+
+**Proved.** `guestsList.test.tsx` (the GM's row opens Guest 360 and hands no search; the box's two states); API `directoryNextStay.test.ts` (the row's guestId is the guest's). Numbers in the lane's report.
+
+**Left open.** Book again from the row (the list carries no phone, on purpose).
+
+## 2026-11-25 · The Guests list opens a guest and finds a phone (UXF-28, D27-400 wave 3, front desk lane)
+
+**Shipped.** `pages/Guests.tsx`: a row opens All bookings searching the guest's name (handed in memory, never the address; for whoever sees bookings); a search of digits asks `GET /guests?phone=` (API `directory.ts`: guests one of whose stays has a phone with those digits; no phone is sent back); "Name or phone" with a search mark; New booking under an empty list. `EditGuestFlow` and `StayCompanions`: Full name `maxLength` 120 (SEC-38).
+
+**Proved.** `guestsList.test.tsx` 2 of 2; API `directoryNextStay.test.ts` 7 (new: the phone search, no phone in the answer).
+
+**Left open.** Guest 360 from the row: the list's id is the name key, not a guest id. Book again: the list carries no phone. The duplicates banner still has no action.
+
+## 2026-11-25 · A wrong ID is said once its box is left (PAT-22, D27-400 wave 2, front desk lane)
+
+`components/GuestIdFields.tsx`: the red line under the ID boxes (`data-id-wrong`, e.g. an Aadhaar's check digit) shows once any box in the block has been left, not at the first digits of twelve; the greyed button's own line says it meanwhile. `companions.test.tsx` and front desk's `checkInChecks.test.tsx` leave the box first, and the latter proves nothing is said before.
+
+---
+
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Shipped:** Guests' empty list offers New booking to whoever may book (UXF-18). **Proved:** guests suite green.
+
+---
+
+## 2026-11-25 · A guest's name at most 120 characters (SEC-38, the council's wave 1, D27-400)
+
+**Asked for:** SEC-38, "wherever else a guest name enters". The booking's own path is in reservations' `CHANGELOG.md`.
+
+**Shipped**
+- `api/src/modules/guests/directory.ts` (editing a guest) and `api/src/modules/guests/companions.ts` (the other adults on a stay, added and corrected): a name over 120 characters is refused in words, before anything is written.
+
+**Proved**
+- `editGuest.test.ts` 10/10 and `companions.test.ts` 16/16, each with a new 121-character case refused and nothing written.
+
+**Left open**
+- Companies already stop at 120 (`contracts.ts`, `groups.ts`); Backfill data stops at 200 (its own earlier rule) and was left as it is.
+
+**Commits:** see the master's merge of the wave 1 security lane.
+
 ## 2026-11-07 · Guest preferences and the feedback survey (D27-383 item 10, built under D27-396)
 
 **Asked for:** the other half of item 10 of the owner's approved list (`.local/hms-audit.html`, Step 2): preferences on the guest's record, typed by the desk or given by the guest on their own page, shown where they help (the booking and Arrivals, Assign room, housekeeping for an arriving guest, the restaurant's order for an in-house guest; an allergy in red, never hidden); and a feedback survey after check-out on the guest's page, per hotel, once a stay, with results by month, the comments and a low score to the GM, never review gating. Built by a build-all helper on branch `worktree-agent-af1e2742082ea43b7` (database `fidato_prefs`, API 8808, web 5188).

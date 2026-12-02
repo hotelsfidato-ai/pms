@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, UserPlus } from "lucide-react";
 import { addDays, dateLong } from "@/lib/format";
 import { useUi } from "@/lib/ui";
-import { Page, PageHeader, StatusPill, Input } from "@/components/ui";
+import { useRole } from "@/lib/session";
+import { can } from "@/lib/permissions";
+import { Page, PageHeader, StatusPill, Input, Button } from "@/components/ui";
 import { StayTable, type StayColumn } from "@/modules/front-desk/components/StayTable";
 import { fetchStaysWhere } from "@/modules/front-desk/data/stays";
 import { queryKeys, BUSINESS_DATE } from "@/data/repositories";
@@ -12,10 +14,9 @@ import { queryKeys, BUSINESS_DATE } from "@/data/repositories";
 /* ══════════════════════════════════════════════════════════════════
    WALK-INS
 
-   A record, not a form. Taking a walk-in starts from an empty cell in
-   Stay view, because the first question is always "which room is
-   free tonight" and the chart answers it in one glance. A separate
-   New Walk-in form would ask the clerk to already know.
+   A record, and since UXF-16 (D27-400) its New walk-in: New booking for
+   tonight with the Walk-in source, the room picked there. An empty cell
+   on the Calendar still opens it with the room already chosen.
    ══════════════════════════════════════════════════════════════════ */
 
 const COLUMNS: StayColumn[] = [
@@ -26,6 +27,7 @@ export default function WalkInsPage() {
   const params = useParams();
   const fallback = useUi((s) => s.hotelId);
   const hotelId = params.code ?? fallback;
+  const mayBook = can(useRole(), "create", "reservation");
   /* The last 90 days and everything ahead, as All bookings opens (the owner, 2 November). */
   const [since, setSince] = useState(() => addDays(BUSINESS_DATE, -90));
 
@@ -45,26 +47,34 @@ export default function WalkInsPage() {
         title="Walk-ins"
         description={`Guests taken at the desk without a booking, leaving from ${dateLong(since)} on. ${today} today, ${dateLong(BUSINESS_DATE)}.`}
         badge={data ? <StatusPill tone="neutral">{data.length} shown</StatusPill> : undefined}
-        actions={
-          <Input
-            type="date"
-            className="w-full sm:w-40"
-            value={since}
-            max={BUSINESS_DATE}
-            onChange={(e) => e.currentTarget.value && setSince(e.currentTarget.value)}
-            aria-label="Walk-ins leaving from"
-            title="Walk-ins leaving from"
-          />
-        }
+        actions={<>
+          {/* A visible label (UXF-33): a bare date box said nothing. */}
+          <label className="flex w-full items-center gap-2 text-sm text-grey-600 sm:w-auto">
+            <span className="shrink-0">Leaving from</span>
+            <Input
+              type="date"
+              className="w-full sm:w-40"
+              value={since}
+              max={BUSINESS_DATE}
+              onChange={(e) => e.currentTarget.value && setSince(e.currentTarget.value)}
+            />
+          </label>
+          {/* UXF-16: the menu says Walk-ins, so the act is here - tonight,
+              the Walk-in source, the room picked on the page. */}
+          {mayBook && (
+            <Button asChild variant="primary" leadingIcon={<UserPlus className="size-4" />}>
+              <Link to={`/h/${hotelId}/book?walkin=1`}>New walk-in</Link>
+            </Button>
+          )}
+        </>}
       />
 
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1 rounded-lg border border-grey-200 bg-white px-4 py-3.5 mb-5">
         <div className="min-w-0 flex-1 basis-64">
-          <p className="text-sm font-medium text-ink-900">Take a walk-in from the Calendar</p>
+          <p className="text-sm font-medium text-ink-900">Or from the Calendar</p>
           <p className="text-sm text-grey-600 mt-0.5 leading-relaxed">
-            Click any empty cell on the chart. The room and the night are already
-            chosen by the time the form opens, which is the order the question
-            actually arrives in at a front desk.
+            Click any empty cell on the chart: the room and the night are already
+            chosen when the form opens.
           </p>
         </div>
         <Link

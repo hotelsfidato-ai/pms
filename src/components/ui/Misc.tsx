@@ -175,7 +175,7 @@ export const SearchInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTML
           ref={ref}
           type="search"
           className={cn(
-            "w-full h-9 pl-9 pr-3 text-base bg-white text-ink-900 placeholder:text-grey-400",
+            "w-full h-9 pl-9 pr-3 text-base pointer-coarse:h-11 pointer-coarse:text-[16px] bg-white text-ink-900 placeholder:text-grey-400",
             "border border-grey-300 rounded-md",
             "transition-colors duration-150 ease-out",
             "hover:border-grey-400",
@@ -219,7 +219,7 @@ export function Segmented<T extends string>({
             "px-3 h-[30px] pointer-coarse:min-h-11 rounded-[7px] text-sm font-medium whitespace-nowrap",
             "press-tile",
             value === opt.value
-              ? "bg-white text-ink-900 shadow-[0_1px_2px_rgb(3_23_40/0.08)]"
+              ? "bg-white text-ink-900 shadow-raise"
               /* grey-600: the unselected tab sits on the grey-100 track,
                  where grey-500 measures 4.24:1. */
               : "text-grey-600 hover:text-ink-900",
@@ -357,7 +357,7 @@ export function Rings({ arcs, size, seenKey }: {
               <circle
                 cx="50" cy="50" r={r} fill="none" stroke={a.color} strokeWidth={width} strokeLinecap="round"
                 strokeDasharray={len} strokeDashoffset={len * (1 - v)}
-                className={seen.current ? undefined : "transition-[stroke-dashoffset] duration-[600ms] ease-[cubic-bezier(0.16,1,0.3,1)] starting:[stroke-dashoffset:var(--len)]"}
+                className={seen.current ? undefined : "transition-[stroke-dashoffset] duration-[600ms] ease-out starting:[stroke-dashoffset:var(--len)]"}
                 style={{ "--len": `${len}px` } as CSSProperties}
               />
             )}

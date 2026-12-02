@@ -11,6 +11,10 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Shipped:** a room type's photo bin moves to the end of the row and asks Delete it? (PAT-20); Rate plans with no room types links to Room types for who may see room setup (PAT-08). **Proved:** roomTypesP3.test.tsx, 4 pass (a new one: no DELETE before Yes, delete this photo).
+
 ## 2026-11-07 · One price change across properties (D27-383 item 6, by the build-all helper)
 
 Branch `worktree-agent-a06c4473ec734a6e0`, on cp6 at `9f4f1532`. The group reports, the same item's other half,

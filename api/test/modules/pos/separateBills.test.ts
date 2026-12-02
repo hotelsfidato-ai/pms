@@ -20,6 +20,10 @@ let hotel = "";
 let owner = "";
 const who: Record<"waiter" | "housekeeper", string> = { waiter: "", housekeeper: "" };
 let tikka = "";
+let cigarettesSection = "";
+let cigarettes = "";
+let cola = "";
+let wasServiceCharge: string | null = null;
 let putAwayTillDay: () => Promise<void>;
 
 async function sql<T = Record<string, unknown>>(text: string, values: unknown[] = []): Promise<T[]> {
@@ -33,10 +37,15 @@ const call = (as: string, method: string, path: string, body?: unknown) =>
   });
 const post = (as: string, path: string, body: unknown = {}) => call(as, "POST", path, body);
 
-type Scheme = { scheme: "gst" | "vat"; net: number; discount: number; service: number; taxable: number; tax: number };
+type Part = {
+  net: number; discount: number; service: number; taxable: number; tax: number;
+  taxes: { scheme: "gst" | "vat"; rate: number; tax: number }[];
+};
 interface Order {
   id: string; status: string; payable: number; roundOff: number; discount: number;
-  separateBills: boolean; schemes: Scheme[]; vatBill: string | null;
+  net: number; serviceCharge: number; taxable: number; tax: number;
+  separateBills: boolean; parts: { food: Part; liquor: Part }; vatBill: string | null;
+  lines: { name: string; onLiquorBill: boolean }[];
 }
 const read = async (id: string) => (await (await call(owner, "GET", `/till/orders/${id}`)).json()) as Order;
 const paise = (v: number) => Math.round(v * 100);
@@ -57,6 +66,26 @@ beforeAll(async () => {
     { categories: { items: { id: string; name: string }[] }[] };
   tikka = menu.categories.flatMap((c) => c.items).find((i) => i.name === "Paneer Tikka")!.id;
   putAwayTillDay = await openTillDay("5EL");
+
+  /* Amrapali's menu (29 November): Cigarettes and Cold Drinks both sold under
+     Bar (GST), at one rate so the two share a group of the split; only
+     Cigarettes ticked "Prints on the liquor bill". */
+  const section = async (name: string) => {
+    const made = await post(owner, "/till/menu/categories", { name: `${TAG} ${name}` });
+    const { id } = (await made.json()) as { id: string };
+    expect((await post(owner, `/till/menu/categories/${id}/tax-kind`, { kind: "bar" })).status).toBe(200);
+    return id;
+  };
+  const dish = async (categoryId: string, name: string, price: number) =>
+    ((await (await post(owner, "/till/menu/items", { categoryId, name: `${TAG} ${name}`, price, taxRate: 28 }))
+      .json()) as { id: string }).id;
+  cigarettesSection = await section("Cigarettes");
+  const coldDrinks = await section("Cold Drinks");
+  cigarettes = await dish(cigarettesSection, "Classic Milds", 333.33);
+  cola = await dish(coldDrinks, "Cola", 45.55);
+  wasServiceCharge = (await sql<{ pct: string | null }>(
+    "select service_charge_pct::text as pct from pos_outlets where hotel_id = $1 and code = 'REST'", [hotel]))[0]!.pct;
+  await sql("update pos_outlets set service_charge_pct = 5 where hotel_id = $1 and code = 'REST'", [hotel]);
 });
 
 afterAll(async () => {
@@ -75,6 +104,10 @@ afterAll(async () => {
     await db.query(`delete from vat_bills where pos_order_id in (${mine})`, [`${TAG}%`]);
     await db.query(`delete from pos_orders where id in (${mine})`, [`${TAG}%`]);
     await db.query("delete from staff_hotels where staff_id = any($1::uuid[])", [[who.waiter, who.housekeeper]]);
+    await db.query("delete from pos_menu_items where hotel_id = $1 and name like $2", [hotel, `${TAG}%`]);
+    await db.query("delete from pos_menu_categories where hotel_id = $1 and name like $2", [hotel, `${TAG}%`]);
+    await db.query("update pos_outlets set service_charge_pct = $2 where hotel_id = $1 and code = 'REST'",
+      [hotel, wasServiceCharge]);
   } finally {
     await db.query("alter table pos_order_lines enable trigger pos_order_lines_frozen");
     await db.query("alter table pos_order_tenders enable trigger pos_order_tenders_no_delete_settled");
@@ -111,10 +144,11 @@ describe("food and liquor on separate bills", () => {
     expect(on.status, await on.clone().text()).toBe(200);
     const o = (await on.json()) as Order;
     expect(o.separateBills).toBe(true);
-    expect(o.schemes.map((s) => s.scheme)).toEqual(["gst", "vat"]);
+    expect(o.parts.food.taxes.map((t) => t.scheme)).toEqual(["gst"]);
+    expect(o.parts.liquor.taxes.map((t) => t.scheme)).toEqual(["vat"]);
 
-    const vat = o.schemes.find((s) => s.scheme === "vat")!;
-    const gst = o.schemes.find((s) => s.scheme === "gst")!;
+    const vat = o.parts.liquor;
+    const gst = o.parts.food;
     /* The discount is shared, never lost or doubled. */
     expect(paise(gst.discount + vat.discount)).toBe(paise(o.discount));
     expect(vat.discount).toBeGreaterThan(0);
@@ -145,8 +179,94 @@ describe("food and liquor on separate bills", () => {
     const o = await read(id);
     expect(o.separateBills).toBe(true);
     /* The Liquor bill's total is its VAT bill's, to the paisa. */
-    const vat = o.schemes.find((s) => s.scheme === "vat")!;
+    const vat = o.parts.liquor;
     const [vb] = await sql<{ total: string }>("select total::text from vat_bills where number = $1", [o.vatBill]);
     expect(paise(Number(vb!.total))).toBe(paise(vat.taxable + vat.tax));
+  });
+});
+
+describe("a section ticked Prints on the liquor bill (Amrapali, 29 November; migration 279)", () => {
+  const sumOf = (o: Order, k: "net" | "discount" | "service" | "taxable" | "tax") =>
+    paise(o.parts.food[k]) + paise(o.parts.liquor[k]);
+  const tick = (as: string, on: unknown) =>
+    post(as, `/till/menu/categories/${cigarettesSection}/liquor-bill`, { on });
+
+  it("is the menu's to set, says so on the menu, and refuses a vague answer", async () => {
+    expect((await tick(who.waiter, true)).status).toBe(403);
+    const vague = await tick(owner, "yes");
+    expect(vague.status).toBe(409);
+    expect(((await vague.json()) as { reason: string }).reason).toBe("On or off?");
+    const on = await tick(owner, true);
+    expect(on.status, await on.clone().text()).toBe(200);
+    const menu = (await (await call(owner, "GET", "/till/menu")).json()) as
+      { categories: { name: string; onLiquorBill: boolean }[] };
+    const flag = (name: string) => menu.categories.find((c) => c.name === `${TAG} ${name}`)!.onLiquorBill;
+    expect(flag("Cigarettes")).toBe(true);
+    expect(flag("Cold Drinks")).toBe(false);
+  });
+
+  it("puts the cigarettes and their CGST/SGST on the Liquor bill, the cold drink on the Food bill, and adds up", async () => {
+    expect((await tick(owner, true)).status).toBe(200);
+    const id = await mixedBill("T3");   // 3 Paneer Tikka (GST 5%), 2 whisky (VAT 10%), 10% off
+    for (const [itemId, qty] of [[cigarettes, 1], [cola, 3]] as const) {
+      const added = await post(owner, `/till/orders/${id}/lines`, { itemId, qty });
+      expect(added.status, await added.clone().text()).toBe(200);
+    }
+    const sc = await post(owner, `/till/orders/${id}/service-charge`, { on: true, agreed: true });
+    expect(sc.status, await sc.clone().text()).toBe(200);
+    expect((await post(owner, `/till/orders/${id}/separate-bills`, { on: true })).status).toBe(200);
+    const o = await read(id);
+
+    const on = (name: string) => o.lines.find((l) => l.name.endsWith(name))!.onLiquorBill;
+    expect(on("Paneer Tikka")).toBe(false);
+    expect(on("Whisky 30 ml")).toBe(true);
+    expect(on("Classic Milds")).toBe(true);
+    expect(on("Cola")).toBe(false);
+
+    /* The cigarettes' GST at 28% on the Liquor bill, beside the VAT; the
+       cola's share of the same 28% group stays with the food. */
+    expect(o.parts.liquor.taxes.map((t) => `${t.scheme} ${t.rate}`)).toEqual(["gst 28", "vat 10"]);
+    expect(o.parts.food.taxes.map((t) => `${t.scheme} ${t.rate}`)).toEqual(["gst 5", "gst 28"]);
+    expect(paise(o.parts.liquor.net)).toBe(paise(2 * 333.33 + 333.33));
+    expect(paise(o.parts.food.net)).toBe(paise(o.net) - paise(2 * 333.33 + 333.33));
+    /* The cigarettes take their share of the service charge (GST only). */
+    expect(o.parts.liquor.service).toBeGreaterThan(0);
+    expect(o.serviceCharge).toBeGreaterThan(0);
+
+    /* Every figure of the two papers adds up to the bill's, to the paisa. */
+    expect(sumOf(o, "net")).toBe(paise(o.net));
+    expect(sumOf(o, "discount")).toBe(paise(o.discount));
+    expect(sumOf(o, "service")).toBe(paise(o.serviceCharge));
+    expect(sumOf(o, "taxable")).toBe(paise(o.taxable));
+    expect(sumOf(o, "tax")).toBe(paise(o.tax));
+    for (const part of [o.parts.food, o.parts.liquor]) {
+      expect(paise(part.taxable)).toBe(paise(part.net) - paise(part.discount) + paise(part.service));
+      expect(part.taxes.reduce((t, x) => t + paise(x.tax), 0)).toBe(paise(part.tax));
+    }
+    /* Liquor exact, Food the rest with the bill's whole round off. */
+    const liquor = paise(o.parts.liquor.taxable + o.parts.liquor.tax);
+    expect(paise(o.payable) - liquor - paise(o.parts.food.taxable + o.parts.food.tax)).toBe(paise(o.roundOff));
+
+    /* Paid: the VAT bill is still exactly the VAT lines' taxable + VAT. */
+    const paid = await post(owner, `/till/orders/${id}/settle`, { method: "card" });
+    expect(paid.status, await paid.clone().text()).toBe(200);
+    const after = await read(id);
+    const [vb] = await sql<{ total: string }>("select total::text from vat_bills where number = $1", [after.vatBill]);
+    const [vatGroup] = await sql<{ total: string }>(
+      "select sum(taxable + tax)::text as total from app.pos_order_by_tax($1) where tax_scheme = 'vat'", [id]);
+    expect(paise(Number(vb!.total))).toBe(paise(Number(vatGroup!.total)));
+    const [vatPart] = await sql<{ total: string }>(
+      `select sum(taxable + tax)::text as total from app.pos_order_parts($1)
+        where part = 'liquor' and tax_scheme = 'vat'`, [id]);
+    expect(paise(Number(vatPart!.total))).toBe(paise(Number(vb!.total)));
+  });
+
+  it("unticked, the cigarettes go back to the Food bill", async () => {
+    expect((await tick(owner, false)).status).toBe(200);
+    const id = await mixedBill("T4");
+    expect((await post(owner, `/till/orders/${id}/lines`, { itemId: cigarettes, qty: 1 })).status).toBe(200);
+    const o = await read(id);
+    expect(o.lines.find((l) => l.name.endsWith("Classic Milds"))!.onLiquorBill).toBe(false);
+    expect(o.parts.liquor.taxes.map((t) => t.scheme)).toEqual(["vat"]);
   });
 });

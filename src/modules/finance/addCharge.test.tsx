@@ -105,3 +105,21 @@ describe("Add charge - the rate the charge will carry", () => {
     expect(document.body.textContent).not.toContain("2.5%");
   });
 });
+
+/* No default prices (the owner's rule; Wave 3, D27-400): a charge on the
+   hotel's list with no price set is never offered at ₹0. */
+describe("Add charge - the hotel's list", () => {
+  it("offers a priced charge with its price, and never a missing one as ₹0", async () => {
+    vi.spyOn(apiModule, "api").mockImplementation(async (url: string) =>
+      (url === "/api/hotels/5EL/inclusions"
+        ? { inclusions: [
+            { id: "c1", name: "Laundry", rate: 500, category: "laundry" },
+            { id: "c2", name: "Airport drop", rate: null, category: "transport" },
+          ] }
+        : new Promise(() => {})) as never);
+    openDialog();
+    const laundry = await screen.findByRole("option", { name: /^Laundry · ₹\s?500$/ });
+    const options = [...(laundry.parentElement as HTMLSelectElement).options].map((o) => o.text);
+    expect(options.some((t) => /₹\s?0(\.00)?$/.test(t)), options.join(" | ")).toBe(false);
+  });
+});

@@ -17,7 +17,7 @@
     <li><b>The room.</b> If the booking holds a room, it is shown on one line, for example <span class="msg">“Room 204 · Inspected”</span>, with <span class="ui">Change room</span> beside it. If it holds none, the rooms are listed for you to pick (A3.2).</li>
     <li><b>The ID.</b> Choose the <span class="ui">Document</span> and type its <span class="ui">Number</span>, or give a reason for skipping it (A3.3). A guest from abroad has more to fill in (A3.4).</li>
     <li><b>The stay</b>, in the box on the right: the dates and the nights (or <span class="msg">“day use”</span>), the adults and children, the meal plan, <span class="ui">Rack rate</span> and <span class="ui">Offered</span>. <span class="ui">Offered</span> is the rate this guest pays (<span class="msg">“Complimentary”</span> for a complimentary stay); <span class="ui">Rack rate</span> is the room type's listed rate, or a dash where it has none. If the guest turned up with more or fewer people, or a different meal plan, click <span class="ui">Change</span> beside it: the <span class="ui">Adults</span> and <span class="ui">Children</span> boxes, or the <span class="ui">Meal plan</span> list, open for editing.</li>
-    <li>Ask the guest about offers and set <span class="ui">Guest agreed to offers</span>. Its own words: <span class="msg">“Ask them. Unticked, no offers are sent. Kept against their phone and email at every hotel of the group.”</span></li>
+    <li>Ask the guest about offers and set <span class="ui">Guest agreed to offers</span>. Its own words: <span class="msg">“Ask them. Unticked, no offers are sent. Kept against their phone and email at every hotel of the group.”</span> It starts off. A guest whose phone or email already agreed (on New booking, or an earlier stay) is not asked again: the switch is replaced by <span class="msg">“Agreed to offers on 20 Aug 2026.”</span> with the day it was given. If they later said no, the switch is back, off (UXF-34, <span class="d">D27-400</span>).</li>
     <li>Click <span class="ui">Check in</span> at the foot of the window.</li>
   </ol>
 
@@ -40,7 +40,7 @@
     <ol class="callouts"><li>The room, and Change room</li><li>Document</li><li>Number</li><li>The stay: its dates, the party, the meal plan and the rate</li><li>Check in, and the line under it that says what is missing</li></ol>
   </figure>
 
-  <p>When it goes through, a message says <span class="msg">“A3 Test Iyer is in house”</span> (the guest's name) with <span class="msg">“Room 209 · the arrivals count has dropped.”</span> and the panel behind changes: its status reads <span class="ui">In house</span> and its orange button becomes <span class="ui">Settle and check out</span> (A5). <b>The first night's room charge and its GST are posted to the bill at that moment</b>, so <span class="ui">Charged</span> at the foot is already filled in. A complimentary room is charged nothing. A hotel with no GST rule for rooms still checks the guest in, but posts nothing: the night audit, which will not run until that rule is set, posts the night.</p>
+  <p>When it goes through, a message says <span class="msg">“A3 Test Iyer is in house”</span> (the guest's name) with <span class="msg">“Room 209 · the arrivals count has dropped.”</span> and the panel behind changes: its status reads <span class="ui">In house</span> and a green card says <span class="msg">“Room 209, in house”</span> with the next steps: <span class="ui">Print registration card</span>, <span class="ui">Take an advance</span> (it opens the Bill tab, for those who take payments) and the key cards. While that card shows there is no orange <span class="ui">Settle and check out</span>; it is back when the panel is opened again (A5; UXF-02, <span class="d">D27-400</span>). <b>The first night's room charge and its GST are posted to the bill at that moment</b>, so <span class="ui">Charged</span> at the foot is already filled in. A complimentary room is charged nothing. A hotel with no GST rule for rooms still checks the guest in, but posts nothing: the night audit, which will not run until that rule is set, posts the night.</p>
 
   <figure class="shot" id="fig-A3-03">
     <img src="img/A3-T11.png" alt="The panel of a guest just checked in: In house, Settle and check out, Print registration card, room 209 Superior, and Charged ₹4,304, Paid ₹0, Due ₹8,607.90 at the foot">
@@ -73,19 +73,20 @@
   <p>A guest can be given a room the night before, or choose one at check-in. Either way, only a room that is ready and free can take a guest.</p>
 
   <h3>To give a room ahead of arrival</h3>
+  <p>From the guest's own panel: <span class="ui">More options</span>, <span class="ui">Assign room</span> (for a booking still to arrive with no room). The window is for that guest only, so steps 1 and 2 below are skipped. Or, for any booking:</p>
   <ol class="steps">
     <li>Click <span class="ui">Assign room</span>, at the top right of <span class="ui">Rooms</span> and of the <span class="ui">Calendar</span> (A1.7). It is offered only to people who may change bookings.</li>
     <li>The window <span class="ui">Assign a room</span> says <span class="msg">“Give an arriving booking a room before they get here.”</span> and the business date. Under <span class="ui">Waiting for a room</span> are the bookings that are confirmed, have a room type and no room number yet: the guest, the room type, the dates and the reference. Click one.</li>
-    <li>Under <span class="ui">Room</span>, choose a room from <span class="ui">Choose a room…</span>. Each line is the room number, its type and its rack rate, and <span class="msg">“(different type)”</span> after a room of another type. The list leaves out rooms that are out of service and rooms with a guest in them now.</li>
+    <li>Under <span class="ui">Room</span>, tap a room tile, as at check-in (below): the type booked first, each with its state, and <span class="msg">“(different type)”</span> under a room of another type. A room out of service, blocked on the stay's nights or with a guest in it then is greyed with why. For a booking arriving on a later day a dirty room can be chosen: it is cleaned before they come.</li>
     <li>Click <span class="ui">Assign the room</span>. The message is <span class="msg">“A3 Test Desai is in room 204”</span> (the guest and the room). If the room is not the type booked, it adds <span class="msg">“Note: … is not the room type they booked.”</span></li>
   </ol>
 
   <figure class="shot" id="fig-A3-04">
-    <img src="img/A3-T1.png" alt="The Assign a room window: the Waiting for a room list with A3 Test Desai chosen, the Room list showing 204 Superior, and Assign the room">
+    <img src="img/A3-T1.png" alt="The Assign a room window: the Waiting for a room list with a booking chosen, the room tiles with 208 chosen, and Assign the room">
     <figcaption><b>Figure A3-04.</b> Assign a room: give an arriving booking a room.</figcaption>
     <ol class="callouts">
       <li>Waiting for a room: the bookings with no room yet</li>
-      <li>Room: the room chosen, 204</li>
+      <li>Room: the tile chosen, 208</li>
       <li>Assign the room</li>
     </ol>
   </figure>

@@ -105,7 +105,7 @@ describe("the desk's printed bill, from the Bill tab", () => {
       </QueryClientProvider>,
     );
     /* The button says what it opens (D24-25), not "Invoice". */
-    fireEvent.click(screen.getByRole("button", { name: "Proforma bill" }));
+    await fromMore("Proforma bill");
     await screen.findAllByText("Riverside Test Hotel");
     return sheet();
   };
@@ -175,3 +175,9 @@ describe("the proforma bill's night to be posted tonight", () => {
     expect(sheet()).not.toContain("To be posted tonight");
   });
 });
+
+/* The Bill tab's rarer acts are under More (2 December). */
+async function fromMore(name: string) {
+  fireEvent.keyDown(await screen.findByRole("button", { name: "More" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+}

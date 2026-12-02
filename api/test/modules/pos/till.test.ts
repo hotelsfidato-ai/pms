@@ -2100,7 +2100,8 @@ describe("day end", () => {
       businessDate: string;
       summary: { settledOrders: number; settledValue: number;
                  byMethod: Record<string, number> };
-      blockers: { id: string; reason: string; detail: string | null }[];
+      blockers: { id: string; reason: string; detail: string | null;
+                  orders?: { id: string; orderNo: string }[] }[];
       cash: { opening: number; expected: number; counted: number | null;
               variance: number | null; waiting: number };
       movements: { kind: string; amount: number; reason: string }[];
@@ -2121,6 +2122,8 @@ describe("day end", () => {
        settle rather than hunting the floor. */
     expect(blocker!.detail).toContain(order.orderNo);
     expect(blocker!.reason).toMatch(/will not decide which/i);
+    /* Each by id too, so the Day end links it to the Till (UXO-24). */
+    expect(blocker!.orders).toContainEqual({ id: order.id, orderNo: order.orderNo });
 
     const close = await post("/api/hotels/5EL/till/day-end/close", {});
     expect(close.status).toBe(409);

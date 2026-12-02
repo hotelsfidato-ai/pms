@@ -20,9 +20,9 @@ const asked: string[] = [];
 /** Bill to: Company, then the company, once its option has loaded. */
 const nameTheCompany = async () => {
   fireEvent.click(screen.getByRole("tab", { name: "Company" }));
-  await screen.findByRole("option", { name: "Tata Motors" });
-  fireEvent.change(screen.getByLabelText(/^Company/, { selector: "select" }),
-    { target: { value: "co-1" } });
+  /* A searchable picker since PAT-05 (D27-400). */
+  fireEvent.click(screen.getByLabelText(/^Company/, { selector: "button" }));
+  fireEvent.click(await screen.findByRole("option", { name: /^Tata Motors/ }));
 };
 
 beforeEach(() => {

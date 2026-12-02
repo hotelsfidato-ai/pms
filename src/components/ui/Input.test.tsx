@@ -2,6 +2,10 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Input, NativeSelect, Textarea } from "./Input";
 import { Dialog, DialogContent } from "./Overlays";
+import { SearchInput } from "./Misc";
+import { Combobox } from "./Combobox";
+import { DatePicker } from "./DatePicker";
+import { FilterBar } from "./FilterBar";
 
 /* ══════════════════════════════════════════════════════════════════
    BOXES AND CLOSE UNDER A THUMB — STO-9, 16 September
@@ -44,5 +48,29 @@ describe("form boxes under a finger", () => {
     );
     const cls = screen.getByRole("button", { name: "Close" }).className;
     expect(cls).toMatch(/\bpointer-coarse:p-3\.5\b/);
+  });
+});
+
+/* VIS-01 (D27-400): the kit parts STO-9 missed - search, the pickers, a
+   filter's X, a toast's X and the table's pages. */
+describe("the rest of the kit under a finger", () => {
+  const big = (el: HTMLElement) => {
+    expect(el.className).toMatch(/\bpointer-coarse:h-11\b/);
+    expect(el.className).toContain("pointer-coarse:text-[16px]");
+  };
+
+  it("search, a picker and a date are 44px tall with 16px text", () => {
+    render(<SearchInput aria-label="Search guests" />);
+    big(screen.getByRole("searchbox"));
+    render(<Combobox id="pick" onChange={() => {}} options={[]} />);
+    big(document.getElementById("pick")!);
+    render(<DatePicker id="when" onChange={() => {}} />);
+    big(document.getElementById("when")!);
+  });
+
+  it("a filter chip's X is 44px under a finger", () => {
+    render(<FilterBar search="204" onSearchChange={() => {}} />);
+    const x = screen.getByRole("button", { name: "Remove “204”" });
+    expect(x.className).toMatch(/\bpointer-coarse:p-4\b/);
   });
 });

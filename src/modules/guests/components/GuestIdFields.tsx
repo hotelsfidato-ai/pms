@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Field, Input, NativeSelect, Switch, Term, fieldProps } from "@/components/ui";
 import { useCurrentHotel } from "@/lib/session";
 import {
@@ -93,9 +94,12 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
 
   const set = (patch: Partial<GuestId>) => onChange({ ...value, ...patch });
   const s = guestIdState(value, today);
+  /* A WRONG DOCUMENT IS SAID ONCE A BOX IS LEFT (PAT-22), not at the first
+     digit of twelve; the greyed button's own line says it meanwhile. */
+  const [left, setLeft] = useState(false);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" onBlurCapture={() => setLeft(true)}>
       <Field label="Nationality"
         hint={<>Two letters, IN for India. Anything else puts the stay on the <Term name="formC">Form III</Term> register.</>}>
         {(f) => (
@@ -155,7 +159,7 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
               Form III still needs: {s.formIII.join(", ")}.
             </p>
           )}
-          {s.wrong && <p className="text-sm text-brand-red-700" data-id-wrong>{s.wrong}</p>}
+          {s.wrong && left && <p className="text-sm text-brand-red-700" data-id-wrong>{s.wrong}</p>}
           {s.expired.length > 0 && (companion ? (
             <p className="text-sm text-warning-dark">{s.expired.join(" ")} It is recorded as typed.</p>
           ) : (

@@ -235,6 +235,10 @@ const MENU = grant("menu", "edit", "Changing the menu");
    the owner, an administrator and the GM, the people who set the hotel up
    (the owner's answer, 25 September). `room_config` is exactly those three. */
 const TILL_SETUP = grant("room_config", "edit", "Setting up the restaurant's tables");
+/* Closing the restaurant early, and reopening it (UXO-32, D27-400): it stops
+   every new order, so Restaurant setup's three, no longer every waiter - the
+   till's rule let any of them shut the restaurant (closeOutlet.test.ts). */
+const OUTLET_CLOSE = grant("room_config", "edit", "Closing the restaurant early");
 /* Table booking (D27-224): a guest's request is answered by whoever may ring
    an order; the restaurant's booking hours are Restaurant setup's. An outside
    diner's booking and every booking on the night - arrived, seated (which
@@ -480,6 +484,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   /* A section's tax heading on the Menu screen (D22-4): the menu's, as the
      import that also sets it. The tax card's own picker stays GST. */
   [`POST ${H}/till/menu/categories/:id/tax-kind`]: MENU,
+  /* A section on the Liquor bill (279): the menu's, as its tax heading. */
+  [`POST ${H}/till/menu/categories/:id/liquor-bill`]: MENU,
   [`POST ${H}/till/menu/items/:id/toggle`]: MENU,
   [`PUT ${H}/till/menu/items/:id/variations`]: MENU,  // the whole set, D27-192
   [`POST ${H}/till/menu/addon-groups`]: MENU,
@@ -512,7 +518,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   /* The voluntary service charge, ticked with the guest's agreement (260). */
   [`POST ${H}/till/orders/:id/service-charge`]: TILL,
   [`POST ${H}/till/orders/:id/separate-bills`]: TILL,  // the owner, 25 Nov
-  [`POST ${H}/till/outlet/:outlet/closed`]: TILL,
+  [`POST ${H}/till/outlet/:outlet/closed`]: OUTLET_CLOSE,  // UXO-32
   [`POST ${H}/till/orders/:id/printed`]: TILL,
   [`POST ${H}/till/orders/:id/clear`]: TILL,
   [`PATCH ${H}/till/orders/:id`]: TILL,
@@ -565,6 +571,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/till/setup/restaurant`]: TILL_SETUP,
   [`POST ${H}/till/setup/packing`]: TILL_SETUP,  // D27-359
   [`POST ${H}/till/setup/service-charge`]: TILL_SETUP,  // 264
+  [`POST ${H}/till/setup/reasons`]: TILL_SETUP,  // 278, UXO-09
   [`POST ${H}/till/setup/sections`]: TILL_SETUP,
   [`PATCH ${H}/till/setup/sections/:id`]: TILL_SETUP,
   [`POST ${H}/till/setup/sections/:id/off`]: TILL_SETUP,

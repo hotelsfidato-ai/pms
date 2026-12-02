@@ -15,6 +15,13 @@
   --color-ink-700: #142b3a;
   --color-ink-600: #24384a;
 
+  /* ── Text on navy (VIS-03, D27-400): three steps instead of thirteen.
+     Faint is the floor: 55% white is about 6:1 on ink-900, where the old
+     35% section labels were 3.1:1 and the 25% folded count 2.2:1. ─── */
+  --color-on-navy: #ffffff;
+  --color-on-navy-muted: rgb(255 255 255 / 0.72);
+  --color-on-navy-faint: rgb(255 255 255 / 0.55);
+
   /* ── Grey ramp (from guide) ───────────────────────────────────── */
   --color-grey-700: #354552;
   --color-grey-600: #4c5b67;
@@ -198,8 +205,6 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   /* Sheets: Apple's drawer feel (Ionic's iOS curve), fast then settling. */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  /* The old name, still used by the press utilities and the rings. */
-  --ease-out-quiet: var(--ease-out);
   --duration-quick: 120ms;
   --duration-menu: 160ms;
   --duration-base: 200ms;
@@ -247,8 +252,10 @@
   .tabular,
   th[data-numeric],
   td[data-numeric] {
+    /* tabular-nums alone (VIS-02): a feature list with "tnum" here
+       REPLACED body's cv02-cv11 list, so 4, 6 and 9 changed shape
+       between a money cell and the sentence beside it. */
     font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum";
   }
 
   ::selection {
@@ -372,7 +379,8 @@
    Radix drives [data-state] on every floating surface, and waits for
    the closing animation before it unmounts, so these are keyframes.
    Each surface moves along one path: in the way it came, out the same
-   way, faster out than in. Only opacity and transform ever animate, so
+   way, faster out than in. Only opacity and transform (or its `scale`
+   and `translate` properties) ever animate, so
    nothing on the page under it moves (no layout, no reflow).
    Durations and curves are the @theme tokens above.
    ══════════════════════════════════════════════════════════════════ */
@@ -387,16 +395,19 @@
   to { opacity: 0; }
 }
 
-/* Centred dialogs: a fade and a slight swell from 0.96, from the centre
-   (a dialog belongs to no trigger). The translate is its positioning. */
+/* `scale` alone, not `transform: translate(-50%,-50%) scale()` (MOT-01,
+   D27-400). Tailwind 4's -translate-x-1/2 is the `translate` PROPERTY,
+   which adds to `transform`: every dialog sat a second half-size up and
+   left for the 160 ms and then jumped to the centre. A fade and a slight
+   swell from 0.96, from the centre: a dialog belongs to no trigger. */
 @keyframes fidato-pop-in {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  from { opacity: 0; scale: 0.96; }
+  to { opacity: 1; scale: 1; }
 }
 
 @keyframes fidato-pop-out {
-  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  to { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+  from { opacity: 1; scale: 1; }
+  to { opacity: 0; scale: 0.96; }
 }
 
 /* Menus, popovers, tooltips: 4px out of their trigger, grown from it.

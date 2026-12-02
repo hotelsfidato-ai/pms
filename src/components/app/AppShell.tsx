@@ -8,6 +8,7 @@ import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { OfflineBar } from "./OfflineBar";
 import { CommandPalette } from "./CommandPalette";
+import { ScreenError } from "./ScreenError";
 import { TestHotelStripe, TestPrintWatermark } from "./TestHotel";
 import { PasswordDue } from "@/modules/admin";
 import { Toaster, TooltipProvider } from "@/components/ui";
@@ -151,7 +152,7 @@ export function AppShell() {
                 page they happen to be on. Hidden when printing: an
                 invoice does not carry the desk's sync state. */}
             <div className="print:hidden"><OfflineBar /></div>
-            <Outlet />
+            <ScreenError path={pathname}><Outlet /></ScreenError>
             <PasswordDue />
           </main>
         </div>

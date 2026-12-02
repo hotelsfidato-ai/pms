@@ -53,7 +53,9 @@ afterAll(async () => {
 
 describe("a sign-in", () => {
   it("is written once, however many requests carry it, with its device and address", async () => {
-    const headers = new Headers({ "user-agent": DEVICE, "x-forwarded-for": `${ADDRESS}, 10.0.0.1` });
+    /* SEC-13: the address nginx saw, never the one the caller wrote first. */
+    const headers = new Headers({
+      "user-agent": DEVICE, "x-real-ip": ADDRESS, "x-forwarded-for": `10.9.9.9, ${ADDRESS}` });
     const signedIn = Math.floor(RUN / 1000);
     await noteSignIn(uid("clerk"), signedIn, headers);
     await noteSignIn(uid("clerk"), signedIn, headers);

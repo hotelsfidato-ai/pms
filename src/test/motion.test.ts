@@ -38,12 +38,12 @@ describe("motion tokens", () => {
     for (const d of durations) expect(Number(d[2])).toBeLessThanOrEqual(320);
   });
 
-  it("every keyframe animates only opacity, transform or a filter", () => {
+  it("every keyframe animates only opacity, transform (scale, translate) or a filter", () => {
     const frames = [...CSS.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?)\n\}/g)];
     expect(frames.length).toBeGreaterThan(5);
     for (const [, name, body] of frames) {
-      const props = [...body.matchAll(/([a-z-]+):/g)].map((m) => m[1]);
-      for (const p of props) expect([name, p]).toEqual([name, expect.stringMatching(/^(opacity|transform|filter)$/)]);
+      const props = [...(body ?? "").matchAll(/([a-z-]+):/g)].map((m) => m[1]);
+      for (const p of props) expect([name, p]).toEqual([name, expect.stringMatching(/^(opacity|transform|scale|translate|filter)$/)]);
     }
   });
 });

@@ -2,9 +2,9 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { Banknote, Printer } from "lucide-react";
-import { moneyPrecise } from "@/lib/format";
+import { moneyPrecise, parseAmount, amountError } from "@/lib/format";
 import {
-  Button, Field, Input, NativeSelect, Textarea, toast,
+  Button, Field, Input, NativeSelect, Textarea, toast, fieldProps,
   Dialog, DialogContent, DialogTrigger,
 } from "@/components/ui";
 import { getRefundOptions, giveRefund, type RefundBill } from "../data/refunds";
@@ -87,8 +87,13 @@ function RefundDialog({
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [pressKey, setPressKey] = useState(() => crypto.randomUUID());
-  const value = Number(amount) || 0;
+  const value = parseAmount(amount) ?? 0;
   const needsReference = way !== undefined && way.kind !== "cash";
+  const why = !way ? "Choose how it goes back."
+    : value <= 0 ? "Type the amount."
+    : value > way.upTo ? `At most ${moneyPrecise(way.upTo)} back by ${way.label}.`
+    : needsReference && !reference.trim() ? "Type the reference."
+    : !reason.trim() ? "Say why." : null;
   /* CASH TO THE RUPEE (D27-337 (d)): the bill keeps the exact refund, the
      drawer hands over the nearest rupee. The server works it out the same way. */
   const roundOff = way?.kind === "cash" ? Math.round((Math.round(value) - value) * 100) / 100 : 0;
@@ -119,9 +124,9 @@ function RefundDialog({
               </NativeSelect>
             )}
           </Field>
-          <Field label="Amount">
-            {({ id }) => (
-              <Input id={id} numeric inputMode="decimal" value={amount}
+          <Field label="Amount" error={amountError(amount)}>
+            {(f) => (
+              <Input {...fieldProps(f)} numeric inputMode="decimal" value={amount} placeholder="-"
                 onChange={(e) => setAmount(e.target.value)} />
             )}
           </Field>
@@ -155,11 +160,12 @@ function RefundDialog({
             <p>{VOUCHER}</p>
           </div>
 
+          {/* A greyed button says why (UXF-25). */}
+          {why && <p className="text-sm text-grey-600 text-right" data-why-greyed>{why}</p>}
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button variant="primary" loading={saving}
-              disabled={!way || value <= 0 || value > way.upTo || !reason.trim()
-                        || (needsReference && !reference.trim())}
+              disabled={why !== null}
               onClick={async () => {
                 setSaving(true);
                 try {

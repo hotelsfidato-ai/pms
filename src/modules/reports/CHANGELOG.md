@@ -11,6 +11,24 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-29 · The Manager report for any day (Amrapali, via the owner; D27-396)
+
+**Asked for:** "Need day wise manager report to download."
+
+**Shipped:** `pages/ManagerReport.tsx` has an As on date (opens on the business date, max the business date), as
+Money owed by age has; the screen, PDF, Excel, CSV and Email ask for that day through DocumentReport's own query. No
+server change: `managerReport(asOn)` already built Today, PTD (its month) and YTD (its 1 April) from the date asked.
+Manual A11.3.
+
+**Proved:** `api/test/modules/reports/managerPastDay.test.ts` (1, new): the latest past day with room revenue - its
+Room Charges Today, PTD and YTD equal `dailyFigures` for that day, its month to it and its financial year to it; "As
+on Date" is that day; the CSV's file name carries it. It passes on cp6's server too (the server was already right; it
+is the cover the brief asked for). `src/modules/reports/managerReportDay.test.tsx` (1, new): opens on the business
+date with max the business date, a day chosen is asked for and its PDF is `manager.pdf?asOn=<day>`; with the page
+taken back to cp6 it failed (no As on box).
+
+---
+
 ## 2026-11-16 · Arrivals, All bookings and Walk-ins as files need the download right (the owner, 16 November)
 
 **Asked for:** "yes to arrivals and bookings needing download right" (the recommendation: whole guest lists as files

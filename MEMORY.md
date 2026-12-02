@@ -6561,6 +6561,36 @@ copy will see of theirs.**
 
 ---
 
+### 485 · The local Postgres dies when a chat session ends (26 and 29 November)
+
+Twice the keeper-started Postgres stopped exactly when the master's chat session ended (pg.log: 0xC000026B, the
+app-close signal, 26 Nov 20:35 and again later), and a helper found it down at the start of its next run. A helper
+correctly reported it instead of starting it. **The rule:** at the start of every resumed session, and before
+sending any helper that needs the database, check `pg_isready` on 55432 and start it through the WMI keeper
+(local-postgres-start) if it is down.
+
+---
+
+### 484 · A helper's: `npx eslint` downloaded a package nobody approved (25 November)
+
+The Wave 2 restaurant helper ran `npx eslint` to lint its files. The project has no ESLint, so npx fetched
+eslint@10.15.0 from the internet into its cache - a download of untrusted code, the kind that needs the owner's yes.
+Nothing in the repository changed. **The rule:** npx only for a tool already in node_modules; a helper's brief says so
+(the Wave 3 briefs did).
+
+---
+
+### 483 · MINE: I ran a heavy job while the gates ran, and spoiled the run (25 November)
+
+Release 24's full gates (separate food and liquor bills, 68e5eb02) were in the website tests when the owner asked for a
+code map; I built it at once. Its 3D layout is a two-minute, all-cores job, and I ran it twice. Twelve unrelated test
+files (sign-out, key cards, leads, contracts...) failed on "Timeout calling fetch" and the n8n backup test on 20 s.
+Nothing in the code was wrong; an hour of gates was lost and had to start again. **The rule:** while gates run, do only
+light work on this machine - reading, writing, git. Anything that loads the processor (a build, a layout, a video, a
+second test run) waits for the gates, or the gates wait for it.
+
+---
+
 ### 482 · Helpers': the one-render queue raced (21 November)
 
 Four helpers each waited for "no render running" by their own check. When A9's render ended, A1's and A12's

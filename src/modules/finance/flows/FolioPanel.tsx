@@ -1,5 +1,5 @@
 import { ReadyReasons, AskGmDialog } from "@/modules/front-desk";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Undo2, Plus, Receipt, LogOut, Printer, ArrowLeftRight, Pencil, Wallet,
@@ -8,17 +8,17 @@ import {
 import { cn } from "@/lib/cn";
 import { useCurrentHotel, useRole } from "@/lib/session";
 import { can } from "@/lib/permissions";
-import { money, moneyPrecise, dateShort } from "@/lib/format";
+import { money, moneyPrecise, dateShort, parseAmount, amountError } from "@/lib/format";
 import {
   CHARGE_CATEGORIES, payingWays, canCheckOut,
   type ChargeCategory,
 } from "@/lib/rules";
 import { getRateBeforeGst, getTaxRate } from "@/modules/finance/data/tax";
 import {
-  Button, Checkbox, Field, Input, NativeSelect, StatusPill, Tooltip, toast, Textarea, fieldProps,
+  Button, Checkbox, Combobox, Field, Input, NativeSelect, StatusPill, Tooltip, toast, Textarea, fieldProps,
   Dialog, DialogContent, DialogTrigger,
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
-  DropdownMenuItem, DropdownMenuLabel,
+  DropdownMenuItem, DropdownMenuLabel, Menu, MenuItem,
 } from "@/components/ui";
 import { getFolioPostings, getFolioBalance, postCharge, reverseCharge, settle, reverseChargeAllowed, editCharge, changeRate, changePaymentMethod, type BillLine, type SettleInput } from "@/modules/finance/data/postings";
 import { checkOut, earlyArrival, expressCheckIn, leavingEarly, LeavingEarlyStep, type StayRow } from "@/modules/front-desk";
@@ -177,9 +177,153 @@ export function FolioPanel({
     enabled: stay.status === "due-in",
   });
 
+  /* THE CHECK-OUT, ONE FUNCTION for the Check out button and for "Take
+     payment and check out" (UXF-01). A refusal with a reason is read in the
+     window that asked; the late reason and the next destination are other
+     steps (`why` carries the server's words for the panel's line). */
+  /* PAID, BUT NOT OUT (UXF-01): the payment stands - it is its own posting -
+     and the panel says in red that the guest is still in the house, and why. */
+  const [notOut, setNotOut] = useState<string | null>(null);
+  const [more, setMore] = useState<"proforma" | "split" | "rate" | null>(null);
+  const shutMore = (o: boolean) => { if (!o) setMore(null); };
+  const outFor = async (earlyReason?: string): Promise<{ ok: boolean; reason?: string; why?: string }> => {
+    const res = await checkOut(hotelId, stay.id,
+      earlyReason ? { earlyReason } : undefined, nextDestination.trim());
+    if (res.ok) {
+      setNotOut(null);
+      toast.success(`${stay.guest} checked out`, `Room ${stay.roomNumber} is now dirty and on housekeeping's board.`);
+      checkedOut();
+      return { ok: true };
+    }
+    /* THE WAY THROUGH, not another toast.
+       This refusal used to be a dead end: press, read why it
+       will not work, press again. Five identical toasts stacked
+       up in the owner's screenshot, which is what that loop
+       looks like. Rule 6 says a blocked action is shown with
+       its reason; it does not say the reason is the end of the
+       conversation. */
+    if (res.needs === "late-reason") {
+      setLateOut(true);
+      return { ok: false, why: res.reason };
+    }
+    /* A foreigner in the room under an Indian lead (D27-382): only the
+       server knows, so its refusal opens the box. */
+    if (res.needs === "next-destination") {
+      setForeignCompanion(true);
+      toast.error("Could not check out", res.reason);
+      return { ok: false, why: res.reason };
+    }
+    /* Any other refusal is read INSIDE the dialog, which stays open
+       with the leaving-early reason as typed (UXF-03, D27-400). */
+    return { ok: false, reason: res.reason };
+  };
+  const mayLeave = mayCheckOut && !gone;
+  const nextDestinationField = foreign && (
+    <Field label="Next destination" required
+      hint="Form III reports where a foreign guest goes next.">
+      {({ id }) => (
+        <Input id={id} value={nextDestination}
+          onChange={(e) => setNextDestination(e.target.value)} />
+      )}
+    </Field>
+  );
+
   return (
     <div className="space-y-5">
       <BalanceHeader stay={stay} balance={billed} toCome={toCome} />
+
+      {/* THE NEXT ACT, AT THE TOP (UXF-26): Settle while money is owed, Check
+          out once it is not - full size, above the lines, never below the
+          fold. The rarer acts sit under it, small. Rule 6: a blocked check-out
+          stays in view, with its reason. */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {mayPay && (
+            <SettleDialog
+              payer={stay.guest}
+              primary={due > 0 && stay.status !== "due-in"}
+              size="md"
+              balance={due}
+              folios={folios}
+              active={only}
+              businessDate={businessDate}
+              roundCash
+              advance={stay.status === "due-in" && advance.data ? advance.data.advance?.owed ?? 0 : null}
+              pay={(input, key) => settle(hotelId, stay.id, input, key)}
+              onDone={refresh}
+              {...(mayPrint ? { billPath: `/h/${hotelId}/stays/${stay.id}/bill` } : {})}
+              {...(mayLeave && (stay.status === "in-house" || stay.status === "due-out") ? {
+                thenCheckOut: {
+                  hotelId, stayId: stay.id, fields: nextDestinationField,
+                  ready: !foreign || Boolean(nextDestination.trim()),
+                  run: async (earlyReason: string | undefined, taken: string) => {
+                    let res: { ok: boolean; reason?: string; why?: string };
+                    try {
+                      res = await outFor(earlyReason);
+                    } catch {
+                      res = { ok: false, reason: "The check-out could not be sent. Press Check out again." };
+                    }
+                    if (!res.ok) {
+                      const why = res.reason ?? res.why;
+                      setNotOut(`${taken} received, but ${stay.guest} is not checked out${why ? `: ${why}` : "."}`);
+                    }
+                    return res;
+                  },
+                },
+              } : {})}
+            />
+          )}
+          {mayLeave && (
+            <CheckOutButton
+              allowed={(checkoutPermitted?.allowed ?? false)
+                       && (!foreign || Boolean(nextDestination.trim()))}
+              reason={checkoutPermitted?.reason}
+              guest={stay.guest}
+              room={stay.roomNumber}
+              hotelId={hotelId}
+              stayId={stay.id}
+              onCheckOut={outFor}
+            />
+          )}
+        </div>
+        {mayLeave && nextDestinationField}
+        {mayLeave && checkoutPermitted?.reason && (
+          <p className="text-xs text-brand-red-700" data-checkout-reason>
+            {checkoutPermitted.reason}
+          </p>
+        )}
+        {mayLeave && notOut && (
+          <p className="rounded-lg border border-brand-red-100 bg-brand-red-50 px-3 py-2.5 text-sm text-brand-red-700"
+            role="alert" data-not-checked-out>
+            {notOut}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {mayCharge && (
+            <AddChargeDialog
+              hotelId={hotelId}
+              stay={stay}
+              businessDate={businessDate}
+              onDone={refresh}
+            />
+          )}
+          {/* The rarer acts under one More (the owner, 2 December), as the
+              Till's: the daily ones above stand out. */}
+          {(mayPrint || mayCharge || mayEdit) && (
+            <Menu label="More" align="start">
+              {mayPrint && <MenuItem icon={Printer} onSelect={() => setMore("proforma")}>Proforma bill</MenuItem>}
+              {mayCharge && <MenuItem icon={SplitIcon} onSelect={() => setMore("split")}>Split the bill</MenuItem>}
+              {mayEdit && <MenuItem icon={Pencil} onSelect={() => setMore("rate")}>Change rate</MenuItem>}
+            </Menu>
+          )}
+        </div>
+        {mayPrint && <InvoiceDialog hotelId={hotelId} stayId={stay.id}
+          open={more === "proforma"} onOpenChange={shutMore} />}
+        {mayCharge && <SplitBillDialog hotelId={hotelId} stayId={stay.id} onDone={refresh}
+          open={more === "split"} onOpenChange={shutMore} />}
+        {mayEdit && <ChangeRateDialog hotelId={hotelId} stay={stay} onDone={refreshAll}
+          open={more === "rate"} onOpenChange={shutMore} />}
+      </div>
 
       <FolioStrip folios={folios} active={only} onPick={setOnly} />
 
@@ -196,34 +340,6 @@ export function FolioPanel({
         stay={stay}
         onChanged={refresh}
       />
-
-      <div className="flex flex-wrap gap-2">
-        {mayCharge && (
-          <AddChargeDialog
-            hotelId={hotelId}
-            stay={stay}
-            businessDate={businessDate}
-            onDone={refresh}
-          />
-        )}
-        {mayPay && (
-          <SettleDialog
-            payer={stay.guest}
-            primary={due > 0 && stay.status !== "due-in"}
-            balance={due}
-            folios={folios}
-            active={only}
-            businessDate={businessDate}
-            roundCash
-            advance={stay.status === "due-in" && advance.data ? advance.data.advance?.owed ?? 0 : null}
-            pay={(input, key) => settle(hotelId, stay.id, input, key)}
-            onDone={refresh}
-          />
-        )}
-        {mayPrint && <InvoiceDialog hotelId={hotelId} stayId={stay.id} />}
-        {mayCharge && <SplitBillButton hotelId={hotelId} stayId={stay.id} onDone={refresh} />}
-        {mayEdit && <ChangeRateButton hotelId={hotelId} stay={stay} onDone={refreshAll} />}
-      </div>
 
       {lateOut && (
         <LateCheckOutFlow
@@ -250,51 +366,6 @@ export function FolioPanel({
         </div>
       )}
 
-      {/* Rule 6 — blocked, visible, and it says why */}
-      {mayCheckOut && !gone && <div className="pt-4 border-t border-grey-200 space-y-3">
-        {foreign && (
-          <Field label="Next destination" required
-            hint="Form III reports where a foreign guest goes next.">
-            {({ id }) => (
-              <Input id={id} value={nextDestination}
-                onChange={(e) => setNextDestination(e.target.value)} />
-            )}
-          </Field>
-        )}
-        <CheckOutButton
-          allowed={(checkoutPermitted?.allowed ?? false)
-                   && (!foreign || Boolean(nextDestination.trim()))}
-          reason={checkoutPermitted?.reason}
-          guest={stay.guest}
-          room={stay.roomNumber}
-          hotelId={hotelId}
-          stayId={stay.id}
-          onCheckOut={async (earlyReason) => {
-            const res = await checkOut(hotelId, stay.id,
-              earlyReason ? { earlyReason } : undefined, nextDestination.trim());
-            if (res.ok) {
-              toast.success(`${stay.guest} checked out`, `Room ${stay.roomNumber} is now dirty and on housekeeping's board.`);
-              checkedOut();
-              return;
-            }
-            /* THE WAY THROUGH, not another toast.
-               This refusal used to be a dead end: press, read why it
-               will not work, press again. Five identical toasts stacked
-               up in the owner's screenshot, which is what that loop
-               looks like. Rule 6 says a blocked action is shown with
-               its reason; it does not say the reason is the end of the
-               conversation. */
-            if (res.needs === "late-reason") {
-              setLateOut(true);
-              return;
-            }
-            /* A foreigner in the room under an Indian lead (D27-382): only the
-               server knows, so its refusal opens the box. */
-            if (res.needs === "next-destination") setForeignCompanion(true);
-            toast.error("Could not check out", res.reason);
-          }}
-        />
-      </div>}
     </div>
   );
 }
@@ -858,24 +929,10 @@ function MethodButton({
    reason. Every night already charged is corrected to it - a closed day's
    through Closed days, where it shows with its old and new figures - and
    the night audit charges the nights to come at it. All or nothing: if one
-   night cannot be corrected, the server says which and nothing changes. */
-function ChangeRateButton({
-  hotelId, stay, onDone,
-}: {
-  hotelId: string; stay: Stay; onDone: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>Change rate</Button>
-      <ChangeRateDialog hotelId={hotelId} stay={stay} open={open} onOpenChange={setOpen} onDone={onDone} />
-    </>
-  );
-}
-
-/** The same dialog, opened from the booking panel's menu before check-in too
-    (D27-187): the agreed rate changes, and with nothing charged yet nothing
-    is posted. */
+   night cannot be corrected, the server says which and nothing changes.
+   Opened from the Bill tab's More, and from the booking panel's menu before
+   check-in too (D27-187): the agreed rate changes, and with nothing charged
+   yet nothing is posted. */
 export function ChangeRateDialog({
   hotelId, stay, open, onOpenChange: setOpen, onDone,
 }: {
@@ -1082,7 +1139,10 @@ function AddChargeDialog({
   onDone: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [category, setCategory] = useState<ChargeCategory>("Food");
+  /* NO CATEGORY UNTIL ONE IS CHOSEN (D27-400 wave 2, from UXF-25): it opened
+     on Food, so a laundry charge left as it opened was billed as food. A
+     pick from the hotel's list fills it. */
+  const [category, setCategory] = useState<ChargeCategory | "">("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
   const [taxable, setTaxable] = useState(true);
@@ -1096,7 +1156,7 @@ function AddChargeDialog({
   const [allowReason, setAllowReason] = useState("");
   const mayAllow = (["owner", "admin", "gm"] as string[]).includes(useRole());
 
-  const value = Number(amount) || 0;
+  const value = parseAmount(amount) ?? 0;
 
   /* THE HOTEL'S EXTRA CHARGES (the owner's D27-259 Q3): a pick fills the
      words, the price and the column; each can still be changed. */
@@ -1153,7 +1213,7 @@ function AddChargeDialog({
                     setCategory(FROM_LIST[pick.category] ?? "Miscellaneous");
                   }}>
                   <option value="">Choose, or type below</option>
-                  {listed.map((i) => <option key={i.id} value={i.id}>{i.name} · {money(i.rate ?? 0)}</option>)}
+                  {listed.map((i) => <option key={i.id} value={i.id}>{i.name} · {i.rate === null ? DASH_MARK : money(i.rate)}</option>)}
                 </NativeSelect>
               )}
             </Field>
@@ -1163,8 +1223,9 @@ function AddChargeDialog({
               <NativeSelect
                 id={id}
                 value={category}
-                onChange={(e) => setCategory(e.target.value as ChargeCategory)}
+                onChange={(e) => setCategory(e.target.value as ChargeCategory | "")}
               >
+                <option value="">-</option>
                 {CHARGE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
               </NativeSelect>
             )}
@@ -1181,15 +1242,15 @@ function AddChargeDialog({
             )}
           </Field>
 
-          <Field label="Amount" hint="Before tax">
-            {({ id }) => (
+          <Field label="Amount" hint="Before tax" error={amountError(amount)}>
+            {(f) => (
               <Input
-                id={id}
+                {...fieldProps(f)}
                 numeric
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 inputMode="decimal"
-                placeholder="0"
+                placeholder="-"
               />
             )}
           </Field>
@@ -1227,8 +1288,10 @@ function AddChargeDialog({
             <div className="rounded-lg border border-grey-200 bg-grey-50 p-3 space-y-2" data-over-limit>
               <p className="text-base text-ink-900">{overLimit}</p>
               {mayAllow ? (
-                <Input aria-label="Why it is allowed" placeholder="Why it is allowed"
-                  value={allowReason} onChange={(e) => setAllowReason(e.target.value)} />
+                /* A visible label (UXF-33): it is an audit field. */
+                <Field label="Why it is allowed">
+                  {(f) => <Input {...fieldProps(f)} value={allowReason} onChange={(e) => setAllowReason(e.target.value)} />}
+                </Field>
               ) : (
                 <p className="text-sm text-grey-600">
                   The owner, an administrator or the general manager can allow it.
@@ -1237,13 +1300,20 @@ function AddChargeDialog({
             </div>
           )}
 
+          {/* A greyed button says why (UXF-25). */}
+          {(!category || !description.trim() || !(value > 0)) && (
+            <p className="text-sm text-grey-600 text-right" data-why-greyed>
+              {!category ? "Choose the category." : !description.trim() ? "Type what the charge is for." : "Type the amount."}
+            </p>
+          )}
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button variant="primary"
               /* More than zero (QA FI-4, FI-20). */
-              disabled={!description.trim() || !(value > 0)}
+              disabled={!category || !description.trim() || !(value > 0)}
               loading={saving}
               onClick={async () => {
+                if (!category) return;
                 setSaving(true);
                 try {
                   const res = await postCharge(hotelId, stay.id, {
@@ -1255,7 +1325,7 @@ function AddChargeDialog({
                     /* What was STORED, not the preview (FI-11). */
                     toast.success("Charge posted", `${res.data
                       ? money(res.data.amount + res.data.tax) : money(value + (tax ?? 0))} on room ${stay.roomNumber}`);
-                    setDescription(""); setAmount(""); setOverLimit(null); setAllowReason("");
+                    setCategory(""); setDescription(""); setAmount(""); setOverLimit(null); setAllowReason("");
                     setOpen(false);
                     onDone();
                   } else if (res.needs === "credit-limit") {
@@ -1281,8 +1351,21 @@ function AddChargeDialog({
     (D27-305 (10)) - one dialog, one payment door; `pay` names the bill. */
 export function SettleDialog({
   payer, primary, balance, folios = [], active = null, businessDate, credit = "guest", roundCash = false,
-  advance = null, pay, onDone,
+  advance = null, pay, onDone, size = "sm", thenCheckOut, billPath,
 }: {
+  /** The trigger's size: full on the Bill tab, where it is the next act (UXF-26). */
+  size?: "sm" | "md";
+  /** The printed bill, offered as "Open bill" on the payment's message (UXF-21). */
+  billPath?: string;
+  /** TAKE PAYMENT AND CHECK OUT, one act (UXF-01, the owner's D27-400 (5)): a
+      guest in the house paying the whole bill, to the rupee, may leave in the
+      same press. The payment goes first and stands on its own; `run` is the
+      panel's own check-out, both server checks unchanged. `fields` is the
+      panel's next-destination box; `ready` is false until it is filled. */
+  thenCheckOut?: {
+    hotelId: string; stayId: string; fields?: ReactNode; ready: boolean;
+    run: (earlyReason: string | undefined, taken: string) => Promise<{ ok: boolean }>;
+  };
   /** Before arrival, the advance still owed before check-in, by the server
       (D27-328 (3)): above zero, Settle opens with it filled in, held as the
       guest's credit; zero (none asked: the rule is off, or it is paid), it
@@ -1334,7 +1417,7 @@ export function SettleDialog({
   const [pressKey, setPressKey] = useState(() => crypto.randomUUID());
 
   const outstanding = owedOn(folioId);
-  const value = Number(amount) || 0;
+  const value = parseAmount(amount) ?? 0;
   /* An advance before arrival is credit by what it is: no tick (D27-328). */
   const advanceDue = !split && (advance ?? 0) > 0 ? advance! : null;
   /* A DEPOSIT BEFORE ARRIVAL (D27-330 (2)): no advance asked and nothing
@@ -1356,6 +1439,55 @@ export function SettleDialog({
   const roundOff = roundCash && isCash
     ? Math.round((Math.round(value) - value) * 100) / 100 : 0;
 
+  /* The whole bill, exactly, on one bill: then the check-out may ride with
+     it. Not a part payment, not more than the bill (credit is refunded
+     before a check-out), not a split bill, not before arrival. */
+  const full = !!thenCheckOut && !split && !beforeArrival && outstanding > 0
+    && extra === 0 && !overLimit;
+  const [earlyReason, setEarlyReason] = useState("");
+  /* Leaving before the booked departure asks why, as Check out does (D27-315). */
+  const early = useQuery({
+    queryKey: ["leaving-early", thenCheckOut?.hotelId, thenCheckOut?.stayId],
+    queryFn: () => leavingEarly(thenCheckOut!.hotelId, thenCheckOut!.stayId),
+    enabled: open && full,
+    staleTime: 0,
+  });
+  const leaving = full ? early.data ?? null : null;
+  const blocked = value <= 0 || (extra > 0 && !asCredit && !beforeArrival);
+
+  /* One payment, as the button always sent it. True when it was taken. */
+  const take = async (): Promise<boolean> => {
+    const res = await pay({
+      method, amount: value, businessDate,
+      ...(asksPan ? (form97 ? { form97 } : { pan }) : {}),
+      ...(extra > 0 ? { heldAsCredit: true } : {}),
+      ...(split && folioId ? { folioId } : {}),
+      ...(overLimit && allowReason.trim() ? { overLimitReason: allowReason.trim() } : {}),
+    }, pressKey);
+    if (res.ok) {
+      setPressKey(crypto.randomUUID());
+      toast.success(roundOff
+        ? `${moneyPrecise(value + roundOff)} cash taken` : `${money(value)} received`, method,
+        billPath ? { action: { label: "Open bill", onClick: () => window.open(billPath, "_blank", "noopener") } } : undefined);
+      /* NOTHING LEFT TO TAKE AGAIN (speed finding 7): the
+         dialog animates out while the bill refreshes to ₹0,
+         and with the amount still typed it offered the same
+         money "as the guest's credit" - a tick and a press
+         from taking it twice. */
+      setAmount(""); setAsCredit(false); setOverLimit(null); setAllowReason("");
+      return true;
+    }
+    if (res.needs === "credit-limit") {
+      setOverLimit(res.reason ?? null);
+    } else {
+      toast.error("Could not settle", res.reason);
+      /* The bill may have moved under the dialog (another
+         payment): read it again, so the warning shows. */
+      onDone();
+    }
+    return false;
+  };
+
   return (
     <Dialog
       open={open}
@@ -1371,7 +1503,7 @@ export function SettleDialog({
             panel's header, is the act. */}
         <Button
           variant={primary ? "primary" : "secondary"}
-          size="sm"
+          size={size}
           disabled={split ? !folios.some((f) => f.balance > 0) : balance <= 0 && !beforeArrival}
         >
           <Receipt className="size-4" />
@@ -1421,11 +1553,13 @@ export function SettleDialog({
           <Field
             label="Amount"
             hint={method === "Bill to company" ? "Transfers to the city ledger" : undefined}
+            error={amountError(amount)}
           >
-            {({ id }) => (
+            {(f) => (
               <Input
-                id={id}
+                {...fieldProps(f)}
                 numeric
+                placeholder="-"
                 value={amount}
                 onChange={(e) => { setAmount(e.target.value); setAsCredit(false); setOverLimit(null); }}
                 inputMode="decimal"
@@ -1474,8 +1608,10 @@ export function SettleDialog({
             <div className="rounded-lg border border-grey-200 bg-grey-50 p-3 space-y-2" data-over-limit>
               <p className="text-base text-ink-900">{overLimit}</p>
               {mayAllow ? (
-                <Input aria-label="Why it is allowed" placeholder="Why it is allowed"
-                  value={allowReason} onChange={(e) => setAllowReason(e.target.value)} />
+                /* A visible label (UXF-33): it is an audit field. */
+                <Field label="Why it is allowed">
+                  {(f) => <Input {...fieldProps(f)} value={allowReason} onChange={(e) => setAllowReason(e.target.value)} />}
+                </Field>
               ) : (
                 <p className="text-sm text-grey-600">
                   The owner, an administrator or the general manager can allow it.
@@ -1487,7 +1623,8 @@ export function SettleDialog({
           <div className="rounded-lg bg-grey-50 border border-grey-200 p-3 space-y-1">
             <Row label={advanceDue !== null ? "Advance owed" : "Outstanding"}
               value={roundOff ? moneyPrecise(owedFigure) : money(owedFigure)} />
-            <Row label="Paying" value={roundOff ? moneyPrecise(value) : money(value)} muted />
+            <Row label="Paying"
+              value={parseAmount(amount) === null ? "-" : roundOff ? moneyPrecise(value) : money(value)} muted />
             {roundOff !== 0 && (
               <div data-round-off>
                 <Row label="Cash to take" value={moneyPrecise(value + roundOff)} bold />
@@ -1503,41 +1640,27 @@ export function SettleDialog({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-1">
+          {/* The check-out's own questions, inside this window (UXF-01). */}
+          {full && thenCheckOut?.fields}
+          {leaving && (
+            <LeavingEarlyStep early={leaving} reason={earlyReason} onReason={setEarlyReason} />
+          )}
+
+          {/* A greyed button says why (UXF-25). */}
+          {blocked && (
+            <p className="text-sm text-grey-600 text-right" data-why-greyed>
+              {value <= 0 ? "Type the amount." : `More than the bill: tick to hold it as the ${credit}'s credit.`}
+            </p>
+          )}
+          <div className="flex flex-wrap justify-end gap-2 pt-1">
             <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button variant="primary"
-              disabled={value <= 0 || (extra > 0 && !asCredit && !beforeArrival)}
+            <Button variant={full ? "secondary" : "primary"}
+              disabled={blocked}
               loading={saving}
               onClick={async () => {
                 setSaving(true);
                 try {
-                  const res = await pay({
-                    method, amount: value, businessDate,
-                    ...(asksPan ? (form97 ? { form97 } : { pan }) : {}),
-                    ...(extra > 0 ? { heldAsCredit: true } : {}),
-                    ...(split && folioId ? { folioId } : {}),
-                    ...(overLimit && allowReason.trim() ? { overLimitReason: allowReason.trim() } : {}),
-                  }, pressKey);
-                  if (res.ok) {
-                    setPressKey(crypto.randomUUID());
-                    toast.success(roundOff
-                      ? `${moneyPrecise(value + roundOff)} cash taken` : `${money(value)} received`, method);
-                    /* NOTHING LEFT TO TAKE AGAIN (speed finding 7): the
-                       dialog animates out while the bill refreshes to ₹0,
-                       and with the amount still typed it offered the same
-                       money "as the guest's credit" - a tick and a press
-                       from taking it twice. */
-                    setAmount(""); setAsCredit(false); setOverLimit(null); setAllowReason("");
-                    setOpen(false);
-                    onDone();
-                  } else if (res.needs === "credit-limit") {
-                    setOverLimit(res.reason ?? null);
-                  } else {
-                    toast.error("Could not settle", res.reason);
-                    /* The bill may have moved under the dialog (another
-                       payment): read it again, so the warning shows. */
-                    onDone();
-                  }
+                  if (await take()) { setOpen(false); onDone(); }
                 } finally {
                   setSaving(false);
                 }
@@ -1545,6 +1668,32 @@ export function SettleDialog({
             >
               {overLimit && mayAllow ? "Allow, with reason" : "Take payment"}
             </Button>
+            {full && (
+              <Button variant="primary" data-pay-and-check-out
+                disabled={blocked || !thenCheckOut?.ready || early.isPending
+                  || (leaving !== null && !earlyReason.trim())}
+                loading={saving}
+                onClick={async () => {
+                  /* THE ORDER: the payment, then - only once it is taken -
+                     the check-out. A refused or failed check-out leaves the
+                     payment taken and the panel says so (`run`). */
+                  setSaving(true);
+                  const taken = roundOff ? moneyPrecise(value + roundOff) : money(value);
+                  try {
+                    if (!(await take())) return;
+                    const out = await thenCheckOut!.run(leaving ? earlyReason.trim() : undefined, taken);
+                    if (out.ok) setEarlyReason("");
+                    setOpen(false);
+                    onDone();
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              >
+                <LogOut className="size-4" />
+                Take payment and check out
+              </Button>
+            )}
           </div>
         </div>
       </DialogContent>
@@ -1563,8 +1712,9 @@ export function SettleDialog({
    and after (the owner, 24 September): it carries no invoice number, and
    "Tax Invoice" read as the final one. The numbered tax invoice is issued
    on Invoices. The button says the same words (D24-25). */
-function InvoiceDialog({ hotelId, stayId }: { hotelId: string; stayId: string }) {
-  const [open, setOpen] = useState(false);
+function InvoiceDialog({ hotelId, stayId, open, onOpenChange: setOpen }: {
+  hotelId: string; stayId: string; open: boolean; onOpenChange: (o: boolean) => void;
+}) {
   const bill = useQuery({
     queryKey: ["stay-bill", hotelId, stayId],
     queryFn: () => getStayBill(hotelId, stayId),
@@ -1574,12 +1724,6 @@ function InvoiceDialog({ hotelId, stayId }: { hotelId: string; stayId: string })
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <Printer className="size-4" />
-          Proforma bill
-        </Button>
-      </DialogTrigger>
       <DialogContent title="Proforma bill" description="Print preview" size="xl">
         {/* QA FI-8: a Print, as the invoice and the restaurant bill have. The
             print is its own page, so the screen behind stays off the paper. */}
@@ -1604,16 +1748,49 @@ function InvoiceDialog({ hotelId, stayId }: { hotelId: string; stayId: string })
   );
 }
 
+/** QUICK CHECK-OUT (PAT-16, the owner's D27-400 (11)): a guest due out who
+    owes nothing, from their row on Due out - the same confirmation with its
+    leaving-early question, the same `checkOut`, the server's checks. What
+    needs another step (a late departure's reason, Form III's next
+    destination) opens the guest's bill, where it is asked. */
+export function QuickCheckOut({ hotelId, stay, onOpenBill }: {
+  hotelId: string; stay: Stay; onOpenBill: () => void;
+}) {
+  const qc = useQueryClient();
+  return (
+    <CheckOutButton allowed size="sm" guest={stay.guest} room={stay.roomNumber}
+      hotelId={hotelId} stayId={stay.id}
+      onCheckOut={async (earlyReason) => {
+        const res = await checkOut(hotelId, stay.id, earlyReason ? { earlyReason } : undefined);
+        if (res.ok) {
+          toast.success(`${stay.guest} checked out`, `Room ${stay.roomNumber} is now dirty and on housekeeping's board.`);
+          void qc.invalidateQueries();
+          return { ok: true };
+        }
+        if (res.needs) {
+          toast.error("Not checked out yet", res.reason);
+          onOpenBill();
+          return { ok: false };
+        }
+        return { ok: false, reason: res.reason };
+      }} />
+  );
+}
+
 function CheckOutButton({
-  allowed, reason, guest, room, hotelId, stayId, onCheckOut,
+  allowed, reason, guest, room, hotelId, stayId, onCheckOut, size,
 }: {
+  size?: "sm" | "md";
   allowed: boolean;
   reason?: string;
   guest: string;
   room: string;
   hotelId: string;
   stayId: string;
-  onCheckOut: (earlyReason?: string) => Promise<void>;
+  /** `reason` keeps the dialog open and shows it; a refusal with none was
+      handed to another step (the late reason, the next destination), so
+      the dialog closes, keeping what was typed. */
+  onCheckOut: (earlyReason?: string) => Promise<{ ok: boolean; reason?: string }>;
 }) {
   /* D27-117 (QA FD-16): "Are you sure?" first - a check-out closes the bill
      and sends the room to housekeeping, and it went on one click. */
@@ -1628,15 +1805,16 @@ function CheckOutButton({
     staleTime: 0,
   });
   const [earlyReason, setEarlyReason] = useState("");
+  const [refused, setRefused] = useState<string | null>(null);
   const leaving = early.data ?? null;
   const button = (
     <Button
       /* Primary only once it may happen — while it is blocked, Settle
          above is the step, and two orange buttons would say neither. */
       variant={allowed ? "primary" : "secondary"}
-      className="w-full"
+      size={size}
       disabled={!allowed}
-      onClick={() => setOpen(true)}
+      onClick={() => { setRefused(null); setOpen(true); }}
       data-checkout
     >
       <LogOut className="size-4" />
@@ -1644,14 +1822,10 @@ function CheckOutButton({
     </Button>
   );
 
+  /* The reason is printed under the row by the panel (UXF-26). */
   return (
-    <div className="space-y-2">
+    <>
       {reason ? <Tooltip content={reason}>{button}</Tooltip> : button}
-      {reason && (
-        <p className="text-xs text-brand-red-700 text-center" data-checkout-reason>
-          {reason}
-        </p>
-      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           title={`Check ${guest} out?`}
@@ -1664,8 +1838,13 @@ function CheckOutButton({
                 disabled={leaving !== null && !earlyReason.trim()}
                 onClick={async () => {
                   setBusy(true);
-                  try { await onCheckOut(leaving ? earlyReason.trim() : undefined); }
-                  finally { setBusy(false); setOpen(false); setEarlyReason(""); }
+                  setRefused(null);
+                  try {
+                    const res = await onCheckOut(leaving ? earlyReason.trim() : undefined);
+                    if (res.ok) setEarlyReason("");
+                    if (res.ok || !res.reason) setOpen(false);
+                    else setRefused(res.reason);
+                  } finally { setBusy(false); }
                 }}>
                 Check out
               </Button>
@@ -1679,10 +1858,15 @@ function CheckOutButton({
             <p className="text-sm text-grey-700 leading-relaxed">
               The bill closes and the room goes to housekeeping as dirty.
             </p>
+            {refused && (
+              <p className="text-sm text-brand-red-700" role="alert" data-checkout-refused>
+                {refused}
+              </p>
+            )}
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
 
@@ -1786,10 +1970,9 @@ function FolioTab({ label, balance, active, onClick }: {
 }
 
 /** Open a second bill on this stay. */
-function SplitBillButton({ hotelId, stayId, onDone }: {
-  hotelId: string; stayId: string; onDone: () => void;
+function SplitBillDialog({ hotelId, stayId, onDone, open, onOpenChange: setOpen }: {
+  hotelId: string; stayId: string; onDone: () => void; open: boolean; onOpenChange: (o: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [companyId, setCompanyId] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -1822,11 +2005,6 @@ function SplitBillButton({ hotelId, stayId, onDone }: {
 
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
-        <SplitIcon className="size-4" />
-        Split the bill
-      </Button>
-
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           title="Split the bill"
@@ -1843,17 +2021,11 @@ function SplitBillButton({ hotelId, stayId, onDone }: {
           ) : (
             <div className="space-y-4">
               <Field label="Who is paying the second bill?" required>
+                {/* Searchable, with each GSTIN (PAT-05, D27-400). */}
                 {({ id }) => (
-                  <NativeSelect
-                    id={id}
-                    value={companyId}
-                    onChange={(e) => setCompanyId(e.target.value)}
-                  >
-                    <option value="">Choose a company…</option>
-                    {list.map((co) => (
-                      <option key={co.id} value={co.id}>{co.name}</option>
-                    ))}
-                  </NativeSelect>
+                  <Combobox id={id} value={companyId} onChange={setCompanyId}
+                    placeholder="Choose a company…" searchPlaceholder="Search companies"
+                    options={list.map((co) => ({ value: co.id, label: co.name, description: co.gstin ?? undefined }))} />
                 )}
               </Field>
 

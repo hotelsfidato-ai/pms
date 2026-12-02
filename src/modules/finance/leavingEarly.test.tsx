@@ -81,6 +81,24 @@ describe("checking out before the booked departure", () => {
       expect(args).toEqual(["5EL", "stay-1", { earlyReason: "Plans changed" }, ""]));
   });
 
+  it("a refused check-out keeps the dialog open, says why inside it, and keeps the reason (UXF-03)", async () => {
+    vi.spyOn(frontDesk, "leavingEarly").mockResolvedValue({
+      departure: "2026-09-29", today: "2026-09-27", newDeparture: "2026-09-27",
+      nightsFreed: 2, bookingSite: true,
+    });
+    vi.spyOn(frontDesk, "checkOut").mockResolvedValue(
+      { ok: false, reason: "The balance changed: ₹500 is now due." } as never);
+    const confirm = await confirmStep();
+    const box = await screen.findByLabelText(/Why are they leaving early/);
+    fireEvent.change(box, { target: { value: "Plans changed" } });
+    await waitFor(() => expect(confirm().disabled).toBe(false));
+    fireEvent.click(confirm());
+    expect(await screen.findByText("The balance changed: ₹500 is now due.")).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect((screen.getByLabelText(/Why are they leaving early/) as HTMLTextAreaElement).value)
+      .toBe("Plans changed");
+  });
+
   it("on the departure date it is the plain question", async () => {
     vi.spyOn(frontDesk, "leavingEarly").mockResolvedValue(null);
     const confirm = await confirmStep();

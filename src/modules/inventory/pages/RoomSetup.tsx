@@ -558,6 +558,7 @@ function TypePhotos({ hotelId, typeId }: { hotelId: string; typeId: string }) {
   const q = useQuery({ queryKey: ["type-photos", typeId], queryFn: () => getTypePhotos(hotelId, typeId) });
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ["type-photos", typeId] });
   if (!q.data) return <Skeleton className="h-32" />;
   const { photos, most } = q.data;
@@ -588,14 +589,23 @@ function TypePhotos({ hotelId, typeId }: { hotelId: string; typeId: string }) {
         {photos.map((p, i) => (
           <figure key={p.id} className="rounded-lg border border-grey-200 overflow-hidden">
             <TypePhotoImage hotelId={hotelId} typeId={typeId} photoId={p.id} />
-            <figcaption className="flex items-center justify-between gap-1 px-1.5 py-1">
-              <Button variant="ghost" size="icon" aria-label="Earlier" disabled={i === 0}
-                      onClick={() => void move(i, i - 1)}><ArrowLeft className="size-4" /></Button>
-              <Button variant="ghost" size="icon" aria-label="Delete this photo"
-                      onClick={() => void removeTypePhoto(hotelId, typeId, p.id).then(refresh)}>
-                <Trash2 className="size-4" /></Button>
-              <Button variant="ghost" size="icon" aria-label="Later" disabled={i === photos.length - 1}
-                      onClick={() => void move(i, i + 1)}><ArrowRight className="size-4" /></Button>
+            {/* The bin at the end, away from the arrows, and asked once
+                (PAT-20, D27-400), as the hotel's own gallery does. */}
+            <figcaption className="flex items-center gap-1 px-1.5 py-1">
+              {asking === p.id ? (<>
+                <span className="text-sm text-grey-600 mr-auto">Delete it?</span>
+                <Button variant="danger" size="sm" aria-label="Yes, delete this photo"
+                        onClick={() => { setAsking(null); void removeTypePhoto(hotelId, typeId, p.id).then(refresh); }}>Delete</Button>
+                <Button variant="ghost" size="sm" onClick={() => setAsking(null)}>Keep</Button>
+              </>) : (<>
+                <Button variant="ghost" size="icon" aria-label="Earlier" disabled={i === 0}
+                        onClick={() => void move(i, i - 1)}><ArrowLeft className="size-4" /></Button>
+                <Button variant="ghost" size="icon" aria-label="Later" disabled={i === photos.length - 1}
+                        onClick={() => void move(i, i + 1)}><ArrowRight className="size-4" /></Button>
+                <Button variant="ghost" size="icon" aria-label="Delete this photo" className="ml-auto"
+                        onClick={() => setAsking(p.id)}>
+                  <Trash2 className="size-4" /></Button>
+              </>)}
             </figcaption>
           </figure>
         ))}

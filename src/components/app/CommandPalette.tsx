@@ -76,7 +76,8 @@ const when = (s: Stay) =>
   s.status === "in-house" || s.status === "due-out" ? 0
     : s.status === "due-in" || s.status === "tentative" ? 1 : 2;
 
-/** The bookings a search finds: from 3 characters by guest or reference, or
+/** The bookings a search finds: from 3 characters by guest or reference, by
+    the exact room number, or
     by 4 digits of a phone where `phones` (a role that sees guests). In the
     house first, then coming (soonest first), then gone (newest first). */
 export function findBookings(stays: Stay[], query: string, phones: boolean): Stay[] {
@@ -85,6 +86,9 @@ export function findBookings(stays: Stay[], query: string, phones: boolean): Sta
   return stays
     .filter((s) =>
       (q.length >= 3 && (s.guest.toLowerCase().includes(q) || s.reference.toLowerCase().includes(q)))
+      /* "Who is in 204?" (UXF-14, D27-400). Exactly the room, so "20"
+         does not list 201 to 209. */
+      || (s.roomNumber ?? "").toLowerCase() === q
       || (phones && digits.length >= 4 && (s.phone ?? "").replace(/\D/g, "").includes(digits)))
     .sort((a, b) => when(a) - when(b)
       || (when(a) === 2 ? b.arrival.localeCompare(a.arrival) : a.arrival.localeCompare(b.arrival)))
@@ -126,7 +130,9 @@ export function CommandPalette() {
   /* Guests and bookings, for a role that sees bookings (D27-239). */
   const seesBookings = can(role, "view", "reservation");
   const typed = query.trim().toLowerCase();
-  const asks = seesBookings && (typed.length >= 3 || typed.replace(/\D/g, "").length >= 4);
+  /* A number of any length asks too (wave 2, D27-400): room 7 or 12 is
+     found exactly, as 204 is; letters still wait for three. */
+  const asks = seesBookings && (typed.length >= 3 || /^\d+$/.test(typed));
   const stays = useQuery({
     queryKey: queryKeys.stays(hotelId, "book"),
     queryFn: () => listStays(hotelId),
@@ -139,13 +145,22 @@ export function CommandPalette() {
   );
 
   /* Ctrl K / ⌘K from anywhere — the badge in the top bar has promised it
-     since the first checkpoint. */
+     since the first checkpoint. And "/" puts the cursor in the page's own
+     search (PAT-07, D27-400), unless the person is already typing. */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen(true);
+        return;
       }
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")) return;
+      const search = document.querySelector<HTMLInputElement>("main input[type='search']");
+      if (!search) return;
+      e.preventDefault();
+      search.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -236,7 +251,15 @@ export function CommandPalette() {
             />
           </div>
 
-          {count === 0 ? (stays.isFetching ? null : (
+          {/* While the bookings load, the same box says so (MOT-06): it used
+              to render nothing, so the panel shrank to the field and grew
+              back, and "Nothing called that" flashed before the answer. */}
+          {count === 0 ? (stays.isFetching ? (
+            <div className="px-5 py-10 text-center" role="status">
+              <p className="text-base font-medium text-ink-900">Looking for bookings…</p>
+              <p className="text-sm text-grey-500 mt-1" aria-hidden>&nbsp;</p>
+            </div>
+          ) : (
             <div className="px-5 py-10 text-center">
               <p className="text-base font-medium text-ink-900">
                 {seesBookings ? "Nothing called that" : "No screen called that"}

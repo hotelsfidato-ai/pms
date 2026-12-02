@@ -7,6 +7,7 @@ import { Menu, MenuItem, MenuLabel, MenuSeparator, toast } from "@/components/ui
 import { confirmWaiting, viewVoucher, CancelWaitingFlow, CancelConfirmedFlow } from "@/modules/reservations";
 import { AmendStayFlow } from "@/modules/front-desk/flows/AmendStayFlow";
 import { MoveRoomFlow } from "@/modules/front-desk/flows/MoveRoomFlow";
+import { AssignRoomFlow } from "@/modules/front-desk/flows/AssignRoomFlow";
 import { VoidFlow } from "@/modules/front-desk/flows/VoidFlow";
 import { ExchangeRoomFlow } from "@/modules/front-desk/flows/ExchangeRoomFlow";
 import { InclusionsFlow } from "@/modules/front-desk/flows/InclusionsFlow";
@@ -41,8 +42,15 @@ export function StayActions({ hotelId, stay, businessDate }: {
   const [undoing, setUndoing] = useState(false);
   const [retype, setRetype] = useState(false);
   const [asking, setAsking] = useState<AskKind | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  /* Due in with no room yet: the server's assign takes it (one already
+     placed is refused there, "Move them from the room"). */
+  const placeable = stay.status === "due-in" && !stay.roomNumber;
 
   const arrived = stay.status === "in-house" || stay.status === "due-out";
+  /* Due in with a room already: Move changes it before they arrive (the
+     server's move takes a confirmed booking; Assign refuses one placed). */
+  const movable = arrived || (stay.status === "due-in" && !!stay.roomNumber);
   /* The statuses this type actually has. `void` is a BAR TONE on the
      chart, not a stay status — the stay type carries due-in, in-house,
      due-out and no-show, and a comparison against a value outside that
@@ -114,17 +122,24 @@ export function StayActions({ hotelId, stay, businessDate }: {
           ))}
 
           <MenuLabel>The room</MenuLabel>
+          {/* UXF-10 (D27-400): a booking still to arrive is given its room
+              here, from its own panel - not the Calendar's list of every
+              booking with none. */}
+          {placeable && (
+            <MenuItem icon={BedDouble} onSelect={() => setAssigning(true)}>
+              Assign room
+            </MenuItem>
+          )}
           <MenuItem
             icon={ArrowLeftRight}
             onSelect={() => setMove(true)}
-            disabled={!arrived}
+            disabled={!movable}
             reason={
-              /* A move needs somebody to BE in a room. Before arrival
-                 the room is changed by assigning a different one,
-                 which is a different act with its own control on the
-                 chart. */
+              /* A move needs a room to move from: in the house, or given
+                 before arrival. With none yet, Assign room gives one. */
               over ? "This stay is over."
-                   : "They have not arrived yet - change the room with Assign room on the Calendar."
+                   : placeable ? "They have no room yet - give them one with Assign room."
+                   : "Only a confirmed booking with a room can be moved."
             }
           >
             Move to another room
@@ -266,7 +281,10 @@ export function StayActions({ hotelId, stay, businessDate }: {
           onDone={() => void qc.invalidateQueries()}
         />
       )}
-      {arrived && (
+      {placeable && (
+        <AssignRoomFlow hotelId={hotelId} stay={stay} open={assigning} onOpenChange={setAssigning} />
+      )}
+      {movable && (
         <MoveRoomFlow
           hotelId={hotelId} stay={stay} businessDate={businessDate}
           open={move} onOpenChange={setMove}
