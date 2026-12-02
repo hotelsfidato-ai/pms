@@ -139,6 +139,9 @@ export interface Message {
   abouts?: Array<{ kind: string; id: string }>;
   /** Null where the system sent it by itself. */
   sentBy?: { id: string; name: string } | null;
+  /** A desk press on a record-only booking, after the clerk's one explicit
+      yes ("Send anyway?", 289). Never set by a sweep. */
+  anyway?: boolean;
 }
 
 export type SendResult =
@@ -198,12 +201,24 @@ const MARK_TIMEOUT_MS = 10_000;
 export async function send(client: Client, message: Message): Promise<SendResult> {
   /* ⚠ D27-296: NOTHING LEAVES A TEST HOTEL - asked first, whatever is set up.
      Written down as the attempt's outcome (failed, in these words), so a
-     sweep that counts its tries stops at its limit and the desk reads why. */
-  const { rows: test } = await client.query<{ test: boolean }>(
-    "select app.is_test_hotel($1::uuid) as test", [message.hotel.id]);
-  if (test[0]?.test) {
+     sweep that counts its tries stops at its limit and the desk reads why.
+     ONE EXCEPTION (289, the owner, 2 December): the training hotel sends a
+     booking's own messages, each marked DEMO (`demoBody` below). */
+  const { rows: [hotel] } = await client.query<{ test: boolean; training: boolean }>(
+    "select app.is_test_hotel($1::uuid) as test, app.is_training_hotel($1::uuid) as training",
+    [message.hotel.id]);
+  const demo = hotel?.training === true && DEMO_KINDS.has(message.kind);
+  if (hotel?.test && !demo) {
     await record(client, message, "failed", NOTHING_SENT);
     return { ok: false, reason: NOTHING_SENT };
+  }
+
+  /* RECORD ONLY (289): a booking saved to send nothing is sent nothing, unless
+     a clerk said yes to "Send anyway?". Not attempted, so not written down;
+     the sweeps never ask for one (jobs.ts, invoices.ts). The guest's own
+     sign-in code is the guest asking, and goes. */
+  if (!message.anyway && message.kind !== "guest-link-code" && await recordOnly(client, message)) {
+    return { ok: false, reason: RECORD_ONLY };
   }
 
   if (!canSend()) return { ok: false, reason: NOT_CONNECTED };
@@ -246,6 +261,7 @@ export async function send(client: Client, message: Message): Promise<SendResult
     ...(message.files?.length ? { files: message.files.map(posted) } : {}),
     sentBy: message.sentBy?.name ?? null,
   };
+  if (demo) demoBody(body);
 
   /* A WHATSAPP STILL REACHES THE SALES INBOX when the guest replies - one
      number for both apps (D27-101) - so that inbox is told first that this
@@ -272,6 +288,60 @@ export async function send(client: Client, message: Message): Promise<SendResult
   return status === "sent"
     ? { ok: true, id }
     : { ok: false, reason: detail };
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   DEMO (289): what the training hotel may send, and how it is marked
+
+   A booking's own messages only - the voucher both ways (the sweep, Send
+   voucher, Send check-in link), the guest's sign-in code and the invoice
+   email. Never a report, an alert or a review request: those stay refused
+   as every test hotel's are. Only to an address or number somebody typed on
+   that DEMO booking - the demo's own guests carry none (load-demo.ts).
+
+     email     `demo` in the POST: the workflow puts "[DEMO] " before the
+               subject and DEMO_LINE at the top and the foot of the letter
+               (deploy/n8n/pms-send-crs.json, its "Mark DEMO" node: a wrapper
+               at send time around whatever body the email has)
+     WhatsApp  every message is a Meta template with no free text, so DEMO
+               goes into its first variable: the guest's name, which is the
+               voucher template's {{name_1}}
+     the PDF   TEST · NOT VALID as a test hotel's always is, named "DEMO-..."
+   ══════════════════════════════════════════════════════════════════ */
+export const DEMO_KINDS: ReadonlySet<string> =
+  new Set(["booking-confirmation", "booking-voucher", "guest-link-code", "invoice"]);
+export const DEMO_SUBJECT = "[DEMO] ";
+export const DEMO_LINE = "This is a demo message from Fidato Training Hotel. It is not a real booking.";
+export const DEMO_WHATSAPP = "DEMO · not a real booking — ";
+
+type Posted = { name: string; contentType: string; base64: string };
+function demoBody(body: {
+  channel: string; data?: Record<string, string>; file?: Posted; files?: Posted[];
+} & Record<string, unknown>): void {
+  body["demo"] = { subject: DEMO_SUBJECT, line: DEMO_LINE };
+  if (body.channel === "whatsapp") {
+    body.data = { ...body.data, guestName: `${DEMO_WHATSAPP}${body.data?.["guestName"] ?? ""}` };
+  }
+  const named = (f: Posted) => ({ ...f, name: `DEMO-${f.name}` });
+  if (body.file) body.file = named(body.file);
+  if (body.files) body.files = body.files.map(named);
+}
+
+/** Said where a record-only booking is refused a message (289). */
+export const RECORD_ONLY = "This booking was saved as record only, so nothing is sent to the guest.";
+
+/** A desk press on a record-only booking: the question, answered 409 with
+    `recordOnly`, and the screen sends again with `anyway: true` on a yes. */
+export const ASK_FIRST = "This booking was saved as record only. Send anyway?";
+export const askFirst = () => ({ ok: false as const, reason: ASK_FIRST, recordOnly: true as const });
+
+/** Is what this message is about a record-only booking (289)? */
+export async function recordOnly(client: Client, message: Pick<Message, "about" | "abouts">): Promise<boolean> {
+  const about = message.about ?? message.abouts?.[0] ?? null;
+  if (!about) return false;
+  const { rows } = await client.query<{ off: boolean }>(
+    "select app.messages_off($1, $2) as off", [about.kind, about.id]);
+  return rows[0]?.off === true;
 }
 
 const posted = (f: SendableFile) =>

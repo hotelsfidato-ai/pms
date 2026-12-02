@@ -4,11 +4,11 @@ import { useNavigate } from "react-router";
 import { Check, FileText, Link2, Send } from "lucide-react";
 import { dateShort, moneyPrecise } from "@/lib/format";
 import { Button, Card, CardBody, CardHeader, Input, toast } from "@/components/ui";
-import { getGuestMessages, SendCheckInLink } from "@/modules/guest-messaging";
+import { asksFirst, getGuestMessages, SendAnyway, SendCheckInLink } from "@/modules/guest-messaging";
 import { StayCompanions, type GuestId } from "@/modules/guests";
 import { CheckInFlow, getStay } from "@/modules/front-desk";
 import { confirmWaiting, makeGuestLink, sendVoucher, viewVoucher } from "@/modules/reservations/data/booking";
-import { NOTHING_SENT, useIsTestHotel } from "@/lib/testHotel";
+import { NOTHING_SENT, useSendsNothing } from "@/lib/testHotel";
 
 /* ══════════════════════════════════════════════════════════════════
    BOOKED - what the desk does next, on the booking just made
@@ -215,13 +215,15 @@ export function BookedCard({ hotelId, booked: made, today, onAnother, guestId }:
    gone; the server refuses a second one anyway. */
 function Voucher({ hotelId, stayId }: { hotelId: string; stayId: string }) {
   const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState(false);
   const sent = useQuery({
     queryKey: ["guest-messages", hotelId, stayId],
     queryFn: () => getGuestMessages(hotelId, stayId),
   });
   /* NOTHING LEAVES A TEST HOTEL (the owner's D27-296 (4)): off, with the
-     sentence the server refuses a send with (409). */
-  const test = useIsTestHotel(hotelId);
+     sentence the server refuses a send with (409) - but the training hotel's
+     goes, marked DEMO (289). */
+  const test = useSendsNothing(hotelId);
   if (!sent.data) return <p className="text-sm text-grey-500">{sent.isError ? "-" : "Checking the voucher…"}</p>;
 
   const went = sent.data.messages.find((m) =>
@@ -237,14 +239,18 @@ function Voucher({ hotelId, stayId }: { hotelId: string; stayId: string }) {
     );
   }
 
-  const send = async () => {
+  const send = async (anyway = false) => {
     setBusy(true);
-    const r = await sendVoucher(hotelId, stayId);
+    const r = await sendVoucher(hotelId, stayId, anyway);
     setBusy(false);
+    /* Record only (289): one explicit yes, then it goes. */
+    if (!r.ok && asksFirst(r.reason)) return setAsk(true);
+    setAsk(false);
     if (!r.ok) return toast.error("Voucher not sent", r.reason);
     toast.success("Voucher sent");
     void sent.refetch();
   };
+  if (ask) return <SendAnyway busy={busy} onYes={() => void send(true)} onNo={() => setAsk(false)} />;
 
   return (
     <div className="space-y-1">

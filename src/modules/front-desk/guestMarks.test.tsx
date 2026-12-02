@@ -17,20 +17,28 @@ import type { Stay } from "@/data/repositories";
    ══════════════════════════════════════════════════════════════════ */
 
 let agreed = false;
+let recordOnly = false;
 const posted: unknown[] = [];
 
 beforeEach(() => {
   startSignedIn();
   agreed = false;
+  recordOnly = false;
   posted.length = 0;
   vi.spyOn(apiModule, "api").mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === "POST" && path.endsWith("/record-only")) {
+      const body = JSON.parse(String(init.body)) as { on: boolean };
+      posted.push({ path, body });
+      recordOnly = body.on;
+      return { ok: true, recordOnly } as never;
+    }
     if (init?.method === "POST") {
       const body = JSON.parse(String(init.body)) as { agreed: boolean };
       posted.push({ path, body });
       agreed = body.agreed;
       return { ok: true, agreed } as never;
     }
-    return { stayedBefore: 2, whatsappAgreed: agreed } as never;
+    return { stayedBefore: 2, whatsappAgreed: agreed, recordOnly } as never;
   });
 });
 
@@ -76,5 +84,17 @@ describe("the CRM marks on a stay", () => {
     show();
     const link = await screen.findByRole("link", { name: "Guest 360" });
     expect(link.getAttribute("href")).toBe("/crm/guests/g-1");
+  });
+
+  /* 289 (the owner, 2 December): a booking saved only to record it. */
+  it("ticks record only from the panel, and then shows \"Record only — nothing is sent\"", async () => {
+    show();
+    const tick = await screen.findByRole("checkbox", { name: "Send nothing to the guest (record only)" });
+    expect(screen.queryByText("Record only — nothing is sent")).toBeNull();
+    fireEvent.click(tick);
+    await waitFor(() => expect(posted).toEqual([
+      { path: "/api/hotels/5EL/stays/stay-1/record-only", body: { on: true } },
+    ]));
+    expect(await screen.findByText("Record only — nothing is sent")).toBeTruthy();
   });
 });

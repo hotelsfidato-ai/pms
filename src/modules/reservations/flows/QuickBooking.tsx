@@ -50,7 +50,7 @@ export interface QuickStart { hotelId?: string; room?: string; date?: string }
 export interface QuickCarry {
   from: string; to: string; line: Line;
   guestName: string; phone: string; email: string; returning: { id: string; name: string } | null;
-  companyGuest: boolean; company: GuestCompany; bookingSourceId: string;
+  companyGuest: boolean; company: GuestCompany; bookingSourceId: string; recordOnly: boolean;
   payKind: "none" | "advance" | "full"; advance: string; advanceBy: string; moreWays: WayLine[];
 }
 
@@ -131,6 +131,8 @@ export function QuickBooking({ hotelId, start, onClose }: {
   const [companyGuest, setCompanyGuest] = useState(false);
   const [company, setCompany] = useState<GuestCompany>({ name: "", gstin: "", address: "" });
   const [bookingSourceId, setBookingSourceId] = useState("");
+  /* Record only (289): starts on the hotel's default (Settings > Guest messages). */
+  const [recordOnly, setRecordOnly] = useState(rules?.recordOnly === true);
   const [payKind, setPayKind] = useState<"none" | "advance" | "full">("none");
   const [advance, setAdvance] = useState("");
   const [advanceBy, setAdvanceBy] = useState(rules?.defaultPaymentMethod ?? "Cash");
@@ -237,7 +239,7 @@ export function QuickBooking({ hotelId, start, onClose }: {
   const reason = fixes[0] ?? null;
 
   const carry = (): QuickCarry | null => (from && to && line ? {
-    from, to, line, guestName, phone, email, returning, companyGuest, company, bookingSourceId,
+    from, to, line, guestName, phone, email, returning, companyGuest, company, bookingSourceId, recordOnly,
     payKind, advance, advanceBy, moreWays,
   } : null);
 
@@ -253,7 +255,7 @@ export function QuickBooking({ hotelId, start, onClose }: {
       ...(siteSource ? { prepaidOnSite: true } : {}),
       checkIn: from, checkOut: to,
       ...(returning ? { guestId: returning.id } : {}),
-      whatsappAgreed: false, offersAgreed: false, tentative: waiting,
+      whatsappAgreed: false, offersAgreed: false, tentative: waiting, messagesOff: recordOnly,
       ...(rules?.defaultTitle ? { title: rules.defaultTitle } : {}),
       ...(nationality ? { nationality } : {}),
       ...(showCompany && companyGuest
@@ -439,6 +441,9 @@ export function QuickBooking({ hotelId, start, onClose }: {
                 errors={{ gstin: said("gstin"), name: said("companyName") }}
                 onLeave={(k) => leave(k === "name" ? "companyName" : "gstin")()} />
             )}
+
+            <Switch checked={recordOnly} onCheckedChange={setRecordOnly}
+              label="Send nothing to the guest (record only)" />
 
             <Field label="Payment">
               {() => (

@@ -118,6 +118,8 @@ export default function BookingPage() {
      needs the company's name and GSTIN. */
   const [companyGuest, setCompanyGuest] = useState(false);
   const [whatsapp, setWhatsapp] = useState(false);
+  /* Record only (289): starts on the hotel's default (Settings > Guest messages). */
+  const [recordOnly, setRecordOnly] = useState(rules?.recordOnly === true);
   const [offersAgreed, setOffersAgreed] = useState(false);
   /* A safety practice, not a demographic note: placed away from stairwells
      and service corridors, never announced at the desk. */
@@ -301,6 +303,7 @@ export default function BookingPage() {
     setLines([{ ...carry.line, key: 0 }]);
     setGuestName(carry.guestName); setPhone(carry.phone); setEmail(carry.email); setReturning(carry.returning);
     setCompanyGuest(carry.companyGuest);
+    setRecordOnly(carry.recordOnly);
     setCompanyName(carry.company.name); setCompanyGstin(carry.company.gstin); setCompanyAddress(carry.company.address);
     if (carry.bookingSourceId) setBookingSourceId(carry.bookingSourceId);
     if (carry.payKind !== "none") {
@@ -533,7 +536,7 @@ export default function BookingPage() {
     setBooked(null);
     setTitle(rules?.defaultTitle ?? ""); setGuestName(""); setPhone(""); setEmail(""); setReturning(null);
     setCompanyName(""); setCompanyGstin(""); setCompanyAddress(""); setCompanyGuest(false);
-    setWhatsapp(false); setOffersAgreed(false); setSingleLady(false);
+    setWhatsapp(false); setRecordOnly(rules?.recordOnly === true); setOffersAgreed(false); setSingleLady(false);
     setAddressLine(""); setCity(""); setStateName(""); setPincode(""); setCountry("");
     setGuestId(deskGuestId(rules));
     setBookingSourceId(""); setBusinessSource(null); setMarketSegment("");
@@ -569,6 +572,7 @@ export default function BookingPage() {
       ...(groupName.trim() ? { groupName: groupName.trim() } : {}),
       ...(returning ? { guestId: returning.id } : {}),
       whatsappAgreed: whatsapp,
+      messagesOff: recordOnly,
       offersAgreed,
       tentative: waiting,
       ...(show.company && billTo === "company" && companyId ? { companyId } : {}),
@@ -798,6 +802,9 @@ export default function BookingPage() {
               <Switch checked={whatsapp} onCheckedChange={setWhatsapp}
                 label="Guest agreed to WhatsApp"
                 description="Ask them. Unticked, messages go by email if there is one, else not at all." />
+              <Switch checked={recordOnly} onCheckedChange={setRecordOnly}
+                label="Send nothing to the guest (record only)"
+                description="Just recording it: no voucher, check-in link or invoice goes by itself." />
             </CardBody>
           </Card>
 

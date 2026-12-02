@@ -178,13 +178,19 @@ describe("the training hotel", () => {
     expect(((await res.json()) as { error: string }).error).toContain("test hotel");
   });
 
-  it("sends nothing: the confirmation of a DEMO booking is refused", async () => {
+  /* 289 (the owner, 2 December): its booking messages may go, marked DEMO
+     (demoAndRecordOnly.test.ts) - past the test hotels' gate to the route,
+     which here has no sending set up. Its demo guests carry no address. */
+  it("sends only marked DEMO, and its demo guests have nowhere to be sent", async () => {
     const { id } = await one<{ id: string }>(
       `select r.id::text from reservations r join hotels h on h.id = r.hotel_id
         where h.code = 'DEMO' and r.status = 'confirmed' limit 1`);
     const res = await app.request(`/api/hotels/DEMO/stays/${id}/confirmation`,
       { method: "POST", headers: { "x-dev-staff-id": owner } });
-    expect(res.status).toBe(409);
+    expect(res.status, "past the gate; sending is not set up in this run").toBe(503);
+    expect((await one<{ n: number }>(
+      `select count(*)::int as n from guests g where g.test_hotel_id = (select id from hotels where code = 'DEMO')
+          and (g.phone is not null or g.email is not null)`)).n, "the demo's guests carry no address").toBe(0);
     expect((await one<{ n: number }>(
       `select count(*)::int as n from messages_sent m join hotels h on h.id = m.hotel_id
         where h.code = 'DEMO' and m.status <> 'failed'`)).n).toBe(0);

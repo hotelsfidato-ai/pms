@@ -145,6 +145,20 @@ Connection health turns red, the PMS emails that address once (at most once
 an hour per connection). Empty: no alert emails. It needs the
 `health-alert` draft in the workflow, below.
 
+### The 2 December change: the training hotel's emails marked DEMO (289)
+
+A NEW node, nothing else changed: **Mark DEMO**, a Code node (Run Once for
+All Items) between **Read the message** and **Stop here?**. Its code is the
+`Mark DEMO` node's `jsCode` in `pms-send-crs.json`. Add it, paste the code,
+connect Read the message → Mark DEMO → Stop here?, and save. For the training
+hotel only, the PMS sends `demo` with the message; this node then puts
+"[DEMO] " before the email's subject and the DEMO line at the top and the foot
+of whatever body Read the message wrote. Every other message passes through
+untouched. Until it is added, a training-hotel email still goes - its PDF says
+TEST · NOT VALID and is named DEMO-... - but its subject and body are
+unmarked. WhatsApp needs nothing here: the PMS puts DEMO in the template's
+first field itself.
+
 ### The 2 November change: a corrected day's reports (D27-390)
 
 **Read the message** only: when a day whose night audit was cancelled is

@@ -1372,6 +1372,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Type the <span class="ui">Phone</span> first. A guest who has stayed before is found from it: press <span class="ui">Same person</span> and their name is filled in, and <span class="ui">Use this company</span> fills their last company. Otherwise type the <span class="ui">Full name</span>; the <span class="ui">Email</span> is optional.</li>
     <li>Choose the <span class="ui">Booking source</span>: how the booking reached us.</li>
     <li>For a company guest, switch on <span class="ui">Company guest (GST registered)</span> and type the GSTIN and company name (as below).</li>
+    <li>To only record the booking, switch on <span class="ui">Send nothing to the guest (record only)</span> (below).</li>
     <li>Under <span class="ui">Payment</span>, leave <span class="ui">None</span>, or choose <span class="ui">Advance</span> or <span class="ui">Full payment</span> (the total, tax in, is filled in) and how it was paid; <span class="ui">Add another way</span> splits it (Cash and UPI).</li>
     <li>Read <span class="ui">Total, tax in</span> to the guest, then press <span class="ui">Book</span>. Until it can go, the line above the buttons says what is missing.</li>
   </ol>
@@ -1392,6 +1393,7 @@ figure.shot.phone img { max-width: 72mm; }
       </ul>
       For a returning guest, once you press <span class="ui">Same person</span>, the line also shows <span class="msg">“Last company”</span> - the company on their last booking that had one - and <span class="ui">Use this company</span> chooses Company guest and fills the three fields for you. Nothing is filled until you press it; check it with the guest. <span class="ui">The guest</span> is not shown when the hotel has switched off the <span class="ui">Company section</span> in Settings.</li>
     <li>Ask the guest if they agree to WhatsApp, and switch on <span class="ui">Guest agreed to WhatsApp</span> if they do.</li>
+    <li>To only record the booking and send the guest nothing, switch on <span class="ui">Send nothing to the guest (record only)</span>, <span class="msg">“Just recording it: no voucher, check-in link or invoice goes by itself.”</span> <span class="d">(2 December)</span> It starts off, unless the hotel has switched on <span class="ui">New bookings send nothing unless switched on</span> (Settings, Messages, Guest messages on/off, A17.12); then it starts on, and you switch it off for a booking that should send. Every room of the booking follows it, and it can be changed later on the booking's panel (A10.2).</li>
     <li>Set <span class="ui">Arrival</span> and <span class="ui">Departure</span>. The number of nights shows under Departure. The night of departure is not charged.</li>
     <li>Choose the <span class="ui">Booking source</span>: how the booking reached us. Nothing is chosen for you (except Walk-in for a walk-in, A2.5).</li>
     <li>Choose the <span class="ui">Room type</span> and the <span class="ui">Meal plan</span>, and set <span class="ui">Rooms</span>, <span class="ui">Adults</span> and <span class="ui">Children</span>.</li>
@@ -7350,6 +7352,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li><b>Mark VIP.</b> Tap it. Where the group has VIP levels, choose which. The message says <span class="msg">“Marked VIP”</span>, <span class="msg">“… - this holds for their next visit too.”</span> <span class="ui">Remove VIP</span> takes it off.</li>
     <li><b>Stayed before.</b> A guest who has stayed with the group before carries a blue mark, <span class="msg">“Stayed with the group 3 times”</span>. That is all the desk is shown: no hotels, dates or amounts.</li>
     <li><b>Agreed to WhatsApp.</b> The voucher goes on WhatsApp only when this is ticked and the booking has a phone number (A10.7). You may tick or untick it at any time; the audit log keeps who did.</li>
+    <li><b>Send nothing to the guest (record only)</b> <span class="d">(2 December)</span>. A booking saved only to record it shows <span class="msg">“Record only — nothing is sent”</span>: no voucher, check-in link or invoice goes to the guest by itself. Whoever may change a booking can tick or untick it here; every room of a group follows.</li>
   </ul>
 
   <h3>To correct a guest</h3>
@@ -7651,6 +7654,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li><span class="ui">View voucher</span>: opens the PDF to look at, print or save. It sends nothing. It is also under <span class="ui">More options</span> on a booking's panel, for a confirmed booking still to arrive.</li>
     <li><span class="ui">Send check-in link</span>: sends the voucher again, with the guest's check-in link, every way the guest can be reached: <span class="msg">“Voucher sent again, with the check-in link”</span>. Hidden unless the hotel has switched online check-in on; the server refuses it then too: <span class="msg">“Online check-in is off at this hotel, so there is no check-in link. The owner or the GM switches it on in Settings > Property > Online check-in.”</span></li>
   </ul>
+  <p>On a booking saved as record only (A10.2), <span class="ui">Send voucher</span>, <span class="ui">Send check-in link</span> and <span class="ui">Send invoice</span> first ask <span class="msg">“This booking was saved as record only. Send anyway?”</span>: <span class="ui">Yes, send</span> sends it this once; <span class="ui">No</span> sends nothing.</p>
   <p>While sending is not set up, both send buttons are grey and the sentence under them says why (A10.8). Other refusals: <span class="msg">“This booking is waiting for the hotel, so nothing is sent to the guest. Confirm it first.”</span>; <span class="msg">“There is nowhere to send it: no email address, and no telephone number the guest agreed to WhatsApp on.”</span>; <span class="msg">“No voucher could be made for this booking, so nothing went on WhatsApp.”</span> (tell the manager).</p>
 
   <h3>Which messages are switched on</h3>
@@ -10614,7 +10618,8 @@ figure.shot.phone img { max-width: 72mm; }
   </ul>
 
   <h3>The training hotel</h3>
-  <p><b>Fidato Training Hotel</b> (code <b>DEMO</b>) is for practice and for teaching new staff. It is a test hotel that copies no real hotel: it comes already full of made-up guests, bookings in the house, arriving and leaving today, bills with charges and payments, rooms to clean, and a restaurant with a bar, open tables and paid, NC and void bills. Nothing in it is real, and nothing is sent from it: no WhatsApp, no email, no channel manager. Its figures never join the group's, and its papers print <b>TEST · NOT VALID</b>.</p>
+  <p><b>Fidato Training Hotel</b> (code <b>DEMO</b>) is for practice and for teaching new staff. It is a test hotel that copies no real hotel: it comes already full of made-up guests, bookings in the house, arriving and leaving today, bills with charges and payments, rooms to clean, and a restaurant with a bar, open tables and paid, NC and void bills. Nothing in it is real. Its figures never join the group's, and its papers print <b>TEST · NOT VALID</b>. No channel manager, CRS, review request or report email goes from it.</p>
+  <p><b>Its booking messages can go, marked DEMO</b> <span class="d">(2 December)</span>, so a trainee sees the guest's side too. On a booking you make there with a real email address or WhatsApp number typed on it, the voucher (by itself, by <span class="ui">Send voucher</span> or <span class="ui">Send check-in link</span>), the guest's sign-in code and the invoice email go as from any hotel. The email's subject starts <b>[DEMO]</b> and it opens and ends with <span class="msg">“This is a demo message from Fidato Training Hotel. It is not a real booking.”</span>; on WhatsApp the guest's name reads <b>DEMO · not a real booking —</b> before it; the attached voucher or invoice says <b>TEST · NOT VALID</b> and its file name starts <b>DEMO-</b>. The demo's own guests have no address or number, so nothing goes to them. What it sends is in its Guest messages, and its <span class="ui">Reset</span> clears it. A test hotel of a real hotel still sends nothing.</p>
   <ul>
     <li>It has its own card on <span class="ui">Properties</span>, with <b>TEST</b>, <span class="ui">Open</span> and <span class="ui">Reset</span>. <span class="ui">Reset</span> empties it of everything practised there; it has no <span class="ui">Re-copy setup</span>, as it copies no hotel.</li>
     <li>The owner and every group administrator can open it already. To let somebody else practise there, the owner or a group administrator adds <b>Fidato Training Hotel</b> to that person on <span class="ui">People</span> (A16.6).</li>
@@ -12261,6 +12266,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Online check-in</td><td>The guest's own check-in page: its link and QR code in the voucher, the desk's Send check-in link and the guest's page link. Off, the guest's page says online check-in is not offered here. Off until switched on; the same switch is under Property (A17.4).</td></tr>
       <tr><td>Tax invoice</td><td>When the invoice is issued, by email, if it is made out to the guest. Only invoices issued after it is switched on; one made out to a company, an agent or a booking site goes by Send invoice.</td></tr>
       <tr><td>Review request</td><td>When a clerk presses Ask for a review, after check-out.</td></tr>
+      <tr><td>New bookings send nothing unless switched on</td><td>Not a message <span class="d">(2 December)</span>. On: every new booking is saved as record only - no voucher, check-in link or invoice goes to the guest by itself - unless the clerk switches sending on for it. Off (as it starts): they go as above. New booking and Quick booking start their <span class="ui">Send nothing to the guest (record only)</span> switch on it (A2).</td></tr>
     </tbody>
   </table>
   <ul>

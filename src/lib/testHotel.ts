@@ -15,7 +15,8 @@ import type { ApiHotel } from "./api";
      the orange stripe on every screen         components/app/TestHotel.tsx
      TEST beside its name in every hotel list  TestTag, hotelLabel below
      TEST · NOT VALID on every document        TestDocumentMark, no GSTIN
-     sending buttons off, with the sentence    NOTHING_SENT
+     sending buttons off, with the sentence    NOTHING_SENT, useSendsNothing
+                                               (the training hotel's stay on, DEMO)
      left out of everything real               useRealHotels below
 
    The words are here once, so a screen and its test read the same line.
@@ -52,6 +53,22 @@ export function useIsTestHotel(code?: string | null): boolean {
   const inView = useUi((s) => s.hotelId);
   const at = code || inView;
   return useSession((s) => isTestHotel(s.hotels.find((h) => h.code === at || h.id === at)));
+}
+
+/** THE TRAINING HOTEL (285, 289): a test hotel of itself - its `testOf` is
+    its own code. The one test hotel that sends, each message marked DEMO. */
+export const isTrainingHotel = (hotel: Pick<ApiHotel, "code" | "testOf"> | null | undefined): boolean =>
+  Boolean(hotel?.testOf) && hotel?.testOf === hotel?.code;
+
+/** Does nothing go to a guest from this hotel? A test hotel's sending
+    buttons are off with NOTHING_SENT - except the training hotel's (289). */
+export function useSendsNothing(code?: string | null): boolean {
+  const inView = useUi((s) => s.hotelId);
+  const at = code || inView;
+  return useSession((s) => {
+    const h = s.hotels.find((x) => x.code === at || x.id === at);
+    return isTestHotel(h) && !isTrainingHotel(h);
+  });
 }
 
 /** The codes of the test hotels this person can see. */

@@ -6,7 +6,7 @@ import { can } from "@/lib/permissions";
 import { Checkbox, StatusPill, toast } from "@/components/ui";
 import { stayedWords } from "@/modules/guests";
 import { seesGuest360, guest360Path } from "@/modules/crm";
-import { getGuestMarks, setWhatsappAgreed } from "@/modules/front-desk/data/stayExtras";
+import { getGuestMarks, setRecordOnly, setWhatsappAgreed } from "@/modules/front-desk/data/stayExtras";
 import type { Stay } from "@/data/repositories";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -20,6 +20,9 @@ import type { Stay } from "@/data/repositories";
      Agreed to WhatsApp                the tick (D21-72). The desk may change
                                       it here at any time (the owner, 21
                                       September); the audit log keeps who.
+     Record only                      "Record only - nothing is sent" (289), and
+                                      its switch for whoever may change a
+                                      booking; every room of a group follows.
      Guest 360                        for the owner, an administrator and the
                                       GM only (D21-4), the guest's whole
                                       history across the group.
@@ -42,11 +45,23 @@ export function GuestMarks({ hotelId, stay }: { hotelId: string; stay: Stay }) {
     if (!done.ok) return toast.error("Not changed", done.reason);
     void qc.invalidateQueries({ queryKey: ["guest-marks", hotelId, stay.id] });
   };
+  const recordOnly = async (on: boolean) => {
+    setBusy(true);
+    const done = await setRecordOnly(hotelId, stay.id, on);
+    setBusy(false);
+    if (!done.ok) return toast.error("Not changed", done.reason);
+    void qc.invalidateQueries({ queryKey: ["guest-marks", hotelId, stay.id] });
+  };
 
   return (
     <>
       {m && m.stayedBefore > 0 && (
         <StatusPill tone="info">{stayedWords(m.stayedBefore)}</StatusPill>
+      )}
+      {m?.recordOnly && <StatusPill tone="neutral">Record only — nothing is sent</StatusPill>}
+      {m && can(role, "edit", "reservation") && (
+        <Checkbox checked={m.recordOnly === true} disabled={busy}
+          onCheckedChange={(v) => void recordOnly(v)} label="Send nothing to the guest (record only)" />
       )}
       {/* The tick writes the guest's record (roleGate's GUEST, customer
           edit): hidden from anybody refused it (D24-18, the owner, 24 Sep). */}

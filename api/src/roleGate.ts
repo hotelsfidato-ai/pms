@@ -324,6 +324,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/stays/:id/inclusions`]: CHANGE_BOOKING,
   [`DELETE ${H}/stays/:id/inclusions/:lineId`]: CHANGE_BOOKING,
   [`POST ${H}/stays/:id/whatsapp`]: GUEST,
+  [`POST ${H}/stays/:id/record-only`]: CHANGE_BOOKING,
 
   /* reservations */
   [`POST ${H}/groups/:id/master`]: CHARGE,

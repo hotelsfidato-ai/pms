@@ -441,6 +441,9 @@ export interface DeskRules {
       or void a guest in house; the front desk asks the GM. Absent from an
       older server: on. */
   gmMayUndoCheckIn?: boolean;
+  /** New booking's "Send nothing to the guest (record only)" starts on this
+      (289, Settings > Guest messages). Absent from an older server: off. */
+  recordOnly?: boolean;
   /** Shaded like a weekend on the Calendar and Rates; no price reads them. */
   holidays: Array<{ day: string; name: string; colour: string | null }>;
 }

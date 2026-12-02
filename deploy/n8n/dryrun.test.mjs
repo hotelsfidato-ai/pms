@@ -186,6 +186,38 @@ it("the tax invoice by email, its PDF attached; never on WhatsApp (D27-284)", ()
     .toEqual({ stop: true, statusCode: 422, answer: { ok: false, error: 'No WhatsApp template for "invoice" in this workflow.' } });
 });
 
+/* 289: "Mark DEMO", after "Read the message" - a wrapper at send time around
+   whatever email that node wrote; nothing else changes. */
+const MARK = code("Mark DEMO");
+const mark = (body, out) =>
+  new Function("$", "$input", MARK)(() => ({ first: () => ({ json: { body } }) }), { all: () => [out] })[0];
+const DEMO = { subject: "[DEMO] ", line: "This is a demo message from Fidato Training Hotel. It is not a real booking." };
+
+it("the training hotel's email (289): [DEMO] before the subject, the DEMO line at the top and the foot", () => {
+  const plain = confirmation({ link: LINK });
+  const out = mark({ demo: DEMO }, plain).json;
+  expect(out.subject).toBe(`[DEMO] ${plain.json.subject}`);
+  expect(out.text).toBe([DEMO.line, plain.json.text, DEMO.line].join("\n\n"));
+  expect(out.html.startsWith("<p")).toBe(true);
+  expect(out.html.split(DEMO.line).length).toBe(3);
+  expect(out.html).toContain(plain.json.html);
+  expect(mark({ demo: DEMO }, plain).binary, "the PDF still goes").toBe(plain.binary);
+});
+
+it("a message without demo, a WhatsApp or a refusal passes Mark DEMO untouched", () => {
+  const plain = confirmation({ link: LINK });
+  expect(mark({}, plain)).toBe(plain);
+  const wa = read(voucher(voucherData));
+  expect(mark({ demo: DEMO }, wa)).toBe(wa);
+  const refused = { json: { stop: true, statusCode: 400 } };
+  expect(mark({ demo: DEMO }, refused)).toBe(refused);
+});
+
+it("Mark DEMO sits between Read the message and Stop here?", () => {
+  expect(flow.connections["Read the message"].main[0][0].node).toBe("Mark DEMO");
+  expect(flow.connections["Mark DEMO"].main[0][0].node).toBe("Stop here?");
+});
+
 it("refuses a message without a proper id", () => {
   const out = new Function("$input", "$getWorkflowStaticData", READ)(
     { first: () => ({ json: { body: { messageId: "x", channel: "email" } } }) }, () => ({}))[0];

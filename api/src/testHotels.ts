@@ -17,7 +17,9 @@ import { withUser, type Client } from "./db.ts";
                      sweeps never meet one (migration "test hotels")
      sending.ts      the one door out (WhatsApp and email): refuses, and
                      writes the refusal down as the attempt's outcome, so
-                     the message and invoice sweeps stop at their limit
+                     the message and invoice sweeps stop at their limit -
+                     except the training hotel's booking messages, which go
+                     marked DEMO (289; DEMO_MAY below lets their buttons by)
      OUTSIDE below   every desk button that would send or reach outside,
                      answered 409 with one sentence before its route runs
      health alerts   the sweep looks at real hotels only (alertHotels)
@@ -89,17 +91,36 @@ export const OUTSIDE: Readonly<Record<string, string>> = {
     "This is a test hotel: its figures never go to the accounts.",
 };
 
+/* THE TRAINING HOTEL'S OWN BOOKING MESSAGES GO, marked DEMO (289, the owner,
+   2 December): these three buttons reach sending.ts, which decides and marks. */
+export const DEMO_MAY: ReadonlySet<string> = new Set([
+  "POST /api/hotels/:code/stays/:id/confirmation",
+  "POST /api/hotels/:code/stays/:id/checkin-link",
+  "POST /api/hotels/:code/invoices/:number{.+}/send",
+]);
+
 export const nothingLeavesTestHotels: MiddlewareHandler = async (c, next) => {
   const method = c.req.method === "HEAD" ? "GET" : c.req.method;
   const route = matchedRoutes(c).find((r) => r.method === method);
-  const sentence = route ? OUTSIDE[`${route.method} ${route.path}`] : undefined;
+  const key = route ? `${route.method} ${route.path}` : "";
+  const sentence = OUTSIDE[key];
   if (!sentence) return next();
   const code = decodeURIComponent(c.req.path.split("/")[3] ?? "");
-  if (code && await isTestHotelCode(code)) {
+  if (code && await isTestHotelCode(code)
+      && !(DEMO_MAY.has(key) && await isTrainingHotelCode(code))) {
     return c.json({ ok: false, reason: sentence, error: sentence }, 409);
   }
   return next();
 };
+
+/** Is the hotel with this code the training hotel (289)? Asked as nobody. */
+export async function isTrainingHotelCode(code: string): Promise<boolean> {
+  return withUser("", async (client) => {
+    const { rows } = await client.query<{ training: boolean }>(
+      "select app.is_training_hotel_code($1) as training", [code]);
+    return rows[0]?.training === true;
+  });
+}
 
 /** The hotels in a list that are real - for a sweep, which never works for
     a test hotel. */

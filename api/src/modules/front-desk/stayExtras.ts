@@ -316,6 +316,7 @@ stayExtras.delete("/:code/stays/:id/inclusions/:lineId", async (c) => {
                      tick or untick here at any time (the owner, 21
                      September). The reservations audit trigger keeps who
                      and when.
+     recordOnly      the booking sends the guest nothing (289), below.
 
    Asked of THIS property's booking: row security answers "no such stay"
    for another hotel's, so the count is never a window into it. */
@@ -323,8 +324,8 @@ stayExtras.get("/:code/stays/:id/guest-marks", async (c) => {
   const result = await withSession(c.get("subject"), async (client) => {
     const hotelId = await hotelFor(client, c.req.param("code"));
     if (!hotelId) return null;
-    const { rows } = await client.query<{ stayed_before: number; whatsapp_agreed: boolean }>(
-      `select app.guest_visits(r.guest_id, r.id) as stayed_before, r.whatsapp_agreed
+    const { rows } = await client.query<{ stayed_before: number; whatsapp_agreed: boolean; messages_off: boolean }>(
+      `select app.guest_visits(r.guest_id, r.id) as stayed_before, r.whatsapp_agreed, r.messages_off
          from reservations r
         where r.id = $1::uuid and r.hotel_id = $2`,
       [c.req.param("id"), hotelId]);
@@ -335,7 +336,33 @@ stayExtras.get("/:code/stays/:id/guest-marks", async (c) => {
   });
   if (!result) return c.json({ error: "No such property." }, 404);
   if (result === "none") return c.json({ error: "No such stay." }, 404);
-  return c.json({ stayedBefore: result.stayed_before, whatsappAgreed: result.whatsapp_agreed });
+  return c.json({
+    stayedBefore: result.stayed_before, whatsappAgreed: result.whatsapp_agreed, recordOnly: result.messages_off,
+  });
+});
+
+/* RECORD ONLY (289): "Send nothing to the guest", changed on the stay by
+   whoever may change a booking (the role gate's CHANGE_BOOKING). Every room of
+   its group follows; the reservations audit trigger keeps who and when. */
+stayExtras.post("/:code/stays/:id/record-only", async (c) => {
+  const input = await c.req.json<{ on?: boolean }>().catch(() => ({}) as { on?: boolean });
+  if (typeof input.on !== "boolean") return c.json({ ok: false, reason: "Say whether it is record only." }, 409);
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const { rowCount } = await client.query(
+      `update reservations r set messages_off = $3
+        where r.hotel_id = $2
+          and (r.id = $1::uuid
+               or r.group_id = (select x.group_id from reservations x where x.id = $1::uuid and x.hotel_id = $2))`,
+      [c.req.param("id"), hotelId, input.on]);
+    return rowCount ? { ok: true as const, recordOnly: input.on } : refuse("No such stay.");
+  }).catch((error: unknown) => {
+    if ((error as { code?: string }).code === "22P02") return refuse("No such stay.");
+    throw error;
+  });
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
 });
 
 stayExtras.post("/:code/stays/:id/whatsapp", async (c) => {
