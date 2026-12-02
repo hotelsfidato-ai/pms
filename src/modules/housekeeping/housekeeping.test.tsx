@@ -296,24 +296,26 @@ describe("the board refreshes itself (HK-1, D17-39)", () => {
      The server's half is api/test/live.test.ts; this is the board's own -
      a `housekeeping` event on the channel, and the rooms asked for again. */
   it("reads the rooms again the moment the live channel says housekeeping", async () => {
-    let line: ReadableStreamDefaultController<Uint8Array> | undefined;
+    /* Every stream open: the board's, and the shell's own (a booking
+       arriving, lane A), whichever connects last. */
+    const lines: ReadableStreamDefaultController<Uint8Array>[] = [];
     let atConnect = 0;
     vi.stubGlobal("fetch", async (url: string) => {
       if (!String(url).endsWith(`/api/hotels/${HOTEL}/live`)) return new Promise(() => {});
       atConnect = board.calls;
-      return { ok: true, body: new ReadableStream<Uint8Array>({ start: (c) => { line = c; } }) };
+      return { ok: true, body: new ReadableStream<Uint8Array>({ start: (c) => { lines.push(c); } }) };
     });
     try {
       board.failing = false;
       go(`/h/${HOTEL}/housekeeping`);
       render(<App />);
       await card("201");
-      await waitFor(() => expect(line, "the board never opened the live channel").toBeDefined());
+      await waitFor(() => expect(lines.length, "the board never opened the live channel").toBeGreaterThan(0));
       /* Connecting reads everything once; that read lands first. */
       await waitFor(() => expect(board.calls).toBeGreaterThan(atConnect));
       const before = board.calls;
 
-      line!.enqueue(new TextEncoder().encode("event: changed\ndata: housekeeping\n\n"));
+      for (const line of lines) line.enqueue(new TextEncoder().encode("event: changed\ndata: housekeeping\n\n"));
       await waitFor(() => expect(board.calls).toBeGreaterThan(before));
     } finally {
       vi.unstubAllGlobals();

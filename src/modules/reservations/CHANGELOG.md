@@ -8,6 +8,42 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · A booking arriving: a toast, the bell, and the room flashes once (lane A)
+
+**Asked for:** the owner, 2 December: when a booking comes in (channel manager, website/CRS, another desk, a group)
+the desk sees a toast "New booking · guest · dates · room type" with Open, the bell gets an entry, and the room
+tile / calendar cell flashes once (orange to white, 600ms; reduced motion: colour only).
+
+**Shipped**
+- Migration 288 "a booking arriving is announced": an AFTER INSERT trigger on `reservations` sends
+  `<hotel>:booking:<id>` on the existing `pos_changed` channel - every door (all end in makeBooking's one
+  insert, and a bare insert too), sent on commit, nothing private in it.
+- `api/src/routes/live.ts` (core): on that topic, the desk's stream (whoever may create a booking) reads the
+  booking under the watcher's own session (RLS, that hotel only), bursts within 300ms read once (20 at most,
+  with the count), and sends `event: bookings` - id, reference, guest (only for a role that reads guests),
+  arrival, departure, room type, room, source, `mine`. No phone, email or ID.
+- `api/src/routes/notifications.ts` (core): the bell's "New booking" entry for the desk - made in the last
+  24 hours by anybody else, one entry named by the newest, so the next booking makes it unread.
+- `src/lib/useBookingArrivals.ts` (core), mounted once in AppShell: the toast with Open (own booking silent;
+  one guest's rooms are one toast), the booking lists read again, then the flash. Not on the Terminal or
+  the Kitchen. `useLive` passes other events to an optional `onEvent`.
+- The flash: `.booking-flash` in theme.css, an orange layer fading out (opacity only); reduced motion holds
+  the colour for the 600ms.
+- Manual A2.1, "When a booking arrives".
+
+**Proved** API (scratch DB, `with-test-db.sh`): `test/bookingArrived.test.ts` 7/7 (desk route, channel door,
+bare insert, other hotel silent, waiter silent, `mine`, the bell), `test/live.test.ts` 6/6,
+`test/notifications.test.ts` 4/4. Web: `src/lib/useBookingArrivals.test.tsx` 6/6, `src/test/motion.test.ts` 4/4,
+`front-desk.test.tsx` + `housekeeping.test.tsx` + `pos/readStates.test.tsx` 52/52 after the housekeeping test
+fix, `manual.test.ts` passed. `tsc` web clean; api clean but for two errors in `guest-messaging/voucher.ts`
+already on cp6. On screen (copy's servers, shared demo DB, a `pg_notify` for an existing 5EL booking - no
+row written): Reception on Calendar got "New booking · Vikram Desai / 10 Oct - 13 Oct · Superior" with
+Open, room 202's bar took the flash class, Open went to All bookings `?res=`.
+
+**Left open** the shell's stream is a second stream on a live screen's tab (Housekeeping, Floor): ten per
+person (SEC-21), past that a screen polls. One shared stream per tab if desks reach it.
+
+
 ## 2026-12-02 · Fits a small monitor: less bulk, clearer headings (lane U)
 
 **Asked for:** the owner, 2 December, on the hotel's 1280-1366 PC: "its size is big ... the menus are too big and the

@@ -70,6 +70,9 @@ export function useLive(
   hotelId: string | null | undefined,
   topic: string,
   keys: readonly (readonly unknown[])[],
+  /** Every other frame, by its event name and data: a booking arriving
+      (`bookings`, lane A) carries what the desk's toast says. */
+  onEvent?: (event: string, data: string) => void,
 ): { live: boolean } {
   const qc = useQueryClient();
   const [live, setLive] = useState(false);
@@ -85,6 +88,8 @@ export function useLive(
      and in the effect's dependencies it would rebuild the stream each time. */
   const keysRef = useRef(keys);
   keysRef.current = keys;
+  const onEventRef = useRef(onEvent);
+  onEventRef.current = onEvent;
 
   useEffect(() => {
     if (!hotelId) return;
@@ -161,7 +166,12 @@ export function useLive(
           buffer = frames.pop() ?? "";
 
           for (const frame of frames) {
-            if (frame.includes("event: changed") && topicOf(frame) === topic) invalidate();
+            if (frame.includes("event: changed")) {
+              if (topicOf(frame) === topic) invalidate();
+            } else if (onEventRef.current) {
+              const line = (k: string) => frame.split("\n").find((l) => l.startsWith(k))?.slice(k.length).trim() ?? "";
+              onEventRef.current(line("event:"), line("data:"));
+            }
           }
         }
         throw new Error("stream ended");

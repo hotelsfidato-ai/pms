@@ -8,6 +8,13 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The board's live test feeds every open stream (lane A)
+
+**Shipped** test only: the app shell now opens its own stream for a desk role (a booking arriving, lane A), so
+"reads the rooms again the moment the live channel says housekeeping" sends its frame to every stream the
+page opened, not to the last one. The board's code is unchanged.
+
+
 ## 2026-11-25 · Back to dirty on the Inspected message; Out of order and Repair refresh only the board (D27-400 wave 3, front desk lane)
 
 **Shipped.** `pages/Housekeeping.tsx`: "Room … is inspected." carries Back to dirty for the same four the server allows (owner, Admin, GM, hotel manager) - the same rule, not widened. `data/housekeeping.ts`: `BOARD_KEYS` and `refreshBoard(qc)`, used by the board, `flows/OutOfOrderFlow.tsx` and `flows/RepairFlow.tsx` instead of `invalidateQueries()`.

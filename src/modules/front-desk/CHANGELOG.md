@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · A booking arriving flashes on Rooms and Calendar (lane A)
+
+**Shipped** one attribute: Calendar's room-type free-room cells carry `data-type-day="<type>|<date>"`, so a
+booking with no room yet flashes its type's nights. The bar (`data-booking-bar`) and the Rooms tile
+(`data-room-tile`) were already marked. The flash itself is `src/lib/useBookingArrivals.ts` (reservations'
+entry has the whole of it).
+
+
 ## 2026-12-02 · Fits a small monitor: less bulk, clearer headings (lane U)
 
 **Asked for:** the owner, 2 December, on the hotel's 1280-1366 PC: "its size is big ... the menus are too big and the

@@ -289,6 +289,45 @@ notifications.get("/:code/notifications", async (c) => {
       }
     }
 
+    /* A BOOKING ARRIVED (the owner, 2 December; lane A): made in the last 24
+       hours by anybody else - the channel manager, the website, another desk,
+       a group - for the desk, who may make one (the live stream's rule). One
+       entry, named by the newest booking, so the next one makes it unread. */
+    if (role !== null && can(role, "create", "reservation")) {
+      const { rows: made } = await client.query<{
+        id: string; reference: string; guest: string; dates: string; type: string;
+        source: string; at: Date; total: number;
+      }>(
+        `select r.id::text, r.reference, g.full_name as guest,
+                to_char(r.check_in, 'FMDD Mon') || ' - ' || to_char(r.check_out, 'FMDD Mon') as dates,
+                rt.name as type, r.source, r.created_at as at, count(*) over ()::int as total
+           from reservations r
+           join guests g on g.id = r.guest_id
+           join room_types rt on rt.id = r.room_type_id
+          where r.hotel_id = $1 and r.created_at > now() - interval '24 hours'
+            and r.status <> 'cancelled'
+            and r.created_by is distinct from app.current_user_id()
+          order by r.created_at desc, r.reference desc
+          limit 3`, [hotelId]);
+      const first = made[0];
+      if (first) {
+        const who = (m: typeof first) => (names ? m.guest : "A guest");
+        out.push({
+          id: `bookings-arrived-${first.id}`, hotelId: code, category: "reservation",
+          title: first.total === 1
+            ? `New booking · ${who(first)} · ${first.dates} · ${first.type}`
+            : `${first.total} new bookings in the last 24 hours`,
+          body: first.total === 1
+            ? `${first.reference}, from ${first.source}.`
+            : made.map((m) => `${who(m)} · ${m.dates}`).join(", ")
+              + (first.total > 3 ? ` and ${first.total - 3} more` : ""),
+          isRead: false, at: first.at.toISOString(),
+          link: first.total === 1 ? `/h/${code}/reservations?res=${first.id}` : `/h/${code}/reservations`,
+          actionRequired: false,
+        });
+      }
+    }
+
     /* A LOW FEEDBACK SCORE (D27-383 item 10): 1 or 2, overall or any part,
        answered on a guest's page in the last seven days - for the GM, the
        owner and an administrator, who read Guest feedback. */

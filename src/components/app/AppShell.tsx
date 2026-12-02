@@ -12,6 +12,7 @@ import { ScreenError } from "./ScreenError";
 import { TestHotelStripe, TestPrintWatermark } from "./TestHotel";
 import { PasswordDue } from "@/modules/admin";
 import { Toaster, TooltipProvider } from "@/components/ui";
+import { useBookingArrivals } from "@/lib/useBookingArrivals";
 
 /* ══════════════════════════════════════════════════════════════════
    APP SHELL
@@ -23,6 +24,8 @@ export function AppShell() {
   const mobileNavOpen = useUi((s) => s.mobileNavOpen);
   const setMobileNavOpen = useUi((s) => s.setMobileNavOpen);
   const { pathname } = useLocation();
+  /* A booking arriving: the toast, the lists, the flash (lane A). */
+  useBookingArrivals();
 
   /* Safety net for a known Radix behaviour: a modal that unmounts while
      still open can leave `pointer-events: none` on <body>, which makes
