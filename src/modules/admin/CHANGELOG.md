@@ -11,6 +11,23 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Release 27: the training hotel, and six hotels hidden (lane T, the owner's 2 December)
+
+**Asked for:** "remove all other hotels except Amrapali; leave only Amrapali and Fidato Xpress Viman Nagar. And there needs to be a test hotel with the demo data built in, for testing and training." The master: hide the six with `is_active = false`, nothing deleted.
+
+**Shipped**
+- Migration 289: a training hotel is a test hotel OF ITSELF (`test_of = id`) - every test-hotel guard asks `test_of is not null`, so it is kept out of the group's figures, sends nothing and prints TEST, without taking a real hotel's one test-hotel place. The not-itself check goes; `app.recopy_test_hotel` refuses it ("copies no hotel"). `app.hotel_is_open(hotel)` for the sweeps.
+- `api/scripts/training-hotel.ts`: makes DEMO "Fidato Training Hotel" (no GSTIN, no address) through load-demo's `demoSetup` + `demoTrading` (split out of its main, 5EL unchanged) on today, its guests/companies/group on the test side (`app.hotel_code`), alcohol on with a 10% VAT rule, Soups, a Bar section (alcohol) and Cigarettes (ticked for the liquor bill), demo-history's `fillRestaurant` (now by code, tag and staff) for six open tables, then three paid bills (one split food/liquor with its VAT bill), an NC and a void. A DEMO it did not make: refused. Its own DEMO: "already there"; `--refresh`: `app.reset_test_hotel` as the first group administrator, then the trading half again.
+- `deploy/release-27-hide-hotels.sql` / `release-27-unhide-hotels.sql`: the six by code, one transaction, before/after listing; refuses a real hotel with a guest checked in, as Close does.
+- Hidden hotels: the SU, CRS, guest-message, invoice, daily-report and scheduled-report sweeps ask `app.hotel_is_open` (rivals' prices and health alerts already asked `is_active`); GET /api/hotels' scope lists open hotels only, so nobody lands in a hidden one.
+- Properties: the training hotel is its own card with its test controls; `TestHotelControls` draws no Re-copy for it.
+- `src/data/fixtures/reservations.ts` imports `./property.ts` with its extension, so the fixtures load under `node --experimental-strip-types` on the server.
+- Manual A16.3 "The training hotel". Owner's steps: `.local/dec02/release27-hotels-steps.md`.
+
+**Proved** - see the lane's report (`api/test/modules/admin/trainingHotel.test.ts`, `src/modules/admin/testHotels.test.tsx`).
+
+**Left open:** no picture of the training hotel yet (the full retake).
+
 ## 2026-12-02 · The full reset takes the kept copies (lane S, the owner's 2 December)
 
 See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.

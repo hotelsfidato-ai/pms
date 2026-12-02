@@ -248,7 +248,9 @@ export async function dueFromDatabase(
             guest_name, guest_phone, guest_email, whatsapp_agreed,
             check_in, check_out, nights, held
        from app.guest_messages_owed($1::integer, $2::integer, $3::time,
-                                    $4::time, $5::time, $6::uuid)`,
+                                    $4::time, $5::time, $6::uuid)
+      /* A hidden hotel (289) sends nothing. */
+      where app.hotel_is_open(hotel_id)`,
     [limits.withinHours, limits.mostAttempts, limits.remindFrom,
      limits.catchUpFrom, limits.catchUpUntil, hotelId]);
   return rows.map((r) => ({

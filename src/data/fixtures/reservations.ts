@@ -5,7 +5,7 @@ import {
   nightsSoldPerDay,
   dailyAvailableRooms,
   EXTRA_ROOM_DATES,
-} from "./property";
+} from "./property.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    RESERVATIONS — August 2026, 5 Elements Akkalkot

@@ -114,6 +114,22 @@ describe("Properties: a real hotel's test hotel", () => {
     expect(screen.getAllByText("Akkalkot practice")).toHaveLength(1);
   });
 
+  it("shows the training hotel, a test hotel of itself (289), as its own card: Open and Reset, no Re-copy", async () => {
+    signedIn({
+      scope: { staffId: "22222222-2222-2222-2222-222222222222", email: "owner@fidato.in",
+               fullName: "Group Owner", isGroupAdmin: true, hotels: [] },
+      hotels: [...HOTELS, sessionHotel("h-demo", "DEMO", "Fidato Training Hotel", "DEMO")], hotelId: "h-5el",
+    });
+    server({ "GET /api/admin/hotels": () => ({ hotels: [...ADMIN_LIST.hotels, adminRow("DEMO", "Fidato Training Hotel")] }) });
+    renderAt("/properties", <PropertiesPage />);
+    await screen.findAllByText("Fidato Training Hotel");
+    const section = document.querySelector("[data-test-hotel='DEMO']") as HTMLElement;
+    expect(within(section).getByText("TEST")).toBeTruthy();
+    for (const name of ["Open", "Reset"]) expect(within(section).getByRole("button", { name })).toBeTruthy();
+    expect(within(section).queryByRole("button", { name: "Re-copy setup" })).toBeNull();
+    expect(screen.getByText("3 open")).toBeTruthy();
+  });
+
   it("offers a real hotel without one Make a test hotel, and says what it is", async () => {
     const calls = server({
       "GET /api/admin/hotels": () => ADMIN_LIST,

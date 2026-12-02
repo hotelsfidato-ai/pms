@@ -114,7 +114,9 @@ export function PropertiesPage() {
     return byReal;
   }, [sessionHotels, all]);
   const testCodes = new Set([...testOf.values()].map((t) => t.code));
-  const rows = (all ?? []).filter((h) => !testCodes.has(h.code));
+  /* The training hotel (DEMO, 289) is a test hotel of itself: its own card,
+     with its own Open and Reset. */
+  const rows = (all ?? []).filter((h) => !testCodes.has(h.code) || testOf.get(h.code)?.code === h.code);
   const open = rows.filter((h) => h.isActive);
   const closed = rows.filter((h) => !h.isActive);
 

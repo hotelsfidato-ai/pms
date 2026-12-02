@@ -90,7 +90,10 @@ export function TestHotelControls({ real, test, onChanged }: {
           <div className="flex items-center gap-2 flex-wrap mt-2">
             <Button variant="secondary" onClick={() => open(test)}>Open</Button>
             <Button variant="secondary" onClick={() => setAsking("reset")}>Reset</Button>
-            <Button variant="secondary" onClick={() => setAsking("recopy")}>Re-copy setup</Button>
+            {/* The training hotel copies no hotel (289): no Re-copy. */}
+            {test.code !== real.code && (
+              <Button variant="secondary" onClick={() => setAsking("recopy")}>Re-copy setup</Button>
+            )}
           </div>
         </>
       ) : (

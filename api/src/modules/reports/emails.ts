@@ -438,7 +438,8 @@ export async function runScheduledReports(
   const result = { due: 0, sent: 0 };
   if (!canSend()) return result;
   const { rows } = await asNobody((c) => c.query<Record<string, unknown>>(
-    "select * from app.report_schedules_due($1)", [mostAttempts]));
+    /* A hidden hotel (289) sends nothing. */
+    "select * from app.report_schedules_due($1) where app.hotel_is_open(hotel_id)", [mostAttempts]));
   const due: Due[] = rows.map((r) => ({
     scheduleId: r["schedule_id"] as string, hotelId: r["hotel_id"] as string, hotelCode: r["hotel_code"] as string,
     hotelName: r["hotel_name"] as string, timezone: r["timezone"] as string, businessDate: r["business_date"] as string,

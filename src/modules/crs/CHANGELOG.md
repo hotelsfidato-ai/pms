@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · A hidden hotel does nothing on its own (release 27, lane T)
+
+See `src/modules/admin/CHANGELOG.md`, 2026-12-02.
+
+- The CRS read (`jobs.ts`, `dueHotels`) now acts only for an open hotel: each query asks `app.hotel_is_open(hotel_id)` (migration 289), so a hotel hidden with `is_active = false` sends and pushes nothing. Proved in `api/test/modules/admin/trainingHotel.test.ts`.
+
 ## 2026-10-05 · the account the reader works as, and the owner's steps (D27-284 (3))
 
 **Asked for:** the master, 5 October: the one-off script the owner runs on the server
