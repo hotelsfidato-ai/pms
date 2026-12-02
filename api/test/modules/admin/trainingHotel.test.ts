@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 
@@ -151,6 +151,19 @@ describe("the training hotel", () => {
     expect(r.status).toBe(0);
     expect(r.out).toContain("already there");
     expect(await counts("DEMO")).toEqual(before);
+  });
+
+  /* Every release replays every migration (launch.sh). With DEMO present, 212
+     used to re-add "a test hotel is not a test of itself" and fail the replay
+     before 285 could drop it again (found before release 28, 2 December). */
+  it("lets the migrations from 212 on run again, in order, over a database holding DEMO", { timeout: 300_000 }, async () => {
+    const dir = fileURLToPath(new URL("../../../../db/migrations/", import.meta.url));
+    const files = readdirSync(dir).filter((f) => /^\d{3}_.*\.sql$/.test(f) && Number(f.slice(0, 3)) >= 212).sort();
+    for (const f of files) {
+      /* A multi-statement file answers no rows; a failure throws, named. */
+      await sql(readFileSync(dir + f, "utf8")).catch((e: Error) => { throw new Error(`${f}: ${e.message}`); });
+    }
+    expect(await sql("select 1 from hotels where code = 'DEMO' and test_of = id")).toHaveLength(1);
   });
 
   it("--refresh resets it through the test hotel's own Reset and loads the demo again", { timeout: 200_000 }, async () => {

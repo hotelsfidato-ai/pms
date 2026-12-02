@@ -60,7 +60,8 @@ export function RegistrationCardSheet({ card, test, hotelCode, label }: {
   return (
     <div className="text-ink-700" data-registration-card>
       {test && <TestDocumentMark {...(label ? { label } : {})} />}
-      <DocMasthead logos={[group.hotelLogo, group.groupLogo]} name={hotel.name} group={group.name}
+      {/* ONE logo, the hotel's own, else the group's (the owner, 2 December, as the invoice). */}
+      <DocMasthead logo={group.hotelLogo ?? group.groupLogo} name={hotel.name} group={group.name}
         title="Registration Card" number={`G.R. card no ${card.grCardNo ?? "-"}`}>
         <p>Booking {stay.reference}</p>
       </DocMasthead>

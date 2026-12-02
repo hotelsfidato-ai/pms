@@ -57,8 +57,17 @@ comment on column hotels.test_of is
   'Set once, by app.create_test_hotel, and never changed.';
 
 alter table hotels drop constraint if exists hotels_test_of_not_itself;
-alter table hotels add constraint hotels_test_of_not_itself
-  check (test_of is distinct from id);
+-- Added only while no hotel is a test of itself. Migration 285 drops it for the
+-- training hotel (DEMO, test_of = id), and every release replays every file:
+-- adding it unconditionally failed the replay on a database holding DEMO
+-- (found on the demo database before release 28, 2 December).
+do $$
+begin
+  if not exists (select 1 from hotels where test_of = id) then
+    alter table hotels add constraint hotels_test_of_not_itself
+      check (test_of is distinct from id);
+  end if;
+end $$;
 
 -- (8) a test hotel's documents are not valid ones: no tax identity to print.
 alter table hotels drop constraint if exists hotels_test_has_no_tax_ids;
