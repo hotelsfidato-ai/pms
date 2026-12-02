@@ -5,6 +5,7 @@ import { BAR_STOCK_OFF } from "../stores/index.ts";
 import { propertyFor, isoDateParam } from "./figures.ts";
 import { gstr1Data, gstr1Json } from "./builders/gst.ts";
 import type { ReportParams } from "./document.ts";
+import { applyView, readView } from "./view.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    GET /:code/reports/<key> — a report, as the screen draws it
@@ -53,6 +54,9 @@ for (const key of BUILT_KEYS) {
   documents.get(`/:code/reports/${key}`, async (c) => {
     const query = readQuery(key, c.req.query());
     if ("error" in query) return c.json({ error: query.error }, 400);
+    /* The search and the sort (2 December), as the file routes apply them. */
+    const view = readView(c.req.query());
+    if ("error" in view) return c.json({ error: view.error }, 400);
 
     const doc = await withSession(c.get("subject"), async (client) => {
       const property = await propertyFor(client, c.req.param("code"));
@@ -63,7 +67,7 @@ for (const key of BUILT_KEYS) {
     });
 
     if (doc === "off") return c.json({ error: BAR_STOCK_OFF }, 403);
-    return doc ? c.json(doc) : c.json({ error: "No such property." }, 404);
+    return doc ? c.json(applyView(doc, view)) : c.json({ error: "No such property." }, 404);
   });
 }
 

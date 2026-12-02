@@ -1,11 +1,14 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { useUi } from "@/lib/ui";
-import { Skeleton, ReadFailed, readError } from "@/components/ui";
+import { Skeleton, ReadFailed, readError, SearchInput } from "@/components/ui";
 import { ReportShell } from "@/modules/reports/components/ReportShell";
 import { EmailReport } from "@/modules/reports/components/EmailReport";
-import { ReportView, factsLine, documentCsv } from "@/modules/reports/components/ReportView";
-import { getReport, type ReportKey, type ReportQuery } from "@/modules/reports/data/document";
+import { ReportView, factsLine, documentCsv, type ReportSort } from "@/modules/reports/components/ReportView";
+import {
+  getReport, viewParams, type ReportKey, type ReportQuery, type ReportViewQuery,
+} from "@/modules/reports/data/document";
 
 /* ══════════════════════════════════════════════════════════════════
    ONE REPORT SCREEN — load the document, then draw it
@@ -24,8 +27,8 @@ function useHotel(): string {
 
 /** One report screen: load the document, then draw it. */
 /** The question this screen asked, as the file routes take it. */
-function fileQuery(query: ReportQuery): string {
-  const params = new URLSearchParams();
+function fileQuery(query: ReportQuery, view: ReportViewQuery = {}): string {
+  const params = new URLSearchParams(viewParams(view));
   if (query.asOn) params.set("asOn", query.asOn);
   if (query.month) params.set("month", query.month);
   if (query.year) params.set("year", String(query.year));
@@ -50,10 +53,32 @@ export function DocumentReport({
   controls?: import("react").ReactNode;
 }) {
   const hotelId = useHotel();
+  /* The search and the sort (2 December) live in the address, so a link
+     reproduces them; the server applies them, to the screen and the files. */
+  const [params, setParams] = useSearchParams();
+  const view: ReportViewQuery = { q: params.get("q") ?? undefined, sort: params.get("sort") ?? undefined };
+  const sortMatch = /^(.+):(asc|desc)$/.exec(view.sort ?? "");
+  const sort: ReportSort = sortMatch ? { key: sortMatch[1]!, dir: sortMatch[2] as "asc" | "desc" } : null;
+  const setParam = (name: string, value: string | null) => setParams((prev) => {
+    const next = new URLSearchParams(prev);
+    if (value) next.set(name, value); else next.delete(name);
+    return next;
+  }, { replace: true });
+  const [typed, setTyped] = useState(view.q ?? "");
+  useEffect(() => {
+    const words = typed.trim();
+    if (words === (view.q ?? "")) return;
+    const t = setTimeout(() => setParam("q", words || null), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the typing starts a search
+  }, [typed]);
+
   const q = useQuery({
-    queryKey: ["report", report, hotelId, query],
-    queryFn: () => getReport(hotelId, report, query!),
+    queryKey: ["report", report, hotelId, query, view],
+    queryFn: () => getReport(hotelId, report, query!, view),
     enabled: Boolean(hotelId && query),
+    /* A new search keeps the last answer on screen until its own arrives. */
+    placeholderData: (previous) => previous,
     /* The Manager report is read afresh each time it opens, as the
        Dashboard's copy of it is (D27-151): kept for the session, it showed
        a booking voided since as still sold. */
@@ -68,12 +93,25 @@ export function DocumentReport({
       period={period}
       meta={doc ? factsLine(doc.facts, doc.property.timezone) : undefined}
       csv={doc ? () => documentCsv(doc) : undefined}
-      controls={controls}
+      controls={
+        <>
+          {controls}
+          <SearchInput
+            className="w-64 self-end"
+            aria-label="Search the report"
+            placeholder="Search the report"
+            value={typed}
+            maxLength={100}
+            onChange={(e) => setTyped(e.target.value)}
+          />
+        </>
+      }
       download={{
         ready: Boolean(doc),
         /* The server's file routes, asked the same question the screen
-           asked, so the file and the screen cannot show two answers. */
-        path: (kind) => `/api/hotels/${hotelId}/reports/${report}.${kind}${fileQuery(query ?? {})}`,
+           asked - the search and sort too - so the file and the screen
+           cannot show two answers. */
+        path: (kind) => `/api/hotels/${hotelId}/reports/${report}.${kind}${fileQuery(query ?? {}, view)}`,
       }}
       /* The same question again, so the email and the screen cannot differ. */
       email={<EmailReport hotel={hotelId} report={report} title={doc?.title ?? title} ready={Boolean(doc)}
@@ -86,7 +124,11 @@ export function DocumentReport({
       ) : readError(q) ? (
         <ReadFailed error={readError(q)} what={what} onRetry={() => void q.refetch()} />
       ) : doc ? (
-        <ReportView doc={doc} />
+        <ReportView
+          doc={doc}
+          sort={sort}
+          onSort={(key) => setParam("sort", `${key}:${sort?.key === key && sort.dir === "asc" ? "desc" : "asc"}`)}
+        />
       ) : !query ? (
         <p className="py-10 text-center text-sm text-grey-500">Choose above what the report is of.</p>
       ) : (

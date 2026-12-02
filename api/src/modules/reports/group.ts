@@ -3,7 +3,8 @@ import { withSession } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { READ_RULES, allows, refusalFor } from "../../roleGate.ts";
 import { can, type Role } from "../../permissions.ts";
-import { renderPdf, renderXlsx, renderCsv } from "../../reportRender.ts";
+import { renderPdf, renderXlsx, renderCsv, inTurn, FilesBusy } from "../../reportRender.ts";
+import { applyView, readView } from "./view.ts";
 import {
   col, row, total, pct, ratio, round2,
   type Cell, type ReportColumn, type ReportDoc, type ReportFact, type ReportRow, type ReportSection,
@@ -415,11 +416,20 @@ const TYPES = {
 /* The file route first: `:key` alone would answer "manager.pdf" too. */
 groupReports.get("/group/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c) => {
   const [, key, ext] = /^([a-z0-9-]+)\.(pdf|xlsx|csv)$/.exec(c.req.param("file")) as unknown as [string, string, keyof typeof TYPES];
+  const view = readView(c.req.query());
+  if ("error" in view) return c.json({ error: view.error }, 400);
   const made = await build(c.get("subject"), key, c.req.query(), true);
   if (made.status !== 200) return c.json({ error: made.error }, made.status);
-  const body = ext === "pdf" ? await renderPdf(made.doc, made.by)
-    : ext === "xlsx" ? await renderXlsx(made.doc, made.by)
-    : Buffer.from(renderCsv(made.doc, made.by), "utf-8");
+  const doc = applyView(made.doc, view);
+  let body: Buffer;
+  try {
+    body = await inTurn(async () => ext === "pdf" ? await renderPdf(doc, made.by)
+      : ext === "xlsx" ? await renderXlsx(doc, made.by)
+      : Buffer.from(renderCsv(doc, made.by), "utf-8"));
+  } catch (e) {
+    if (e instanceof FilesBusy) return c.json({ error: e.message }, 503);
+    throw e;
+  }
   const period = c.req.query("month") ?? made.doc.facts.find((f) => f.kind === "date" && f.label !== "Date From")?.value ?? "";
   return c.body(new Uint8Array(body), 200, {
     "Content-Type": TYPES[ext],
@@ -429,7 +439,9 @@ groupReports.get("/group/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c
 });
 
 groupReports.get("/group/reports/:key", async (c) => {
+  const view = readView(c.req.query());
+  if ("error" in view) return c.json({ error: view.error }, 400);
   const made = await build(c.get("subject"), c.req.param("key"), c.req.query(), false);
   if (made.status !== 200) return c.json({ error: made.error }, made.status);
-  return c.json(made.doc);
+  return c.json(applyView(made.doc, view));
 });

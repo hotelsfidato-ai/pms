@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
 import { ROLES, can, type Role } from "../../permissions.ts";
 import { READ_RULES, allows, refusalFor } from "../../roleGate.ts";
-import { renderPdf, renderXlsx } from "../../reportRender.ts";
+import { renderPdf, renderXlsx, inTurn, FilesBusy } from "../../reportRender.ts";
 import { heading, propertyFor } from "./figures.ts";
 import type { Cell, CellKind, ReportDoc } from "./document.ts";
 import {
@@ -187,7 +187,14 @@ listFiles.post("/:code/exports/:file{[a-z0-9-]+\\.(?:pdf|xlsx)}", async (c) => {
   });
   if (result.status !== 200) return c.json({ error: result.error }, result.status);
 
-  const file = ext === "pdf" ? await renderPdf(result.doc, result.by) : await renderXlsx(result.doc, result.by);
+  let file: Buffer;
+  try {
+    /* Two files at a time, with the reports' own (2 December). */
+    file = await inTurn(() => ext === "pdf" ? renderPdf(result.doc, result.by) : renderXlsx(result.doc, result.by));
+  } catch (e) {
+    if (e instanceof FilesBusy) return c.json({ error: e.message }, 503);
+    throw e;
+  }
   return c.body(new Uint8Array(file), 200, {
     "Content-Type": TYPES[ext],
     "Content-Disposition": `attachment; filename="${result.filename}"`,

@@ -3,10 +3,11 @@ import { withSession } from "../auth.ts";
 import { businessDateFor } from "../businessDate.ts";
 import { can, type Role } from "../permissions.ts";
 import {
-  buildReport, BUILT_KEYS, REPORT_KEYS, STORE_REPORT_KEYS, paramsProblem, switchedOff, type ReportParams,
+  buildReport, BUILT_KEYS, REPORT_KEYS, STORE_REPORT_KEYS, paramsProblem, switchedOff, applyView, readView,
+  type ReportParams,
 } from "../modules/reports/index.ts";
 import { BAR_STOCK_OFF } from "../modules/stores/index.ts";
-import { renderPdf, renderXlsx, renderCsv } from "../reportRender.ts";
+import { renderPdf, renderXlsx, renderCsv, inTurn, FilesBusy } from "../reportRender.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    A REPORT AS A FILE - GET /api/hotels/:code/reports/:key.(pdf|xlsx|csv)
@@ -18,7 +19,9 @@ import { renderPdf, renderXlsx, renderCsv } from "../reportRender.ts";
    decides what it holds, and renders it.
 
    The same parameters as the screen's route (reports/documents.ts): asOn,
-   month, year, from, ignoreZero. A malformed one is refused in a sentence.
+   month, year, from, ignoreZero, and the screen's search and sort (q, sort:
+   reports/view.ts), so the file is what is on screen. A malformed one is
+   refused in a sentence. Files are made two at a time (inTurn).
 
    WHO: downloading is the `report` grant's `export` (src/lib/permissions.ts).
    A copy of that list is below, held to the matrix by
@@ -92,6 +95,9 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
   }
   const missing = paramsProblem(key, q["supplier"], q["account"]);
   if (missing) return c.json({ error: missing }, 400);
+  /* The screen's search and sort (2 December): the file is what is on screen. */
+  const view = readView(q);
+  if ("error" in view) return c.json({ error: view.error }, 400);
 
   const result = await withSession(c.get("subject"), async (client) => {
     const { rows: hotels } = await client.query<{ id: string; timezone: string }>(
@@ -158,9 +164,17 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
   const { params } = result;
   const period = params.month ?? (params.year ? String(params.year) : params.asOn);
   const filename = `${c.req.param("code").toUpperCase()}-${key}-${period}.${ext}`;
-  const body = ext === "pdf" ? await renderPdf(result.doc, result.by)
-    : ext === "xlsx" ? await renderXlsx(result.doc, result.by)
-    : Buffer.from(renderCsv(result.doc, result.by), "utf-8");
+  const doc = applyView(result.doc, view);
+  let body: Buffer;
+  try {
+    /* Two files at a time; the rest wait their turn (2 December). */
+    body = await inTurn(async () => ext === "pdf" ? await renderPdf(doc, result.by)
+      : ext === "xlsx" ? await renderXlsx(doc, result.by)
+      : Buffer.from(renderCsv(doc, result.by), "utf-8"));
+  } catch (e) {
+    if (e instanceof FilesBusy) return c.json({ error: e.message }, 503);
+    throw e;
+  }
 
   return c.body(new Uint8Array(body), 200, {
     "Content-Type": TYPES[ext],

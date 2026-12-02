@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import ExcelJS from "exceljs";
 import { app } from "../../../src/server.ts";
 import { closePool } from "../../../src/db.ts";
 import { openTillDay } from "../../drawer.ts";
@@ -36,7 +37,7 @@ const call = (who: string, path: string, body?: unknown) =>
 
 type Order = { id: string; payable: number; lines: { id: string; qty: number; unitPrice: number }[] };
 type Cells = Record<string, string | number | null>;
-type Doc = { sections: { key: string; rows: { kind: string; cells: Cells }[] }[] };
+type Doc = { sections: { key: string; rows: { kind: string; cells: Cells; links?: Record<string, string> }[] }[] };
 const readDoc = async (key: string, who = gm) => {
   const res = await call(who, `/reports/${key}?from=${day}&asOn=${day}`);
   expect(res.status, await res.clone().text()).toBe(200);
@@ -148,6 +149,46 @@ describe("NC bills", () => {
   it("lists one the GM gave at the till, with nobody asking and no comment", async () => {
     const row = (await mine()).find((r) => r["table"] === `${TAG} given`)!;
     expect(row).toMatchObject({ reason: `${TAG} owner's guest`, asked: null, given: "NCITEM Manager", note: null });
+  });
+
+  it("lists each bill's items, links its number to the bill, and adds the items up by item (2 December)", async () => {
+    const doc = await readDoc("nc-bills");
+    const detail = doc.sections.find((s) => s.key === "nc-detail")!.rows;
+    const row = detail.find((r) => r.cells["table"] === `${TAG} asked`)!;
+    expect(row.cells["items"]).toBe("2 × Paneer Tikka");
+    expect(row.links).toEqual({ bill: `/pos/5EL/bill-history?order=${asked.id}` });
+    const items = doc.sections.find((s) => s.key === "nc-items")!.rows;
+    const tikkaGiven = items.find((r) => r.cells["item"] === "Paneer Tikka")!.cells;
+    expect(Number(tikkaGiven["qty"])).toBeGreaterThanOrEqual(3);
+    const values = items.filter((r) => r.kind === "row").map((r) => Number(r.cells["value"]));
+    expect(values, "the most valuable first").toEqual([...values].sort((a, b) => b - a));
+    /* Every live line, at menu prices: the items add up to the bills' own value. */
+    const billsValue = detail.filter((r) => r.kind === "row").reduce((s, r) => s + Number(r.cells["value"]), 0);
+    expect(items.at(-1)!.kind).toBe("total");
+    expect(Number(items.at(-1)!.cells["value"])).toBeCloseTo(billsValue, 2);
+  });
+
+  it("makes the .xlsx of what the search kept: the items, the bill as a hyperlink, headers frozen with filters", async () => {
+    const res = await call(gm, `/reports/nc-bills.xlsx?from=${day}&asOn=${day}&q=${encodeURIComponent(`${TAG} asked`)}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    const book = new ExcelJS.Workbook();
+    /* `as never`: exceljs types its Buffer against an older @types/node (reportFiles.test.ts trips on the same). */
+    await book.xlsx.load(Buffer.from(await res.arrayBuffer()) as never);
+    const texts: string[] = [];
+    let link = "";
+    book.worksheets[0]!.eachRow((r) => r.eachCell((cell) => {
+      const v = cell.value;
+      if (v && typeof v === "object" && "hyperlink" in v) link = v.hyperlink;
+      texts.push(typeof v === "object" && v && "text" in v ? String(v.text) : String(v));
+    }));
+    expect(texts).toContain(`${TAG} asked`);
+    expect(texts).not.toContain(`${TAG} given`);
+    expect(texts).toContain("2 × Paneer Tikka");
+    expect(texts).toContain("Shown");
+    expect(link).toMatch(new RegExp(`/pos/5EL/bill-history\\?order=${asked.id}$`));
+    const own = book.worksheets.find((w) => w.name.startsWith("Every NC bill"))!;
+    expect(own.views[0]).toMatchObject({ state: "frozen" });
+    expect(own.autoFilter).toBeTruthy();
   });
 
   it("is refused to a waiter, on the screen's route and the file's", async () => {

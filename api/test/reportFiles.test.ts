@@ -130,7 +130,7 @@ describe("the three files", () => {
   it("makes a real .xlsx: numbers stay numbers, dates are dates, a missing figure is -", async () => {
     const buffer = await renderXlsx(sample(), by);
     const book = new ExcelJS.Workbook();
-    await book.xlsx.load(buffer);
+    await book.xlsx.load(buffer as never); // exceljs types its Buffer against an older @types/node
     const sheet = book.worksheets[0]!;
     expect(sheet.getCell("A1").value).toBe("5 Elements Akkalkot");
     const values: unknown[] = [];

@@ -1,4 +1,7 @@
 import { Fragment } from "react";
+import { Link } from "react-router";
+import { useRole } from "@/lib/session";
+import { mayReach } from "@/components/app/navigation";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, LabelList,
   ResponsiveContainer, Legend,
@@ -51,15 +54,26 @@ export function factsLine(facts: ReportFact[], timeZone?: string) {
   return facts.map((f) => `${f.label} ${formatCell(f.value, f.kind, timeZone)}`).join("   ");
 }
 
-export function ReportView({ doc }: { doc: ReportDoc }) {
+/** The column the server sorted by (reports/view.ts), as the address says it. */
+export type ReportSort = { key: string; dir: "asc" | "desc" } | null;
+
+export function ReportView({ doc, sort, onSort }: {
+  doc: ReportDoc;
+  /** With onSort, the headings sort the report (on the server: the files follow). */
+  sort?: ReportSort;
+  onSort?: (key: string) => void;
+}) {
   const runs = runsOf(doc.sections);
+  /* A link is drawn only where this person may go; else the words (mayReach fails closed). */
+  const role = useRole();
+  const reach = (path: string) => mayReach(role, path.split("?")[0]!);
   return (
     <div data-report={doc.report}>
       {runs.map((run) => (
         <table key={run[0]!.key} className="w-full border-collapse text-sm not-first:mt-6">
-          <Head columns={run[0]!.columns} />
+          <Head columns={run[0]!.columns} sort={sort ?? null} onSort={onSort} />
           {run.map((section) => (
-            <SectionBody key={section.key} section={section} timeZone={doc.property.timezone ?? "Asia/Kolkata"} />
+            <SectionBody key={section.key} section={section} timeZone={doc.property.timezone ?? "Asia/Kolkata"} reach={reach} />
           ))}
         </table>
       ))}
@@ -96,17 +110,32 @@ const TH = cn(DOC_TH, "px-3 pt-2 align-bottom");
     report lines up with the masthead and the footer's rule. */
 const edge = (first: boolean, last: boolean) => cn(first && "pl-0", last && "pr-0");
 
-function Head({ columns }: { columns: ReportColumn[] }) {
+function Head({ columns, sort, onSort }: { columns: ReportColumn[]; sort: ReportSort; onSort?: (key: string) => void }) {
   const grouped = columns.some((c) => c.group);
   const firstKey = columns[0]?.key;
   const lastKey = columns.at(-1)?.key;
+  /* A heading that sorts says which way it does, to the eye and to a screen reader. */
+  const ariaSort = (key: string) => !onSort ? undefined
+    : sort?.key !== key ? "none" as const : sort.dir === "asc" ? "ascending" as const : "descending" as const;
+  const label = (key: string, text: string) => !onSort ? text : (
+    <button
+      type="button"
+      onClick={() => onSort(key)}
+      className="inline-flex items-center gap-1 [text-transform:inherit] hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange rounded-sm"
+    >
+      {text}
+      <span aria-hidden className={cn("text-[0.6rem]", sort?.key !== key && "invisible")}>
+        {sort?.key === key && sort.dir === "desc" ? "▼" : "▲"}
+      </span>
+    </button>
+  );
   if (!grouped) {
     return (
       <thead>
         <tr>
           {columns.map((c, i) => (
-            <th key={c.key} scope="col" className={cn(TH, numeric(c.kind) ? "text-right" : "text-left", edge(i === 0, i === columns.length - 1))}>
-              {c.label}
+            <th key={c.key} scope="col" aria-sort={ariaSort(c.key)} className={cn(TH, numeric(c.kind) ? "text-right" : "text-left", edge(i === 0, i === columns.length - 1))}>
+              {label(c.key, c.label)}
             </th>
           ))}
         </tr>
@@ -130,6 +159,7 @@ function Head({ columns }: { columns: ReportColumn[] }) {
             scope="col"
             colSpan={t.group ? t.span : undefined}
             rowSpan={t.group ? undefined : 2}
+            aria-sort={t.group ? undefined : ariaSort(t.key)}
             className={cn(
               TH,
               /* A group's own label sits over a hairline; the ink rule is
@@ -138,14 +168,14 @@ function Head({ columns }: { columns: ReportColumn[] }) {
               edge(i === 0, i === top.length - 1),
             )}
           >
-            {t.label}
+            {t.group ? t.label : label(t.key, t.label)}
           </th>
         ))}
       </tr>
       <tr>
         {columns.filter((c) => c.group).map((c) => (
-          <th key={c.key} scope="col" className={cn(TH, numeric(c.kind) ? "text-right" : "text-left", edge(c.key === firstKey, c.key === lastKey))}>
-            {c.label}
+          <th key={c.key} scope="col" aria-sort={ariaSort(c.key)} className={cn(TH, numeric(c.kind) ? "text-right" : "text-left", edge(c.key === firstKey, c.key === lastKey))}>
+            {label(c.key, c.label)}
           </th>
         ))}
       </tr>
@@ -153,7 +183,9 @@ function Head({ columns }: { columns: ReportColumn[] }) {
   );
 }
 
-function SectionBody({ section, timeZone }: { section: ReportSection; timeZone: string }) {
+type Reach = (path: string) => boolean;
+
+function SectionBody({ section, timeZone, reach }: { section: ReportSection; timeZone: string; reach: Reach }) {
   const span = section.columns.length;
   return (
     <tbody>
@@ -174,7 +206,7 @@ function SectionBody({ section, timeZone }: { section: ReportSection; timeZone: 
         </tr>
       ) : (
         section.rows.map((r, i) => (
-          <Line key={i} row={r} columns={section.columns} timeZone={timeZone} />
+          <Line key={i} row={r} columns={section.columns} timeZone={timeZone} reach={reach} />
         ))
       )}
       {section.note && (
@@ -191,7 +223,7 @@ function SectionBody({ section, timeZone }: { section: ReportSection; timeZone: 
 /* Steps of 16px from the flush left edge. */
 const INDENT = ["pl-0", "pl-4", "pl-8", "pl-12"];
 
-function Line({ row, columns, timeZone }: { row: ReportRow; columns: ReportColumn[]; timeZone: string }) {
+function Line({ row, columns, timeZone, reach }: { row: ReportRow; columns: ReportColumn[]; timeZone: string; reach: Reach }) {
   if (row.kind === "band") {
     const first = columns[0]!;
     return (
@@ -218,6 +250,9 @@ function Line({ row, columns, timeZone }: { row: ReportRow; columns: ReportColum
         /* A total row leaves its empty words blank. A dash means "this
            system does not hold the figure", and a total has no guest. */
         const blank = value === null && !isNumber && isTotal;
+        const text = blank ? "" : formatCell(value, kind, timeZone);
+        /* A bill's number opens the bill (the owner, 2 December), in this tab. */
+        const link = value !== null ? row.links?.[c.key] : undefined;
         return (
           <td
             key={c.key}
@@ -231,7 +266,11 @@ function Line({ row, columns, timeZone }: { row: ReportRow; columns: ReportColum
               typeof value === "number" && value < 0 && kind === "money" && "text-brand-red",
             )}
           >
-            {blank ? "" : formatCell(value, kind, timeZone)}
+            {link && reach(link) ? (
+              <Link to={link} className="text-brand-orange-700 hover:text-brand-orange-800 hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange rounded-sm">
+                {text}
+              </Link>
+            ) : text}
           </td>
         );
       })}

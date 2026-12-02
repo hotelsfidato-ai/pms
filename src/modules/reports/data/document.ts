@@ -39,6 +39,8 @@ export interface ReportRow {
   indent?: 0 | 1 | 2 | 3;
   unit?: CellKind;
   cells: Record<string, Cell>;
+  /** Column key -> the app's own path: that cell is drawn as a link (2 December). */
+  links?: Record<string, string>;
 }
 
 export interface ReportSection {
@@ -116,6 +118,18 @@ export interface ReportQuery {
   account?: string;
 }
 
+/** The search and the sort, made on the server (api reports/view.ts, 2 December):
+    the screen and the files ask the same, so the file is what is on screen. */
+export interface ReportViewQuery {
+  q?: string;
+  /** "column:asc" or "column:desc". */
+  sort?: string;
+}
+export const viewParams = (view: ReportViewQuery): Record<string, string> => ({
+  ...(view.q ? { q: view.q } : {}),
+  ...(view.sort ? { sort: view.sort } : {}),
+});
+
 /**
  * One report for one property. Null when the property is not one this
  * person may see; any other failure throws, so the screen can say the
@@ -123,10 +137,10 @@ export interface ReportQuery {
  * happened.
  */
 export async function getReport(
-  hotelId: string, key: ReportKey, query: ReportQuery = {},
+  hotelId: string, key: ReportKey, query: ReportQuery = {}, view: ReportViewQuery = {},
 ): Promise<ReportDoc | null> {
   if (!hotelId) return null;
-  const params = new URLSearchParams();
+  const params = new URLSearchParams(viewParams(view));
   if (query.asOn) params.set("asOn", query.asOn);
   if (query.month) params.set("month", query.month);
   if (query.year) params.set("year", String(query.year));

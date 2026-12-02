@@ -11,6 +11,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Bill history opens `?order=` (reports lane R)
+
+**Shipped:** `pages/BillHistory.tsx` opens the bill named by `?order=<id>` on arrival, so a bill number clicked
+in the NC bills or Voids report lands on that bill (the owner, 2 December). One line; nothing else changed.
+
+---
+
 ## 2026-12-02 · A dish going on flashes once on the Terminal (MOT-05); Approvals counts in the menu (UXO-31); lane L
 
 **Asked for.** The owner, 2 December: "fix all pending stuff"; lane L item 6 (Waves 1-3 left MOT-05's pulse).

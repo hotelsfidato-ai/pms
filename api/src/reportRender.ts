@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import ExcelJS from "exceljs";
+import { env } from "./env.ts";
 import type {
   ReportDoc, ReportColumn, ReportRow, ReportSection, CellKind, Cell,
 } from "./modules/reports/index.ts";
@@ -379,16 +380,106 @@ const NUMBER_FORMAT: Partial<Record<CellKind, string>> = {
   date: "dd/mm/yyyy", datetime: "dd/mm/yyyy hh:mm:ss AM/PM",
 };
 
+/** The site a hyperlink opens: the server's own setting, as a guest's link is (guestDoor.ts). */
+const SITE = env.corsOrigins[0] ?? "http://localhost:5173";
+const MUTED_FONT = { color: { argb: "FF4C5B67" } };
+
+/** A sheet's name as Excel allows it: 31 letters, none of []:*?/\, and not one already taken. */
+function sheetName(title: string, taken: Set<string>): string {
+  const base = title.replace(/[[\]:*?/\\]/g, " ").trim().slice(0, 31) || "Sheet";
+  let name = base;
+  for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base.slice(0, 30 - String(n).length)} ${n}`;
+  taken.add(name.toLowerCase());
+  return name;
+}
+
+interface Placed { head: number; last: number; width: number }
+
+/** One section's table: its grouped heading, its header and its rows; where it starts and ends. */
+function addTable(sheet: ExcelJS.Worksheet, section: ReportSection, tz: string): Placed {
+  if (section.columns.some((c) => c.group)) {
+    const groupRow = sheet.addRow(section.columns.map((c) => c.group ?? ""));
+    groupRow.font = { bold: true, ...MUTED_FONT };
+    let i = 0;
+    while (i < section.columns.length) {
+      let j = i;
+      while (j + 1 < section.columns.length && section.columns[j + 1]!.group === section.columns[i]!.group) j++;
+      if (section.columns[i]!.group && j > i) sheet.mergeCells(groupRow.number, i + 1, groupRow.number, j + 1);
+      groupRow.getCell(i + 1).alignment = { horizontal: "center" };
+      i = j + 1;
+    }
+  }
+  const head = sheet.addRow(section.columns.map((c) => c.label));
+  head.font = { bold: true };
+  head.eachCell((cell, n) => {
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF4F6F7" } };
+    cell.border = { bottom: { style: "thin", color: { argb: "FF031728" } } };
+    cell.alignment = { horizontal: numeric(section.columns[n - 1]!.kind) ? "right" : "left" };
+  });
+
+  if (section.rows.length === 0 && section.empty) {
+    sheet.addRow([section.empty]).font = { italic: true, ...MUTED_FONT };
+  }
+  for (const row of section.rows) {
+    if (row.kind === "band") {
+      const band = sheet.addRow([formatCell(row.cells[section.columns[0]!.key], "text", tz)]);
+      band.font = { bold: true, italic: true };
+      continue;
+    }
+    const r = sheet.addRow(section.columns.map((c) => xlsxValue(row.cells[c.key], kindOf(c, row), tz)));
+    section.columns.forEach((c, k) => {
+      const kind = kindOf(c, row);
+      const cell = r.getCell(k + 1);
+      if (typeof cell.value === "number" || cell.value instanceof Date) {
+        const fmt = NUMBER_FORMAT[kind];
+        if (fmt) cell.numFmt = fmt;
+      }
+      if (cell.value === "-" || numeric(kind)) cell.alignment = { horizontal: "right" };
+      if (k === 0 && row.indent) cell.alignment = { indent: row.indent };
+      /* A bill's number opens the bill (2 December): a real hyperlink to the site. */
+      const link = row.links?.[c.key];
+      if (link && typeof cell.value === "string" && cell.value !== "-") {
+        cell.value = { text: cell.value, hyperlink: `${SITE}${link}` };
+        cell.font = { color: { argb: "FF0563C1" }, underline: true };
+      }
+    });
+    if (row.kind === "total") {
+      r.font = { bold: true };
+      r.eachCell((cell) => { cell.border = { top: { style: "thin", color: { argb: "FF031728" } } }; });
+    }
+  }
+  return { head: head.number, last: sheet.rowCount, width: section.columns.length };
+}
+
+/** A table's header stays in view, with filter arrows on it. Excel allows one of each per sheet. */
+function filterable(sheet: ExcelJS.Worksheet, t: Placed): void {
+  sheet.views = [{ state: "frozen", xSplit: 0, ySplit: t.head }];
+  if (t.last > t.head) sheet.autoFilter = { from: { row: t.head, column: 1 }, to: { row: t.last, column: t.width } };
+}
+
+/** Each column as wide as what it prints, 8 to 60 (a band's words run on into the empty cells beside them). */
+function fitColumns(sheet: ExcelJS.Worksheet, sections: ReportSection[], tz: string, first: string[] = []): void {
+  const widths: number[] = [];
+  const fit = (k: number, text: string) => { widths[k] = Math.max(widths[k] ?? 0, text.length); };
+  first.forEach((t) => fit(0, t));
+  for (const s of sections) {
+    s.columns.forEach((c, k) => {
+      fit(k, c.label);
+      for (const row of s.rows) if (row.kind !== "band") fit(k, formatCell(row.cells[c.key], kindOf(c, row), tz));
+    });
+  }
+  widths.forEach((w, k) => { sheet.getColumn(k + 1).width = Math.min(60, Math.max(8, w + 2)); });
+}
+
 export async function renderXlsx(doc: ReportDoc, by: PrintedBy): Promise<Buffer> {
   const tz = by.timezone;
   const book = new ExcelJS.Workbook();
   book.creator = "Fidato PMS";
   book.created = by.at;
-  const sheet = book.addWorksheet(doc.title.slice(0, 31), {
-    pageSetup: { paperSize: 9, orientation: doc.orientation, fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
-  });
-  const widest = Math.max(1, ...doc.sections.map((s) => s.columns.length));
-  const quiet = (text: string) => { sheet.addRow([text]).font = { italic: true, color: { argb: "FF4C5B67" } }; };
+  const pageSetup = { paperSize: 9, orientation: doc.orientation, fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+  const taken = new Set<string>();
+  const sheet = book.addWorksheet(sheetName(doc.title, taken), { pageSetup });
+  const quiet = (text: string) => { sheet.addRow([text]).font = { italic: true, ...MUTED_FONT }; };
 
   const title = sheet.addRow([doc.property.name]);
   title.font = { bold: true, size: 14, color: { argb: "FF031728" } };
@@ -397,66 +488,39 @@ export async function renderXlsx(doc: ReportDoc, by: PrintedBy): Promise<Buffer>
   const reportRow = sheet.addRow([doc.title]);
   reportRow.font = { bold: true, size: 12, color: { argb: "FFC4521D" } };
   for (const f of doc.facts) {
-    sheet.addRow([f.label, formatCell(f.value, f.kind, tz)]).font = { color: { argb: "FF4C5B67" } };
+    sheet.addRow([f.label, formatCell(f.value, f.kind, tz)]).font = MUTED_FONT;
   }
   sheet.addRow([]);
 
-  for (const section of doc.sections) {
+  const tables = doc.sections.map((section) => {
     sheet.addRow([section.title]).font = { bold: true, size: 11 };
-    if (section.columns.some((c) => c.group)) {
-      const groupRow = sheet.addRow(section.columns.map((c) => c.group ?? ""));
-      groupRow.font = { bold: true, color: { argb: "FF4C5B67" } };
-      let i = 0;
-      while (i < section.columns.length) {
-        let j = i;
-        while (j + 1 < section.columns.length && section.columns[j + 1]!.group === section.columns[i]!.group) j++;
-        if (section.columns[i]!.group && j > i) sheet.mergeCells(groupRow.number, i + 1, groupRow.number, j + 1);
-        groupRow.getCell(i + 1).alignment = { horizontal: "center" };
-        i = j + 1;
-      }
-    }
-    const head = sheet.addRow(section.columns.map((c) => c.label));
-    head.font = { bold: true };
-    head.eachCell((cell, n) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF4F6F7" } };
-      cell.border = { bottom: { style: "thin", color: { argb: "FF031728" } } };
-      cell.alignment = { horizontal: numeric(section.columns[n - 1]!.kind) ? "right" : "left" };
-    });
-
-    if (section.rows.length === 0 && section.empty) quiet(section.empty);
-    for (const row of section.rows) {
-      if (row.kind === "band") {
-        const band = sheet.addRow([formatCell(row.cells[section.columns[0]!.key], "text", tz)]);
-        band.font = { bold: true, italic: true };
-        continue;
-      }
-      const r = sheet.addRow(section.columns.map((c) => xlsxValue(row.cells[c.key], kindOf(c, row), tz)));
-      section.columns.forEach((c, k) => {
-        const kind = kindOf(c, row);
-        const cell = r.getCell(k + 1);
-        if (typeof cell.value === "number" || cell.value instanceof Date) {
-          const fmt = NUMBER_FORMAT[kind];
-          if (fmt) cell.numFmt = fmt;
-        }
-        if (cell.value === "-" || numeric(kind)) cell.alignment = { horizontal: "right" };
-        if (k === 0 && row.indent) cell.alignment = { indent: row.indent };
-      });
-      if (row.kind === "total") {
-        r.font = { bold: true };
-        r.eachCell((cell) => { cell.border = { top: { style: "thin", color: { argb: "FF031728" } } }; });
-      }
-    }
+    const placed = addTable(sheet, section, tz);
     if (section.note) quiet(section.note);
     sheet.addRow([]);
-  }
+    return placed;
+  });
 
   for (const note of doc.footnotes) quiet(note);
-  sheet.addRow([printedLine(by)]).font = { size: 9, color: { argb: "FF4C5B67" } };
+  sheet.addRow([printedLine(by)]).font = { size: 9, ...MUTED_FONT };
+  fitColumns(sheet, doc.sections, tz, doc.facts.map((f) => f.label));
 
-  for (let c = 1; c <= widest; c++) sheet.getColumn(c).width = c === 1 ? 34 : 16;
+  /* 2 December: a table's header frozen, with filter arrows. One table: on
+     the report itself. Several: the first sheet stays the report as it
+     prints, and each table with rows gets a sheet of its own to filter. */
+  if (tables.length === 1) filterable(sheet, tables[0]!);
+  else {
+    for (const section of doc.sections) {
+      if (!section.rows.length) continue;
+      const own = book.addWorksheet(sheetName(section.title, taken), { pageSetup });
+      own.addRow([`${doc.title} · ${section.title}`]).font = { bold: true, size: 12, color: { argb: "FFC4521D" } };
+      filterable(own, addTable(own, section, tz));
+      fitColumns(own, [section], tz);
+    }
+  }
   const buffer = await book.xlsx.writeBuffer();
   return Buffer.from(buffer as ArrayBuffer);
 }
+
 
 /** A cell as Excel should hold it: numbers as numbers, a percent as a
     fraction, a date or a moment as a real date (a moment at the property's
@@ -522,4 +586,40 @@ export function renderCsv(doc: ReportDoc, by: PrintedBy): string {
   for (const note of doc.footnotes) lines.push(esc(note));
   lines.push(esc(printedLine(by)));
   return lines.join("\r\n") + "\r\n";
+}
+
+/* ── The queue for files (2 December) ──────────────────────────── */
+
+/* At most two files are made at once in this process; the rest wait their
+   turn, in order, so a month-long Excel cannot slow the front desk. One
+   that has waited a minute is told so (503), not kept waiting for ever.
+   No Redis and no second process (.local/dec02/reports-decision.md, B). */
+const AT_ONCE = 2;
+let making = 0;
+const waiting: Array<() => void> = [];
+
+export class FilesBusy extends Error {
+  constructor() { super("The server is busy making other files. Try again in a minute."); }
+}
+
+/** Make a file in its turn. Throws FilesBusy after `waitMs` in the queue. */
+export async function inTurn<T>(make: () => Promise<T>, waitMs = 60_000): Promise<T> {
+  if (making < AT_ONCE) making++;
+  else {
+    await new Promise<void>((resolve, reject) => {
+      const go = () => { clearTimeout(timer); resolve(); };
+      const timer = setTimeout(() => {
+        waiting.splice(waiting.indexOf(go), 1);
+        reject(new FilesBusy());
+      }, waitMs);
+      waiting.push(go);
+    });
+  }
+  try {
+    return await make();
+  } finally {
+    /* The turn passes straight to the next in line, or is given back. */
+    const next = waiting.shift();
+    if (next) next(); else making--;
+  }
 }
