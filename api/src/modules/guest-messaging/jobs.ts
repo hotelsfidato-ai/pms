@@ -2,7 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { withUser, type Client } from "../../db.ts";
 import { env } from "../../env.ts";
 import { canSend, messageIdFor, send, type Message, type SendResult } from "../../sending.ts";
-import { voucherFile, whatsAppVoucher } from "./voucherDocument.ts";
+import { whatsAppVoucher } from "./voucherDocument.ts";
+import { confirmationEmail } from "./voucherEmail.ts";
 import { keepCopy } from "../../keptCopies.ts";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -351,8 +352,10 @@ export async function withVoucher(client: Client, message: Message): Promise<Mes
     return voucher ? { ...message, file: voucher.file, data: { ...message.data, ...voucher.fields } } : null;
   }
   if (message.kind !== KIND.confirmation || message.channel !== "email") return message;
-  const file = await voucherFile(client, id, link);
-  return file ? { ...message, file } : message;
+  /* The email's own body, the whole booking laid out (the owner, 2 December):
+     sent as data.html and data.text, which the workflow sends as they came. */
+  const mail = await confirmationEmail(client, id, link);
+  return mail ? { ...message, file: mail.file, data: { ...message.data, html: mail.html, text: mail.text } } : message;
 }
 
 export const NO_VOUCHER = "No voucher could be made for this booking, so nothing went on WhatsApp.";

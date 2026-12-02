@@ -71,6 +71,29 @@ describe("Settings › Documents", () => {
     expect(sample().textContent).not.toContain("09ABCDE1234F1Z5");
   });
 
+  /* The owner, 2 December: the confirmation email, beside the voucher. */
+  it("previews the confirmation email in a frame that runs nothing, and goes back to the voucher", async () => {
+    const asked: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      asked.push(String(url));
+      return String(url).endsWith("sample-email.html")
+        ? new Response("<p>SAMPLE · NOT VALID</p>", { headers: { "content-type": "text/html" } })
+        : new Response("%PDF-", { headers: { "content-type": "application/pdf" } });
+    });
+    open();
+    await screen.findAllByText("Agra Test Hotel");
+    expect(screen.queryByRole("button", { name: /Preview the confirmation email/ }), "only on the voucher").toBeNull();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Booking voucher" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Booking voucher" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Preview the confirmation email/ }));
+    const frame = await screen.findByTitle("Sample confirmation email");
+    expect(frame.getAttribute("sandbox")).toBe("");
+    expect(frame.getAttribute("srcdoc")).toBe("<p>SAMPLE · NOT VALID</p>");
+    expect(asked.some((u) => u.endsWith("/api/hotels/AGR/documents/sample-email.html"))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /Show the voucher/ }));
+    expect(screen.queryByTitle("Sample confirmation email")).toBeNull();
+  });
+
   it("prints only the sample, in the hotel's copies", async () => {
     open();
     await screen.findAllByText("Agra Test Hotel");

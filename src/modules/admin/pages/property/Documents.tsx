@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Printer } from "lucide-react";
+import { ExternalLink, Mail, Printer } from "lucide-react";
 import { Button, Card, CardBody, Page, PageHeader, Skeleton, Tabs, TabsList, TabsTrigger, toast } from "@/components/ui";
 import { TestDocumentMark } from "@/components/app/TestHotel";
 import { apiBase, authHeaders } from "@/lib/api";
@@ -24,7 +24,8 @@ import { printPage } from "@/lib/printPage";
    component with this hotel's header and a made-up guest, marked SAMPLE ·
    NOT VALID and with no GSTIN. "Print a sample" opens the print window:
    pick the printer to test it, or Save as PDF. The voucher is the server's
-   own PDF (a sample made there). Nothing here is saved or sent.
+   own PDF (a sample made there); beside it, the confirmation email the
+   guest gets with it (the owner, 2 December). Nothing here is saved or sent.
 
    The figures are a sample's, not prices: nothing reads them.
    ══════════════════════════════════════════════════════════════════ */
@@ -78,6 +79,7 @@ export default function Documents() {
   const group = useGroupSettings(code);
   const copies = useInvoiceCopies(code);
   const [doc, setDoc] = useState<Doc>("invoice");
+  const [mail, setMail] = useState(false);
   const printer = usePrinter();
   const p = detail.data?.property;
 
@@ -176,7 +178,7 @@ export default function Documents() {
       where: { to: "/settings/property/policies", label: "Policies" },
     },
     voucher: {
-      sample: <VoucherSample code={code} />,
+      sample: mail ? <EmailSample code={code} /> : <VoucherSample code={code} />,
       when: "Sent with the booking's confirmation, by e-mail or WhatsApp, and opened by View voucher.",
       where: { to: `/h/${encodeURIComponent(code)}/guest-messages`, label: "Guest messages" },
     },
@@ -209,6 +211,11 @@ export default function Documents() {
               <Printer className="size-4" /> Print a sample
             </Button>
             <span className="text-sm text-grey-600">Pick the printer to test it, or Save as PDF.</span>
+            {doc === "voucher" && (
+              <Button onClick={() => setMail(!mail)} data-documents-email>
+                <Mail className="size-4" /> {mail ? "Show the voucher" : "Preview the confirmation email"}
+              </Button>
+            )}
             {where && (
               <Link to={where.to} className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-brand-orange-700 hover:underline">
                 Change it on {where.label} <ExternalLink className="size-3.5" />
@@ -259,4 +266,22 @@ function VoucherSample({ code }: { code: string }) {
   if (failed) return <p className="text-sm text-brand-red-700">The sample voucher could not be made. Try again.</p>;
   if (!url) return <Skeleton className="h-[60vh] w-full" />;
   return <iframe title="Sample voucher" src={url} className="h-[80vh] w-full" data-documents-voucher />;
+}
+
+/* THE CONFIRMATION EMAIL (the owner, 2 December): the body the guest gets
+   with the voucher, for the same sample booking, made by the server. In a
+   frame that runs nothing. */
+async function sampleEmail(code: string): Promise<string> {
+  const headers = new Headers(await authHeaders());
+  headers.delete("content-type");
+  const res = await fetch(`${await apiBase()}/api/hotels/${encodeURIComponent(code)}/documents/sample-email.html`, { headers });
+  if (!res.ok) throw new Error("The sample email could not be made.");
+  return res.text();
+}
+
+function EmailSample({ code }: { code: string }) {
+  const html = useQuery({ queryKey: ["sample-email", code], queryFn: () => sampleEmail(code) });
+  if (html.isError) return <p className="text-sm text-brand-red-700">The sample email could not be made. Try again.</p>;
+  if (!html.data) return <Skeleton className="h-[60vh] w-full" />;
+  return <iframe title="Sample confirmation email" sandbox="" srcDoc={html.data} className="h-[80vh] w-full" data-documents-email-sample />;
 }

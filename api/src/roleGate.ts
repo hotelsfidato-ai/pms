@@ -936,6 +936,8 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/stays/:id/voucher.pdf`]: grant("reservation", "create", "Viewing a booking's voucher"),
   /* D27-348: Settings › Documents' sample voucher - a made-up booking. */
   [`GET ${H}/documents/sample-voucher.pdf`]: see("setting", "the documents' samples"),
+  /* The owner, 2 December: the confirmation email's body, for the same sample booking. */
+  [`GET ${H}/documents/sample-email.html`]: see("setting", "the documents' samples"),
   [`GET ${H}/inclusions`]: STAYS,
   [`GET ${H}/early-arrival`]: STAYS,
   [`GET ${H}/groups`]: STAYS,
