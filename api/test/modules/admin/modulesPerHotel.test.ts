@@ -57,7 +57,7 @@ afterAll(async () => {
   await closePool();
 });
 
-describe("the server's list and Setup → Modules' list", () => {
+describe("the server's list and Settings → Modules' list", () => {
   it("give every module the server switches a place in a group on the page", () => {
     const placed = MODULE_GROUPS.flatMap((g) => g.modules.map((m) => m.module));
     for (const m of SWITCHABLE) expect(placed, m).toContain(m);
@@ -65,7 +65,7 @@ describe("the server's list and Setup → Modules' list", () => {
 
   it("name each module the same way in the refusal and on the page", () => {
     for (const m of SIX) {
-      expect(moduleOff(m)).toBe(`This hotel does not use ${moduleName(m)}. Switch it on in Setup → Modules.`);
+      expect(moduleOff(m)).toBe(`This hotel does not use ${moduleName(m)}. Switch it on in Settings → Modules.`);
     }
   });
 });
@@ -80,7 +80,7 @@ describe("off, the server refuses the module's screens (283)", () => {
     const off = await get(READS[module]);
     expect(off.status).toBe(403);
     expect(((await off.json()) as { reason: string }).reason).toBe(moduleOff(module));
-    expect(moduleOff(module)).toMatch(/^This hotel does not use .+\. Switch it on in Setup → Modules\.$/);
+    expect(moduleOff(module)).toMatch(/^This hotel does not use .+\. Switch it on in Settings → Modules.$/);
 
     /* Writes too: the gate is on the paths, not on each handler. */
     const write = await app.request(`/api/hotels/${HOTEL}${READS[module]}`, {

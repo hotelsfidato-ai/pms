@@ -499,12 +499,12 @@ describe("the five places", () => {
 
   it("gives the Front office exactly the daily seven groups, in the owner's order", () => {
     expect(groups("owner", "front")).toEqual(
-      ["Home", "Rooms", "Bookings", "Guests", "Cashiering", "Housekeeping", "Night audit"]);
+      ["Home", "Rooms and calendar", "Bookings", "Guests", "Cashiering", "Housekeeping", "Night audit"]);
     const items = Object.fromEntries(sidebarFor("owner", "5EL", ALL_ON, "front")
       .map((s) => [s.label, s.items.map((i) => i.label)]));
     expect(items).toEqual({
       "Home": ["Dashboard", "Approvals", "Notifications"],
-      "Rooms": ["Rooms", "Calendar"],
+      "Rooms and calendar": ["Rooms", "Calendar"],
       "Bookings": ["New booking", "All bookings", "Arrivals", "In house", "Walk-ins", "Groups", "CRS bookings", "Waitlist"],
       "Guests": ["Guests", "Guest requests", "Lost property", "Online check-in", "Guest messages"],
       "Cashiering": ["Folios", "Invoices", "Payments", "Cashiering", "Company accounts", "Form III"],
@@ -514,7 +514,7 @@ describe("the five places", () => {
     /* No group outside the seven, for anybody. */
     for (const role of ROLES.filter(hasFrontOffice)) {
       for (const label of groups(role, "front")) {
-        expect(["Home", "Rooms", "Bookings", "Guests", "Cashiering", "Housekeeping", "Night audit"], role)
+        expect(["Home", "Rooms and calendar", "Bookings", "Guests", "Cashiering", "Housekeeping", "Night audit"], role)
           .toContain(label);
       }
     }

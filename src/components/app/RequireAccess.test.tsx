@@ -129,7 +129,7 @@ describe("a module switched off at this hotel", () => {
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter><RequireAccess path="/h/:code/minibar" resource="inventory"><p>the page</p></RequireAccess></MemoryRouter>
       </QueryClientProvider>);
-    expect(await screen.findByText("This hotel does not use Minibar. Switch it on in Setup → Modules.")).toBeTruthy();
+    expect(await screen.findByText("This hotel does not use Minibar. Switch it on in Settings → Modules.")).toBeTruthy();
     expect(screen.queryByText("the page")).toBeNull();
   });
 });

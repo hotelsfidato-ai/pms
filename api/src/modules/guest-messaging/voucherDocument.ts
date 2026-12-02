@@ -82,6 +82,8 @@ export interface VoucherFacts {
   logoPng: string | null;
   guest: { name: string; email: string | null; phone: string | null };
   company: string | null;
+  /** The company's GSTIN, as the invoice names it (286, the owner, 2 December). */
+  companyGstin?: string | null;
   rooms: VoucherRoom[];
   terms: {
     name: string | null; freeUntilHours: number | null;
@@ -496,6 +498,7 @@ function draw(pdf: InstanceType<typeof PDFDocument>, f: VoucherFacts, scale: num
   y += 5;
   y += text(f.guest.name, gx, y, { size: 11.5, bold: true, width: colW - 10 }) + 0.6;
   if (f.company) y += text(f.company, gx, y, { size: 8, color: GREY, width: colW - 10 }) + 0.6;
+  if (f.companyGstin) y += text(`GSTIN ${f.companyGstin}`, gx, y, { size: 8, color: GREY, width: colW - 10 }) + 0.6;
   for (const [k, v] of blocks.guestRows) {
     text(k, gx, y, { size: 7.6, color: GREY, width: 18 });
     text(v, gx + 19, y, { size: 7.6, bold: true, width: colW - 26 });
@@ -756,6 +759,9 @@ export async function voucherFacts(client: Client, reservationId: string): Promi
   const { rows: more } = await client.query<{ more: Pick<VoucherFacts, "arrivalTime" | "specialRequest" | "promotion" | "extras"> | null }>(
     "select app.voucher_more($1::uuid) as more", [reservationId]);
   const m = more[0]?.more;
+  const { rows: firm } = await client.query<{ co: { name: string | null; gstin: string | null } | null }>(
+    "select app.voucher_company($1::uuid) as co", [reservationId]);
+  const co = firm[0]?.co ?? null;
   const extras = (m?.extras ?? []).map((e) => ({
     name: e.name, quantity: Number(e.quantity),
     rate: e.rate === null ? null : Number(e.rate), gstRate: e.gstRate === null ? null : Number(e.gstRate),
@@ -764,6 +770,8 @@ export async function voucherFacts(client: Client, reservationId: string): Promi
     ...facts, rooms: (facts.rooms ?? []).map(numbers),
     arrivalTime: m?.arrivalTime ?? null, specialRequest: m?.specialRequest ?? null,
     promotion: m?.promotion ?? null, extras,
+    /* The company the invoice would name, with its GSTIN (286): a typed company too. */
+    company: co?.name ?? facts.company ?? null, companyGstin: co?.gstin ?? null,
   };
 }
 

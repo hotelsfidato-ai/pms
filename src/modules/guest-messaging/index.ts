@@ -6,6 +6,6 @@ export { getGuestMessages, type GuestMessages, type SentMessage } from "./data/g
    to place - the lane that owns each screen adds the one line. */
 export { SendCheckInLink } from "./SendCheckInLink";
 export { SendInvoice } from "./SendInvoice";
-/* Setup → Modules draws Online check-in's switch with the modules' (the
+/* Settings → Modules draws Online check-in's switch with the modules' (the
    owner, 2 December); it saves through this service's own route. */
 export { getMessageSwitches, setMessageSwitch } from "./data/settings";

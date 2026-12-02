@@ -75,7 +75,7 @@ export function RequireAccess({
             <ToggleLeft className="size-5 text-grey-400" />
           </div>
           <p className="text-base text-grey-600 leading-relaxed">
-            This hotel does not use {moduleName(module!) ?? entryFor(path)!.label}. Switch it on in Setup → Modules.
+            This hotel does not use {moduleName(module!) ?? entryFor(path)!.label}. Switch it on in Settings → Modules.
           </p>
         </div>
       </Page>

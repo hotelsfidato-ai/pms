@@ -198,10 +198,10 @@ describe("the addresses", () => {
     render(<App />);
     const places = await screen.findByRole("navigation", { name: "Places" }, { timeout: 10000 });
     expect(within(places).getAllByRole("link").map((a) => a.textContent))
-      .toEqual(["Front office", "Restaurant", "Reports", "Back office", "Setup"]);
-    expect(within(places).getByRole("link", { name: "Setup" }).getAttribute("aria-current")).toBe("page");
+      .toEqual(["Front office", "Restaurant", "Reports", "Back office", "Settings"]);
+    expect(within(places).getByRole("link", { name: "Settings" }).getAttribute("aria-current")).toBe("page");
     /* Below 1536px: one button naming the place, opening the list. */
-    expect(screen.getByRole("button", { name: "Place: Setup. Change place" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Place: Settings. Change place" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Phone bar" })).toBeTruthy();
     /* The top bar's + New booking only on a Front office screen; the phone bar's everywhere. */
     expect(screen.getAllByRole("button", { name: "New booking" })).toHaveLength(1);

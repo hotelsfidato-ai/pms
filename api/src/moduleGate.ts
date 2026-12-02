@@ -20,7 +20,7 @@ export type GatedModule = keyof typeof NAMES;
 
 /** The refusal, word for word as the screen says it (RequireAccess). */
 export const moduleOff = (module: GatedModule) =>
-  `This hotel does not use ${NAMES[module]}. Switch it on in Setup → Modules.`;
+  `This hotel does not use ${NAMES[module]}. Switch it on in Settings → Modules.`;
 
 export const moduleGate = (module: GatedModule) =>
   async (c: Context<{ Variables: { subject: string } }>, next: Next) => {

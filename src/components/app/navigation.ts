@@ -166,7 +166,7 @@ export type Space = "front" | "pos" | "reports" | "back" | "settings";
 export const PLACES: readonly Space[] = ["front", "pos", "reports", "back", "settings"];
 /** Setup is the code's `settings`: today's Settings console, renamed in the bar only. */
 export const PLACE_NAMES: Record<Space, string> = {
-  front: "Front office", pos: "Restaurant", reports: "Reports", back: "Back office", settings: "Setup",
+  front: "Front office", pos: "Restaurant", reports: "Reports", back: "Back office", settings: "Settings",
 };
 
 export interface NavSection {

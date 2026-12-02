@@ -178,7 +178,7 @@ describe("wake-up calls switched off (283)", () => {
       const desk = await call("front_desk", "/wake-up-calls");
       expect(desk.status).toBe(403);
       expect(((await desk.json()) as { reason: string }).reason)
-        .toBe("This hotel does not use Wake-up calls. Switch it on in Setup → Modules.");
+        .toBe("This hotel does not use Wake-up calls. Switch it on in Settings → Modules.");
       expect(((await (await guest()).json()) as { offered: boolean }).offered).toBe(false);
       expect((await guest("POST", { day: tomorrow, time: "05:45" })).status).toBe(409);
       expect(await bell("front_desk")).not.toContain("wake-up-calls-due");

@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════════════════
    THE MODULES A HOTEL SWITCHES ON OR OFF - their names, what each does,
-   and where each sits on Setup → Modules (the owner, 2 December)
+   and where each sits on Settings → Modules (the owner, 2 December)
 
    One list for the screen: the Modules page draws it, and a page whose
    module is off names it from here ("This hotel does not use Minibar").

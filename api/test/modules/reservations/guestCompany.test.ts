@@ -269,6 +269,9 @@ describe("the tax invoice and the GST sales register", () => {
     expect(inv).toMatchObject({
       recipient_name: "Acme Traders", recipient_gstin: GOOD, recipient_address: "4 Park Street, Pune",
     });
+    /* The booking voucher names the same company, with its GSTIN (286, the owner, 2 December). */
+    expect((await sql<{ co: unknown }>("select app.voucher_company($1::uuid) as co", [stay]))[0]!.co)
+      .toEqual({ name: "Acme Traders", gstin: GOOD });
     /* Who pays is unchanged: every bill of the stay is still the guest's. */
     expect(await sql("select bill_to, company_id from folios where reservation_id = $1", [stay]))
       .toEqual(expect.arrayContaining([{ bill_to: "guest", company_id: null }]));
