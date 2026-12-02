@@ -7,7 +7,7 @@ import { startSignedIn } from "@/test/app";
 import { useToastStore } from "@/components/ui/Toast";
 import { useInvoicePrinter } from "@/modules/finance/pages/Invoice";
 import type { InvoiceDetail } from "@/modules/finance/data/billing";
-import { printPage } from "./printPage";
+import { printPage } from "@/lib/printPage";
 
 /* ══════════════════════════════════════════════════════════════════
    A DESK DOCUMENT'S PRINT (the owner, 2 December: "when the app is
