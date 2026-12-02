@@ -174,7 +174,9 @@ describe("an Indian guest, by photo or scan", () => {
     /* The type is kept on the stay; guest_documents takes a type only with its number (026). */
     expect(row.notes).toContain("ID by photo or scan - aadhaar");
     expect(row.docs).toBe(0);
-  });
+    /* Eleven calls: 20 s ran out on a busy disk, and the late check-in took
+       the next test's room. */
+  }, 90_000);
 });
 
 describe("a foreign guest", () => {

@@ -79,9 +79,10 @@ export function ChooseIdPhoto(
 
 /** Sent as the desk sends one: an image made small, a PDF as it is. */
 export async function sendIdPhoto(code: string, stayId: string, chosen: ChosenPhotos, whose = "") {
+  const small = (f: File) => (f.type === "application/pdf" ? f : shrinkPhoto(f));
   return addIdPhotoAtDesk(code, stayId, {
-    front: await shrinkPhoto(chosen.front!),
-    back: chosen.back ? await shrinkPhoto(chosen.back) : null,
+    front: await small(chosen.front!),
+    back: chosen.back ? await small(chosen.back) : null,
   }, whose);
 }
 
