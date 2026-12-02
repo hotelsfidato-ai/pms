@@ -4,6 +4,7 @@ import { connect } from "node:net";
 import { withSession } from "../../auth.ts";
 import { pool } from "../../db.ts";
 import { photoStoreSet, removeListed } from "../../routes/idPhotos.ts";
+import { removeKept } from "../../storage.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    CLEAR THIS HOTEL AND START TODAY (D27-342, D27-365 (3))
@@ -43,6 +44,11 @@ import { photoStoreSet, removeListed } from "../../routes/idPhotos.ts";
    deleted (idPhotos.ts), on the API's own connection. The answer says how
    many went and how many did not - never which; one Drive would not delete
    stays listed for the next try.
+
+   AND THE KEPT COPIES (2 December): the hotel's kept invoices and vouchers
+   go with the invoices and bookings they were kept for - their rows in the
+   clear (migration 285), their files (storage.removeKept) once it has
+   committed. The only way a kept copy is ever deleted.
 
    A refusal carries its sentence as `reason` and as `error`, as the test
    hotels' routes do.
@@ -135,6 +141,18 @@ async function dryRun(client: pg.Client, code: string): Promise<DryRun> {
     + "deleted. Nothing can be cleared until it is." };
 }
 
+/** The cleared hotel's kept copies, from the file store. A failure is the
+    log's, not the answer's: the clear has committed, and the files are
+    orphans nothing serves. */
+export async function removeKeptOf(code: string): Promise<void> {
+  try {
+    const { rows } = await pool.query<{ id: string }>("select id::text from hotels where code = $1", [code]);
+    if (rows[0]) await removeKept(rows[0].id);
+  } catch (error) {
+    console.error("[owner-reset] the kept copies were not removed:", (error as Error).message);
+  }
+}
+
 /** The server's backup, through its socket: the file it wrote, or why not. */
 export function takeBackup(
   socket: string, waitMs = 240_000,
@@ -205,6 +223,7 @@ ownerReset.post("/admin/hotels/:code/owner-reset", async (c) => {
     await client.query("commit");
     /* Only now, committed: Drive. The list itself never leaves the server. */
     const { idPhotos, ...done } = rows[0]!.r;
+    await removeKeptOf(code);
     return { status: 200, body: { ...done, backup, idPhotos: await removeListed(pool, idPhotos) } };
   });
   return c.json(answer.body, answer.status);

@@ -20,7 +20,8 @@ by its name, so they follow when the name moves.
 | n8n's saved logins (the PMS's, WhatsApp's, email's) | **only with the old encryption key**, which never leaves the server; otherwise they are typed again | your password manager, if you keep the key there |
 | The settings only the server had (`api/.env`, `/etc/fidato-backup.env`) | as you have them | your password manager (below) |
 | Files uploaded into the PMS (bills, receipts, attachments in `/var/lib/fidato/uploads`) | as of last night's 03:15 copy: a file uploaded after it is lost | the bucket, `uploads/fidato/` (D27-377), once its link is set (`deploy/README.md`, Backups, step 1.6) |
-| Guests' ID photos from online check-in | untouched: they were never on the server | Google Drive, encrypted (D27-209) |
+| Kept copies of invoices and vouchers (2 December) | as the uploaded files above: they are in the same folder | the bucket, `uploads/fidato/<hotel id>/kept/` |
+| Guests' ID photos from online check-in | untouched: they were never on the server - unless the owner set `ID_PHOTO_STORE=disk` (`deploy/STORAGE-VOLUME.md`, B); those come back as the uploaded files do, still encrypted | Google Drive, encrypted (D27-209); else the bucket, `uploads/fidato/id-photos/` |
 
 ## Keep these off the server, before the day
 

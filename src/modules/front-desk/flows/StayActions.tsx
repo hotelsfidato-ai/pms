@@ -16,6 +16,7 @@ import { AskGmDialog, UndoCheckInFlow, UNDO_OFF, undoRightFor } from "@/modules/
 import type { AskKind } from "@/modules/front-desk/data/operations";
 import type { Stay } from "@/data/repositories";
 import { useCurrentHotel, useRole } from "@/lib/session";
+import { openKeptCopy } from "@/lib/keptCopy";
 import { can } from "@/lib/permissions";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -109,6 +110,14 @@ export function StayActions({ hotelId, stay, businessDate }: {
             reason="Only a confirmed booking still to arrive has a voucher."
           >
             View voucher
+          </MenuItem>
+          {/* 2 December: the very voucher PDF that went to the guest, kept. */}
+          <MenuItem
+            icon={FileText}
+            onSelect={() => void openKeptCopy(hotelId, "reservations", stay.id)
+              .then((r) => { if (!r.ok) toast.error("No kept copy", r.reason); })}
+          >
+            The voucher we sent
           </MenuItem>
           {/* D27-397: back to confirmed, arriving - the GM's; the desk asks. */}
           {arrived && (undo === "ask" ? (

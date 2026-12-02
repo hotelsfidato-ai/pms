@@ -5,7 +5,7 @@ import { firebaseApp, withSession } from "../../auth.ts";
 import { withUser, type Client } from "../../db.ts";
 import { env } from "../../env.ts";
 import { canSend } from "../../sending.ts";
-import { storageRoot } from "../../storage.ts";
+import { storageRoot, storeFacts, type StoreFacts } from "../../storage.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    CONNECTION HEALTH (the owner's D27-276, point 3)
@@ -30,6 +30,9 @@ import { storageRoot } from "../../storage.ts";
                 (<UPLOAD_DIR>.status, db/uploads-backup.sh) and n8n's own
                 (/var/log/n8n-backup.status, deploy/n8n.sh) (D27-377)
      disk       the server's root file system: how full it is (resilience A2)
+     files      the file store (storage.ts, UPLOAD_DIR as configured; the
+                100 GB volume of deploy/STORAGE-VOLUME.md is optional): there,
+                writable, and its disk's used and free space, red under 10% free
      rivals     rivals' prices: the last check day and the prices it kept
 
    The hotel's facts come through app.connection_facts (migration
@@ -39,7 +42,7 @@ import { storageRoot } from "../../storage.ts";
    ══════════════════════════════════════════════════════════════════ */
 
 export type Status = "green" | "amber" | "red" | "grey";
-export type Key = "email" | "whatsapp" | "crs" | "firebase" | "backups" | "disk" | "rivals";
+export type Key = "email" | "whatsapp" | "crs" | "firebase" | "backups" | "disk" | "files" | "rivals";
 
 export interface Row {
   key: Key;
@@ -119,6 +122,7 @@ export interface ServerFacts {
   backup: BackupFacts;
   /** Null: it could not be read. */
   disk: DiskFacts | null;
+  files: StoreFacts;
 }
 
 export const LABELS: Record<Key, string> = {
@@ -128,6 +132,7 @@ export const LABELS: Record<Key, string> = {
   firebase: "Firebase sign-in",
   backups: "Backups",
   disk: "Disk",
+  files: "File store",
   rivals: "Rivals' prices",
 };
 
@@ -147,6 +152,8 @@ export const WAL_PUSH_STALE_MINUTES = 30;
 /** Amber from this much of the disk used, red from the next (resilience A2). */
 export const DISK_AMBER_PERCENT = 80;
 export const DISK_RED_PERCENT = 90;
+/** The file store goes red under this much of its disk free (2 December). */
+export const FILES_RED_FREE_PERCENT = 10;
 
 const minutesSince = (at: string, now: Date) => (now.getTime() - Date.parse(at)) / 60_000;
 
@@ -260,6 +267,19 @@ function disk(f: DiskFacts | null): Omit<Row, "key" | "label"> {
   return { ...base, status: "green", summary: said };
 }
 
+function files(f: StoreFacts): Omit<Row, "key" | "label"> {
+  const base = { lastSuccess: null, lastError: null };
+  if (f.problem) return { ...base, status: "red", summary: `${f.problem} Invoices, vouchers and bills cannot be kept.` };
+  if (f.usedBytes === null || f.freeBytes === null) {
+    return { ...base, status: "amber", summary: `The file store (${f.root}) is there, but its space could not be read.` };
+  }
+  const free = (f.freeBytes / (f.usedBytes + f.freeBytes)) * 100;
+  const said = `${f.root}: ${gb(f.usedBytes)} used, ${gb(f.freeBytes)} free (${Math.floor(free)}%).`;
+  return free < FILES_RED_FREE_PERCENT
+    ? { ...base, status: "red", summary: `${said} Add space: a full store keeps no more invoices, vouchers or bills.` }
+    : { ...base, status: "green", summary: said };
+}
+
 function rivals(f: HotelFacts["rivals"]): Omit<Row, "key" | "label"> {
   const base = { lastSuccess: f?.lastKept ?? null, lastError: null };
   if (!f) return { ...base, status: "grey", summary: "Switched off for this property." };
@@ -280,6 +300,7 @@ export function judge(h: HotelFacts, s: ServerFacts, now: Date): Row[] {
     firebase: firebase(s.firebase),
     backups: backups(s.backup, now),
     disk: disk(s.disk),
+    files: files(s.files),
     rivals: rivals(h.rivals),
   };
   return (Object.keys(LABELS) as Key[]).map((key) => ({ key, label: LABELS[key], ...rows[key] }));
@@ -415,12 +436,13 @@ export async function firebaseFact(
 }
 
 export async function serverFacts(): Promise<ServerFacts> {
-  const [firebase, backup, disk] = await Promise.all([
+  const [firebase, backup, disk, store] = await Promise.all([
     firebaseFact(!!env.firebaseServiceAccount, () => getAuth(firebaseApp()).listUsers(1)),
     backupFacts(),
     diskFacts(),
+    storeFacts(),
   ]);
-  return { sending: canSend(), firebase, backup, disk };
+  return { sending: canSend(), firebase, backup, disk, files: store };
 }
 
 /** The owner's address for the alert email: the server's setting, read when

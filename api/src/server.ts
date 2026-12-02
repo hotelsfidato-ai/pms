@@ -4,6 +4,7 @@ import { cors } from "hono/cors";
 import { bodyLimit } from "hono/body-limit";
 import { env } from "./env.ts";
 import { healthCheck, closePool, hotelInView, type Client } from "./db.ts";
+import { storageRoot, storeFacts } from "./storage.ts";
 import { signInFor, Unauthenticated } from "./auth.ts";
 import { roleGate } from "./roleGate.ts";
 import { nothingLeavesTestHotels } from "./testHotels.ts";
@@ -418,6 +419,15 @@ if (process.argv[1]?.endsWith("server.ts")) {
   if (wrong) {
     console.error(`\n  Refusing to start: ${wrong}. Check DATABASE_URL and CUSTOMER in api/.env.\n`);
     process.exit(1);
+  }
+
+  /* The file store UPLOAD_DIR names, as configured today (2 December): one
+     line in the log if it cannot be written, or sits inside the checkout -
+     never a refusal. Connection health shows the same, with its space. */
+  const store = await storeFacts();
+  if (store.problem) console.error(`  File store: ${store.problem}`);
+  if (env.isProduction && storageRoot().insideCheckout) {
+    console.error(`  File store: ${store.root} is inside the program's folder; set UPLOAD_DIR.`);
   }
 
   /* One connection LISTENing for order changes, fanned out in memory

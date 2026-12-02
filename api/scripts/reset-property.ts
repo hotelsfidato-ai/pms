@@ -28,6 +28,7 @@ try {
 import { fileURLToPath } from "node:url";
 import { databaseForScript } from "./scriptDatabase.ts";
 import { photoStoreSet, removeListed } from "../src/routes/idPhotos.ts";
+import { removeKept } from "../src/storage.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    CLEAR A PROPERTY AND BRING IT TO TODAY
@@ -214,6 +215,10 @@ async function main() {
     await client.query("commit");
     /* Committed: now Drive, and only counts are printed. */
     const drive = await removeListed(client, done!.r.idPhotos);
+    /* And the kept copies of its invoices and vouchers, from the file store
+       api/.env names (UPLOAD_DIR) - read when run as the API's user. */
+    const { rows: [hotel] } = await client.query<{ id: string }>("select id::text from hotels where code = $1", [code]);
+    if (hotel) await removeKept(hotel.id);
 
     say(`${done!.r.removed} rows removed`);
     say(`${done!.r.rooms} rooms kept, all vacant and clean`);

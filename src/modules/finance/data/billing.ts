@@ -175,6 +175,8 @@ export interface InvoiceLine {
 }
 
 export interface InvoiceDetail {
+  /** Absent from an answer from before 2 December: the kept copy is filed by it. */
+  id?: string;
   number: string;
   finYear: string;
   issuedAt: string;

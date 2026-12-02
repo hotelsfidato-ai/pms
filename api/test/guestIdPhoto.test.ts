@@ -1,11 +1,20 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
 import { createHash } from "node:crypto";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { app } from "../src/server.ts";
 import { closePool } from "../src/db.ts";
 import { open as openBundle } from "../src/aesZip.ts";
 import { forgetKnocksForTests, hashForTests } from "../src/routes/guestDoor.ts";
+
+/* The file store, for ID_PHOTO_STORE=disk (2 December): a folder of this
+   run's own, set before storage.ts reads UPLOAD_DIR. */
+const STORE_DIR = vi.hoisted(() => {
+  const dir = `${process.env["TEMP"] ?? process.env["TMPDIR"] ?? "/tmp"}/fidato-idphoto-test-${process.pid}`;
+  process.env["UPLOAD_DIR"] = dir;
+  return dir;
+});
 
 /* ══════════════════════════════════════════════════════════════════
    A GUEST'S ID PHOTO (D27-207 to D27-212)
@@ -103,7 +112,7 @@ const asGuest = (path: string, method = "GET", body?: unknown, held: string | nu
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 
-type Parts = { front?: Buffer | null; back?: Buffer | null; agreed?: boolean; type?: string };
+type Parts = { front?: Buffer | null; back?: Buffer | null; agreed?: boolean; type?: string; name?: string };
 
 /** A form upload as a browser sends it: the form's own bytes, and the
     length it declares. In-process there is no browser to count them. */
@@ -112,6 +121,7 @@ async function formRequest(url: string, parts: Parts, headers: Record<string, st
   if (parts.front) form.append("front", new File([parts.front], "IMG_0001.jpg", { type: parts.type ?? "image/jpeg" }));
   if (parts.back) form.append("back", new File([parts.back], "IMG_0002.jpg", { type: parts.type ?? "image/jpeg" }));
   if (parts.agreed !== false) form.append("agreed", "yes");
+  if (parts.name !== undefined) form.append("name", parts.name);
   const shaped = new Request("http://form.test/", { method: "POST", body: form });
   const body = Buffer.from(await shaped.arrayBuffer());
   return app.request(url, {
@@ -150,7 +160,7 @@ const sendDetails = async (token: string, held: string) => {
 };
 
 const rowsOf = async (stay = stayId) => (await sql(
-  `select id::text, status, sides, drive_file_id, cipher_sha256, cipher_bytes, removed_reason,
+  `select id::text, status, sides, drive_file_id, cipher_sha256, cipher_bytes, removed_reason, store, person_name,
           removed_by::text, uploaded_by::text, link_id is not null as by_guest, hotel_code,
           drive_delete_failed_at is not null as delete_failed, notice_version
      from guest_id_photos where reservation_id = $1 order by created_at`, [stay])).rows;
@@ -165,6 +175,8 @@ async function clear() {
   calls = [];
   storeDown = false;
   deleteRefused = false;
+  delete process.env["ID_PHOTO_STORE"];
+  await sql("update reservations set adults = 1 where id = any($1::uuid[])", [stays]);
 }
 
 const settings = () => {
@@ -276,6 +288,7 @@ afterAll(async () => {
   await sql("update staff set is_active = false where id = any($1::uuid[])", [people]);
   await new Promise<void>((done) => server.close(() => done()));
   await closePool();
+  rmSync(STORE_DIR, { recursive: true, force: true });
 });
 
 /* ══ The guest's side ═══════════════════════════════════════════════ */
@@ -320,6 +333,11 @@ describe("the photo is behind the code, like everything else", () => {
         await db.query("select app.guest_id_photo_abandon($1, $2, $3)", [hash, held, id]);
         await db.query("select app.guest_id_photo_delete_failed($1, $2, $3)", [hash, held, id]);
         expect((await db.query("select * from app.guest_id_photo_state($1, $2)", [hash, held])).rows).toEqual([]);
+        /* And 285's: one ID per person, the store it went to, the list. */
+        expect((await db.query("select * from app.guest_id_photo_begin_named($1, $2, '{front}', 'test', 'X')", [hash, held])).rows).toEqual([]);
+        expect((await db.query("select app.guest_id_photo_stored_in($1, $2, $3, 'x', $4, 10, 'disk') as done",
+          [hash, held, id, "a".repeat(64)])).rows[0].done).toBeNull();
+        expect((await db.query("select * from app.guest_id_photos_mine($1, $2)", [hash, held])).rows).toEqual([]);
       }
       expect((await rowsOf()).map((r) => r.status), "untouched: still there, still pending").toEqual(["pending"]);
       /* And the table itself answers the door's role nothing at all. */
@@ -538,7 +556,8 @@ describe("the guest never reads a photo back", () => {
     const res = await asGuest(`/${link}/id-photo`, "GET", undefined, unlock);
     const text = await res.clone().text();
     const body = (await res.json()) as Record<string, unknown>;
-    expect(Object.keys(body).sort()).toEqual(["contact", "maySend", "notice", "offered", "removed", "sent"]);
+    expect(Object.keys(body).sort()).toEqual(
+      ["booker", "contact", "maySend", "most", "notice", "offered", "people", "removed", "sent"]);
     expect(body["sent"]).toMatchObject({ sides: ["front", "back"] });
     expect(text).not.toContain(row.drive_file_id);
     expect(text).not.toContain(row.cipher_sha256);
@@ -834,5 +853,135 @@ describe("the desk adds one at check-in (D27-210)", () => {
 
     expect(await rowsOf(otherStayId), "and none of those left anything").toEqual([]);
     expect(files.size).toBe(0);
+  });
+});
+
+/* ══ An ID for each person staying (the owner, 2 December; migration 285) ══ */
+
+const ALL_HAVE_ONE = "There is already an ID for each guest on this booking. "
+  + "To send one again, send it under the same name.";
+type People = { people: { name: string; sent: unknown; removed: string | null }[]; most: number; booker: string };
+const peopleOf = async () =>
+  (await (await asGuest(`/${link}/id-photo`, "GET", undefined, unlock)).json()) as People;
+
+describe("an ID for each person staying", () => {
+  it("takes one per adult, each named, refuses one more person, and the same person again replaces theirs", async () => {
+    await sql("update reservations set adults = 2 where id = $1", [stayId]);
+    expect((await send(link, unlock, { front: jpeg("booker") })).status, "blank: the booker").toBe(200);
+    expect((await send(link, unlock, { front: jpeg("second"), name: "  Asha   Rao " })).status).toBe(200);
+
+    const third = await send(link, unlock, { front: jpeg("third"), name: "Someone Else" });
+    expect(third.status).toBe(409);
+    expect(await said(third)).toBe(ALL_HAVE_ONE);
+    expect(await send(link, unlock, { front: jpeg(), name: "x".repeat(81) }).then((r) => r.status)).toBe(400);
+
+    /* The same person, however it is typed, is not a third person: it
+       replaces their own earlier one, which goes from the store at once. */
+    const before = (await rowsOf()).find((r) => r.person_name === "Asha Rao")!;
+    expect((await send(link, unlock, { front: jpeg("second-again"), name: "asha rao" })).status).toBe(200);
+    const rows = await rowsOf();
+    expect(rows.map((r) => [r.person_name, r.status, r.removed_reason])).toEqual([
+      [`${TAG} Guest`, "stored", null], ["Asha Rao", "removed", "replaced"], ["asha rao", "stored", null]]);
+    expect(files.has(before.drive_file_id), "the replaced one is deleted").toBe(false);
+    expect(calls.filter((c) => c.action === "store")).toHaveLength(3);
+
+    const mine = await peopleOf();
+    expect(mine.most).toBe(2);
+    expect(mine.booker).toBe(`${TAG} Guest`);
+    expect(mine.people.map((p) => [p.name, p.sent !== null])).toEqual([[`${TAG} Guest`, true], ["asha rao", true]]);
+
+    /* The bundle says whose it is, inside the encryption. */
+    const latest = rows.at(-1)!;
+    expect(openBundle(files.get(latest.drive_file_id)!, PASSWORD)[0]!.bytes.toString()).toContain("Guest: asha rao");
+  });
+
+  it("shows the desk every one sent with the details, each with its person, and lists kept ones by person", async () => {
+    await sql("update reservations set adults = 3 where id = $1", [stayId]);
+    for (const name of ["", "Asha Rao", "Ravi Rao"]) {
+      expect((await send(link, unlock, { front: jpeg(name || "booker"), name })).status).toBe(200);
+    }
+    const list = (await (await asStaff(deskId, "/5EL/online-checkin")).json()) as {
+      waiting: { reference: string; photo: { id: string } | null; photos: { id: string; person: string; sides: string[] }[] }[];
+    };
+    const waiting = list.waiting.find((w) => w.reference === "GIP-1")!;
+    expect(waiting.photos.map((p) => p.person)).toEqual([`${TAG} Guest`, "Asha Rao", "Ravi Rao"]);
+    expect(waiting.photo, "the one an older screen reads is still there").not.toBeNull();
+    for (const p of waiting.photos) expect((await asStaff(deskId, `/5EL/online-checkin/id-photos/${p.id}`)).status).toBe(200);
+
+    const id = (await sql("select id::text from guest_detail_submissions where reservation_id = $1 and status = 'waiting'", [stayId])).rows[0].id;
+    expect((await asStaff(deskId, `/5EL/online-checkin/submissions/${id}/confirm`, "POST", {})).status).toBe(200);
+    const kept = (await (await asStaff(gmId, "/5EL/online-checkin/id-photos")).json()) as { photos: { person: string; guest: string }[] };
+    expect(kept.photos.map((p) => p.person).sort()).toEqual(["Asha Rao", "Ravi Rao", `${TAG} Guest`].sort());
+    expect(new Set(kept.photos.map((p) => p.guest))).toEqual(new Set([`${TAG} Guest`]));
+  });
+
+  it("holds the desk to the same cap: another photo of a named person, never one person more", async () => {
+    expect((await send(link, unlock)).status).toBe(200);
+    const more = await deskAdds(deskId, stayId, { front: jpeg("desk"), name: "Someone Else" });
+    expect(more.status).toBe(409);
+    expect(await said(more)).toMatch(/already has an ID for each of its adults/);
+    expect((await deskAdds(deskId, stayId, { front: jpeg("desk"), name: `${TAG} GUEST` })).status,
+      "the booker again: a second kept photo, as before").toBe(200);
+
+    await sql("update reservations set adults = 2 where id = $1", [stayId]);
+    expect((await deskAdds(deskId, stayId, { front: jpeg("desk"), name: "Someone Else" })).status).toBe(200);
+    expect((await rowsOf()).map((r) => [r.person_name, r.by_guest])).toEqual([
+      [`${TAG} Guest`, true], [`${TAG} GUEST`, false], ["Someone Else", false]]);
+  });
+});
+
+describe("the store for the encrypted bundle: Drive unless ID_PHOTO_STORE=disk", () => {
+  it("keeps the same encrypted bundle in the file store with disk, and nothing goes to Drive", async () => {
+    process.env["ID_PHOTO_STORE"] = "disk";
+    const res = await send(link, unlock, { front: jpeg("on-disk") });
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(calls, "Drive was never asked").toEqual([]);
+
+    const row = (await storedRow())!;
+    expect(row.store).toBe("disk");
+    expect(row.drive_file_id).toBe(`id-photos/5EL/${row.id}.zip`);
+    const onDisk = readFileSync(`${STORE_DIR}/${row.drive_file_id}`);
+    expect(createHash("sha256").update(onDisk).digest("hex")).toBe(row.cipher_sha256);
+    expect(onDisk.includes(PICTURE), "nothing of the photo in the clear").toBe(false);
+    expect(onDisk.includes(Buffer.from("made-up-on-disk"))).toBe(false);
+    expect(openBundle(onDisk, PASSWORD).map((e) => e.name)).toEqual(["about.txt", "front.jpg"]);
+
+    /* Opened at the desk from the disk, checked against its hash. */
+    const shown = await asStaff(deskId, `/5EL/online-checkin/id-photos/${row.id}`);
+    expect(shown.status, await shown.clone().text()).toBe(200);
+
+    /* And deleted from there. */
+    const gone = await asStaff(deskId, `/5EL/online-checkin/id-photos/${row.id}/remove`, "POST", { reason: "not_readable" });
+    expect(await gone.json()).toEqual({ removed: true, deletedFromDrive: true });
+    expect(existsSync(`${STORE_DIR}/${row.drive_file_id}`)).toBe(false);
+  });
+
+  it("is offered with disk even with no Drive workflow set, and both kinds live side by side", async () => {
+    await sql("update reservations set adults = 2 where id = $1", [stayId]);
+    expect((await send(link, unlock, { front: jpeg("in-drive") })).status).toBe(200);
+    process.env["ID_PHOTO_STORE"] = "disk";
+    expect((await send(link, unlock, { front: jpeg("on-disk"), name: "Asha Rao" })).status).toBe(200);
+
+    const [drive, disk] = await rowsOf();
+    expect([drive!.store, disk!.store]).toEqual(["drive", "disk"]);
+    /* Each opens from where its row says. */
+    for (const r of [drive!, disk!]) {
+      expect((await asStaff(deskId, `/5EL/online-checkin/id-photos/${r.id}`)).status, r.store).toBe(200);
+    }
+    /* A changed byte on disk fails closed, as Drive's does. */
+    const path = `${STORE_DIR}/${disk!.drive_file_id}`;
+    const bytes = readFileSync(path);
+    const at = bytes.length - 30;
+    bytes.writeUInt8(bytes.readUInt8(at) ^ 0xff, at);
+    rmSync(path);
+    writeFileSync(path, bytes);
+    expect((await asStaff(deskId, `/5EL/online-checkin/id-photos/${disk!.id}`)).status).toBe(409);
+
+    delete process.env["ID_PHOTO_N8N_URL"];
+    const state = (await (await asGuest(`/${link}/id-photo`, "GET", undefined, unlock)).json()) as { offered: boolean };
+    expect(state.offered).toBe(true);
+    delete process.env["ID_PHOTO_STORE"];
+    const off = (await (await asGuest(`/${link}/id-photo`, "GET", undefined, unlock)).json()) as { offered: boolean };
+    expect(off.offered, "Drive by default, and Drive is not set").toBe(false);
   });
 });

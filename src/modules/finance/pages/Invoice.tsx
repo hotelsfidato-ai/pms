@@ -2,16 +2,17 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "react-router";
-import { Printer, ArrowLeft } from "lucide-react";
+import { Printer, ArrowLeft, FileDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { amountInWords, dateShort, moneyPrecise } from "@/lib/format";
 import { useUi } from "@/lib/ui";
 import { useSession } from "@/lib/session";
 import { useDocumentTitle } from "@/lib/documentTitle";
+import { openKeptCopy } from "@/lib/keptCopy";
 import { useGroupSettings, type GroupSettings } from "@/modules/admin";
 import {
   Button, Skeleton, ErrorState, DocPage, DocPanel, DocMasthead, DocParties, DocFacts, DocTotals,
-  DocFooter, DocLabel, DOC_TH,
+  DocFooter, DocLabel, DOC_TH, toast,
 } from "@/components/ui";
 import { CreditNoteFlow } from "@/modules/finance/flows/CreditNoteFlow";
 import { getInvoice, type InvoiceDetail } from "@/modules/finance/data/billing";
@@ -221,6 +222,15 @@ export default function InvoicePage() {
             )}
             {/* Not on a group's master bill: nothing sends it (D27-307 (4)). */}
             {data.creditsInvoiceId === null && !data.creditedBy && !data.masterBill && <SendInvoice hotelId={hotelId} number={data.number} />}
+            {/* The PDF kept when it was issued (2 December): never written over. */}
+            {data.id && (
+              <Button variant="ghost" data-kept-copy
+                onClick={() => void openKeptCopy(hotelId, "invoices", data.id!)
+                  .then((r) => { if (!r.ok) toast.error("No kept copy", r.reason); })}>
+                <FileDown className="size-4" />
+                Download the copy we kept
+              </Button>
+            )}
             <Button onClick={() => printer.print([data])} data-invoice-print-button>
               <Printer className="size-4" />
               Print

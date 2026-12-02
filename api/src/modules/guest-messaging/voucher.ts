@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
-import { canSend, send, NOT_CONNECTED } from "../../sending.ts";
+import { canSend, NOT_CONNECTED } from "../../sending.ts";
 import {
-  channelFor, claimTurn, dueFromDatabase, linkFromDatabase, messageFor, withVoucher, KIND, LIMITS,
+  channelFor, claimTurn, dueFromDatabase, linkFromDatabase, messageFor, sendVoucher, withVoucher, KIND, LIMITS,
   NO_VOUCHER, type Due,
 } from "./jobs.ts";
 import { voucherFile, voucherPdf } from "./voucherDocument.ts";
@@ -82,7 +82,7 @@ voucher.post("/:code/stays/:id/confirmation", async (c) => {
       const link = await linkFromDatabase(client, due);
       const message = await withVoucher(client, messageFor(due, link)!);
       if (!message) { failed.push(NO_VOUCHER); continue; }
-      const answer = await send(client, {
+      const answer = await sendVoucher(client, {
         ...message, sentBy: { id: session.staffId, name: session.fullName },
       });
       if (!answer.ok) failed.push(answer.reason);
@@ -159,7 +159,7 @@ voucher.post("/:code/stays/:id/checkin-link", async (c) => {
       const { id: _once, ...fresh } = messageFor(way, link)!;
       const message = await withVoucher(client, fresh);
       if (!message) { failed.push(NO_VOUCHER); continue; }
-      const answer = await send(client, {
+      const answer = await sendVoucher(client, {
         ...message, sentBy: { id: session.staffId, name: session.fullName },
       });
       if (!answer.ok) failed.push(answer.reason);

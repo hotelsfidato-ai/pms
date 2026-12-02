@@ -1,5 +1,11 @@
 # Changelog - connections-health
 
+## 2026-12-02 · File store row (lane S, the owner's 2 December)
+
+See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.
+
+- `health.ts`: **File store**: the folder UPLOAD_DIR names (as configured today), whether the API may write there, its disk's used and free space; red under 10% free or not writable (and so in the alert email). `storage.storeFacts`. Proved: api/test/modules/connections-health/connectionsHealth.test.ts. Picture A17-49 is stale.
+
 ## 29 October 2026 - each copy reads its own nightly backup (D27-379)
 
 - A customer's API read Fidato's `/var/log/fidato-backup.log`, so its

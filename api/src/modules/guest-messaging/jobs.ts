@@ -3,6 +3,7 @@ import { withUser, type Client } from "../../db.ts";
 import { env } from "../../env.ts";
 import { canSend, messageIdFor, send, type Message, type SendResult } from "../../sending.ts";
 import { voucherFile, whatsAppVoucher } from "./voucherDocument.ts";
+import { keepCopy } from "../../keptCopies.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE ONE MESSAGE THIS SYSTEM SENDS BY ITSELF FOR A BOOKING (D27-264)
@@ -349,6 +350,20 @@ export async function withVoucher(client: Client, message: Message): Promise<Mes
 
 export const NO_VOUCHER = "No voucher could be made for this booking, so nothing went on WhatsApp.";
 
+/** The one door out, and THE COPY WE KEPT (2 December, api/src/keptCopies.ts):
+    a voucher that went is kept, the very PDF that went, against its booking.
+    The sweep and the desk's two buttons all send a voucher through here. */
+export async function sendVoucher(client: Client, message: Message): Promise<SendResult> {
+  const answer = await send(client, message);
+  const id = message.about?.id;
+  const voucher = message.kind === KIND.voucher || message.kind === KIND.confirmation;
+  if (answer.ok && voucher && message.file && id) {
+    await keepCopy(client, message.hotel.id, { table: "reservations", id },
+      async () => message.file!, message.sentBy?.id ?? null);
+  }
+  return answer;
+}
+
 /** The sweep's sender: the turn, the question again, then the one door out. */
 export async function sendIfOwed(client: Client, message: Message): Promise<SendResult> {
   const id = message.about?.id ?? "";
@@ -357,7 +372,7 @@ export async function sendIfOwed(client: Client, message: Message): Promise<Send
     .some((d) => d.kind === message.kind && d.reservationId === id && d.channel === message.channel);
   if (!owed) return { ok: false, reason: NOT_OWED };
   const full = await withVoucher(client, message);
-  return full ? send(client, full) : { ok: false, reason: NO_VOUCHER };
+  return full ? sendVoucher(client, full) : { ok: false, reason: NO_VOUCHER };
 }
 
 export interface SweepResult {

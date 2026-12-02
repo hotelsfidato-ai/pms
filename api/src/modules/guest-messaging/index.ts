@@ -39,6 +39,10 @@ export {
   type MessageKind, type SweepResult,
 } from "./jobs.ts";
 
+/* The copy we kept (2 December): finance keeps each invoice and credit note
+   it issues, drawn as the guest's PDF is (api/src/keptCopies.ts). */
+export { invoiceToKeep } from "./invoices.ts";
+
 /* For the screen, and for anybody who needs the desk's word for a kind
    rather than the word the sender files it under. */
 export { kindWords, KIND_WORDS } from "./messages.ts";

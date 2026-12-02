@@ -347,7 +347,11 @@ expire**: `pms-uploads` has no delete rule at all (step 1.6, the owner's yes of
 12 November: two buckets, so no filter typed by hand stands between a bill and
 the database copies' 31-day delete). Guests' ID
 photos from online check-in are not among them: they are kept encrypted in
-Google Drive and never on this server (D27-209).
+Google Drive and never on this server (D27-209) - unless the owner sets
+`ID_PHOTO_STORE=disk`, when the same encrypted bundles are among them. Since
+2 December the folder also holds **the copy we kept** of every tax invoice,
+credit note and sent voucher (`<hotel id>/kept/`). Giving the folder its own
+100 GB disk is optional, and the owner's: `deploy/STORAGE-VOLUME.md`.
 
 Connection health (Settings) shows the backups and the server's disk, and
 emails the owner when either turns red (below, "Watching it").

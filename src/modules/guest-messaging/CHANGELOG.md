@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Every voucher that goes is kept (lane S, the owner's 2 December)
+
+See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.
+
+- `jobs.ts` `sendVoucher`: the one door out for a voucher (the sweep, Send voucher, Send check-in link), and the PDF that went is kept against the booking (`api/src/keptCopies.ts`). `invoiceToKeep` (index.ts) draws an invoice or credit note for finance to keep.
+
 ## 2026-11-07 · The sweep sends no voucher to a booking brought in from an old system, unless its import said so (D27-383 item 7, by the build-all helper)
 
 The master's decision under D27-396: admin's Bring in old data sends the guests of the bookings it brings in nothing
