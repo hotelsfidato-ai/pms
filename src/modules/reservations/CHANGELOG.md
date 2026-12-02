@@ -20,7 +20,7 @@ project, still goes in the root `CHANGELOG.md`.
 - Server: `GET /:code/known-gstin` (`desk.ts`; roleGate STAYS): Companies and agents, else the latest booking with that guest GSTIN, under row security. Nothing written.
 - `flows/BookedCard.tsx`: `paidWords` exported for the done state.
 
-**Proved:** see the lane's report (web `quickBooking.test.tsx` 7, `gstinFacts.test.ts` 5, this service's other tests and the guards; server `guestCompany.test.ts`).
+**Proved:** web `npx tsc --noEmit -p tsconfig.app.json` clean; `npx vitest run --maxWorkers=2` on this service's folder, primaryAction, manual, boundaries-adjacent screens (front desk's refusedControls, front-desk, stayViewStates, stayViewNoRooms, calendarKey, boardReads; reports' dashboard and testHotel; App.test; commandPalette): 27 files, 182 tests passed; then boundaries, repositories, navigation and quickBooking again (all passed; quickBooking 7 of 7 after the phone fix). Server `npx tsc --noEmit -p api` clean; through dbq + with-test-db: `guestCompany.test.ts` + `newBooking.test.ts` 40 of 40 (2 new), `roleGate.test.ts` + `apiGate.test.ts` 87 of 87. Opened on the copy (API 8798, web 5188) at 1280x720 and 375x812: one orange New booking on each of the three screens, N opens Quick booking, a Calendar cell opens it on room 201 Superior 15 Oct with the Rates price, GSTN's example shows "Maharashtra · Firm/LLP · PAN AAPFU0939F" and fills Acme Traders from an earlier booking, More details carries the guest, phone and source to the full page with the same ₹3,883.95; on a phone a sheet from the bottom, nothing sideways. Screenshots in the copy's `.local/q/`.
 
 **Left open:** pictures A2-02, A2-32 and the Dashboard, Rooms and Calendar ones (the master's retake).
 

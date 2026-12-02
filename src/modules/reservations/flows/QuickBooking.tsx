@@ -344,8 +344,9 @@ export function QuickBooking({ hotelId, start, onClose }: {
           <p className="text-base text-grey-500">{inventory.isError ? "The rooms could not be read. Close and try again." : "Loading…"}</p>
         ) : (
           <div className="space-y-4" data-quick-booking>
-            <div className="grid gap-3 grid-cols-3">
-              <Field label="Arrival">
+            {/* On a phone the date has its own row: whole, never clipped. */}
+            <div className="grid gap-3 grid-cols-2 sm:grid-cols-3">
+              <Field label="Arrival" className="col-span-2 sm:col-span-1">
                 {(f) => <Input {...fieldProps(f)} type="date" value={from} className={box}
                   onChange={(e) => e.target.value && setFrom(e.target.value)} />}
               </Field>
@@ -431,7 +432,7 @@ export function QuickBooking({ hotelId, start, onClose }: {
 
             {showCompany && (
               <Switch checked={companyGuest} onCheckedChange={setCompanyGuest}
-                label="Company guest (GST registered)" description="The tax invoice is made out to the company." />
+                label="Company guest (GST registered)" />
             )}
             {showCompany && companyGuest && (
               <GuestCompanyFields hotelId={hotelId} value={company} onChange={setCompany} inputClass={box}
