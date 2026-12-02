@@ -11,6 +11,15 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The e-mailed and kept tax invoice in the eZee invoice's structure (lane I)
+
+**Asked for:** the owner, 2 December: the invoice follows the structure of the hotel's eZee invoice, our design kept; the printed and the e-mailed one the same document.
+**Shipped:** `invoiceDocument.ts` draws what finance's `InvoiceSheet` now prints, in its order: "GSTIN No: … , PAN: …", the address, "Phone: …; E-mail: …; URL: …"; the facts in eZee's order (Folio No. / Res No … TA Voucher No); "Sr No" and "HSN/SAC" heads; left the amount in words, the payments and the tax details, right the ladder (Total charges … Balance, a dash for balance transfer and flat discount); Remark; the strip with "This invoice is in", Reception, Cashier, Issued by, Printed (`printedAt`, the hotel's clock); "Page n of m" at every page's foot (`bufferPages`). The payments table's rules no longer cross the ladder. A credit note: Credit Note No, its reason as the Remark, its stored figures printed as stored (FIN-39).
+**Proved:** `invoicePdf.test.ts` (the sections in order, one A4 page, the credit note); PDFs in `.local/i/`.
+**Commits:** branch dec02/invoice-structure.
+
+---
+
 ## 2026-12-02 · The e-mailed and kept tax invoice matches the printed one (lane W)
 
 **Shipped:** `invoiceDocument.ts`: Company and GSTIN rows always (blank when none, never "not registered"; no GSTIN on a test hotel's), and 58 pt (about 20 mm) to sign over each line, labelled "Guest's signature" and "For <hotel> - Authorised signatory". **Proved:** `invoicePdf.test.ts` (2, one A4 page). **Commits:** branch dec02/print-a4.

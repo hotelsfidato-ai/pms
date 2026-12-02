@@ -3,6 +3,7 @@ import { withSession } from "../../auth.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import type { Client } from "../../db.ts";
 import { keepCopy } from "../../keptCopies.ts";
+import { GST_STATES } from "../../validate.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    TAX INVOICES AND FORM C
@@ -517,7 +518,33 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
             i.fssai_number,
             s.full_name as issued_by,
             -- The UPI QR while the invoice is owed (migration 275); null: none.
-            app.hotel_upi(i.hotel_id) as upi
+            app.hotel_upi(i.hotel_id) as upi,
+            -- "Printed" at the foot (lane I, 2 December): now, on the hotel's clock.
+            app.hotel_clock(i.hotel_id, now(), 'DD Mon YYYY, HH24:MI') as printed_at,
+            -- THE FACTS THE HOTEL'S eZee INVOICE ADDS (lane I, the owner's 2
+            -- December), read from the bill's stay; null on a group's or a
+            -- function's bill:
+            --   billNo     the bill's number on its stay, oldest first (as
+            --              stayBills orders them): "Folio No." - no folio
+            --              is numbered otherwise
+            --   taVoucher  the channel's own booking id ("TA Voucher No")
+            --   state      the recipient's state as recorded on the party the
+            --              bill is addressed to (its company, else the guest's
+            --              details); a GSTIN's own state comes first, below
+            (select jsonb_build_object(
+                      'billNo', (select count(*) from folios o
+                                  where o.reservation_id = f.reservation_id
+                                    and (o.opened_at, o.id) <= (f.opened_at, f.id)),
+                      'taVoucher', nullif(btrim(r.ota_reference), ''),
+                      'state', case when co.id is not null then nullif(btrim(co.state), '')
+                                    when r.guest_company_gstin is not null
+                                     and r.guest_company_name is not null then null
+                                    else nullif(btrim(gd.state), '') end)
+               from folios f
+               join reservations r on r.id = f.reservation_id
+               left join companies co on co.id = ${RECIPIENT_COMPANY}
+               left join guest_documents gd on gd.guest_id = r.guest_id
+              where f.id = i.folio_id) as bill_extra
        from invoices i
        join hotels h on h.id = i.hotel_id
        left join staff s on s.id = i.issued_by
@@ -561,6 +588,8 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
   const stay = await stayFacts(client, { folioId: i["folio_id"] as string });
   const paid = await paymentsOn(client, { folioId: i["folio_id"] as string });
   const gstin = i["gstin"];
+  const extra = i["bill_extra"] as unknown as { billNo: number; taVoucher: string | null; state: string | null } | null;
+  const recipientGstin = i["recipient_gstin"];
 
   return {
     /* The kept copy is filed against it (2 December, keptCopies.ts). */
@@ -582,12 +611,17 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
       phone: i["hotel_phone"], email: i["hotel_email"], website: i["hotel_website"],
       pan: i["hotel_pan"] ?? (gstin && gstin.length === 15 ? gstin.slice(2, 12) : null),
     },
-    stay,
+    /* The bill's number on the stay and the channel's voucher, beside the stay. */
+    stay: stay && { ...stay, billNo: extra?.billNo ?? null, taVoucher: extra?.taVoucher ?? null },
     payments: paid,
     recipient: {
-      name: i["recipient_name"], gstin: i["recipient_gstin"],
+      name: i["recipient_name"], gstin: recipientGstin,
       address: i["recipient_address"],
+      /* The State (CGST Rule 46(e)): a GSTIN's own, frozen with it; else the
+         party's as recorded; null - printed blank - when neither says. */
+      state: (recipientGstin && GST_STATES[recipientGstin.slice(0, 2)]) || extra?.state || null,
     },
+    printedAt: i["printed_at"],
     /* Printed on the document. It is the property's state, always. */
     placeOfSupply: i["place_of_supply"],
     sacCode: i["sac_code"],

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "react-router";
+import { format } from "date-fns";
 import { Printer, ArrowLeft, FileDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { amountInWords, dateShort, moneyPrecise } from "@/lib/format";
@@ -42,7 +43,18 @@ import { UpiQr, loadUpiQr } from "@/modules/finance/flows/UpiQr";
    the right; who checked the guest in and out, and two signatures. Kept
    from before: "Tax Invoice" (until the CA says otherwise), the place of
    supply, the FSSAI licence on food, the VAT bill's number, the test
-   hotel's mark, a credit note's panel. No G.R. card number: none is kept.
+   hotel's mark, a credit note's panel.
+
+   IN THE STRUCTURE OF THE HOTEL'S eZee INVOICE ("FolioInvoice15", the
+   owner's 2 December, lane I: "the structure follows from this", the design
+   stays Fidato's): 1. the title, the hotel, "GSTIN No: … , PAN: …", the
+   address, "Phone: …; E-mail: …; URL: …"; 2. the facts in two columns in
+   its order (Folio No. / Res No … Place of supply | G.R. Card No … TA
+   Voucher No); 3. the lines, each tax its amount over its rate; 4. the
+   amount in words and the payments left, the ladder right (Total charges …
+   Balance); 5. the tax details by rate; 6. the remark; 7. the foot (the
+   currency, who checked in and out, printed, page n of m), the signatures,
+   the group's office. invoiceDocument.ts draws the same.
 
    WHAT RULE 46 OF THE CGST RULES REQUIRES ON THE PAGE
 
@@ -141,8 +153,8 @@ export function splitByLine(
 function Fact({ label, children, ...rest }: { label: string; children: ReactNode } & Record<`data-${string}`, boolean>) {
   return (
     <tr {...rest}>
-      <th scope="row" className="py-px pr-3 text-left align-top text-xs font-normal text-grey-500 whitespace-nowrap">{label}</th>
-      <td className="py-px align-top text-sm font-semibold text-ink-700">{children}</td>
+      <th scope="row" className="py-px pr-3 text-left align-top text-xs leading-[1.4] font-normal text-grey-500 whitespace-nowrap">{label}</th>
+      <td className="py-px align-top text-xs leading-[1.4] font-semibold text-ink-700">{children}</td>
     </tr>
   );
 }
@@ -316,6 +328,19 @@ export interface Proforma {
   due: number;
 }
 
+/* THE INVOICE'S OWN PAGE (lane I): narrower top and bottom margins than
+   theme.css's 16 mm (8 and 10), so the eZee structure's longer facts and ladder keep a
+   one-night invoice on one A4 page; and PAGE n OF m, which Chrome writes in
+   the bottom margin. ponytail: Chrome counts the whole print, so a one-page
+   invoice's duplicate reads "Page 2 of 2" - per-copy numbering needs each copy
+   printed as its own job. */
+const PAGE_CSS = `@page invoice { margin: 8mm 14mm 10mm;
+  @bottom-right { content: "Page " counter(page) " of " counter(pages);
+    font: 7.5pt "Inter", Arial, sans-serif; color: #67737E; } }`;
+
+/** Now, as an invoice writes a moment: "02 Dec 2026, 16:28". */
+const printedNow = () => format(new Date(), "dd MMM yyyy, HH:mm");
+
 export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
   data: InvoiceDetail; hotelId: string; test: boolean; group: GroupSettings;
   /** "ORIGINAL FOR RECIPIENT" or "DUPLICATE FOR SUPPLIER", over the masthead. */
@@ -336,11 +361,12 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
      complete, so nothing is appended to it (../place.ts, shared with the VAT
      bill and the interim bill). */
   const supplierPlace = placeAfter(data.supplier.address, data.supplier.city, data.supplier.state);
+  /* As the hotel's eZee invoice writes it: "Phone: …; E-mail: …; URL: …". */
   const contact = [
-    data.supplier.phone && `Phone ${data.supplier.phone}`,
-    data.supplier.email && `E-mail ${data.supplier.email}`,
-    data.supplier.website,
-  ].filter(Boolean).join(" · ");
+    data.supplier.phone && `Phone: ${data.supplier.phone}`,
+    data.supplier.email && `E-mail: ${data.supplier.email}`,
+    data.supplier.website && `URL: ${data.supplier.website}`,
+  ].filter(Boolean).join("; ");
 
   /* A discount is its own negative line: its figure goes under Discount,
      and it lowers the taxable value as it lowers the total. */
@@ -365,6 +391,14 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
   const owed = proforma ? proforma.due
     : isCreditNote || data.creditedBy ? 0 : Math.round((data.total - received) * 100) / 100;
   const hasFood = data.lines.some((l) => FOOD.includes(l.category));
+  /* The place of supply with its GST state code - the hotel's GSTIN's first
+     two digits (Rule 46(n)); none on a test hotel's paper (no GSTIN there). */
+  const stateCode = !test && data.supplier.gstin ? data.supplier.gstin.slice(0, 2) : null;
+  /* THE LADDER'S OTHER TAX: what the invoice's stored total holds beyond its
+     taxable value and its CGST and SGST - nothing, as the API issues it; a
+     proforma's VAT has its own row, so it says "-" there. */
+  const otherTax = proforma ? null
+    : Math.round((data.total - data.taxableValue - data.cgst.amount - data.sgst.amount) * 100) / 100;
   /* The group's office at the foot (D27-215, the voucher's), where typed. */
   const office = group.office;
   const officeLines = office ? [
@@ -374,12 +408,11 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
   ].filter(Boolean) : [];
 
   return (
-    <div className="text-ink-700" data-invoice-sheet>
-      {copy && (
-        <p className="text-right text-[10px] font-bold tracking-[0.12em] text-grey-500 mb-1" data-invoice-copy>{copy}</p>
-      )}
-      {/* ── The masthead: the hotel's and the group's logos, the hotel, the
-          document and its number (Fidato's document style) ── */}
+    <div className="text-ink-700 [page:invoice]" data-invoice-sheet>
+      <style>{PAGE_CSS}</style>
+      {/* ── 1. The title, the hotel, its GSTIN and PAN, where it is and how to
+          reach it (the hotel's eZee invoice's head, lane I) in Fidato's
+          masthead: the hotel's and the group's logos ── */}
       <DocMasthead
         logos={[group.hotelLogo, group.groupLogo]}
         name={data.supplier.name}
@@ -387,21 +420,22 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
         title={proforma ? "Proforma Bill" : isCreditNote ? "Credit Note" : "Tax Invoice"}
         number={data.number}
       >
-        <p>{proforma ? proforma.when : data.issuedAt}</p>
+        {proforma && <p>{proforma.when}</p>}
+        {/* Which copy, under the number, as the e-mailed PDF says it (a line of its own before). */}
+        {copy && <p className="text-[10px] font-bold tracking-[0.12em]" data-invoice-copy>{copy}</p>}
       </DocMasthead>
 
-      {/* The hotel: how to reach it, and its GSTIN and PAN. */}
-      <div className="text-xs leading-[1.5] text-grey-500 -mt-1 mb-3">
+      <div className="text-xs leading-[1.5] text-grey-500 -mt-1 mb-3" data-invoice-hotel>
+        {!test && (
+          <p className="text-ink-700">
+            GSTIN No: <span className="font-semibold tabular" data-bill-gstin>{data.supplier.gstin ?? "-"}</span>
+            {data.supplier.pan && <>, PAN: <span className="font-semibold tabular">{data.supplier.pan}</span></>}
+          </p>
+        )}
         {(data.supplier.address || supplierPlace) && (
           <p>{[data.supplier.address, supplierPlace].filter(Boolean).join(", ")}</p>
         )}
         {contact && <p>{contact}</p>}
-        {!test && (
-          <p className="text-ink-700">
-            GSTIN <span className="font-semibold tabular" data-bill-gstin>{data.supplier.gstin ?? "-"}</span>
-            {data.supplier.pan && <> · PAN <span className="font-semibold tabular">{data.supplier.pan}</span></>}
-          </p>
-        )}
       </div>
 
       {proforma && (
@@ -410,20 +444,19 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
         </p>
       )}
 
-      {/* A credit note says, on its face, what it cancels and why; an invoice
-          that has been credited must not read as live. */}
+      {/* A credit note says, on its face, what it cancels (why: its Remark);
+          an invoice that has been credited must not read as live. */}
       {isCreditNote && (
-        <DocPanel className="mb-4">
+        <DocPanel className="mb-3">
           <p>
             <span className="font-semibold">This is a credit note.</span>{" "}
             It cancels tax invoice{" "}
             <span className="tabular font-medium">{data.creditsNumber ?? "-"}</span>.
           </p>
-          {data.reason && <p className="text-grey-600 mt-0.5">{data.reason}</p>}
         </DocPanel>
       )}
       {!isCreditNote && data.creditedBy && (
-        <DocPanel className="mb-4">
+        <DocPanel className="mb-3">
           <p>
             <span className="font-semibold">Cancelled.</span> Credit note{" "}
             <span className="tabular">{data.creditedBy}</span> was issued
@@ -432,23 +465,26 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
         </DocPanel>
       )}
 
-      {/* ── The bill and the stay, two columns (the hotel's old invoice's facts) ── */}
+      {/* ── 2. Two columns of facts, in the eZee invoice's order ── */}
       <DocParties className="mt-0">
         <table className="w-full self-start"><tbody>
-          {stay && <Fact label="Booking ref">{stay.reference}</Fact>}
-          {stay && <Fact label="G.R. card no">{stay.grCardNo ?? "-"}</Fact>}
-          {stay && <Fact label="Guest name">{stay.guest}</Fact>}
-          <Fact label="Bill to">{data.recipient.name ?? "-"}</Fact>
-          {data.recipient.address && <Fact label="Bill to address">{data.recipient.address}</Fact>}
+          {stay && <Fact label="Folio No. / Res No">{stay.billNo ?? "-"} / {stay.reference}</Fact>}
+          {!proforma && <Fact label={isCreditNote ? "Credit Note No" : "Invoice No"}><span className="tabular">{data.number}</span></Fact>}
+          {stay && <Fact label="Guest Name">{stay.guest}</Fact>}
+          <Fact label="Bill To">{data.recipient.name ?? "-"}</Fact>
           <Fact label="Company" data-bill-company>{company ?? <DocBlank />}</Fact>
+          <Fact label="Bill To Address">{data.recipient.address ?? <DocBlank />}</Fact>
+          <Fact label="State">{data.recipient.state ?? <DocBlank />}</Fact>
           {/* Not on a test hotel's paper: no GSTIN there at all (D27-296 (8)). */}
           {!test && (
-            <Fact label="GSTIN" data-bill-recipient-gstin>
+            <Fact label="Bill To GSTIN No" data-bill-recipient-gstin>
               {data.recipient.gstin ? <span className="tabular">{data.recipient.gstin}</span> : <DocBlank />}
             </Fact>
           )}
           {stay && <Fact label="Source">{stay.source ?? "-"}</Fact>}
-          <Fact label="Place of supply">{data.placeOfSupply ?? "-"}</Fact>
+          <Fact label="Place of supply">
+            {data.placeOfSupply ?? "-"}{stateCode && <span className="tabular"> ({stateCode})</span>}
+          </Fact>
           {/* A16: on an invoice that carries food, a dash until typed. */}
           {hasFood && (
             <Fact label="FSSAI licence" data-invoice-fssai>
@@ -457,22 +493,24 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
           )}
         </tbody></table>
         <table className="w-full self-start"><tbody>
-          {data.businessDate && <Fact label="Business date">{dateShort(data.businessDate)}</Fact>}
+          {stay && <Fact label="G.R. Card No">{stay.grCardNo ?? "-"}</Fact>}
+          {!proforma && <Fact label={isCreditNote ? "Date of Credit Note" : "Date of Invoice"}>{data.issuedAt}</Fact>}
           {stay && (
             <>
               <Fact label="Room">{stay.roomType} / {stay.room ?? "-"}</Fact>
-              <Fact label="Persons">{stay.adults} adult{stay.adults === 1 ? "" : "s"} · {stay.children} {stay.children === 1 ? "child" : "children"}</Fact>
-              <Fact label="Rate type">{stay.plan ?? "-"}</Fact>
-              <Fact label="Nights">{stay.nights === 0 ? "Day use" : stay.nights}</Fact>
-              <Fact label="Arrival">{stay.arrival}</Fact>
-              <Fact label="Departure">{stay.departure}</Fact>
+              <Fact label="No of Person">{stay.adults} (A) / {stay.children} (C)</Fact>
+              <Fact label="Rate Type">{stay.plan ?? "-"}</Fact>
+              <Fact label="No of Nights">{stay.nights === 0 ? "Day use" : stay.nights}</Fact>
+              <Fact label="Date of Arrival">{stay.arrival}</Fact>
+              <Fact label="Date of Departure">{stay.departure}</Fact>
+              <Fact label="TA Voucher No">{stay.taVoucher ?? ""}</Fact>
             </>
           )}
         </tbody></table>
       </DocParties>
 
       {/* Said on the page, because it is the line people query. */}
-      <p className="mt-3 text-xs text-grey-500" data-place-of-supply>
+      <p className="mt-2 text-xs text-grey-500" data-place-of-supply>
         {data.sacCode === "996311"
           ? <>Accommodation is supplied at the property's location - IGST Act s.12(3)(b) - so this supply is intra-state.</>
           : <>A function at the property is supplied at the property's location - IGST Act s.12(3)(c) - so this supply is intra-state.</>}
@@ -480,7 +518,7 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
 
       {/* D22-44: the same sale's alcohol is on its own VAT bill. */}
       {data.vatBill && (
-        <p className="mt-2 text-sm" data-invoice-vat-bill>
+        <p className="mt-1 text-sm" data-invoice-vat-bill>
           Alcohol on this stay is billed separately, under VAT: VAT bill{" "}
           <Link
             to={`/h/${hotelId}/invoices/vat/${data.vatBill}`}
@@ -492,12 +530,12 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
         </p>
       )}
 
-      {/* ── Every line, in rupees ──────────────────────────────── */}
-      <div className="overflow-x-auto mt-5">
+      {/* ── 3. Every line, in rupees; each tax its amount over its rate ── */}
+      <div className="overflow-x-auto mt-2">
         <table className="w-full">
           <thead>
             <tr>
-              <th className={cn(TH, "text-left pl-0")}>Sr</th>
+              <th className={cn(TH, "text-left pl-0")}>Sr No</th>
               <th className={cn(TH, "text-left")}>Particular</th>
               {/* Each line's own SAC (D27-258 Q6), headed as the old system's (D27-344). */}
               <th className={cn(TH, "text-left")}>HSN/SAC</th>
@@ -543,10 +581,10 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
                     </>
                   ) : (
                     <>
-                      <td className={cn(TD, "text-right")}>
+                      <td className={cn(TD, "text-right")} data-tax-cell>
                         {fig(sign(halves[i]!.sgst))}<span className="block text-[10px] text-grey-500 whitespace-nowrap">{fig(half)} %</span>
                       </td>
-                      <td className={cn(TD, "text-right")}>
+                      <td className={cn(TD, "text-right")} data-tax-cell>
                         {fig(sign(halves[i]!.cgst))}<span className="block text-[10px] text-grey-500 whitespace-nowrap">{fig(half)} %</span>
                       </td>
                     </>
@@ -563,8 +601,10 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
             )}
             <tr className="font-bold" data-invoice-line-total>
               <td colSpan={5} className={cn(TD, "pl-0 border-t-2 border-t-ink-700 border-b-0 text-right")}>Total</td>
-              {[charges, discount, data.taxableValue, data.sgst.amount, data.cgst.amount].map((n, i) => (
-                <td key={i} className={cn(TD, "border-t-2 border-t-ink-700 border-b-0 text-right")}>{fig(sign(n))}</td>
+              {/* The lines' sums take the document's sign; the stored figures
+                  carry their own (a credit note's are stored negated). */}
+              {[sign(charges), sign(discount), data.taxableValue, data.sgst.amount, data.cgst.amount].map((n, i) => (
+                <td key={i} className={cn(TD, "border-t-2 border-t-ink-700 border-b-0 text-right")}>{fig(n)}</td>
               ))}
               <td className={cn(TD, "border-t-2 border-t-ink-700 border-b-0 text-right")}>0.00</td>
               <td className={cn(TD, "pr-0 border-t-2 border-t-ink-700 border-b-0 text-right")}>0.00</td>
@@ -573,13 +613,14 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
         </table>
       </div>
 
-      {/* ── Words, payments and tax by rate; the totals; who; the signatures:
-          one block, so the signatures stay on the page with the totals ── */}
+      {/* ── 4-7 and the foot: one block, so the signatures stay on the page
+          with the totals ── */}
       <div className="break-inside-avoid">
-      <section className="mt-4 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] print:grid-cols-[minmax(0,1fr)_auto] gap-x-8 gap-y-5">
-        <div className="space-y-4 min-w-0">
-          <div>
-            <DocLabel className="mb-1">Total payable, in words</DocLabel>
+      {/* ── 4. Left: the amount in words, the payments, the tax details; right: the ladder ── */}
+      <section className="mt-2 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] print:grid-cols-[minmax(0,1fr)_auto] gap-x-8 gap-y-4">
+        <div className="space-y-3 min-w-0">
+          <div data-invoice-words>
+            <DocLabel className="mb-1">Total payable amount</DocLabel>
             {/* The words are the tie-breaker against a smudged figure. */}
             <p className="text-sm font-medium leading-[1.55]">{amountInWords(data.total)}</p>
           </div>
@@ -607,6 +648,8 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
               </tbody>
             </table>
           )}
+          {/* ── 5. The tax by rate, one row per tax and rate: under the
+              payments, the eZee invoice's place ── */}
           <table className="w-full" data-invoice-tax-details>
             <thead>
               <tr>
@@ -637,38 +680,60 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
               ))}
             </tbody>
           </table>
+          {!test && <UpiQr upi={data.upi} amount={owed} note={`${proforma ? "Stay" : "Invoice"} ${data.number}`} />}
         </div>
 
+        {/* THE LADDER, the eZee invoice's (lane I). A figure the system does
+            not keep is a dash, never a nought: no balance is transferred onto
+            an invoice here and no flat discount is kept apart (a discount is
+            its own line, in Total discount). The invoice is never rounded
+            (D27-317: cash's round-off is the drawer's), so its Adjustment is
+            0.00. */}
         <div data-invoice-totals>
           <DocTotals
+            /* Thirteen rungs: tighter than the kit's rows, so the page holds them. */
+            className="[&_td]:py-0 [&_td]:leading-[1.35]"
             rows={[
               ["Total charges", moneyPrecise(sign(charges))],
               ["Total discount", moneyPrecise(sign(discount) || 0)],
-              ["Total SGST", moneyPrecise(sign(data.sgst.amount))],
-              ["Total CGST", moneyPrecise(sign(data.cgst.amount))],
+              ["Total SGST", moneyPrecise(data.sgst.amount)],
+              ["Total CGST", moneyPrecise(data.cgst.amount)],
               ["Total IGST", moneyPrecise(0)],
               ...(vat.length ? [["Total VAT", moneyPrecise(vat.reduce((n, v) => n + v.vat, 0))] as [string, string]] : []),
+              ["Total other tax", otherTax === null ? "-" : moneyPrecise(otherTax || 0)],
+              ["Total balance transfer", "-"],
+              ["Total", moneyPrecise(data.total)],
+              ["Flat discount", "-"],
+              ["Adjustment", moneyPrecise(0)],
             ]}
-            total={["Total", moneyPrecise(sign(data.total))]}
+            total={["Total payable", moneyPrecise(data.total)]}
             after={proforma ? proforma.after : isCreditNote ? undefined : [
               ["Total payment", moneyPrecise(received)],
               ["Balance", moneyPrecise(Math.round((data.total - received) * 100) / 100 || 0)],
             ]}
           />
-          {!test && <UpiQr upi={data.upi} amount={owed} note={`${proforma ? "Stay" : "Invoice"} ${data.number}`} />}
         </div>
       </section>
 
-      {/* ── Who checked the guest in and out, and who issued it ── */}
+      {/* ── 6. The remark: a credit note's reason; an invoice has none ── */}
+      <p className="mt-2 text-xs" data-invoice-remark>
+        <span className="text-grey-500">Remark:</span>{" "}
+        <span className="font-semibold">{isCreditNote ? data.reason ?? "" : ""}</span>
+      </p>
+
+      {/* ── 7. The foot: the currency, who checked the guest in and out, who
+          issued it, when this was printed (the page's number is in its
+          bottom margin, PAGE_CSS) ── */}
       <DocFacts
-        className="mt-4"
+        className="mt-2"
         items={[
+          { label: `This ${proforma ? "bill" : isCreditNote ? "credit note" : "invoice"} is in`, value: "₹ (INR)" },
           ...(stay ? [
             { label: "Reception (C/I)", value: stay.checkedInBy ?? "-" },
             { label: "Cashier (C/O)", value: stay.checkedOutBy ?? "-" },
           ] : []),
           ...(proforma ? [] : [{ label: "Issued by", value: data.issuedBy ?? "-" }]),
-          { label: "Currency", value: "INR (₹)" },
+          { label: "Printed", value: <span className="whitespace-nowrap">{printedNow()}</span> },
         ]}
       />
 

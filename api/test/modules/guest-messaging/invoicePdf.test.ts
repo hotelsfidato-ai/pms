@@ -51,12 +51,13 @@ const facts = {
   total: 4200, taxableValue: 4000, cgst: { rate: 2.5, amount: 100 }, sgst: { rate: 2.5, amount: 100 },
   supplier: { name: "5 Elements Akkalkot", address: "1 Ghat Road", city: "Akkalkot", state: "MH",
               gstin: "27ABCDE1234F1Z5", fssai: null, phone: "+91 2181 220 555", email: null, website: null, pan: "ABCDE1234F" },
-  recipient: { name: "Ravi Iyer", address: null, gstin: null },
+  recipient: { name: "Ravi Iyer", address: "4 Lake Road, Pune", gstin: null, state: "Maharashtra" },
+  printedAt: "17 Oct 2026, 11:06",
   lines: [{ description: "Room 204 - 1 night", category: "room", date: "2026-10-11", amount: 4000,
             taxRate: 5, taxAmount: 200, sac: "996311" }],
   stay: { reference: "FH-0007", grCardNo: 421, guest: "Ravi Iyer", roomType: "Deluxe", room: "204", adults: 2, children: 0,
           plan: "CP", nights: 1, arrival: "11 Oct 2026, 14:05", departure: "12 Oct 2026, 10:30",
-          source: "Walk-in", checkedInBy: "Meera", checkedOutBy: "Asha" },
+          source: "MakeMyTrip", checkedInBy: "Meera", checkedOutBy: "Asha", billNo: 1, taVoucher: "NH7006553" },
   payments: [{ date: "2026-10-12", description: "Received - UPI", amount: 4200 }],
 } as unknown as Parameters<typeof invoicePdf>[0];
 
@@ -69,11 +70,46 @@ describe("the e-mailed tax invoice, as printed (D27-343)", () => {
     const text = pdfText(pdf);
     expect(images(pdf), "the hotel's and the group's logos").toBe(2);
     expect(pages(pdf)).toBe(1);
-    for (const words of ["TAX INVOICE", "by Fidato Hotels", "PAN ABCDE1234F", "FH-0007", "G.R. card no", "421", "Deluxe / 204",
-      "RECEPTION (C/I)", "Meera", "Guest's signature", "Company", "GSTIN", "Authorised signatory", "FIDATO HOTELS", "1 Office Road, Pune",
+    for (const words of ["TAX INVOICE", "by Fidato Hotels", "GSTIN No: 27ABCDE1234F1Z5, PAN: ABCDE1234F", "Phone: +91 2181 220 555",
+      "Folio No. / Res No", "1 / FH-0007", "G.R. Card No", "421", "Deluxe / 204", "No of Person", "2 (A) / 0 (C)",
+      "Bill To Address", "4 Lake Road, Pune", "State", "Maharashtra", "Bill To GSTIN No", "MH (27)", "TA Voucher No", "NH7006553",
+      "RECEPTION (C/I)", "Meera", "Guest's signature", "Company", "Authorised signatory", "FIDATO HOTELS", "1 Office Road, Pune",
       "11 Oct 2026", "Received - UPI"]) {
       expect(text, words).toContain(words);
     }
+  });
+
+  it("follows the eZee invoice's sections in order: head, facts, lines, words, payments and tax details beside the ladder, remark, foot (lane I)", async () => {
+    const text = pdfText(await invoicePdf(facts, false, BRAND));
+    const order = ["GSTIN No:", "Folio No. / Res No", "Invoice No", "Guest Name", "Bill To", "Place of supply",
+      "G.R. Card No", "Date of Invoice", "TA Voucher No", "SR NO", "HSN/SAC", "TOTAL PAYABLE AMOUNT", "Four Thousand Two Hundred Rupees",
+      "PAYMENT DATE", "TAX DETAILS", "SGST @ 2.50%", "CGST @ 2.50%", "Total charges", "Total other tax", "Total balance transfer",
+      "Flat discount", "Adjustment", "Total payable", "Total payment", "Balance", "Remark:", "THIS INVOICE IS IN", "PRINTED",
+      "17 Oct 2026, 11:06", "Guest's signature", "Page 1 of 1"];
+    let at = -1;
+    for (const words of order) {
+      const next = text.indexOf(words, at + 1);
+      expect(next, `${words} after the one before`).toBeGreaterThan(at);
+      at = next;
+    }
+    /* Each tax cell its amount and its rate. */
+    expect(text).toContain("100.00 2.50 %");
+  });
+
+  it("a credit note (kept, never sent): its stored figures as stored, negated; its reason is the Remark", async () => {
+    const note = { ...facts, number: "5EL/2026-27/00022", creditsInvoiceId: "i-1", creditsNumber: "5EL/2026-27/00021",
+      reason: "Wrong room rate", total: -4200, taxableValue: -4000,
+      cgst: { rate: 2.5, amount: -100 }, sgst: { rate: 2.5, amount: -100 } } as typeof facts;
+    const pdf = await invoicePdf(note, false, BRAND);
+    const text = pdfText(pdf);
+    expect(pages(pdf)).toBe(1);
+    expect(text).toContain("CREDIT NOTE");
+    expect(text).toContain("Credit Note No");
+    expect(text).toContain("It cancels tax invoice 5EL/2026-27/00021.");
+    expect(text.indexOf("Wrong room rate")).toBeGreaterThan(text.indexOf("Remark:"));
+    /* It said INR 4,200.00 under lines of -4,000.00: the stored figure was negated twice. */
+    expect(text).toContain("INR -4,200.00");
+    expect(text).not.toContain("INR 4,200.00");
   });
 
   it("without the group's settings: no logos, and the hotel's own name at the foot", async () => {

@@ -8,6 +8,13 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · GST state codes moved to the API (lane I)
+
+**Shipped:** `gstinFacts.ts`'s `GST_STATES` now lives in `api/src/validate.ts` (the tax invoice's "State" reads it there) and is re-exported here; nothing else changed.
+**Commits:** branch dec02/invoice-structure.
+
+---
+
 ## 2026-12-02 · Booking first: New booking the main button, Quick booking, GSTIN facts (lane Q)
 
 **Asked for:** the owner, 2 December: "In the calendar view, the dashboard and the room view, add a New booking button which is predominant - the main CTA of the page." "Make the booking as simple as possible: there needs to be a quick booking, and there also needs to be the customer data." The master's change mid-lane: no phone round +; lane N builds the phone bar and a top-bar + on ONE opener exported from here.

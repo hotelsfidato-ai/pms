@@ -639,7 +639,7 @@ describe("behind the code", () => {
     expect(print.textContent).toContain("Room charge");
     expect(print.textContent).toContain("Balance due");
     /* The stay's facts, the payment and the line's HSN/SAC. */
-    expect(print.textContent).toContain("G.R. card no");
+    expect(print.textContent).toContain("G.R. Card No");
     expect(print.textContent).toContain("Deluxe / 204");
     expect(print.textContent).toContain("25 Aug 2026, 13:05");
     expect(print.textContent).toContain("Reception One");

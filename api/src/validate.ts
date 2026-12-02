@@ -187,6 +187,23 @@ export function gstinProblem(gstin: Text): string | null {
     : "That GSTIN is not right - a character is mistyped. Check it against the company's GST certificate.";
 }
 
+/** The GST state codes (GSTN's list), a GSTIN's first two digits. 28 is
+    Andhra Pradesh before 2014, still on older registrations; 97 Other
+    Territory; 99 Centre Jurisdiction. Here for the tax invoice's "State"
+    (finance/invoices.ts); the booking page's gstinFacts re-exports it. */
+export const GST_STATES: Record<string, string> = {
+  "01": "Jammu and Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh",
+  "05": "Uttarakhand", "06": "Haryana", "07": "Delhi", "08": "Rajasthan", "09": "Uttar Pradesh",
+  "10": "Bihar", "11": "Sikkim", "12": "Arunachal Pradesh", "13": "Nagaland", "14": "Manipur",
+  "15": "Mizoram", "16": "Tripura", "17": "Meghalaya", "18": "Assam", "19": "West Bengal",
+  "20": "Jharkhand", "21": "Odisha", "22": "Chhattisgarh", "23": "Madhya Pradesh", "24": "Gujarat",
+  "25": "Daman and Diu", "26": "Dadra and Nagar Haveli and Daman and Diu", "27": "Maharashtra",
+  "28": "Andhra Pradesh (before division)", "29": "Karnataka", "30": "Goa", "31": "Lakshadweep",
+  "32": "Kerala", "33": "Tamil Nadu", "34": "Puducherry", "35": "Andaman and Nicobar Islands",
+  "36": "Telangana", "37": "Andhra Pradesh", "38": "Ladakh", "97": "Other Territory",
+  "99": "Centre Jurisdiction",
+};
+
 /* ── The Form III portal's number (GU-3) ─────────────────────────── */
 
 /** Letters, digits, - and /; 6 to 30 characters; at least one digit (the
