@@ -333,10 +333,53 @@ export interface Proforma {
    one-night invoice on one A4 page; and PAGE n OF m, which Chrome writes in
    the bottom margin. ponytail: Chrome counts the whole print, so a one-page
    invoice's duplicate reads "Page 2 of 2" - per-copy numbering needs each copy
-   printed as its own job. */
+   printed as its own job.
+
+   ONE A4 PAGE PER COPY (lane Z; the owner, 2 December, with a live invoice
+   printed half on one sheet and half on the next: "this 50/50 should not be
+   the case"). On paper only, the screen keeps its spacing: tighter rows, the
+   logos 7.5 mm, 15 mm to sign in, the group's office in 7 pt; the facts and
+   the ladder stay at 8 pt or more. Every item Rule 46 asks for stays. A long
+   bill breaks between its lines, their header repeated (theme.css); the
+   lines' Total and the block under it (words, payments, tax, ladder, foot,
+   signatures) keep with the last line, so no page holds that block alone. */
 const PAGE_CSS = `@page invoice { margin: 8mm 14mm 10mm;
   @bottom-right { content: "Page " counter(page) " of " counter(pages);
-    font: 7.5pt "Inter", Arial, sans-serif; color: #67737E; } }`;
+    font: 7.5pt "Inter", Arial, sans-serif; color: #67737E; } }
+@media print {
+  [data-invoice-sheet] > header img { height: 7.5mm; }
+  [data-invoice-sheet] > header > div:nth-of-type(2) { margin-top: 1.5mm; }
+  [data-invoice-sheet] > header > div:last-child { margin-bottom: 1.5mm; }
+  [data-invoice-hotel] { line-height: 1.3; margin-bottom: 1.5mm; }
+  [data-invoice-sheet] thead th { padding-bottom: .8mm; line-height: 1.2; }
+  [data-invoice-sheet] tbody td { padding-block: .25mm; line-height: 1.2; }
+  [data-invoice-sheet] tbody td span { line-height: 1.1; }
+  [data-invoice-sheet] > section { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  [data-invoice-sheet] > section > :first-child td { padding-right: 3mm; }
+  [data-invoice-sheet] > section > :last-child th { padding-left: 3mm; }
+  [data-invoice-sheet] th[scope="row"], [data-invoice-sheet] th[scope="row"] + td { padding-block: 0; line-height: 1.18; }
+  [data-proforma-note] { margin-bottom: 1.5mm; }
+  [data-place-of-supply] { margin-top: 1mm; }
+  [data-invoice-lines] { margin-top: 1.5mm; overflow: visible; }
+  [data-invoice-line-total], [data-invoice-lower] { break-before: avoid; }
+  [data-invoice-lower] > section { margin-top: 1.5mm; }
+  [data-invoice-left] > :not(:last-child) { margin-block-end: 1.2mm; }
+  [data-invoice-words] > p:last-child { line-height: 1.3; }
+  [data-invoice-totals] tbody td { padding-block: 0; line-height: 1.3; }
+  [data-invoice-totals] tbody td.text-sm { font-size: 8.5pt; }
+  [data-invoice-totals] tbody td[colspan] { padding-top: .8mm; }
+  [data-invoice-remark] { margin-top: 1.5mm; }
+  [data-invoice-remark] + div { margin-top: 1.5mm; }
+  [data-invoice-remark] + div > div { padding: .8mm 2.5mm; }
+  [data-doc-signature] > div:first-child { height: 15mm; }
+  [data-invoice-sheet] footer { margin-top: 2mm; }
+  [data-invoice-sheet] footer > div { padding-top: 1mm; }
+  [data-invoice-sheet] footer :is(p, div) { font-size: 7pt; line-height: 1.3; }
+  [data-invoice-sheet] footer > p { margin-top: 1mm; }
+  [data-invoice-sheet] footer > div { grid-template-columns: minmax(0, 1fr) auto; }
+  [data-invoice-office] > p { display: inline; }
+  [data-invoice-office] > p + p::before { content: " · "; }
+}`;
 
 /** Now, as an invoice writes a moment: "02 Dec 2026, 16:28". */
 const printedNow = () => format(new Date(), "dd MMM yyyy, HH:mm");
@@ -531,7 +574,7 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
       )}
 
       {/* ── 3. Every line, in rupees; each tax its amount over its rate ── */}
-      <div className="overflow-x-auto mt-2">
+      <div className="overflow-x-auto mt-2" data-invoice-lines>
         <table className="w-full">
           <thead>
             <tr>
@@ -614,11 +657,11 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
       </div>
 
       {/* ── 4-7 and the foot: one block, so the signatures stay on the page
-          with the totals ── */}
-      <div className="break-inside-avoid">
+          with the totals, and with the last line (PAGE_CSS) ── */}
+      <div className="break-inside-avoid" data-invoice-lower>
       {/* ── 4. Left: the amount in words, the payments, the tax details; right: the ladder ── */}
       <section className="mt-2 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] print:grid-cols-[minmax(0,1fr)_auto] gap-x-8 gap-y-4">
-        <div className="space-y-3 min-w-0">
+        <div className="space-y-3 min-w-0" data-invoice-left>
           <div data-invoice-words>
             <DocLabel className="mb-1">Total payable amount</DocLabel>
             {/* The words are the tie-breaker against a smudged figure. */}
@@ -747,7 +790,9 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
       {/* ── The group's office, as the voucher's foot (D27-215) ── */}
       <DocFooter
         name={group.name ?? data.supplier.name}
-        left={officeLines.length ? officeLines.map((l, i) => <p key={i}>{l}</p>) : data.supplier.address}
+        left={officeLines.length
+          ? <div data-invoice-office>{officeLines.map((l, i) => <p key={i}>{l}</p>)}</div>
+          : data.supplier.address}
         right={test ? undefined : <>GSTIN {data.supplier.gstin ?? "-"}</>}
         /* The proforma says it is not a tax invoice at its head (data-proforma-note);
            not again here, so a one-night bill and its signatures stay one page. */

@@ -162,6 +162,25 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
     expect(document.querySelector("[data-invoice-remark]")!.textContent).toBe("Remark: Wrong rate");
   });
 
+  /* LANE Z (the owner, 2 December: a live invoice printed half on one sheet,
+     half on the next). jsdom lays nothing out, so the pages themselves are
+     measured in headless Chrome (.local/z/print-measure.mjs) and the e-mailed
+     PDF's in api/test; this holds the print rules that make them. */
+  it("on paper: the block under the lines keeps with the last line, 15 mm to sign, the office on one line (lane Z)", () => {
+    render(<MemoryRouter><InvoiceSheet data={INVOICE} hotelId="5EL" test={false}
+      group={{ name: "Fidato Hotels", logo: null, office: { address: "1 Office Road, Pune", phone: null, email: null,
+        website: "fidatohotels.com", instagram: null } } as never} /></MemoryRouter>);
+    const css = document.querySelector("[data-invoice-sheet] > style")!.textContent!;
+    expect(css).toContain("[data-invoice-line-total], [data-invoice-lower] { break-before: avoid; }");
+    expect(css).toContain("[data-doc-signature] > div:first-child { height: 15mm; }");
+    expect(css).toContain("[data-invoice-lines] { margin-top: 1.5mm; overflow: visible; }");
+    /* The lines, then the block under them, whose signatures and foot it holds. */
+    const lower = document.querySelector("[data-invoice-lines] + [data-invoice-lower]")!;
+    expect(lower.classList).toContain("break-inside-avoid");
+    expect(lower.querySelector("[data-invoice-signatures]")).not.toBeNull();
+    expect(lower.querySelector("footer [data-invoice-office]")!.textContent).toBe("1 Office Road, Punefidatohotels.com");
+  });
+
   it("splits each line's tax so the columns add up to the invoice's totals", () => {
     /* Two lines of 5 paise: each alone is CGST 3 / SGST 2, which would print
        CGST 0.06 over a total of 0.05. The last line takes the difference. */
