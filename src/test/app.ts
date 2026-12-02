@@ -103,7 +103,7 @@ export const withTestHotel = ({ code = TEST_HOTEL, of = HOTEL, inView = true }:
 
 export const startSignedIn = () => {
   go("/");
-  useUi.setState({ hotelId: HOTEL, sidebarCollapsed: false });
+  useUi.setState({ hotelId: HOTEL, sidebarPinned: false });
   signedIn();
 };
 

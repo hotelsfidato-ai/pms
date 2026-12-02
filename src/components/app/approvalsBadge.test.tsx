@@ -18,7 +18,7 @@ function menu(rows: unknown[]) {
     staffId: "33333333-3333-3333-3333-333333333333", email: "gm@fidato.in", fullName: "GM",
     isGroupAdmin: false, hotels: [{ hotelId: AGRA_HOTEL, role: "owner" }],
   } });
-  useUi.setState({ hotelId: "AGR", foldedSections: {}, sidebarCollapsed: false });
+  useUi.setState({ hotelId: "AGR", foldedSections: {}, sidebarPinned: false });
   vi.spyOn(apiModule, "api").mockImplementation(((path: string) =>
     path.includes("/approvals?status=pending") ? Promise.resolve({ me: {}, rows })
       : new Promise(() => {})) as never);

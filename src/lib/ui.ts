@@ -9,8 +9,12 @@ import { selectProperty } from "@/data/repositories/businessDate";
    Stage 1 has no backend; this is the whole thing.                ═════ */
 
 interface UiState {
-  sidebarCollapsed: boolean;
-  toggleSidebar: () => void;
+  /* PINNED OPEN (the owner, 2 December): the full menu beside the page.
+     Unpinned, the default for everyone, a desktop with a mouse keeps a rail
+     of icons that opens over the page when the mouse comes to it (Sidebar).
+     Replaces `sidebarCollapsed`, whose stored value is no longer read. */
+  sidebarPinned: boolean;
+  togglePin: () => void;
   /* WHICH SECTIONS A PERSON HAS FOLDED AWAY, by section key.
      Absent means "as it comes" — the sidebar decides the first state
      from what the section IS, not from anything stored, so a new
@@ -55,8 +59,8 @@ interface UiState {
 export const useUi = create<UiState>()(
   persist(
     (set) => ({
-      sidebarCollapsed: false,
-      toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
+      sidebarPinned: false,
+      togglePin: () => set((s) => ({ sidebarPinned: !s.sidebarPinned })),
       foldedSections: {},
       toggleSection: (key, shownFolded) => set((s) => ({
         foldedSections: { ...s.foldedSections, [key]: !shownFolded },
@@ -88,7 +92,7 @@ export const useUi = create<UiState>()(
       name: "fidato.ui",
       partialize: (state) =>
         ({
-          sidebarCollapsed: state.sidebarCollapsed,
+          sidebarPinned: state.sidebarPinned,
           foldedSections: state.foldedSections,
           hotelId: state.hotelId,
           favouriteReports: state.favouriteReports,
