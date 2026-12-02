@@ -11,6 +11,20 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Modules on or off per hotel: one Modules page, grouped (lane O, the owner's 2 December)
+
+**Asked for:** "All hotels don't have minibar - that's a configuration setting." Modules on/off per hotel; off, gone from every menu and refused by the server; one Modules page in Setup.
+
+**Shipped**
+- Migration 287: six more switchable modules - `minibar`, `wake_up_calls`, `lost_property`, `work_orders`, `checklists`, `guest_requests` - in `hotel_modules_known` and `SWITCHABLE`; an absent row reads ON, and 287 writes OFF for every hotel that never used one (rules in its header). A hotel added through Add a property starts with all six OFF, as Bar stock (`admin.ts`).
+- `api/src/moduleGate.ts`: one gate, mounted on each module's paths by its service; 403 `This hotel does not use <Module>. Switch it on in Setup → Modules.`
+- Setup → Modules (`ModulesList`, Admin.tsx; was two `ModulesCard`s): every module in one list in four groups - Front office, Restaurant, Back office, Booking page - from `src/lib/moduleList.ts`, one line each. Online check-in's switch is drawn there and saves through guest messages' own route.
+- `RequireAccess`: a page whose nav entry carries `module:` and whose module is off says the server's sentence.
+
+**Proved** (run here, 2 December): API 11 files / 315 tests (moduleSwitches, modulesPerHotel, wakeAndLost, requests, care, repairs, live, roleGate, guards, apiGate, propertyAdmin); then 5 / 100 (moduleSwitches, modulesPerHotel with the list checks, propertyAdmin, setupWizard, notifications); then 2 / 86 (adminWrites: a new hotel has the six off; testHotels). Web 23 files / 284 tests (manual, boundaries, admin, RequireAccess, spaces, App, housekeeping, guest-services, online-checkin, permissions). tsc clean both ends. Seen at 1280: Modules with 8/4/5/2 switches; /h/5EL/minibar says the sentence; the menu has no Minibar, Work orders or Guest requests where off.
+
+**Left open:** the page stays at `/settings/connections/modules` (Modules and connections), not moved under Property: lane N is moving places.
+
 ## 2026-12-02 · The full reset takes the kept copies (lane S, the owner's 2 December)
 
 See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.

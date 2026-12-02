@@ -11,6 +11,10 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The message switches at the front door (lane O)
+
+- `index.ts` exports `getMessageSwitches` and `setMessageSwitch`: Setup → Modules draws Online check-in's switch, saved through this service's route.
+
 ## 2026-12-02 · Every voucher that goes is kept (lane S, the owner's 2 December)
 
 See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.

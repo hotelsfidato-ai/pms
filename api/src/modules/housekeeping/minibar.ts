@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
+import { moduleGate } from "../../moduleGate.ts";
 import type { Client } from "../../db.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import { can, type Role } from "../../permissions.ts";
@@ -44,6 +45,9 @@ import { readAmount } from "./repairs.ts";
    ══════════════════════════════════════════════════════════════════ */
 
 export const minibar = new Hono<{ Variables: { subject: string } }>();
+/* Off at this hotel: every minibar route refused (287). */
+minibar.use("/:code/minibar", moduleGate("minibar"));
+minibar.use("/:code/minibar/*", moduleGate("minibar"));
 
 export const MINIBAR_RECORDERS: readonly string[] = [
   "owner", "admin", "gm", "hotel_manager", "front_desk", "housekeeping",

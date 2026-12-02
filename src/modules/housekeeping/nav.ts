@@ -4,6 +4,8 @@ import type { ServiceNavEntry } from "@/components/app/navigation";
 
 /* Housekeeping's menu entries — assembled into the one menu by
    `navigation.ts`. They sit in the Front desk section, beside the desk. */
+/* Minibar, Checklists and Work orders are each a per-hotel module (287):
+   `module:` takes the entry out of every menu where it is off. */
 export const nav: ServiceNavEntry[] = [
   { section: "front-desk", order: 40, workingMenus: ["housekeeping"],
     label: "Housekeeping", to: "/h/:code/housekeeping", icon: ClipboardList, resource: "inventory",
@@ -17,17 +19,17 @@ export const nav: ServiceNavEntry[] = [
      board's room card opens the minibar and the checklists itself. The
      minibar names the guest, so it asks what the board asks, or a bill. */
   { section: "front-desk", order: 42,
-    label: "Minibar", to: "/h/:code/minibar", icon: GlassWater, resource: "inventory",
+    label: "Minibar", to: "/h/:code/minibar", icon: GlassWater, resource: "inventory", module: "minibar",
     keywords: ["minibar", "mini bar", "taken from the room", "found after check-out"],
     canSee: (role) => canAccess(role, "reservation") || canAccess(role, "invoice") },
   { section: "front-desk", order: 44,
-    label: "Checklists", to: "/h/:code/checklists", icon: ListChecks, resource: "inventory",
+    label: "Checklists", to: "/h/:code/checklists", icon: ListChecks, resource: "inventory", module: "checklists",
     keywords: ["checklist", "inspection", "deep clean", "stay-over", "housekeeping checklist"] },
   /* Beside housekeeping, because that is who finds most of it — and
      separate from a room block, because most work orders take no room
      out of service. */
   { section: "front-desk", order: 50, workingMenus: ["housekeeping"],
-    label: "Work orders", to: "/h/:code/work-orders", icon: Wrench, resource: "room_config",
+    label: "Work orders", to: "/h/:code/work-orders", icon: Wrench, resource: "room_config", module: "work_orders",
     keywords: ["repair", "maintenance", "broken", "out of order"],
     /* Housekeeping held no room_config grant, so the people this entry
        is placed beside could not see it. The API has no role gate on

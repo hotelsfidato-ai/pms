@@ -11,6 +11,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Guest requests, Wake-up calls and Lost property each a per-hotel module (lane O, the owner's 2 December)
+
+- `requests.ts`, `wakeAndLost.ts`: `moduleGate` on `/requests(/*)`, `/wake-up-calls(/*)`, `/lost-property(/*)` (287).
+- The bell counts guest requests and wake-up calls only where each is on (`notifications.ts`).
+- `nav.ts`: `module:` on the three entries.
+- Proved: wakeAndLost.test.ts "wake-up calls switched off (287)".
+
 ## 2026-10-15 · A room with a letter, in any case (the owner's D27-335) - GS-2
 
 Migration 226 ("room numbers in capitals"): `app.guest_room_phone_link` matches the room whatever its capitals; Lost property's Room box is a text keyboard and its lookup (`wakeAndLost.ts`) compares in capitals. `db/tests/modules/guest-services.sql` gains "a room with a letter, typed in small letters, finds the guest (D27-335)". The whole change: inventory's `CHANGELOG.md`, 15 October.

@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · Minibar, Checklists and Work orders each a per-hotel module (lane O, the owner's 2 December)
+
+- `minibar.ts`, `checklists.ts`, `housekeeping.ts`: `moduleGate` on `/minibar(/*)`, `/checklists(/*)` and `/housekeeping/checklist-runs`, `/work-orders(/*)` - 403 in one sentence where the module is off (287).
+- `needsChecklist` asks `app.module_enabled(…, 'checklists')`: off, rooms are marked clean and inspected by a tap again.
+- `nav.ts`: `module:` on Minibar, Checklists, Work orders. The board's Minibar button goes with the minibar (its read is refused).
+
 ## 2026-11-25 · Back to dirty on the Inspected message; Out of order and Repair refresh only the board (D27-400 wave 3, front desk lane)
 
 **Shipped.** `pages/Housekeeping.tsx`: "Room … is inspected." carries Back to dirty for the same four the server allows (owner, Admin, GM, hotel manager) - the same rule, not widened. `data/housekeeping.ts`: `BOARD_KEYS` and `refreshBoard(qc)`, used by the board, `flows/OutOfOrderFlow.tsx` and `flows/RepairFlow.tsx` instead of `invalidateQueries()`.
