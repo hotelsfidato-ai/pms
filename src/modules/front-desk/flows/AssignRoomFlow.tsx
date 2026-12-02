@@ -157,7 +157,7 @@ export function AssignRoomFlow({ hotelId, stay, open: openProp, onOpenChange }: 
         ) : (
           <div className="space-y-5">
             {!stay && <div>
-              <p className="text-2xs uppercase tracking-wide text-grey-500 mb-2">
+              <p className="text-xs font-semibold text-grey-600 mb-2">
                 Waiting for a room · {unassigned.length}
               </p>
               <ul className="space-y-1.5 max-h-56 overflow-y-auto">
@@ -195,7 +195,7 @@ export function AssignRoomFlow({ hotelId, stay, open: openProp, onOpenChange }: 
             {chosen && <GuestPreferences hotelId={hotelId} guestId={chosen.guestId} editable={false} />}
             {chosen && (
               <div>
-                <p className="text-2xs uppercase tracking-wide text-grey-500 mb-2">Room</p>
+                <p className="text-xs font-semibold text-grey-600 mb-2">Room</p>
                 {rooms.isLoading ? (
                   <p className="text-base text-grey-500 py-3">Reading the rooms…</p>
                 ) : rooms.isError ? (

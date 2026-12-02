@@ -8,6 +8,24 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · Fits a small monitor: less bulk, clearer headings (lane U)
+
+**Asked for:** the owner, 2 December, on the hotel's 1280-1366 PC: "its size is big ... the menus are too big and the
+headings are not very clear" (lane U, the small-monitor step).
+
+**Shipped** (the step itself is in `src/styles/theme.css`, the shared core; the master's root entry has it whole)
+- The stay panel's Note and Voided labels, and the Assign room dialog's "Waiting for a room" and "Room"
+  labels, lose their spaced faint capitals (12px, 600, grey-600). All bookings / Arrivals / In house dates
+  (`StayTable`) no longer break over two or three lines (`whitespace-nowrap`).
+
+**Proved** web `npx tsc --noEmit -p .` clean; `npx vitest run --maxWorkers=2` on the 88 test files that import a touched file (the ui kit, the app shell, this service's flows, manual.test.ts): 88 files, 566 tests passed. Measured in headless Chrome at 1280x720, 1366x768, 1440x900 and 1920x1080 (lane U report): at 1280 the top bar 56->49, nav rows 36->32, title 28->24, table rows 63-67->60; at 1920 unchanged.
+
+**Left open** pictures: every manual picture of this service's screens is stale (the master's one full retake).
+
+**Commits** on the lane U branch.
+
+---
+
 ## 2026-12-02 · The stay lists' cards sort too (lane L, the leftovers of Waves 1-3)
 
 **Asked for.** The owner, 2 December: "fix all pending stuff"; lane L item 5 (wave 3: "On a phone the stay lists show cards, which have no sort control").
