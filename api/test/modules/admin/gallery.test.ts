@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
 import { app } from "../../../src/server.ts";
 import { closePool } from "../../../src/db.ts";
 import { WRITE_RULES, whoMay } from "../../../src/roleGate.ts";
@@ -266,10 +266,19 @@ describe("the gallery on the guest's page", () => {
 
   it("counts pictures in their own bucket: 120 a minute a link, then the door's one sentence", async () => {
     const [first] = await list();
-    for (let i = 0; i < 120; i += 1) {
-      expect((await asGuest(`/gallery/${first!.id}`)).status, `picture ${i + 1}`).toBe(200);
+    /* The limit counts per clock minute (guestDoorKit.ts): on a busy machine the
+       121 requests crossed a minute and the count began again (release 28's
+       gates, 3 December). The clock is held still for them. */
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    try {
+      for (let i = 0; i < 120; i += 1) {
+        expect((await asGuest(`/gallery/${first!.id}`)).status, `picture ${i + 1}`).toBe(200);
+      }
+      expect((await asGuest(`/gallery/${first!.id}`)).status).toBe(404);
+    } finally {
+      clock.mockRestore();
     }
-    expect((await asGuest(`/gallery/${first!.id}`)).status).toBe(404);
     /* The page's own opens are untouched by them. */
     const unlock = await unlockWith(link);
     expect((await asGuest("/gallery", unlock)).status).toBe(200);
