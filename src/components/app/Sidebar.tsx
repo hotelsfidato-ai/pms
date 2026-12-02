@@ -100,8 +100,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <aside
       className={cn(
+        /* No width transition (2 December): animating the width laid the
+           whole page out again on every frame, and the tape chart beside
+           it shook for 200ms. The fold is now one clean step. */
         "flex flex-col h-full bg-ink-900 text-white shrink-0",
-        "transition-[width] duration-200 ease-out",
         collapsed ? "w-[68px]" : "w-[248px]",
       )}
     >

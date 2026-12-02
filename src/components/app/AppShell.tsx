@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
@@ -34,6 +34,30 @@ export function AppShell() {
       document.body.style.removeProperty("pointer-events");
     }
     document.body.removeAttribute("data-scroll-locked");
+  }, [pathname]);
+
+  /* A NEW SCREEN FADES IN, AT THE TOP (the owner, 2 December: smooth, not
+     shaky). The page scrolls inside `main`, which stays mounted, so a screen
+     opened from far down a long one opened half way down: it starts at the
+     top now. Then a 200ms fade, opacity only, so nothing moves and it works
+     under reduced motion too. The app routes with BrowserRouter, where the
+     View Transitions API cannot see the old screen; the Web Animations API
+     gives the same fade in every browser.
+     NOT on the restaurant's Terminal or the Kitchen's wall screen, which are
+     worked fast all day: there `data-motion="off"` stops every dialog, menu
+     and toast animating too (theme.css), leaving only the press. */
+  const mainRef = useRef<HTMLElement>(null);
+  const firstScreen = useRef(true);
+  useLayoutEffect(() => {
+    const fast = /^\/pos\/[^/]+\/(terminal|kitchen)/.test(pathname);
+    if (fast) document.documentElement.dataset.motion = "off";
+    else delete document.documentElement.dataset.motion;
+    const main = mainRef.current;
+    if (!main) return;
+    if (firstScreen.current) { firstScreen.current = false; return; }
+    main.scrollTop = 0;
+    if (fast || typeof main.animate !== "function") return;
+    main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
   }, [pathname]);
 
   /* THE BUSINESS DATE, re-read each time a screen opens (the owner, 28
@@ -121,7 +145,7 @@ export function AppShell() {
               Housekeeping bug rather than a shell one.
 
               Anchoring them here fixes the class of fault, not the instance. */}
-          <main className="relative flex-1 overflow-y-auto scrollbar-quiet print:overflow-visible">
+          <main ref={mainRef} className="relative flex-1 overflow-y-auto scrollbar-quiet print:overflow-visible">
             {/* INSIDE the scroll region and sticky, so it rides the top
                 of whatever screen is open rather than pushing the whole
                 shell down. Held work belongs to the person, not to the

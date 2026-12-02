@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { CheckCircle2, AlertCircle, Info, X, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -130,18 +130,34 @@ function ToastItem({ toast: t }: { toast: Toast }) {
      refreshes it rather than adding a second card, and this is what
      makes the timer restart — without it the toast would vanish on the
      first press's clock while the reader was still reading it. */
+  /* It LEAVES the way it came (2 December): marked leaving, it slides back
+     into its corner (`motion-toast[data-leaving]`, 200ms) and only then is
+     removed. A repeat while it leaves brings it back. */
+  const [leaving, setLeaving] = useState(false);
+  const gone = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const leave = () => {
+    setLeaving(true);
+    clearTimeout(gone.current);
+    gone.current = setTimeout(() => dismiss(t.id), 200);
+  };
   useEffect(() => {
+    setLeaving(false);
+    clearTimeout(gone.current);
     /* Infinity is "until closed": setTimeout would read it as 0. */
     if (!Number.isFinite(t.duration)) return;
-    const timer = setTimeout(() => dismiss(t.id), t.duration);
+    const timer = setTimeout(leave, t.duration);
     return () => clearTimeout(timer);
-  }, [t.id, t.duration, t.shownAt, dismiss]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t.id, t.duration, t.shownAt]);
+  useEffect(() => () => clearTimeout(gone.current), []);
 
   return (
     <div
+      data-leaving={leaving ? "" : undefined}
       role="status"
       className={cn(
-        "pointer-events-auto flex items-start gap-3 p-3.5",
+        /* Leaving, it takes no more presses: an Undo cannot run twice. */
+        "pointer-events-auto data-[leaving]:pointer-events-none flex items-start gap-3 p-3.5",
         "bg-white border border-grey-200 rounded-md shadow-overlay",
         "motion-toast",
       )}
@@ -158,7 +174,7 @@ function ToastItem({ toast: t }: { toast: Toast }) {
       {t.action && (
         <button
           type="button"
-          onClick={() => { dismiss(t.id); t.action!.onClick(); }}
+          onClick={() => { leave(); t.action!.onClick(); }}
           className="shrink-0 -my-1 px-2 h-7 pointer-coarse:h-11 rounded-sm text-sm font-semibold text-brand-orange-700 hover:text-brand-orange-800 hover:underline underline-offset-4 transition-colors duration-150 ease-out cursor-pointer"
         >
           {t.action.label}
@@ -166,7 +182,7 @@ function ToastItem({ toast: t }: { toast: Toast }) {
       )}
       <button
         type="button"
-        onClick={() => dismiss(t.id)}
+        onClick={leave}
         aria-label="Dismiss"
         className="p-1 -m-1 pointer-coarse:p-3.5 pointer-coarse:-m-3.5 rounded-sm text-grey-500 hover:text-ink-900 transition-colors duration-150 shrink-0"
       >

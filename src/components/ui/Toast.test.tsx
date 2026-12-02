@@ -14,6 +14,7 @@ describe("pop-up messages", () => {
     render(<Toaster />);
     act(() => { toast.success("Roti is ready.", undefined, { action: { label: "Undo", onClick: undo } }); });
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    act(() => { vi.advanceTimersByTime(200); });   /* it slides out first (lane M) */
     expect(undo).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Roti is ready.")).toBeNull();
   });
@@ -36,6 +37,7 @@ describe("pop-up messages", () => {
     expect(screen.getByText("Not moved")).toBeTruthy();
     expect(screen.queryByText("Saved")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    act(() => { vi.advanceTimersByTime(200); });   /* it slides out first (lane M) */
     expect(screen.queryByText("Not moved")).toBeNull();
   });
 

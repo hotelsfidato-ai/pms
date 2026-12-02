@@ -191,8 +191,24 @@
     0 1px 4px rgb(3 23 40 / 0.06);
   --shadow-raise: 0 1px 2px rgb(3 23 40 / 0.06);
 
-  /* ── Motion — 150-200ms ease-out only ─────────────────────────── */
-  --ease-out-quiet: cubic-bezier(0.16, 1, 0.3, 1);
+  /* ── Motion (the owner, 2 December: "smooth, the Apple way") ──────
+     Every moving thing in the app uses these and nothing else. Four
+     durations, three curves; nothing is slower than 320ms, because a
+     hotel desk is never kept waiting by an animation.
+       quick 120  press feedback, hover colour, a menu or tooltip leaving
+       menu  160  a menu, popover or tooltip arriving from its trigger
+       base  200  a dialog, a screen or a tab's content arriving; a sheet leaving
+       slow  320  a sheet (the stay drawer) and a toast sliding in
+     `--ease-out` overrides Tailwind's weak default, so every existing
+     `ease-out` class gets the stronger curve too. Never ease-in. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Sheets: Apple's drawer feel (Ionic's iOS curve), fast then settling. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-quick: 120ms;
+  --duration-menu: 160ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -291,8 +307,8 @@
    Transform only, so it never moves the layout; off under reduced motion. */
 @utility press {
   transition-property: color, background-color, border-color, box-shadow, transform;
-  transition-duration: 120ms;
-  transition-timing-function: var(--ease-out-quiet);
+  transition-duration: var(--duration-quick);
+  transition-timing-function: var(--ease-out);
   &:active:not(:disabled) { transform: scale(0.97); }
   @media (prefers-reduced-motion: reduce) {
     &:active:not(:disabled) { transform: none; }
@@ -300,8 +316,8 @@
 }
 @utility press-tile {
   transition-property: color, background-color, border-color, box-shadow, transform;
-  transition-duration: 120ms;
-  transition-timing-function: var(--ease-out-quiet);
+  transition-duration: var(--duration-quick);
+  transition-timing-function: var(--ease-out);
   &:active { transform: scale(0.98); }
   @media (prefers-reduced-motion: reduce) {
     &:active { transform: none; }
@@ -343,7 +359,10 @@
     background-color: var(--color-grey-400);
   }
 
-  /* Respect reduced-motion across every animated surface */
+  /* REDUCED MOTION. Nothing travels: every transition and every keyframe
+     is cut to nothing here, and the MOTION section below gives the
+     surfaces that explain a change (a dialog, a drawer, a toast, a new
+     screen) a plain fade instead, which is not movement (Apple, Emil). */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -356,10 +375,14 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   OVERLAY MOTION
-   Radix drives [data-state] on every floating surface. These three
-   classes cover the whole app, so motion stays consistent and no
-   external animation plugin is needed.
+   MOTION (the owner, 2 December: "smooth transitions, the Apple way")
+   Radix drives [data-state] on every floating surface, and waits for
+   the closing animation before it unmounts, so these are keyframes.
+   Each surface moves along one path: in the way it came, out the same
+   way, faster out than in. Only opacity and transform (or its `scale`
+   and `translate` properties) ever animate, so
+   nothing on the page under it moves (no layout, no reflow).
+   Durations and curves are the @theme tokens above.
    ══════════════════════════════════════════════════════════════════ */
 
 @keyframes fidato-fade-in {
@@ -375,25 +398,28 @@
 /* `scale` alone, not `transform: translate(-50%,-50%) scale()` (MOT-01,
    D27-400). Tailwind 4's -translate-x-1/2 is the `translate` PROPERTY,
    which adds to `transform`: every dialog sat a second half-size up and
-   left for the 160 ms and then jumped to the centre. */
+   left for the 160 ms and then jumped to the centre. A fade and a slight
+   swell from 0.96, from the centre: a dialog belongs to no trigger. */
 @keyframes fidato-pop-in {
-  from { opacity: 0; scale: 0.97; }
+  from { opacity: 0; scale: 0.96; }
   to { opacity: 1; scale: 1; }
 }
 
 @keyframes fidato-pop-out {
   from { opacity: 1; scale: 1; }
-  to { opacity: 0; scale: 0.97; }
+  to { opacity: 0; scale: 0.96; }
 }
 
+/* Menus, popovers, tooltips: 4px out of their trigger, grown from it.
+   `--menu-x/y` is set per side below. */
 @keyframes fidato-menu-in {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: translate(var(--menu-x, 0), var(--menu-y, 0)) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes fidato-menu-out {
-  from { opacity: 1; transform: scale(1); }
-  to { opacity: 0; transform: scale(0.95); }
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(var(--menu-x, 0), var(--menu-y, 0)) scale(0.98); }
 }
 
 @keyframes fidato-slide-in-right {
@@ -406,59 +432,6 @@
   to { transform: translateX(100%); }
 }
 
-@layer components {
-  /* Backdrops */
-  .motion-fade[data-state="open"] {
-    animation: fidato-fade-in 150ms var(--ease-out-quiet);
-  }
-  .motion-fade[data-state="closed"] {
-    animation: fidato-fade-out 120ms var(--ease-out-quiet);
-  }
-
-  /* Centred dialogs — already translated by their positioning classes */
-  .motion-pop[data-state="open"] {
-    animation: fidato-pop-in 160ms var(--ease-out-quiet);
-  }
-  .motion-pop[data-state="closed"] {
-    animation: fidato-pop-out 120ms var(--ease-out-quiet);
-  }
-
-  /* Menus, popovers, tooltips. They grow from the button that opened
-     them (MOT-02): Radix publishes that point on the popper wrapper,
-     and the custom property inherits into the content. */
-  .motion-menu {
-    transform-origin: var(--radix-popper-transform-origin);
-  }
-  .motion-menu[data-state="open"],
-  .motion-menu[data-state="delayed-open"] {
-    animation: fidato-menu-in 140ms var(--ease-out-quiet);
-  }
-  .motion-menu[data-state="closed"] {
-    animation: fidato-menu-out 110ms var(--ease-out-quiet);
-  }
-
-  /* Right-hand drawers */
-  .motion-drawer[data-state="open"] {
-    animation: fidato-slide-in-right 200ms var(--ease-out-quiet);
-  }
-  .motion-drawer[data-state="closed"] {
-    animation: fidato-slide-out-right 160ms var(--ease-out-quiet);
-  }
-
-  /* Left-hand drawer — the mobile navigation */
-  .motion-drawer-left[data-state="open"] {
-    animation: fidato-slide-in-left 200ms var(--ease-out-quiet);
-  }
-  .motion-drawer-left[data-state="closed"] {
-    animation: fidato-slide-out-left 160ms var(--ease-out-quiet);
-  }
-
-  /* Toasts enter from the bottom-right, no exit animation needed */
-  .motion-toast {
-    animation: fidato-toast-in 200ms var(--ease-out-quiet);
-  }
-}
-
 @keyframes fidato-slide-in-left {
   from { transform: translateX(-100%); }
   to { transform: translateX(0); }
@@ -469,9 +442,126 @@
   to { transform: translateX(-100%); }
 }
 
+/* Toasts rise out of their corner by their own height, and go back down. */
 @keyframes fidato-toast-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fidato-toast-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(100%); }
+}
+
+/* A skeleton breathes through a filter, not its opacity, so the delayed
+   fade-in below can own the opacity (and a skeleton on navy stays navy). */
+@keyframes fidato-breathe {
+  50% { filter: opacity(0.5); }
+}
+
+@layer components {
+  /* Backdrops */
+  .motion-fade[data-state="open"] {
+    animation: fidato-fade-in var(--duration-base) var(--ease-out);
+  }
+  .motion-fade[data-state="closed"] {
+    animation: fidato-fade-out var(--duration-quick) var(--ease-out);
+  }
+
+  /* Centred dialogs */
+  .motion-pop[data-state="open"] {
+    animation: fidato-pop-in var(--duration-base) var(--ease-out);
+  }
+  .motion-pop[data-state="closed"] {
+    animation: fidato-pop-out var(--duration-quick) var(--ease-out);
+  }
+
+  /* Menus, popovers, tooltips: from the trigger Radix measured. A tooltip
+     opened right after another ("instant-open") does not animate at all. */
+  .motion-menu {
+    transform-origin: var(--radix-popper-transform-origin);
+  }
+  .motion-menu[data-side="bottom"] { --menu-y: -4px; }
+  .motion-menu[data-side="top"] { --menu-y: 4px; }
+  .motion-menu[data-side="right"] { --menu-x: -4px; }
+  .motion-menu[data-side="left"] { --menu-x: 4px; }
+  .motion-menu[data-state="open"],
+  .motion-menu[data-state="delayed-open"] {
+    animation: fidato-menu-in var(--duration-menu) var(--ease-out);
+  }
+  .motion-menu[data-state="closed"] {
+    animation: fidato-menu-out var(--duration-quick) var(--ease-out);
+  }
+
+  /* Sheets: the right-hand drawer (the stay panel) and the phone menu on
+     the left, on the sheet curve. */
+  .motion-drawer[data-state="open"] {
+    animation: fidato-slide-in-right var(--duration-slow) var(--ease-drawer);
+  }
+  .motion-drawer[data-state="closed"] {
+    animation: fidato-slide-out-right var(--duration-base) var(--ease-drawer);
+  }
+  .motion-drawer-left[data-state="open"] {
+    animation: fidato-slide-in-left var(--duration-slow) var(--ease-drawer);
+  }
+  .motion-drawer-left[data-state="closed"] {
+    animation: fidato-slide-out-left var(--duration-base) var(--ease-drawer);
+  }
+
+  /* Toasts: in from the bottom-right corner, out the same way. */
+  .motion-toast {
+    animation: fidato-toast-in var(--duration-slow) var(--ease-out);
+  }
+  .motion-toast[data-leaving] {
+    animation: fidato-toast-out var(--duration-base) var(--ease-out) forwards;
+  }
+
+  /* Content arriving where a skeleton or another tab's content stood:
+     a fade, no movement, so nothing beside it shifts. */
+  .motion-enter {
+    animation: fidato-fade-in var(--duration-base) var(--ease-out);
+  }
+
+  /* A skeleton waits 150ms before it shows: a read that answers sooner
+     goes straight to its content with no grey flash in between. Its space
+     is held all the while, so nothing jumps. */
+  .motion-skeleton {
+    animation:
+      fidato-fade-in var(--duration-base) var(--ease-out) 150ms both,
+      fidato-breathe 1.6s var(--ease-in-out) 350ms infinite;
+  }
+
+  /* REDUCED MOTION: the same surfaces, faded instead of moved. Important,
+     and in this layer, so it outranks the blanket cut above (an important
+     rule in an earlier layer wins over one in a later layer). */
+  @media (prefers-reduced-motion: reduce) {
+    .motion-fade[data-state="open"],
+    .motion-pop[data-state="open"],
+    .motion-menu[data-state="open"],
+    .motion-menu[data-state="delayed-open"],
+    .motion-drawer[data-state="open"],
+    .motion-drawer-left[data-state="open"],
+    .motion-toast,
+    .motion-enter {
+      animation: fidato-fade-in var(--duration-base) linear !important;
+    }
+    .motion-fade[data-state="closed"],
+    .motion-pop[data-state="closed"],
+    .motion-menu[data-state="closed"],
+    .motion-drawer[data-state="closed"],
+    .motion-drawer-left[data-state="closed"],
+    .motion-toast[data-leaving] {
+      animation: fidato-fade-out var(--duration-quick) linear forwards !important;
+    }
+  }
+
+  /* THE RESTAURANT'S TERMINAL AND THE KITCHEN'S WALL SCREEN (AppShell sets
+     `data-motion="off"` there): an order is taken in seconds, tap after tap,
+     so no dialog, menu or toast animates. The press stays. */
+  :root[data-motion="off"] :is(.motion-fade, .motion-pop, .motion-menu, .motion-drawer,
+    .motion-drawer-left, .motion-toast, .motion-enter) {
+    animation: none !important;
+  }
 }
 
 /* Print — invoices and report covers use the brand serif */

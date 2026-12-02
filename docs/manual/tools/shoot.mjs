@@ -123,7 +123,7 @@ async function waitFor(spec, ms = Number(process.env.SHOOT_WAIT ?? 8000)) {
 async function settle() {
   for (let t = 0; t < 8000; t += 200) {
     const busy = await js(`document.readyState !== "complete"
-      || !!document.querySelector('[aria-busy="true"], .animate-pulse')`);
+      || !!document.querySelector('[aria-busy="true"], .animate-pulse, .motion-skeleton')`);
     if (!busy) break;
     await sleep(200);
   }
