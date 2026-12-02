@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · Bills and invoices print in the Fidato Printer app, signatures with room, Company and GSTIN always (lane W)
+
+**Asked for:** the owner, 2 December: "The registration card and all the bills need to be A4 ... if I click Print in the app, it just prints. In the invoices, for the signature keep some space, with a labelled line to sign. And on the bill, the GSTIN and the company from the guest details are missing; if there are none, show them blank."
+**Shipped:** every Print here (the tax invoice and its copies through `useInvoicePrinter`, check-out's print, the proforma bill, the VAT bill, the refund receipt) calls `src/lib/printPage.ts`: in the app 1.2.0 it prints silently to the A4 printer and says Printing… / Printed / why not; in a browser, the print screen as before. `useInvoicePrinter.print` now waits for the app before taking the copies down. The tax invoice, credit note and proforma bill (one sheet, `InvoiceSheet`): **Company** and **GSTIN** rows always printed (the company is the recipient by the one recipient rule when not the guest; a bill with no stay names it with a GSTIN), a dotted blank line when none (`DocBlank`), never "not registered" or a dash; no GSTIN row on a test hotel's paper (D27-296 (8)). The two signatures are `DocSignature`: 18 mm to sign over each line, "Guest's signature" and "For <hotel> · Authorised signatory" under it, in one `break-inside-avoid` block with the totals. The proforma no longer repeats "It is not a tax invoice" in its footer (it says so at its head): with the new rows and space, a one-night proforma measured 269 mm against the page's 265 mm, and is 260 mm without it. Every desk document was already A4 portrait (theme.css `@page`); nothing set another size.
+**Proved:** see the lane W report (billPrint, testHotel snapshots updated for the two new rows and the signatures, printPage.test.tsx, PDFs in `.local/w/`).
+**Left open:** pictures A4-18, A4-19, A4-19u, A5-P1, A5-T3 stale (the full retake).
+**Commits:** branch dec02/print-a4.
+
+---
+
 ## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
 
 **Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Folios, Invoices, Payments, Cashiering and Company accounts are the Front office's Cashiering group; Cash deposits stays in Finance, now the Back office's. Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.

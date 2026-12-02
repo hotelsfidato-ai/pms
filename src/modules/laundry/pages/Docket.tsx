@@ -19,6 +19,7 @@ import {
   SERVICE_WORDS, type DocketLine,
 } from "@/modules/laundry/data/laundry";
 import { whoseWords } from "@/modules/laundry/pages/Dockets";
+import { printPage } from "@/lib/printPage";
 
 /* ══════════════════════════════════════════════════════════════════
    ONE DOCKET — what is in the bag, what has come back, whose bill
@@ -323,7 +324,7 @@ export default function LaundryDocketPage() {
                 Charge to the room
               </Button>
             )}
-            <Button variant="secondary" onClick={() => window.print()}>
+            <Button variant="secondary" onClick={() => void printPage()}>
               <Printer className="size-4" />
               Print
             </Button>

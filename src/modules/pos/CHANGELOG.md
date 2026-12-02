@@ -11,6 +11,17 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Fidato Printer 1.2.0: the desk's A4 documents print in the app (lane W)
+
+**Asked for:** the owner, 2 December: "The printer app is not picking up the printer and it opens in the browser ... when the app is connected, it just needs to work."
+**Found:** the app's `setWindowOpenHandler` sent every new window - each desk document opens in a new tab - to the computer's browser, which showed Chrome's print screen; and it had one printer and one 80 mm print call.
+**Shipped:** `printer/` 1.2.0: a new window for a PMS address opens inside the app (same preload, contextIsolation, sandbox; guards on every page through `web-contents-created`; `printer/routing.js`, tested by `printer/routing.test.mjs`); two printers in the tray, **Receipt printer (KOTs and restaurant bills)** (the 1.x `printer` setting, kept) and **A4 printer (bills, invoices, registration cards)**; `window.fidatoPrinter.printPage()` prints the calling page silently on A4 to the A4 printer, the "not printed" notice on failure. `print(heightMm, widthMm)` unchanged. The `fidatoPrinter` type moved to `src/lib/printPage.ts`. Built with `npm run dist`; the installer, blockmap and `latest.yml` for the owner to upload.
+**Proved:** `node --check printer/main.js`; `printer/routing.test.mjs` (3); the app run from source (Electron 44.9.3 from this PC's cache) against this copy's site in its PDF mode, over its debugging port: the bridge offers `print,printPage`; `window.open` of the registration card opened a second window **inside the app** (`about:blank` refused); the card drew there, its Print wrote one A4 page (595 x 842 pt) through `printPage`. `electron-builder` 26.15.3 built `Fidato-Printer-Setup.exe` (112,008,946 bytes), its blockmap and `latest.yml` (version 1.2.0, sha512 matches the exe) - into a folder on C:, because twice on D: Windows refused the rename of `win-unpacked.tmp` (EPERM) while D: was at 6,900% busy; nothing downloaded (the Electron zip came from the cache of 27 October).
+**Left open:** the upload to `/var/www/fidato-downloads` (the owner's); a real silent A4 print on a real printer (none here; the PDF mode prints exactly the page the printer would get).
+**Commits:** branch dec02/print-a4.
+
+---
+
 ## 2026-12-02 · Bill history opens `?order=` (reports lane R)
 
 **Shipped:** `pages/BillHistory.tsx` opens the bill named by `?order=<id>` on arrival, so a bill number clicked

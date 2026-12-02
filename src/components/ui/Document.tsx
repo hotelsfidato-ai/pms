@@ -209,3 +209,22 @@ export function DocFooter({ name, left, right, note }: {
     </footer>
   );
 }
+
+/** A line to sign on, with clear space over it and its label under it (the
+    owner, 2 December: "keep some space, with a labelled line to sign"). */
+export function DocSignature({ label, className }: { label: ReactNode; className?: string }) {
+  return (
+    <div className={cn("min-w-0 text-xs", className)} data-doc-signature>
+      <div className="h-[18mm]" />
+      <div className="border-t border-ink-700 pt-1">
+        <p className="font-semibold">{label}</p>
+      </div>
+    </div>
+  );
+}
+
+/** A value left blank on purpose: a dotted line to write on by hand, never a
+    dash (the owner, 2 December: no company, no GSTIN - "show them blank"). */
+export const DocBlank = () => (
+  <span className="inline-block w-44 max-w-full border-b border-dotted border-grey-400" data-doc-blank>&nbsp;</span>
+);

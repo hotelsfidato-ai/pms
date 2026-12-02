@@ -70,7 +70,7 @@ describe("the e-mailed tax invoice, as printed (D27-343)", () => {
     expect(images(pdf), "the hotel's and the group's logos").toBe(2);
     expect(pages(pdf)).toBe(1);
     for (const words of ["TAX INVOICE", "by Fidato Hotels", "PAN ABCDE1234F", "FH-0007", "G.R. card no", "421", "Deluxe / 204",
-      "RECEPTION (C/I)", "Meera", "Guest signature", "Authorised signatory", "FIDATO HOTELS", "1 Office Road, Pune",
+      "RECEPTION (C/I)", "Meera", "Guest's signature", "Company", "GSTIN", "Authorised signatory", "FIDATO HOTELS", "1 Office Road, Pune",
       "11 Oct 2026", "Received - UPI"]) {
       expect(text, words).toContain(words);
     }

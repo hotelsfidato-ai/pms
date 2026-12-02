@@ -14,6 +14,7 @@ import { SettingHeader } from "@/modules/admin/pages/Admin";
 import { InvoiceSheet, proformaOf, useInvoiceCopies, type InvoiceDetail, type StayBill } from "@/modules/finance";
 import { RegistrationCardSheet, type RegistrationCard } from "@/modules/front-desk";
 import { BillSlip, type Order } from "@/modules/pos";
+import { printPage } from "@/lib/printPage";
 
 /* ══════════════════════════════════════════════════════════════════
    DOCUMENTS (the owner's D27-344, D27-348; 19 October)
@@ -63,9 +64,9 @@ const PRINT_CSS = `
 
 function usePrinter() {
   const [node, setNode] = useState<ReactNode>(null);
-  const print = (what: ReactNode) => {
+  const print = async (what: ReactNode) => {
     flushSync(() => setNode(what));
-    try { window.print(); } finally { setNode(null); }
+    try { await printPage(); } finally { setNode(null); }
   };
   return { print, portal: node && createPortal(<div className="invoice-print"><style>{PRINT_CSS}</style>{node}</div>, document.body) };
 }
@@ -188,7 +189,7 @@ export default function Documents() {
 
   const printSample = () => {
     if (doc === "voucher") { void openVoucher(code); return; }
-    printer.print(sample);
+    void printer.print(sample);
   };
 
   return (

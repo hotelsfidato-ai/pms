@@ -53,13 +53,30 @@ describe("the printed proforma bill", () => {
     })} />);
     const row = (label: string) => screen.getByText(label).closest("tr")!.textContent;
     expect(row("Bill to")).toContain("Acme Traders");
-    expect(row("Bill to GSTIN")).toContain("27AAPFU0939F1ZV");
+    expect(row("Company")).toContain("Acme Traders");
+    expect(document.querySelector("[data-bill-recipient-gstin]")!.textContent).toBe("GSTIN27AAPFU0939F1ZV");
     expect(row("Bill to address")).toContain("4 Park Street, Pune");
     unmount();
 
+    /* The owner, 2 December: Company and GSTIN always printed; none, blank. */
     render(<BillPrint bill={bill()} />);
     expect(row("Bill to")).toContain("A Guest");
-    expect(screen.queryByText("Bill to GSTIN"), "no 'not registered' on a proforma").toBeNull();
+    for (const [label, r] of [["Company", "[data-bill-company]"], ["GSTIN", "[data-bill-recipient-gstin]"]] as const) {
+      const tr = document.querySelector(r)!;
+      expect(tr.querySelector("[data-doc-blank]"), label).not.toBeNull();
+      expect(tr.textContent!.trim()).toBe(label);
+    }
+    expect(sheet()).not.toContain("not registered");
+  });
+
+  it("leaves room to sign over two labelled lines, kept with the totals", () => {
+    render(<BillPrint bill={bill()} />);
+    const lines = [...document.querySelectorAll("[data-invoice-signatures] [data-doc-signature]")];
+    expect(lines.map((l) => l.textContent)).toEqual(["Guest's signature", "For Riverside Test Hotel · Authorised signatory"]);
+    expect(lines[0]!.firstElementChild!.className).toContain("h-[18mm]");
+    const block = document.querySelector("[data-invoice-signatures]")!.parentElement!;
+    expect(block.className).toContain("break-inside-avoid");
+    expect(block.querySelector("[data-invoice-totals]")).not.toBeNull();
   });
 
   it("prints a dash where the hotel has set no GSTIN", () => {

@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Print through the Fidato Printer app (lane W)
+
+**Shipped:** every report's Print (ReportShell) calls `src/lib/printPage.ts`: silent on the A4 printer in the Fidato Printer app 1.2.0, the browser's print screen elsewhere, as before. **Proved:** `src/lib/printPage.test.tsx`. **Commits:** branch dec02/print-a4.
+
+---
+
 ## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
 
 **Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Every report in the Reports place's groups (Front office, Statistics, Money, Tax, Restaurant, Store and equipment), listed there; Store reports stays off the menu. The Dashboard stays first in Home. Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.

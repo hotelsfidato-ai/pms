@@ -12,6 +12,12 @@ yet** (`MODULE.md`).
 
 ---
 
+## 2026-12-02 · Print through the Fidato Printer app (lane W)
+
+**Shipped:** the docket's Print calls `src/lib/printPage.ts`: silent on the A4 printer in the Fidato Printer app 1.2.0, the browser's print screen elsewhere, as before. **Proved:** `src/lib/printPage.test.tsx`. **Commits:** branch dec02/print-a4.
+
+---
+
 ## 2026-10-13 · The docket's cards in plain words, no decision codes (the owner's D27-316 (4))
 
 **Asked for:** the hotel's-own-linen card read "(D18-5). The table refuses a charge on it, so there is no button here that would ask." and the "Already on the bill" card showed "(D18-7)".

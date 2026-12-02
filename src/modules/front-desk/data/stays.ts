@@ -219,7 +219,8 @@ export interface RegistrationCard {
            idType: string | null; idNumber: string | null };
   /** The other adults in the room (D27-382), masked as the guest's ID is. */
   companions: { name: string; nationality: string; idType: string | null; idNumber: string | null }[];
-  company: { name: string | null; email: string | null; phone: string | null } | null;
+  /** The booking's company: its corporate account, else the one the guest typed (D27-371). */
+  company: { name: string | null; email: string | null; phone: string | null; gstin?: string | null } | null;
   agent: { name: string | null; email: string | null; phone: string | null; voucher: string | null } | null;
   arrivedFrom: string | null;
   nextDestination: string | null;

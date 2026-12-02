@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The e-mailed and kept tax invoice matches the printed one (lane W)
+
+**Shipped:** `invoiceDocument.ts`: Company and GSTIN rows always (blank when none, never "not registered"; no GSTIN on a test hotel's), and 58 pt (about 20 mm) to sign over each line, labelled "Guest's signature" and "For <hotel> - Authorised signatory". **Proved:** `invoicePdf.test.ts` (2, one A4 page). **Commits:** branch dec02/print-a4.
+
+---
+
 ## 2026-12-02 · The message switches at the front door (lane O)
 
 - `index.ts` exports `getMessageSwitches` and `setMessageSwitch`: Setup → Modules draws Online check-in's switch, saved through this service's route.

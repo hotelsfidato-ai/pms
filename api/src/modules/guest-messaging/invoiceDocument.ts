@@ -247,7 +247,11 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     ...(st ? [["Booking ref", st.reference], ["G.R. card no", st.grCardNo == null ? "-" : String(st.grCardNo)], ["Guest name", st.guest]] as [string, string][] : []),
     ["Bill to", f.recipient.name ?? "-"],
     ...(f.recipient.address ? [["Bill to address", f.recipient.address]] as [string, string][] : []),
-    ...(test ? [] : [["Bill to GSTIN", f.recipient.gstin ?? "not registered"]] as [string, string][]),
+    /* Company and GSTIN always (the owner, 2 December), blank when none, as
+       the printed sheet (finance/pages/Invoice.tsx); the company is the
+       recipient when that is not the guest. No GSTIN on a test hotel's. */
+    ["Company", (st ? f.recipient.name !== st.guest : f.recipient.gstin) ? f.recipient.name ?? "" : ""],
+    ...(test ? [] : [["GSTIN", f.recipient.gstin ?? ""]] as [string, string][]),
     ...(st ? [["Source", st.source ?? "-"]] as [string, string][] : []),
     ["Place of supply", f.placeOfSupply ?? "-"],
     ...(hasFood ? [["FSSAI licence", f.supplier.fssai ?? "-"]] as [string, string][] : []),
@@ -391,7 +395,7 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
   y = Math.max(leftEnd, yy) + 8;
 
   /* ── Who checked the guest in and out, who issued it: the washed strip ── */
-  room(34 + 130);
+  room(34 + 150);
   const strip = [
     ...(st ? [["Reception (C/I)", st.checkedInBy ?? "-"], ["Cashier (C/O)", st.checkedOutBy ?? "-"]] : []),
     ["Issued by", f.issuedBy ?? "-"], ["Currency", "INR"],
@@ -403,15 +407,14 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     label(k!, M + cw * i + 8, y + 6, { width: cw - 16 });
     text(v, M + cw * i + 8, y + 15, { size: 8.6, bold: true, width: cw - 16 });
   });
-  y += 30 + 34;
-
-  /* ── The two signatures: the guest's; the hotel's (Rule 46) ── */
-  pdf.moveTo(M, y).lineTo(M + 130, y).lineWidth(0.6).strokeColor(INK).stroke();
-  text("Guest signature", M, y + 4, { size: 7.6, bold: true, width: 130, align: "center" });
-  pdf.moveTo(R - 160, y).lineTo(R, y).lineWidth(0.6).strokeColor(INK).stroke();
-  text(`For ${f.supplier.name ?? "-"}`, R - 160, y + 4, { size: 7.6, width: 160, align: "center" });
-  text("Authorised signatory", R - 160, y + 14, { size: 7.6, color: GREY, width: 160, align: "center" });
-  y += 34;
+  /* ── The two signatures, the guest's and the hotel's (Rule 46): 19 mm to
+     sign in over each line, its label under it (the owner, 2 December) ── */
+  y += 30 + 58;
+  pdf.moveTo(M, y).lineTo(M + 200, y).lineWidth(0.6).strokeColor(INK).stroke();
+  text("Guest's signature", M, y + 4, { size: 7.6, bold: true, width: 200 });
+  pdf.moveTo(R - 200, y).lineTo(R, y).lineWidth(0.6).strokeColor(INK).stroke();
+  text(`For ${f.supplier.name ?? "-"} - Authorised signatory`, R - 200, y + 4, { size: 7.6, bold: true, width: 200 });
+  y += 24;
 
   /* ── The group's office at the foot (D27-215), as the voucher's ── */
   rule(y, INK, 1.6);

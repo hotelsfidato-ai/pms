@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Print through the Fidato Printer app (lane W)
+
+**Shipped:** Settings › Documents' sample print calls `src/lib/printPage.ts`: silent on the A4 printer in the Fidato Printer app 1.2.0, the browser's print screen elsewhere, as before. **Proved:** `src/lib/printPage.test.tsx`. **Commits:** branch dec02/print-a4.
+
+---
+
 ## 2026-12-02 · Release 27: the six hotels deleted, not hidden (lane D)
 
 **Asked for:** the owner, 2 December: delete the six unused hotels (permanent, confirmed). **Shipped:** `deploy/release-27-delete-hotels.sql` and `release-27-reset-fxvm.sql` (deploy/CHANGELOG.md has the detail); lane T's hide/unhide files removed; `trainingHotel.test.ts` hides the six itself for its hidden-hotel checks. No screen, route or migration changed. **Proved:** `api/test/release27Hotels.test.ts`, `trainingHotel.test.ts`.

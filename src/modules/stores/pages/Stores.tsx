@@ -28,6 +28,7 @@ import { STOCK_SPEC } from "@/lib/importSpec";
 import { StoreTiles } from "@/modules/stores/components/StoreTiles";
 import { TILES, inTile, isTile, type Tile } from "@/modules/stores/lib/tiles";
 import { STOCK_REPORT_LINKS, mayReadStockReports, ExportButtons, type ExportColumn } from "@/modules/reports";
+import { printPage } from "@/lib/printPage";
 
 /* ══════════════════════════════════════════════════════════════════
    THE STORE
@@ -1811,7 +1812,7 @@ function CountSheet({ code, stores, inUseIds, items, startStoreId, reload, onDon
           }
           actions={
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={() => window.print()}>
+              <Button variant="secondary" onClick={() => void printPage()}>
                 <Printer className="size-4" /> Print the sheet
               </Button>
               <Button variant="secondary" onClick={() => onDone(false)}>Cancel</Button>

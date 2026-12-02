@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Print through the Fidato Printer app (lane W)
+
+**Shipped:** the count sheet's Print the sheet calls `src/lib/printPage.ts`: silent on the A4 printer in the Fidato Printer app 1.2.0, the browser's print screen elsewhere, as before. **Proved:** `src/lib/printPage.test.tsx`. **Commits:** branch dec02/print-a4.
+
+---
+
 ## 2026-11-25 · Receive remembers the delivery, and a grey button says why (D27-400 wave 3, UXO-29)
 
 **Asked for:** the council's UXO-29, approved by the owner (D27-400): a twelve-item delivery without a purchase order

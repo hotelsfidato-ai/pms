@@ -9,10 +9,11 @@ import { useUi } from "@/lib/ui";
 import { useSession } from "@/lib/session";
 import { useDocumentTitle } from "@/lib/documentTitle";
 import { openKeptCopy } from "@/lib/keptCopy";
+import { printPage } from "@/lib/printPage";
 import { useGroupSettings, type GroupSettings } from "@/modules/admin";
 import {
   Button, Skeleton, ErrorState, DocPage, DocPanel, DocMasthead, DocParties, DocFacts, DocTotals,
-  DocFooter, DocLabel, DOC_TH, toast,
+  DocFooter, DocLabel, DocSignature, DocBlank, DOC_TH, toast,
 } from "@/components/ui";
 import { CreditNoteFlow } from "@/modules/finance/flows/CreditNoteFlow";
 import { getInvoice, type InvoiceDetail } from "@/modules/finance/data/billing";
@@ -231,7 +232,7 @@ export default function InvoicePage() {
                 Download the copy we kept
               </Button>
             )}
-            <Button onClick={() => printer.print([data])} data-invoice-print-button>
+            <Button onClick={() => void printer.print([data])} data-invoice-print-button>
               <Printer className="size-4" />
               Print
             </Button>
@@ -279,10 +280,12 @@ export function useInvoicePrinter(hotelId: string) {
   /* The UPI QR draws only once `qrcode` is here, and this prints at once. */
   useEffect(() => { void loadUpiQr(); }, []);
 
-  const print = (list: InvoiceDetail[]) => {
+  /* In the Fidato Printer app the print is silent and comes back when the
+     printer has it: the copies stay drawn until then (printPage). */
+  const print = async (list: InvoiceDetail[]) => {
     if (list.length === 0) return;
     flushSync(() => setDocs(list));
-    try { window.print(); } finally { setDocs(null); }
+    try { await printPage(); } finally { setDocs(null); }
   };
 
   const node = docs && createPortal(
@@ -345,6 +348,15 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
   const charges = data.lines.filter((l) => !isDiscount(l.category)).reduce((n, l) => n + l.amount, 0);
   const discount = -data.lines.filter((l) => isDiscount(l.category)).reduce((n, l) => n + l.amount, 0) || 0;
   const stay = data.stay ?? null;
+  /* COMPANY AND GSTIN, ALWAYS PRINTED (the owner, 2 December: "the GSTIN and
+     the company from the guest details are missing; if there are none, show
+     them blank"). The company is the bill's recipient by the one recipient
+     rule (api finance/invoices.ts stayBills) when that is not the guest
+     themself; a bill with no stay names it when it carries a GSTIN. Blank
+     when none - a line to write on, not a dash. */
+  const company = stay
+    ? (data.recipient.name && data.recipient.name !== stay.guest ? data.recipient.name : null)
+    : (data.recipient.gstin ? data.recipient.name : null);
   /* Money received on this bill: not on a credit note, which pays nothing. */
   const payments = isCreditNote ? [] : data.payments ?? [];
   const received = Math.round(payments.reduce((n, p) => n + p.amount, 0) * 100) / 100;
@@ -428,14 +440,11 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
           {stay && <Fact label="Guest name">{stay.guest}</Fact>}
           <Fact label="Bill to">{data.recipient.name ?? "-"}</Fact>
           {data.recipient.address && <Fact label="Bill to address">{data.recipient.address}</Fact>}
-          {/* The proforma names a company guest's GSTIN too (the owner,
-              2 December); "not registered" is the tax invoice's statement only. */}
-          {!test && (!proforma || data.recipient.gstin) && (
-            <Fact label="Bill to GSTIN">
-              {data.recipient.gstin
-                ? <span className="tabular">{data.recipient.gstin}</span>
-                /* Not blank: an unregistered recipient is a fact the invoice states. */
-                : <span className="font-normal text-grey-500">not registered</span>}
+          <Fact label="Company" data-bill-company>{company ?? <DocBlank />}</Fact>
+          {/* Not on a test hotel's paper: no GSTIN there at all (D27-296 (8)). */}
+          {!test && (
+            <Fact label="GSTIN" data-bill-recipient-gstin>
+              {data.recipient.gstin ? <span className="tabular">{data.recipient.gstin}</span> : <DocBlank />}
             </Fact>
           )}
           {stay && <Fact label="Source">{stay.source ?? "-"}</Fact>}
@@ -564,7 +573,9 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
         </table>
       </div>
 
-      {/* ── Words, payments and tax by rate; the totals ─────────── */}
+      {/* ── Words, payments and tax by rate; the totals; who; the signatures:
+          one block, so the signatures stay on the page with the totals ── */}
+      <div className="break-inside-avoid">
       <section className="mt-4 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] print:grid-cols-[minmax(0,1fr)_auto] gap-x-8 gap-y-5">
         <div className="space-y-4 min-w-0">
           <div>
@@ -661,16 +672,11 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
         ]}
       />
 
-      {/* ── The two signatures: the guest's, and the hotel's (Rule 46) ── */}
-      <div className="break-inside-avoid">
-      <div className="mt-7 flex justify-between gap-8 text-xs">
-        <div className="border-t border-ink-700 pt-1 px-6 text-center">
-          <p className="font-semibold">Guest signature</p>
-        </div>
-        <div className="border-t border-ink-700 pt-1 px-6 text-center">
-          <p>For {data.supplier.name}</p>
-          <p className="text-grey-500">Authorised signatory</p>
-        </div>
+      {/* ── The two signatures, the guest's and the hotel's (Rule 46): room to
+          sign over each line, its label under it (the owner, 2 December) ── */}
+      <div className="mt-1 grid grid-cols-2 gap-12" data-invoice-signatures>
+        <DocSignature label="Guest's signature" />
+        <DocSignature label={`For ${data.supplier.name} · Authorised signatory`} />
       </div>
 
       {/* ── The group's office, as the voucher's foot (D27-215) ── */}
@@ -678,9 +684,9 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
         name={group.name ?? data.supplier.name}
         left={officeLines.length ? officeLines.map((l, i) => <p key={i}>{l}</p>) : data.supplier.address}
         right={test ? undefined : <>GSTIN {data.supplier.gstin ?? "-"}</>}
-        note={proforma ? (
-          <>A proforma bill, as the stay stands. It is not a tax invoice.</>
-        ) : (
+        /* The proforma says it is not a tax invoice at its head (data-proforma-note);
+           not again here, so a one-night bill and its signatures stay one page. */
+        note={proforma ? undefined : (
           <>
             A computer-generated document, series {data.finYear}. An issued tax
             invoice is not amended: any correction is a credit note with its own number.

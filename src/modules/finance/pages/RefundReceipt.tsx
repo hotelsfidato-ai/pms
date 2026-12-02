@@ -6,6 +6,7 @@ import { useDocumentTitle } from "@/lib/documentTitle";
 import { moneyPrecise, dateShort } from "@/lib/format";
 import { placeLine } from "../place";
 import { getRefundReceipt } from "../data/refunds";
+import { printPage } from "@/lib/printPage";
 
 /* ══════════════════════════════════════════════════════════════════
    THE REFUND RECEIPT, ON PAPER (the owner's D27-315 Part B)
@@ -28,7 +29,7 @@ export default function RefundReceiptPage() {
   return (
     <DocPage
       toolbar={
-        <Button variant="primary" onClick={() => window.print()} disabled={!r}>
+        <Button variant="primary" onClick={() => void printPage()} disabled={!r}>
           <Printer className="size-4" />
           Print
         </Button>

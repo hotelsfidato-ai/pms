@@ -15,6 +15,7 @@ import { moreLines } from "@/modules/online-checkin/formIII";
 import { KeptPhotos, WaitingPhoto } from "@/modules/online-checkin/pages/IdPhotosAtDesk";
 import { HotelCard } from "@/modules/online-checkin/HotelCard";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
+import { printPage } from "@/lib/printPage";
 
 /* ══════════════════════════════════════════════════════════════════
    ONLINE CHECK-IN — THE DESK'S SIDE (/h/:code/online-checkin)
@@ -322,7 +323,7 @@ function CardSheet({ cards, onDone }: { cards: PrintedCard[]; onDone: () => void
           description="These cards are shown once. Print them now - they cannot be shown again, only replaced."
         />
         <div className="flex gap-2 mb-5">
-          <Button variant="primary" disabled={!qr.data} onClick={() => window.print()}>Print</Button>
+          <Button variant="primary" disabled={!qr.data} onClick={() => void printPage()}>Print</Button>
           <Button variant="secondary" onClick={onDone}>Done</Button>
         </div>
         {qr.error && (

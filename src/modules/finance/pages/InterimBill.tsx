@@ -6,6 +6,7 @@ import { useGroupSettings } from "@/modules/admin";
 import { useDocumentTitle } from "@/lib/documentTitle";
 import { getStayBill } from "../data/bill";
 import { BillPrint } from "../flows/BillPrint";
+import { printPage } from "@/lib/printPage";
 
 /* ══════════════════════════════════════════════════════════════════
    THE PROFORMA BILL, ON PAPER (QA FI-8, 28 September; the interim bill
@@ -28,7 +29,7 @@ export default function InterimBillPage() {
   return (
     <DocPage
       toolbar={
-        <Button variant="primary" onClick={() => window.print()} disabled={!bill.data}>
+        <Button variant="primary" onClick={() => void printPage()} disabled={!bill.data}>
           <Printer className="size-4" />
           Print
         </Button>
