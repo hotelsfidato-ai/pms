@@ -11,6 +11,15 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The e-mailed invoice on one A4 page for the same bills as the printed one (lane Z)
+
+**Asked for:** the owner, 2 December: the printed invoice came out half on one sheet, half on the next (finance's CHANGELOG, lane Z); the PDF is the same document and must fit the same.
+**Shipped:** `invoicePdf` tighter (logos 22 pt high, the facts 1.4 : 1 with their values at 8 pt, rows, small tables, the ladder, 15 mm to sign, the group's office in one run). Everything under the lines - their Total, words, payments, tax details, the ladder, remark, strip, signatures, office - is one block (`tail`), measured first without drawing (`dry`) and kept together: the last line goes over with it when the two do not fit, so no page holds the block alone, and the strip no longer splits from the ladder.
+**Proved:** `invoicePdf.test.ts`: a company with a long name and a three-line address, eight lines at two rates and three payments is 1 page; twenty lines are 2 pages, the second with the lines' header again, the last line, then the totals. Before → after with the samples in `.local/z/`: one night 1 → 1, the worst 2 → 1, eight lines 2 → 1, credit note 2 → 1, twenty lines 2 → 2.
+**Commits:** branch dec02/invoice-one-page.
+
+---
+
 ## 2026-12-02 · The e-mailed and kept tax invoice in the eZee invoice's structure (lane I)
 
 **Asked for:** the owner, 2 December: the invoice follows the structure of the hotel's eZee invoice, our design kept; the printed and the e-mailed one the same document.
