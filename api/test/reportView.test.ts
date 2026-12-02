@@ -94,7 +94,8 @@ describe("the .xlsx", () => {
     expect(link).toMatchObject({ text: "R-2" });
     expect(link!.hyperlink).toMatch(/^https?:\/\/[^/]+\/pos\/5EL\/bill-history\?order=b$/);
     expect(sheet.views[0]).toMatchObject({ state: "frozen", ySplit: head });
-    expect(sheet.autoFilter).toMatchObject({ from: { row: head, column: 1 }, to: { column: 5 } });
+    /* Read back, exceljs gives the filter as its range: the header row, columns A to E, down to the last row. */
+    expect(sheet.autoFilter).toBe(`A${head}:E${sheet.rowCount - 2}`);
   });
 });
 
