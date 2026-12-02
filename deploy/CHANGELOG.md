@@ -5,6 +5,13 @@ shape as the root `CHANGELOG.md`, which is the master's.
 
 ---
 
+## 2026-12-03 · Release 29: Viman Nagar from its real opening day
+
+**Asked for:** the owner's choice "B", 3 December: FXVM's first day is its opening date, in the past.
+**Shipped:** `deploy/release-29-fxvm-first-day.sql`: `-v first_day=YYYY-MM-DD` (refused with an ERROR before anything when missing), one transaction, ON_ERROR_STOP: `owner_reset.counts('FXVM')`, checked-in stays checked out, `owner_reset.clear('FXVM', true, null, '<backup note with the day>', first_day)`, FXVM's line with `app.business_date` = the first day. Run after the backup:
+`sudo -u postgres psql -d fidato -v ON_ERROR_STOP=1 -v first_day=YYYY-MM-DD -f /opt/fidato/deploy/release-29-fxvm-first-day.sql`
+**Proved:** on a scratch database with 5EL in place of FXVM: no day → exit 3, nothing changed; 2099-01-01 → refused, nothing changed; 2026-11-15 → cleared, business date 2026-11-15, COMMIT.
+
 ## 2026-12-02 · Release 27: the six unused hotels deleted, Viman Nagar afresh (lane D)
 
 **Asked for:** the owner, 2 December: delete AMRT, HGLM, SHI, SHIT, TEWST and THGLM, not hide them ("these were not used; only AMR and Fidato Xpress (new) are being used"), confirmed after being told it is permanent; and "Fidato Xpress Viman Nagar like new, today is day 1".
