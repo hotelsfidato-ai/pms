@@ -1,6 +1,7 @@
 <div class="bg-white text-ink-700 border border-grey-200 rounded-lg p-5 sm:p-6 print:border-0 print:p-0 [print-color-adjust:exact]" data-bill-print="true"><div class="text-ink-700 [page:invoice]" data-invoice-sheet="true"><style>@page invoice { margin: 8mm 14mm 10mm;
   @bottom-right { content: "Page " counter(page) " of " counter(pages);
     font: 7.5pt "Inter", Arial, sans-serif; color: #67737E; } }
+[data-test-document] { page: invoice; }
 @media print {
   [data-invoice-sheet] > header img { height: 7.5mm; }
   [data-invoice-sheet] > header > div:nth-of-type(2) { margin-top: 1.5mm; }
