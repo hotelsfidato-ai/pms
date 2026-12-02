@@ -127,8 +127,8 @@ describe("the owner's full reset", () => {
     const { rows } = await sql("select where_sql from owner_reset.steps(true) where table_name = 'attachments'");
     expect(rows.map((r) => r.where_sql)).toEqual(["hotel_id = $1 and subject_table in ('invoices', 'reservations')"]);
     const { rows: order } = await sql(
-      "select table_name from owner_reset.steps(true) where table_name in ('attachments', 'invoices') order by step");
-    expect(order.map((r) => r.table_name)).toEqual(["attachments", "invoices"]);
+      "select table_name from owner_reset.steps(true) where table_name in ('attachments', 'invoices', 'reservations') order by step");
+    expect(order.map((r) => r.table_name)).toEqual(["invoices", "attachments", "reservations"]);
 
     expect(existsSync(`${STORE_DIR}/${hotelId}/kept`)).toBe(true);
     await removeKept(hotelId);

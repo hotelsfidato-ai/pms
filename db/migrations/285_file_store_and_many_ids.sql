@@ -248,15 +248,16 @@ grant execute on function app.guest_id_photos_mine(text, text) to pms_app;
 -- 4 · The owner's full reset takes the kept copies with what they were kept for
 -- -----------------------------------------------------------------------------
 -- Patched in place, never a full copy (as 271 does), so every later addition
--- stays. Before the invoices; nothing points at an attachment.
+-- stays. After work_order_costs, which points at an attachment (a repair's
+-- bill), and so after the invoices and bookings too.
 do $$
 declare d text := pg_get_functiondef('owner_reset.steps(boolean)'::regprocedure);
 begin
   if position('"attachments"' in d) = 0 then
-    if position($q$["invoices",$q$ in d) = 0 then
+    if position($q$["work_orders",$q$ in d) = 0 then
       raise exception 'owner_reset.steps has changed: patch it by hand';
     end if;
-    execute replace(d, $q$["invoices",$q$,
-      $q$["attachments", "hotel_id = $1 and subject_table in ('invoices', 'reservations')"], ["invoices",$q$);
+    execute replace(d, $q$["work_orders",$q$,
+      $q$["attachments", "hotel_id = $1 and subject_table in ('invoices', 'reservations')"], ["work_orders",$q$);
   end if;
 end $$;
