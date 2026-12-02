@@ -37,8 +37,11 @@ import { databaseForScript } from "./scriptDatabase.ts";
      another DEMO      refused: a hotel called DEMO that this script did
                        not make (a real one, or a test copy of one)
 
-   Run, on the server as the API's user (deploy/README.md):
-     cd /opt/fidato/api && sudo -u fidato env HOME=/tmp \
+   Run, on the server, as the database administrator over the local socket.
+   The API's own login "fidato" owns no table and is refused (found on the
+   live server, release 27, 2 December):
+     cd /opt/fidato/api && sudo -u postgres env HOME=/tmp \
+       ADMIN_DATABASE_URL='postgres://postgres@/fidato?host=/var/run/postgresql' \
        node --experimental-strip-types scripts/training-hotel.ts
    Here:   cd api && npx tsx scripts/training-hotel.ts
    ══════════════════════════════════════════════════════════════════ */
