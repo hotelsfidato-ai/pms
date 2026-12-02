@@ -145,12 +145,16 @@ describe("1 · a booking made after midnight (release 29)", () => {
     } finally { await businessDate(day(-1)); }
   });
 
-  it("a stay already over is never owed one, however far back the business date", async () => {
+  /* The release review (3 December): with the business date weeks behind, the
+     rule reached every arrival since then - stays already running, entered
+     while a hotel catches up, would each get a voucher. It looks back one day
+     at most: the booking made after midnight for the hotel's today, no older. */
+  it("a stay already over, or one that began before yesterday, is never owed one, however far back the business date", async () => {
     await businessDate(day(-20));
     await booking("AMN-PAST", day(-20), day(-18));
     await booking("AMN-LEAVES-TODAY", day(-3), today);
     try {
-      expect(await owedRefs()).toEqual(["AMN-LEAVES-TODAY", "AMN-OLD", "AMN-ON-THE-DAY", "AMN-TOMORROW"]);
+      expect(await owedRefs()).toEqual(["AMN-ON-THE-DAY", "AMN-TOMORROW"]);
     } finally {
       await sql("delete from reservations where id = any($1::uuid[])", [[ids.get("AMN-PAST"), ids.get("AMN-LEAVES-TODAY")]]);
       await businessDate(day(-1));

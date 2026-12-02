@@ -64,7 +64,8 @@ as $fn$
       join hotels h on h.id = r.hotel_id
      where r.status = 'confirmed'
        and (p_hotel is null or r.hotel_id = p_hotel)
-       and r.check_in >= least((now() at time zone h.timezone)::date, app.business_date(h.id))
+       and r.check_in >= least((now() at time zone h.timezone)::date,
+                               greatest(app.business_date(h.id), (now() at time zone h.timezone)::date - 1))
        and r.check_out >= (now() at time zone h.timezone)::date
   ),
   lead as (
@@ -91,7 +92,8 @@ as $fn$
       join guests g on g.id = r.guest_id
      where r.status = 'confirmed'
        and (p_hotel is null or r.hotel_id = p_hotel)
-       and r.check_in >= least((now() at time zone h.timezone)::date, app.business_date(h.id))
+       and r.check_in >= least((now() at time zone h.timezone)::date,
+                               greatest(app.business_date(h.id), (now() at time zone h.timezone)::date - 1))
        and r.check_out >= (now() at time zone h.timezone)::date
   ),
   tried as (
