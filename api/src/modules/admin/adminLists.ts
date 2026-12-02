@@ -85,7 +85,8 @@ directory.get("/:code/staff", async (c) => {
       is_group_admin: boolean; is_active: boolean;
       roles: string | null; properties: string | null;
     }>(
-      `select s.id::text, s.full_name, s.email::text, s.firebase_uid,
+      /* A user ID where there is no email (287): what they sign in with. */
+      `select s.id::text, s.full_name, coalesce(s.email::text, s.user_id) as email, s.firebase_uid,
               s.is_group_admin, s.is_active,
               (select string_agg(distinct sh.role, ',' order by sh.role)
                  from staff_hotels sh where sh.staff_id = s.id) as roles,

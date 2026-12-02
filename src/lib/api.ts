@@ -452,7 +452,9 @@ export type RoomGrouping = "type" | "floor";
 
 export interface ApiScope {
   staffId: string;
-  email: string;
+  /** Null for somebody who signs in with a user ID and gave no email (287). */
+  email: string | null;
+  userId?: string | null;
   fullName: string;
   isGroupAdmin: boolean;
   /** Where this person may WORK. Empty for a group admin — see below. */

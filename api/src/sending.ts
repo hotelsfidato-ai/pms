@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Client } from "./db.ts";
 import { NOTHING_SENT } from "./testHotels.ts";
+import { isInternalAddress } from "./identity.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE ONE DOOR OUT OF THE PMS
@@ -153,6 +154,8 @@ const TIMEOUT_MS = 20_000;
     Said plainly, because the answer is to fill it in on the booking. */
 function addressFor(message: Message): string | null {
   const to = message.channel === "whatsapp" ? message.to.phone : message.to.email;
+  /* A user ID's sign-in address is nobody's mailbox (287): never sent to. */
+  if (message.channel === "email" && isInternalAddress(to)) return null;
   return to?.trim() || null;
 }
 

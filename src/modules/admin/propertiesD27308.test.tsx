@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router";
 import * as apiModule from "@/lib/api";
 import { AGRA_HOTEL, signedIn, startSignedIn } from "@/test/app";
+import { useUi } from "@/lib/ui";
 import type { Role } from "@/lib/permissions";
 import { PropertiesPage } from "@/modules/admin/pages/Properties";
 import PropertyPage from "@/modules/admin/pages/Property";
@@ -227,6 +228,8 @@ describe("People, the GM's Add somebody", () => {
       }
       throw new ApiError(500, "Request failed (500).");
     });
+    /* Their own hotel in view: People lists who can sign in HERE (2 December). */
+    useUi.setState({ hotelId: "AGR" });
     renderAt("/people", "/people", <PeoplePage />);
     /* The button waits for the list (admin.test.tsx, D22-3). */
     await screen.findByText("Asha");

@@ -112,7 +112,8 @@ interface SessionState {
   notice: string | null;
   busy: boolean;
 
-  signIn: (email: string, password: string) => Promise<void>;
+  /** `name`: an email, or a user ID (anything without "@", 287). */
+  signIn: (name: string, password: string) => Promise<void>;
   signInAsDev: (subject: string) => Promise<void>;
   signOut: () => Promise<void>;
   setHotelId: (id: string) => void;
@@ -137,6 +138,26 @@ interface SessionState {
   restore: () => void;
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   A USER ID INSTEAD OF AN EMAIL (the owner, 2 December; migration 287)
+
+   Firebase signs in by email, so a user ID is an address in a domain
+   nobody receives mail at, which the person never sees. ⚠ A COPY of
+   USER_ID_DOMAIN in api/src/identity.ts - the server makes the account at
+   the same address.
+   ══════════════════════════════════════════════════════════════════ */
+const USER_ID_DOMAIN = "users.fidatohotels.internal";
+
+/** What Firebase is asked for: an email as typed, or a user ID's address. */
+export const signInAddress = (typed: string): string => {
+  const value = typed.trim();
+  return value.includes("@") ? value : `${value.toLowerCase()}@${USER_ID_DOMAIN}`;
+};
+
+/** One sentence for every refusal: a wrong user ID, a wrong email and a
+    wrong password read the same, so nobody learns which names are staff. */
+export const SIGN_IN_REFUSED = "That user ID or email and that password do not match.";
+
 export const useSession = create<SessionState>()((set, get) => ({
   status: "starting",
   twoStep: null,
@@ -147,26 +168,26 @@ export const useSession = create<SessionState>()((set, get) => ({
   notice: null,
   busy: false,
 
-  signIn: async (email, password) => {
+  signIn: async (name, password) => {
     if (!auth) {
       set({ error: "Firebase is not configured. See .env.example." });
       return;
     }
     set({ busy: true, error: null, notice: null });
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      await signInWithEmailAndPassword(auth, signInAddress(name), password);
       await load(set);
     } catch (error) {
       /* Firebase distinguishes "no such user" from "wrong password".
          Repeating that distinction back is a way to discover which
-         email addresses are staff, so both read the same. */
+         email addresses or user IDs are staff, so all of them read the same. */
       set({
         busy: false,
         status: "signed-out",
         error:
           error instanceof ApiError
             ? error.message
-            : "That email and password do not match.",
+            : SIGN_IN_REFUSED,
       });
     }
   },

@@ -15,7 +15,7 @@ import { getTodaySnapshot, getPeriodStatistics } from "@/modules/reports";
 import { getHouseNow } from "@/modules/front-desk";
 import { HOME_SCREENS, homeScreenLabel } from "@/lib/homeScreen";
 import { ConfirmRemoveAccess } from "@/modules/admin/flows/ConfirmRemoveAccess";
-import { PasswordBox } from "@/modules/admin/pages/People";
+import { PasswordBox, SignInNameFields, signInName, signInNameReady } from "@/modules/admin/pages/People";
 import { placeLine } from "@/modules/finance";
 import { CancelAudits } from "@/modules/night-audit";
 
@@ -241,7 +241,7 @@ export default function PropertyPage() {
                       )}
                     </div>
                     <p className="text-sm text-grey-500 truncate">
-                      {p.email}
+                      {p.userId ?? p.email}
                     </p>
                   </div>
 
@@ -400,6 +400,7 @@ function AddHereDialog({ code, roles, onClose, onSaved }: {
   code: string; roles: string[]; onClose: () => void; onSaved: () => void;
 }) {
   const [name, setName] = useState("");
+  const [userId, setUserId] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   /* Reception first, as People's Add does (D27-308). */
@@ -408,20 +409,20 @@ function AddHereDialog({ code, roles, onClose, onSaved }: {
   /* D27-243 (5.3): 10 for the owner, an Admin or a GM; 8 for anybody else. */
   const min = minFor([role]);
 
-  const ready = name.trim() && email.includes("@")
+  const ready = name.trim() && signInNameReady(userId, email)
     && password.length >= min && role;
 
   const submit = async () => {
     setBusy(true);
     const res = await createStaff({
-      email: email.trim().toLowerCase(), name: name.trim(),
+      ...signInName(userId, email), name: name.trim(),
       password, hotelCode: code, role,
     });
     setBusy(false);
     if (!res.ok) return toast.error("Not added", res.reason);
     toast.success(
       `${name.trim()} can sign in`,
-      `Tell them the password and the address ${email.trim().toLowerCase()}.`);
+      `Tell them the password and ${userId.trim() ? `their user ID ${userId.trim().toLowerCase()}` : `the address ${email.trim().toLowerCase()}`}.`);
     onSaved();
     onClose();
   };
@@ -451,14 +452,10 @@ function AddHereDialog({ code, roles, onClose, onSaved }: {
                      onChange={(e) => setName(e.target.value)} />
             )}
           </Field>
-          <Field label="The email they sign in with" required
-                 hint="A typo here means they cannot sign in at all.">
-            {(f) => (
-              <Input {...fieldProps(f)} value={email} type="email"
-                     placeholder="sunita@fidatohotels.com"
-                     onChange={(e) => setEmail(e.target.value)} />
-            )}
-          </Field>
+          {/* A user ID, with Suggest, and an optional email (287), as People's. */}
+          <SignInNameFields name={name} code={code}
+                            userId={userId} onUserId={setUserId}
+                            email={email} onEmail={setEmail} />
           <Field
             label="A password for them" required
             hint={`At least ${min} characters. Tell it to them - nothing is emailed.`}
@@ -501,7 +498,9 @@ function SetPasswordDialog({ person, onClose, onSaved }: {
     setBusy(false);
     if (!res.ok) return toast.error("Not set", res.reason);
     toast.success(`${person.name} can sign in`,
-      `Tell them the password and the address ${person.email}.`);
+      res.temporary
+        ? `Tell them the password and their user ID ${person.userId}. They choose their own when they sign in.`
+        : `Tell them the password and ${person.userId ? `their user ID ${person.userId}` : `the address ${person.email}`}.`);
     onSaved();
     onClose();
   };

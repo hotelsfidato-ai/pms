@@ -107,17 +107,21 @@ export default function SignInPage() {
           <form onSubmit={submit} className="space-y-4 mt-7">
             {/* Field takes a render prop — ({ id, describedBy, invalid })
                 — not children directly. */}
-            <Field label="Email" required>
+            {/* A user ID or an email (the owner, 2 December): text, not
+                type="email", which would refuse a user ID. */}
+            <Field label="Email or user ID" required>
               {({ id, describedBy }) => (
                 <Input
                   id={id}
                   aria-describedby={describedBy}
-                  type="email"
+                  type="text"
                   autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.currentTarget.value)}
-                  placeholder="you@fidatohotels.com"
+                  placeholder="ravi.amr or you@fidatohotels.com"
                 />
               )}
             </Field>

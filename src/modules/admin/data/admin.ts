@@ -53,8 +53,13 @@ export async function getMatrix() {
 
 export interface AdminStaff {
   id: string;
-  email: string;
+  /** A real address, or null for somebody who signs in with a user ID (287). */
+  email: string | null;
+  /** What they sign in with instead of an email (287). */
+  userId?: string | null;
   name: string;
+  /** When they last signed in; null when never, or not for this caller (287). */
+  lastSignIn?: string | null;
   /** Null when nobody recorded one. A dash, not an empty string. */
   phone: string | null;
   /** ⚠ FALSE MEANS THEY CANNOT GET IN AT ALL. A staff row with no
@@ -138,7 +143,9 @@ export function createProperty(
 
 export function createStaff(
   input: {
-    email: string; name: string; isGroupAdmin?: boolean;
+    /** A user ID, or an email, or both: with a user ID they sign in with it
+        and the email is only kept on their record (287). */
+    email?: string; userId?: string; name: string; isGroupAdmin?: boolean;
     /** ⚠ REQUIRED BY THE SERVER, and it refuses without one. Optional
         in this type only because the caller may be an older screen;
         the refusal is the same sentence either way. */
@@ -171,7 +178,8 @@ export const minPasswordFor = (roles: readonly string[], isGroupAdmin = false): 
     ? MIN_MANAGER_PASSWORD : MIN_PASSWORD;
 
 /** Must the signed-in person set a longer password before going on (D27-245)? */
-export const getPasswordDue = () => api<{ due: boolean; min: number }>("/api/me/password");
+export const getPasswordDue = () =>
+  api<{ due: boolean; min: number; temporary?: boolean }>("/api/me/password");
 
 /** Sets or resets somebody's password. Yourself always; a group
     administrator anybody; a property manager anybody rostered at a
@@ -179,7 +187,7 @@ export const getPasswordDue = () => api<{ due: boolean; min: number }>("/api/me/
     manager would become one. The server decides, and says so. */
 export function setStaffPassword(
   staffId: string, password: string,
-): Promise<AdminResult<{ linked: boolean }>> {
+): Promise<AdminResult<{ linked: boolean; temporary?: boolean }>> {
   return write(`/api/admin/staff/${staffId}/password`, { password });
 }
 
@@ -337,7 +345,8 @@ export async function listAdminProperties(): Promise<AdminProperty[]> {
 export interface PropertyTeamMember {
   id: string;
   name: string;
-  email: string;
+  email: string | null;
+  userId?: string | null;
   /** Their role AT THIS PROPERTY. Somebody who also works elsewhere
       appears here once, with the role they hold here. */
   role: string;
@@ -468,10 +477,10 @@ export function setPropertyOpen(
   return write(`/api/admin/hotels/${code}/${open ? "reopen" : "close"}`, {});
 }
 
-/** A person's name or phone. Not their email: it is how they sign in,
-    and the route does not accept a change to it. */
+/** A person's name or phone, or a user ID to sign in with (287). Not their
+    email: the route does not accept a change to it. */
 export function amendStaff(
-  staffId: string, input: { fullName?: string; phone?: string },
+  staffId: string, input: { fullName?: string; phone?: string; userId?: string },
 ): Promise<AdminResult> {
   return patch(`/api/admin/staff/${staffId}`, input);
 }

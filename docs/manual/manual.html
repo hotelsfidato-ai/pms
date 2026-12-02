@@ -332,12 +332,12 @@ figure.shot.phone img { max-width: 72mm; }
   <!-- A0.1 -->
   <h2 id="a0-1"><span class="n">A0.1</span>Signing in and out</h2>
   <p>Fidato PMS runs in a web browser, on a desk computer, a tablet or a phone. Nothing needs to be installed.
-     Your property gives you an email and a password. Use only your own: everything you do is saved under your name.</p>
+     Your property gives you a user ID (like <code>ravi.amr</code>) and a password - or, for some people, an email and a password. Use only your own: everything you do is saved under your name.</p>
 
   <h3>To sign in</h3>
   <ol class="steps">
     <li>Open the browser and go to <code>pms.fidatohotels.com</code>.</li>
-    <li>Type your email in <span class="ui">Email</span>.</li>
+    <li>Type your user ID, or your email, in <span class="ui">Email or user ID</span>. A user ID is small letters, digits and dots; capitals are read as small letters.</li>
     <li>Type your password in <span class="ui">Password</span>. To see what you typed, click the eye at the end of the box (<span class="ui">Show password</span>). Click it again to hide it. It starts hidden because the desk screen faces the lobby.</li>
     <li>Click <span class="ui">Sign in</span>. A small spinner turns on the button while it works. Then your first screen opens (A0.2).</li>
   </ol>
@@ -346,21 +346,22 @@ figure.shot.phone img { max-width: 72mm; }
   <figure class="shot" id="fig-A0-1">
     <img src="img/A0-1.png" alt="The sign-in page at a desk: the dark Fidato Hotels panel on the left, the Sign in form on the right">
     <figcaption><b>Figure A0-1.</b> The sign-in page at a desk.</figcaption>
-    <ol class="callouts"><li>Email</li><li>Show password (the eye)</li><li>Sign in</li><li>Who to ask when you cannot get in</li></ol>
+    <ol class="callouts"><li>Email or user ID</li><li>Show password (the eye)</li><li>Sign in</li><li>Who to ask when you cannot get in</li></ol>
   </figure>
 
   <figure class="shot phone" id="fig-A0-2">
     <img src="img/A0-2.png" alt="The sign-in page on a phone: the Fidato Hotels band at the top, then Email, Password and Sign in">
     <figcaption><b>Figure A0-2.</b> The same page on a phone. The form comes first.</figcaption>
-    <ol class="callouts"><li>The group's band</li><li>Email and password</li><li>Sign in</li><li>Who to ask</li></ol>
+    <ol class="callouts"><li>The group's band</li><li>Email or user ID, and password</li><li>Sign in</li><li>Who to ask</li></ol>
   </figure>
 
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
-      <li><span class="msg">“That email and password do not match.”</span> The message is the same whether the email or the password is wrong, so check both. (A different message for each would tell a stranger which emails belong to staff.)</li>
+      <li><span class="msg">“That user ID or email and that password do not match.”</span> The message is the same whether the user ID, the email or the password is wrong, so check both boxes. (A different message for each would tell a stranger which names belong to staff.)</li>
       <li><span class="msg">“No active staff record for this account.”</span> Your password was right, but your account is switched off or not set up at any property. Ask your general manager.</li>
       <li><b>Forgot your password?</b> The page says it: <span class="msg">“Trouble signing in? Your general manager can reset your password from the People screen.”</span> (On a phone the line is under the form and stops at “reset your password”.)</li>
+      <li><b>“Set your own password”.</b> If your general manager set a password for you (a new one, after you forgot yours), this box appears right after you sign in with it. It cannot be closed. Type a password only you know and click <span class="ui">Set it</span>. From then on, only you know it.</li>
       <li><b>“Set a longer password”.</b> If your role was raised to owner, Admin or General Manager and your password is shorter than 10 characters, this box appears right after you sign in. It cannot be closed. Type a new password and click <span class="ui">Set it</span>. Everybody else needs at least 8 characters.</li>
       <li>The first sign-in on a device needs the internet. After that, if the line drops, a reload keeps you signed in (A0.8).</li>
     </ul>
@@ -10749,18 +10750,20 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>To add somebody at this property</h3>
   <ol class="steps">
     <li>Click <span class="ui">Add somebody here</span>. The window says <span class="msg">“They can sign in straight away, and they see this property only.”</span></li>
-    <li>Type <span class="ui">Their name</span> and <span class="ui">The email they sign in with</span>. <span class="msg">“A typo here means they cannot sign in at all.”</span></li>
+    <li>Type <span class="ui">Their name</span>.</li>
+    <li>Give them a <span class="ui">User ID</span>: click <span class="ui">Suggest</span> for their first name and the hotel's code (Ravi Kumar at AMR is <code>ravi.amr</code>), or type one. Small letters, digits and dots, 3 to 32, starting with a letter.</li>
+    <li><span class="ui">Email (optional)</span>: their real email, if they have one. It is kept on their record; they still sign in with the user ID. Leave the user ID empty to have them sign in with the email instead.</li>
     <li>Type <span class="ui">A password for them</span>: at least 8 characters (10 for an Owner, Admin or GM). It is hidden as you type; <span class="ui">Show</span> lets you read it back to them.</li>
     <li>Choose <span class="ui">What they do here</span>. It starts on Reception, as on People.</li>
-    <li>Click <span class="ui">Add</span>. Tell them the password and the address yourself: nothing is emailed.</li>
+    <li>Click <span class="ui">Add</span>. Tell them their user ID and the password yourself: nothing is emailed.</li>
   </ol>
 
   <figure class="shot" id="fig-A16-08">
-    <img src="img/A16-08.png" alt="Add somebody at 5EL: Their name, The email they sign in with, A password for them, What they do here, Add">
+    <img src="img/A16-08.png" alt="Add somebody at 5EL: Their name, User ID with Suggest, Email (optional), A password for them, What they do here, Add">
     <figcaption><b>Figure A16-08.</b> Add somebody at one property.</figcaption>
     <ol class="callouts">
       <li>Their name</li>
-      <li>The email they sign in with</li>
+      <li>User ID, with Suggest, and Email (optional)</li>
       <li>A password for them</li>
       <li>What they do here</li>
       <li>Add</li>
@@ -10774,7 +10777,14 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- A16.6 -->
   <h2 id="a16-6"><span class="n">A16.6</span>People: everyone, where they work, and as what</h2>
-  <p>Open <span class="ui">People</span>. The line under the title counts them: <span class="msg">“14 active · 3 can reach every property”</span>. The owner and the other group administrators see everybody; anybody else sees themselves and the people they share a property with.</p>
+  <p>Open <span class="ui">People</span>. The line under the title counts them: <span class="msg">“14 active · 3 can reach every property”</span>. The list is the property in view (the one chosen at the top, A0.5), in parts:</p>
+  <ul>
+    <li><b>Can sign in here</b>, with how many: the active people who work at this property and have a sign-in, and the group administrators, who reach every property. Each card shows their user ID (or email) and <span class="msg">“Last signed in …”</span>, or <span class="msg">“Not signed in yet”</span>.</li>
+    <li><b>No property yet</b>: anybody added with no property, waiting for one.</li>
+    <li><b>Without a login</b>, folded: people of this property with no sign-in account. Click it to open it.</li>
+    <li><b>Switched off</b>, folded: the people switched off here.</li>
+  </ul>
+  <p>Nobody who works only at another property is on it. The owner and an Admin have <span class="ui">At 5EL</span> / <span class="ui">Every property</span> at the top: <span class="ui">Every property</span> is the whole group's list, under <b>Everybody in the group</b>. A GM sees their own property only.</p>
 
   <figure class="shot" id="fig-A16-10">
     <img src="img/A16-10.png" alt="People: PDF, Excel and Add somebody, the yellow note One person can sign in and see nothing, and the Group Owner's card with Password and Edit">
@@ -10807,6 +10817,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Each property chip reads the code and the role there: <span class="msg">“5EL · Reception”</span>. A test hotel's chip carries <b>TEST</b>.</li>
     <li><span class="msg">“No password yet”</span> in red: <span class="msg">“No sign-in account yet - they cannot get in at all. Set a password and they can.”</span></li>
     <li><b>Two-step on</b> in green: they sign in with a code from their phone as well (A0.1). Only the owner, and an Admin for the people at their hotel, see it, with <span class="ui">Two-step off</span> beside it for a lost phone: it asks why, the reason goes into the audit log, and they set it up again (A17.13).</li>
+    <li><span class="ui">User ID</span> is what they sign in with (A16.7). Somebody with only an email signs in with the email, as before.</li>
     <li>You see a button only where you may use it. A GM leaves the hotel's Owner and Admin alone, and nobody takes away their own access or switches themselves off.</li>
   </ul>
   <p><span class="ui">PDF</span> and <span class="ui">Excel</span> save the people listed, for the owner only: it is the staff's own emails and phones, and exporting people is the owner's in the roles' table (A11.2, <span class="d">D27-383</span>).</p>
@@ -10830,7 +10841,7 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
 
   <h3>To switch somebody off</h3>
-  <p>Click <span class="ui">Deactivate</span> on their card. They can no longer sign in, and their name stays on everything they did. Their card fades and reads <b>Switched off</b>; <span class="ui">Bring them back</span> lets them sign in again. Once somebody is switched off, <span class="ui">Everybody</span> / <span class="ui">Switched off</span> at the top shows them on their own.</p>
+  <p>Click <span class="ui">Deactivate</span> on their card. They can no longer sign in, and their name stays on everything they did. Their card fades, reads <b>Switched off</b> and moves under <b>Switched off</b>; <span class="ui">Bring them back</span> lets them sign in again. In <span class="ui">Every property</span>, <span class="ui">Everybody</span> / <span class="ui">Switched off</span> shows the switched-off people on their own.</p>
 
   <div class="box watch">
     <h4>Watch out</h4>
@@ -10843,7 +10854,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>The activity log names people, so deleting one would leave entries nobody can read: they are switched off instead. Removing a person's access asks first: <span class="d">D27-117</span>. Nobody switches their own access off: <span class="d">D24-19</span>. Nobody runs somebody above them: the owner, 24 September. The Switched off filter: <span class="d">D27-243</span>.</p>
+    <p>The activity log names people, so deleting one would leave entries nobody can read: they are switched off instead. Removing a person's access asks first: <span class="d">D27-117</span>. Nobody switches their own access off: <span class="d">D24-19</span>. Nobody runs somebody above them: the owner, 24 September. The Switched off filter: <span class="d">D27-243</span>. The property's own people first, apart from those without a login: the owner, 2 December.</p>
   </div>
 
   <!-- A16.7 -->
@@ -10853,7 +10864,9 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>The owner: add, then give a property</h3>
   <ol class="steps">
     <li>On People, click <span class="ui">Add somebody</span>.</li>
-    <li>Type <span class="ui">Their name</span> and <span class="ui">The email they will sign in with</span>. <span class="msg">“This is the link between the person and the account. A typo here means they cannot sign in at all.”</span></li>
+    <li>Type <span class="ui">Their name</span>.</li>
+    <li>Give them a <span class="ui">User ID</span>: <span class="ui">Suggest</span> makes one from their name (and the hotel's code, once a place is chosen), or type one: <span class="msg">“What they type to sign in. Unique across the group.”</span> A wrong shape is said under the box: <span class="msg">“3 to 32 lowercase letters, digits and dots, starting with a letter - like ravi.amr.”</span></li>
+    <li><span class="ui">Email (optional)</span>: kept on their record. With no user ID, they sign in with this email instead.</li>
     <li>Type <span class="ui">A password for them</span>, at least 8 characters. It is hidden; <span class="ui">Show</span> lets you read it back to them.</li>
     <li>Click <span class="ui">Add</span>. The message says <span class="msg">“They can sign in now. Give them a property next - until then the app opens empty for them.”</span></li>
     <li>On their card, click <span class="ui">Give a property</span>. Choose <span class="ui">Which property</span> and <span class="ui">Doing what</span>. The line under it says what that role does.</li>
@@ -10861,11 +10874,11 @@ figure.shot.phone img { max-width: 72mm; }
   </ol>
 
   <figure class="shot" id="fig-A16-11">
-    <img src="img/A16-11.png" alt="Add somebody, as the owner: Their name, The email they will sign in with, A password for them with Show, the note about group administrators, and Add">
+    <img src="img/A16-11.png" alt="Add somebody, as the owner: Their name, User ID with Suggest, Email (optional), A password for them with Show, the note about group administrators, and Add">
     <figcaption><b>Figure A16-11.</b> Add somebody, as the owner.</figcaption>
     <ol class="callouts">
       <li>Their name</li>
-      <li>The email they will sign in with</li>
+      <li>User ID, with Suggest, and Email (optional)</li>
       <li>A password for them</li>
       <li>Show: read it back to them</li>
       <li>This adds an ordinary member of staff</li>
@@ -10892,7 +10905,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>The GM, or a hotel's Admin: add somebody at your hotel</h3>
   <ol class="steps">
     <li>On People, click <span class="ui">Add somebody</span>.</li>
-    <li>Type their name, email and password, as above. The window says <span class="msg">“Set them a password, where they work and what they do, and they can sign in straight away.”</span></li>
+    <li>Type their name, user ID (or email) and password, as above. The window says <span class="msg">“Set them a password, where they work and what they do, and they can sign in straight away.”</span></li>
     <li>Choose <span class="ui">Where they work</span> (your own hotel) and <span class="ui">Doing what</span>.</li>
     <li>Click <span class="ui">Add</span>. They can sign in at once, at that property, in that role.</li>
   </ol>
@@ -10931,8 +10944,9 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
-      <li><b>The email is the whole sign-in.</b> Type the address they actually use. It cannot be changed afterwards on this screen.</li>
-      <li>Nothing is emailed. Tell them the password and the address yourself.</li>
+      <li><b>A user ID is the whole sign-in.</b> It is unique across the group: one already taken is refused, <span class="msg">“The user ID ravi.amr is taken. Choose another - add a letter of their surname, like ravik.amr.”</span></li>
+      <li>Somebody added with only an email signs in with that email: type the address they actually use.</li>
+      <li>Nothing is emailed. Tell them their user ID (or address) and the password yourself.</li>
       <li>A password for an Owner, Admin or GM role is at least 10 characters; for anybody else, 8.</li>
       <li>A GM's picker never holds Owner or Admin. Only the owner makes somebody an Admin.</li>
     </ul>
@@ -10940,7 +10954,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>People works for the GM, for their own hotel only: <span class="d">D22-3</span>. Only the owner makes an Admin; the GM and a hotel's Admin make none: <span class="d">D22-2</span>, <span class="d">D27-140</span>. Somebody who reaches every property is a group administrator, and making one takes the provisioning key. The Test switch: <span class="d">D27-296</span>. Password lengths: <span class="d">D27-243</span>.</p>
+    <p>People works for the GM, for their own hotel only: <span class="d">D22-3</span>. Only the owner makes an Admin; the GM and a hotel's Admin make none: <span class="d">D22-2</span>, <span class="d">D27-140</span>. Somebody who reaches every property is a group administrator, and making one takes the provisioning key. The Test switch: <span class="d">D27-296</span>. Password lengths: <span class="d">D27-243</span>. A user ID instead of an email login, the email optional: the owner, 2 December.</p>
   </div>
 
   <!-- A16.8 -->
@@ -10953,6 +10967,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Type the <span class="ui">Password</span>: at least 8 characters, 10 for the owner, an Admin or a GM. They type it at a terminal in front of guests, so choose something they can remember. <span class="ui">Show</span> lets you read it back.</li>
     <li>Click <span class="ui">Set it</span>. Then tell them: <span class="msg">“Nothing is emailed - tell them yourself.”</span></li>
   </ol>
+  <p><b>A forgotten password, for somebody with a user ID.</b> There is no email to send a link to, so the owner, an Admin or the GM sets a temporary one here. The window says <span class="msg">“They are asked to choose their own the next time they sign in.”</span> When they sign in with it, <span class="msg">“Set your own password”</span> appears and cannot be closed until they have (A0.1). Setting it is in the audit log.</p>
 
   <figure class="shot" id="fig-A16-14">
     <img src="img/A16-14.png" alt="New password for Agra Clerk: the Password box with Show, the line Nothing is emailed - tell them yourself, and Set it">
@@ -10966,10 +10981,11 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
   <p>The owner and a group administrator can set anybody's password; a GM or a hotel's Admin, the people at their hotel, never a group administrator's. If it is refused, the message says why.</p>
 
-  <h3>To change a person's name, phone or first screen</h3>
+  <h3>To change a person's name, phone, user ID or first screen</h3>
   <ol class="steps">
     <li>On their card, click <span class="ui">Edit</span>.</li>
     <li>Change the <span class="ui">Name</span> or <span class="ui">Phone</span>.</li>
+    <li><span class="ui">User ID</span> (where you may set their password): give somebody one, or change it, with <span class="ui">Suggest</span> as when adding. Somebody who signed in with an email reads <span class="msg">“From now on they sign in with this, not with …”</span>: after <span class="ui">Save</span> they sign in with the user ID, and the email stays on their record.</li>
     <li>Choose where they <span class="ui">Starts on</span>: <span class="ui">Dashboard</span>, <span class="ui">Rooms</span> or <span class="ui">Calendar</span>, the first screen after they sign in. They can change it themselves.</li>
     <li>Click <span class="ui">Save</span>.</li>
   </ol>
@@ -10986,7 +11002,7 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
 
   <ul>
-    <li><span class="msg">“Their name is on everything they have done. The email is how they sign in and cannot be changed here.”</span> The window shows it as <span class="msg">“Signs in as agra@fidato.in.”</span></li>
+    <li><span class="msg">“Their name is on everything they have done.”</span> The email cannot be changed here. Where you may not set their password, the window shows only <span class="msg">“Signs in as agra@fidato.in.”</span></li>
     <li>A group administrator's Edit has no Starts on: they set their own from their account menu.</li>
   </ul>
 

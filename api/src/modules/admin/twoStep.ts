@@ -143,7 +143,7 @@ twoStep.post("/me/two-step/setup", async (c) => {
       await client.query("select app.two_step_begin($1)", [secret]);
       /* The group's name in the app, never a name written here (D21-27). */
       const name = (await client.query<{ name: string | null }>("select name from group_settings")).rows[0]?.name;
-      return { email: session.email, issuer: name || "Hotel PMS" };
+      return { email: session.email ?? session.userId, issuer: name || "Hotel PMS" };
     });
     const label = encodeURIComponent(`${issuer}:${email}`);
     return c.json({
@@ -173,7 +173,7 @@ twoStep.post("/me/two-step", async (c) => {
         ? recoveryHash(typed) : null;
       if (step === null && used === null) {
         /* Kept as a wrong try by app.two_step_try (this transaction commits it). */
-        console.warn(`[two-step] a wrong code for ${session.email}`);
+        console.warn(`[two-step] a wrong code for ${session.email ?? session.userId}`);
         return null;
       }
       const fresh = t.confirmed ? null : Array.from({ length: 10 }, newRecoveryCode);

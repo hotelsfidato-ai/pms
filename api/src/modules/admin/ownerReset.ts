@@ -77,7 +77,7 @@ async function owner(subject: string): Promise<Owner | Answer> {
   }));
   const named = setting("RESET_OWNER_EMAIL");
   if (!named) return no(403, SWITCHED_OFF);
-  if (me.email.trim().toLowerCase() !== named.toLowerCase()) return no(403, NOT_YOURS);
+  if ((me.email ?? "").trim().toLowerCase() !== named.toLowerCase()) return no(403, NOT_YOURS);
   if (!setting("RESET_DATABASE_URL")) {
     return no(409, "The reset's own database connection is not set up on this server (RESET_DATABASE_URL), so nothing can be cleared.");
   }
@@ -188,7 +188,7 @@ export function takeBackup(
 ownerReset.get("/admin/owner-reset", async (c) => {
   const me = await withSession(c.get("subject"), async (_client, session) => session.email);
   const named = setting("RESET_OWNER_EMAIL");
-  return c.json({ yours: !!named && me.trim().toLowerCase() === named.toLowerCase() });
+  return c.json({ yours: !!named && (me ?? "").trim().toLowerCase() === named.toLowerCase() });
 });
 
 ownerReset.get("/admin/hotels/:code/owner-reset", async (c) => {
