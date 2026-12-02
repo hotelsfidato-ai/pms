@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The tax invoice polished: one logo, bold labels, even spacing, a compact address, the company once (lane Z2)
+
+**Asked for:** the owner, looking at lane Z's drafts: one logo, not two; the hotel's address compact, not one full-width line; the fact labels (Guest Name, Bill To, Bill To GSTIN No) bold with proper spacing; no Company row repeating the Bill To; ORIGINAL FOR RECIPIENT not a heading; uniform spacing all round; the Bill To address wrapping in its column; all on one A4 page. The same on the proforma bill, the credit note and the e-mailed PDF.
+**Shipped:** `InvoiceSheet` (and so the proforma bill and the credit note): one logo, `group.logo` (the hotel's, else the group's); the copy line one small quiet line under the number (kept: CGST Rule 48(2)); the hotel's address and contacts in a block of at most 60% of the page, GSTIN No and PAN on the right; each fact's label bold in its own column, its value regular and wrapping there (`[overflow-wrap:anywhere]`), rows .25 mm apart at 8.5 pt on paper; the ladder's labels bold, its figures regular, Total payable as before; Remark's label bold; the Company row only on a guest's own bill (a blank line), never repeating the company that is the Bill To; `@page invoice { margin: 8mm }` on all four sides and one spacing step, `--gap` (14 px on screen, 2 mm on paper), between every block, no block keeping a margin of its own.
+**Proved:** measured with lane Z's scripts (`.local/z2/`), headless Chrome: one night 1 page per copy (app and Chrome), the worst company bill 1, eight lines + three payments + a long company 1 (as lane Z), a credit note 1, twenty lines 2 (as lane Z), the proformas 1. Web tests: 15 files, 144 tests green (`invoiceLayout`, `billPrint`, `testHotel` with its two real-hotel snapshots updated on purpose - their diff is these layout changes and the Company row that repeated Acme Travels, nothing else); manual test 3/3; tsc app clean.
+**Left open:** the registration card (front-desk) still prints the hotel's and the group's logos side by side - not asked. Pictures A4-18, A4-19, A4-19u, A5-P1 (Figure A4-21), A4-25, A5-T3 are stale.
+**Commits:** branch dec02/invoice-polish.
+
+---
+
 ## 2026-12-02 · The release-28 audit: the tax invoice and credit note to the paisa and to Rules 46 and 53; cash deposits (lane F2)
 
 **Asked for:** the independent audit of release 28 (items 1-7) and the review of lane C (15), each with a test that fails without its fix.

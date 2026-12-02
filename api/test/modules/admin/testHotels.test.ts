@@ -40,6 +40,9 @@ const { voucherFacts } = await import("../../../src/modules/guest-messaging/vouc
 const { renderCsv, TEST_MARK } = await import("../../../src/reportRender.ts");
 const { invoicePdf } = await import("../../../src/modules/guest-messaging/invoiceDocument.ts");
 const zlib = await import("node:zlib");
+/* A stream's last byte may itself be a newline, which the trim takes:
+   inflate what is there rather than throw and lose the page (lane Z2). */
+const INFLATE = { finishFlush: zlib.constants.Z_SYNC_FLUSH };
 
 /** The text a PDF draws, run by run: its streams inflated, the strings of
     each Tj and TJ joined (a kerned word is split across one TJ's strings). */
@@ -52,7 +55,7 @@ function pdfText(pdf: Buffer): string {
     const end = s.indexOf("endstream", start);
     if (end < 0) break;
     try {
-      const body = zlib.inflateSync(Buffer.from(s.slice(start, end).replace(/\r?\n$/, ""), "latin1"))
+      const body = zlib.inflateSync(Buffer.from(s.slice(start, end).replace(/\r?\n$/, ""), "latin1"), INFLATE)
         .toString("latin1");
       for (const m of body.matchAll(/\[([^\]]*)\]\s*TJ|<([0-9a-fA-F]+)>\s*Tj/g)) {
         const hex = m[1] !== undefined

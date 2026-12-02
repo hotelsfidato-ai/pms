@@ -13,8 +13,8 @@ import { plain } from "./voucherDocument.ts";
    the SAME facts - finance's `invoiceFacts`, the one query the screen's
    route reads - as the SAME document (the owner's D27-343, "one PDF", A4):
    the printed page's sections in its order, in Fidato's document style
-   (the voucher's colours), with the hotel's and the group's logos and the
-   group's office. Since lane I (the owner, 2 December) both follow the
+   (the voucher's colours), with one logo - the hotel's, else the group's
+   (lane Z2) - and the group's office. Since lane I (the owner, 2 December) both follow the
    structure of the hotel's eZee invoice: the head, the facts in its order,
    the lines, words and payments beside the ladder, the tax details, the
    remark, the foot with page n of m. A tax invoice only: credit notes are never sent (Q6),
@@ -152,14 +152,18 @@ const WASH = "#FAFBFB";
 const PEACH = "#FFF6F1";
 
 /** THE SAME INVOICE AS THE PRINTED ONE (the owner's D27-343: "one PDF", A4):
-    the printed page's sections in its order - the masthead with both logos,
+    the printed page's sections in its order - the masthead with one logo,
     the hotel's contacts with GSTIN and PAN, the stay in two columns, every
     line with its SAC and taxes, words, payments and tax by rate beside the
     totals, who checked the guest in and out, two signatures, the group's
     office at the foot. Helvetica, so WinAnsi: "INR", never the rupee sign
     (plain()). One page for a bill of up to about eight lines and three
     payments (lane Z); a longer one runs onto the next page a row at a time,
-    and everything under the lines stays together, with the last line. */
+    and everything under the lines stays together, with the last line.
+    As the printed sheet since lane Z2 (the owner, 2 December): the same 8 mm
+    margin on all four sides and one step, G, between the blocks; the facts'
+    and the ladder's labels bold, their values regular; the hotel's address
+    in a compact block; the Company row only when it is not the Bill To. */
 export async function invoicePdf(given: InvoiceFacts, test = false, brand: InvoiceBrand = NO_BRAND): Promise<Buffer> {
   /* D27-296 (8): a test hotel's invoice is not a valid one, and carries no
      GSTIN - neither the hotel's nor the company's it is made out to - and so
@@ -175,7 +179,10 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
   pdf.page.margins.bottom = -100000;
 
   const PH = pdf.page.height;
-  const M = 37;
+  /* 8 mm, as the printed sheet's @page. */
+  const M = 23;
+  /* The one step between blocks (the printed sheet's --gap, 2 mm). */
+  const G = 6;
   const R = pdf.page.width - M;
   const W = R - M;
   const isCreditNote = f.creditsInvoiceId !== null;
@@ -217,13 +224,13 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
   const measure = (value: unknown, width: number, size: number, bold = false) =>
     pdf.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(size).heightOfString(plain(value), { width });
 
-  /* ── The masthead: both logos, the hotel, "by" the group; the document ── */
-  let lx = M;
-  for (const logo of [brand.hotelLogoPng, brand.groupLogoPng]) {
-    if (!logo) continue;
-    try { pdf.image(Buffer.from(logo, "base64"), lx, y, { fit: [100, 22] }); lx += 112; } catch { /* not a picture: left out */ }
+  /* ── The masthead: ONE logo, the hotel's own else the group's (the owner,
+     2 December: "keep just one logo"), the hotel, "by" the group; the document ── */
+  let ly = y;
+  const logo = brand.hotelLogoPng ?? brand.groupLogoPng;
+  if (logo) {
+    try { pdf.image(Buffer.from(logo, "base64"), M, y, { fit: [100, 22] }); ly += 25; } catch { /* not a picture: left out */ }
   }
-  let ly = lx > M ? y + 27 : y;
   ly += text(f.supplier.name ?? "-", M, ly, { size: 15, bold: true, width: W - 170 });
   if (brand.groupName) ly += text(`by ${brand.groupName}`, M, ly + 1, { size: 8, color: GREY, bold: true, width: W - 170 }) + 1;
   const tx = R - 150;
@@ -232,14 +239,14 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
   ty += text(test ? TEST_MARK : isCreditNote ? "CREDIT NOTE" : "TAX INVOICE", tx + 9, ty,
     { size: 11.5, bold: true, color: test ? ORANGE : INK, width: 141 });
   ty += text(f.number ?? "-", tx + 9, ty + 1, { size: 8, color: GREY, width: 141 }) + 1;
-  /* The guest's copy (D27-344; CGST Rule 48). */
-  ty += text("ORIGINAL FOR RECIPIENT", tx + 9, ty + 2, { size: 6.2, color: GREY, bold: true, width: 141 }) + 2;
+  /* The guest's copy (D27-344; CGST Rule 48(2)): one small, quiet line. */
+  ty += text("ORIGINAL FOR RECIPIENT", tx + 9, ty + 2, { size: 5.6, color: GREY, width: 141 }) + 2;
   pdf.rect(tx, titleTop, 3, ty - titleTop).fill(ORANGE);
-  y = Math.max(ly, ty) + 6;
+  y = Math.max(ly, ty) + G;
   pdf.rect(M, y, W, 2.2).fill(ORANGE);
   y += 3;
   rule(y);
-  y += 6;
+  y += G;
 
   /* ── The hotel: GSTIN and PAN, where, how to reach it (the eZee head) ── */
   /* The place once, as the printed page (src/modules/finance/place.ts): an
@@ -248,11 +255,18 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
   const place = named ? "" : [f.supplier.city, f.supplier.state].filter(Boolean).join(", ");
   const contact = [f.supplier.phone && `Phone: ${f.supplier.phone}`, f.supplier.email && `E-mail: ${f.supplier.email}`,
     f.supplier.website && `URL: ${f.supplier.website}`].filter(Boolean).join("; ");
-  if (!test) y += text(`GSTIN No: ${f.supplier.gstin ?? "-"}${f.supplier.pan ? `, PAN: ${f.supplier.pan}` : ""}`, M, y, { size: 7.6, bold: true });
+  /* Compact (the owner, 2 December): where it is and how to reach it wrap
+     inside 60% of the page; its GSTIN and PAN on the right, under the title. */
+  let hy = y;
   for (const line of [[f.supplier.address, place].filter(Boolean).join(", "), contact].filter(Boolean)) {
-    y += text(line, M, y, { size: 7.6, color: GREY });
+    hy += text(line, M, hy, { size: 7.6, color: GREY, width: W * 0.6 });
   }
-  y += 6;
+  let gy = y;
+  if (!test) {
+    gy += text(`GSTIN No: ${f.supplier.gstin ?? "-"}`, R - 160, gy, { size: 7.6, bold: true, width: 160, align: "right" });
+    if (f.supplier.pan) gy += text(`PAN: ${f.supplier.pan}`, R - 160, gy, { size: 7.6, bold: true, width: 160, align: "right" });
+  }
+  y = Math.max(hy, gy) + G;
 
   /* ── A credit note's panel, as the screen's ── */
   const panel = (words: string) => {
@@ -260,7 +274,7 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     pdf.rect(M, y, W, h).lineWidth(0.6).fillAndStroke(PEACH, LINE);
     pdf.rect(M, y, 3, h).fill(ORANGE);
     text(words, M + 10, y + 6, { width: W - 20 });
-    y += h + 8;
+    y += h + G;
   };
   /* Its reason is its Remark, below. */
   /* With the date of the invoice it cancels (CGST Rule 53(1A)(g); audit 6). */
@@ -276,13 +290,14 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     [isCreditNote ? "Credit Note No" : "Invoice No", f.number ?? "-"],
     ...(st ? [["Guest Name", st.guest]] as Row[] : []),
     ["Bill To", f.recipient.name ?? "-"],
-    /* Company and GSTIN always (the owner, 2 December), blank when none, as
-       the printed sheet (finance/pages/Invoice.tsx); the company is the
-       recipient when that is not the guest. No GSTIN on a test hotel's. */
-    ["Company", (st ? f.recipient.name !== st.guest : f.recipient.gstin) ? f.recipient.name ?? "" : ""],
+    /* The company is the recipient when that is not the guest - then it is
+       the Bill To above, never printed twice (lane Z2); none, a blank Company
+       line (the owner, 2 December), as the printed sheet. */
+    ...((st ? f.recipient.name && f.recipient.name !== st.guest : f.recipient.gstin) ? [] : [["Company", ""]] as Row[]),
     ["Bill To Address", f.recipient.address ?? ""],
     /* With its GST state code (Rule 46(e); audit 7). */
     ["State", f.recipient.state ? `${f.recipient.state}${f.recipient.stateCode ? ` (${f.recipient.stateCode})` : ""}` : ""],
+    /* The GSTIN always, blank when none; none on a test hotel's. */
     ...(test ? [] : [["Bill To GSTIN No", f.recipient.gstin ?? ""]] as Row[]),
     ...(st ? [["Source", st.source ?? "-"]] as Row[] : []),
     /* With the hotel's GST state code, its GSTIN's first two digits. */
@@ -305,28 +320,30 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
   /* The left column wider (1.4 : 1, as the printed sheet since lane Z): its
      company and address are the long ones; the right holds short facts. */
   const split = Math.round(W * 1.4 / 2.4);
+  /* Each label bold in a column of its own, its value regular beside it and
+     wrapping there (the owner, 2 December: "make the sub headings bold, keep
+     proper spacing"). */
   const facts = (rows: [string, string][], x: number, top: number, width: number) => {
     let fy = top;
     for (const [k, v] of rows) {
-      text(k, x, fy + 0.6, { size: 7.4, color: GREY, width: 84 });
-      fy += Math.max(text(v, x + 86, fy, { size: 8, bold: true, width: width - 96 }), 8.8) + 0.6;
+      text(k, x, fy, { size: 8, bold: true, width: 84 });
+      fy += Math.max(text(v, x + 88, fy, { size: 8, width: width - 98 }), 9.4) + 2;
     }
     return fy;
   };
   const factsTop = y;
   const bottom = Math.max(facts(left, M, y, split), facts(right, M + split + 10, y, W - split));
   pdf.moveTo(M + split, factsTop).lineTo(M + split, bottom).lineWidth(0.6).strokeColor(LINE).stroke();
-  y = bottom + 3;
+  y = bottom - 2 + G;
   y += text(f.sacCode === "996311"
     ? "Accommodation is supplied at the property's location - IGST Act s.12(3)(b) - so this supply is intra-state."
     : "A function at the property is supplied at the property's location - IGST Act s.12(3)(c) - so this supply is intra-state.",
-  M, y, { size: 7.2, color: GREY }) + 3;
-  if (f.vatBill) y += text(`Alcohol on this stay is billed separately, under VAT: VAT bill ${f.vatBill}.`, M, y, { size: 8 }) + 3;
-  y += 4;
+  M, y, { size: 7.2, color: GREY }) + G;
+  if (f.vatBill) y += text(`Alcohol on this stay is billed separately, under VAT: VAT bill ${f.vatBill}.`, M, y, { size: 8 }) + G;
 
   /* ── Every line ── */
   const cols: [string, number, "left" | "right"][] = [
-    ["Sr No", 26, "left"], ["Particular", 106, "left"], ["HSN/SAC", 42, "left"], ["Qty", 22, "right"],
+    ["Sr No", 26, "left"], ["Particular", W - 415, "left"], ["HSN/SAC", 42, "left"], ["Qty", 22, "right"],
     ["Rate", 46, "right"], ["Total", 46, "right"], ["Discount", 42, "right"], ["Taxable", 48, "right"],
     ["SGST", 40, "right"], ["CGST", 40, "right"], ["IGST", 34, "right"], ["CESS", 29, "right"],
   ];
@@ -371,7 +388,7 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
        own (a credit note's are stored negated). */
     [sign(charges), sign(discount), f.taxableValue, f.sgst.amount, f.cgst.amount, 0, 0]
       .forEach((n, i) => cell(5 + i, fig(n), y, { bold: true }));
-    y += 15;
+    y += 9 + G;
 
     /* Left: the amount in words, the payments and the tax details; right:
        the ladder (the eZee invoice's places). */
@@ -379,7 +396,7 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     const sectionPage = page;
     label("Total payable amount", M, y);
     y += 8;
-    y += text(amountInWords(f.total), M, y, { size: 8.4, width: LW }) + 4;
+    y += text(amountInWords(f.total), M, y, { size: 8.4, width: LW }) + G;
     /* A table under the words: a row at a time, onto the next page with its
        header again when the page is full (audit 3: forty payments ran off
        the foot of the page). */
@@ -402,7 +419,7 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
         y += hs[n]! + 1.5;
         if (!bold) { rule(y, LINE, 0.6, M, x); y += 2.5; }
       });
-      y += 4;
+      y += G;
     };
     if (payments.length) {
       smallTable([["Payment date", 70, "left"], ["Description", LW - 150, "left"], ["Amount", 80, "right"]],
@@ -425,10 +442,12 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
        stored total holds beyond the taxable value and the CGST and SGST. */
     const TX = R - 210;
     let yy = sectionTop;
+    /* Each rung's label bold, its figure regular, as the facts (lane Z2);
+       the total keeps its weight. */
     const total = (k: string, v: string, o: { strong?: boolean; quiet?: boolean } = {}) => {
-      text(k, TX, yy, { size: o.strong ? 10 : 8.4, bold: o.strong ?? false, color: o.strong ? INK : GREY, width: 110 });
-      text(v, TX + 110, yy, { size: o.strong ? 11 : 8.4, bold: !o.quiet, color: o.quiet ? GREY : INK, width: 100, align: "right" });
-      yy += o.strong ? 15 : 10.6;
+      text(k, TX, yy, { size: o.strong ? 10 : 8.4, bold: true, width: 110 });
+      text(v, TX + 110, yy, { size: o.strong ? 11 : 8.4, bold: o.strong ?? false, color: o.quiet ? GREY : INK, width: 100, align: "right" });
+      yy += o.strong ? 15 : 11.2;
     };
     const otherTax = Math.round((f.total - f.taxableValue - f.cgst.amount - f.sgst.amount) * 100) / 100;
     total("Total charges", money(sign(charges)));
@@ -450,15 +469,15 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     }
     if (dry) ladderEnd = yy;
     if (leftPage !== sectionPage) pdf.switchToPage(leftPage);
-    y = (leftPage === sectionPage ? Math.max(leftEnd, yy) : leftEnd) + 4;
+    y = (leftPage === sectionPage ? Math.max(leftEnd - G, yy) : leftEnd - G) + G;
 
     /* The remark, the strip, the signatures and the office: together, on a
        page of their own when this one cannot hold them. */
     if (dry) footFrom = y;
     room(FOOT);
     /* The remark. */
-    text("Remark:", M, y, { size: 7.6, color: GREY, width: 40 });
-    y += Math.max(text(isCreditNote ? f.reason ?? "" : "", M + 40, y, { size: 7.6, bold: true, width: W - 40 }), 9) + 4;
+    text("Remark:", M, y, { size: 7.6, bold: true, width: 40 });
+    y += Math.max(text(isCreditNote ? f.reason ?? "" : "", M + 40, y, { size: 7.6, width: W - 40 }), 9) + G;
 
     /* The foot: the currency, who checked the guest in and out, who issued
        it, when it was drawn - the washed strip; page n of m at each page's foot. */
@@ -476,12 +495,12 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     });
     /* The two signatures, the guest's and the hotel's (Rule 46): 15 mm to sign
        in over each line, its label under it (the owner, 2 December). */
-    y += 25 + 42.5;
+    y += 25 + G + 42.5;
     rule(y, INK, 0.6, M, M + 200);
     text("Guest's signature", M, y + 4, { size: 7.6, bold: true, width: 200 });
     rule(y, INK, 0.6, R - 200, R);
     text(`For ${f.supplier.name ?? "-"} - Authorised signatory`, R - 200, y + 4, { size: 7.6, bold: true, width: 200 });
-    y += 17;
+    y += 13 + G;
 
     /* The group's office at the foot (D27-215), as the voucher's. */
     rule(y, INK, 1.6);
@@ -490,7 +509,7 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     if (!test) text(`GSTIN ${f.supplier.gstin ?? "-"}`, M + half, y, { size: 7.2, color: GREY, width: half, align: "right" });
     y += 8.5;
     /* The office in one run, as the printed sheet since lane Z. */
-    y += text((office.length ? office : [f.supplier.address ?? ""]).join("  -  "), M, y, { size: 7, color: GREY, width: W - 150 });
+    y += text((office.length ? office : [f.supplier.address ?? ""]).join("  -  "), M, y, { size: 7, color: GREY, width: W });
     y += 4;
     y += text(`A computer-generated document, series ${f.finYear ?? "-"}. An issued tax invoice is not amended: `
       + "any correction is a credit note with its own number.", M, y, { size: 7, color: GREY, align: "center" });
@@ -548,7 +567,7 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
   const { start, count } = pdf.bufferedPageRange();
   for (let p = start; p < start + count; p += 1) {
     pdf.switchToPage(p);
-    text(`Page ${p - start + 1} of ${count}`, M, PH - 24, { size: 7, color: GREY, align: "right" });
+    text(`Page ${p - start + 1} of ${count}`, M, PH - M + 7, { size: 7, color: GREY, align: "right" });
   }
   pdf.end();
   return done;

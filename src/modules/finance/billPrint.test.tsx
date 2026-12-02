@@ -53,12 +53,14 @@ describe("the printed proforma bill", () => {
     })} />);
     const row = (label: string) => screen.getByText(label).closest("tr")!.textContent;
     expect(row("Bill To")).toContain("Acme Traders");
-    expect(row("Company")).toContain("Acme Traders");
+    /* Never the same name twice (lane Z2): the company is the Bill To. */
+    expect(document.querySelector("[data-bill-company]"), "no Company row repeating the Bill To").toBeNull();
+    expect(sheet().split("Acme Traders").length - 1).toBe(1);
     expect(document.querySelector("[data-bill-recipient-gstin]")!.textContent).toBe("Bill To GSTIN No27AAPFU0939F1ZV");
     expect(row("Bill To Address")).toContain("4 Park Street, Pune");
     unmount();
 
-    /* The owner, 2 December: Company and GSTIN always printed; none, blank. */
+    /* The owner, 2 December: a guest's own bill keeps Company and GSTIN as blank lines. */
     render(<BillPrint bill={bill()} />);
     expect(row("Bill To")).toContain("A Guest");
     for (const [label, r] of [["Company", "[data-bill-company]"], ["Bill To GSTIN No", "[data-bill-recipient-gstin]"]] as const) {

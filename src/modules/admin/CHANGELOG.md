@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · A test's PDF reader no longer loses a page (lane Z2)
+
+**Shipped:** `api/test/modules/admin/testHotels.test.ts`'s `pdfText` inflates a stream with `Z_SYNC_FLUSH`, as guest-messaging's: a stream whose compressed bytes end in a newline was trimmed and threw, and its page's text was lost. Test-only.
+**Proved:** 75/75 through dbq.
+**Commits:** branch dec02/invoice-polish.
+
+---
+
 ## 2026-12-02 · Sign-in: a user-ID person is not re-added by email; a leftover account is never handed on (lane F2, audit 8, 9)
 
 **Shipped:** (8) adding by email somebody whose row has a user ID is refused before Firebase is touched: "<email> signs in with the user ID <id>. Use their card." - before, a new account was made at the email and their row pointed at it, so the user ID signed in as nobody. (9) Edit › password for a user ID with no account makes it new, never adopts (`{ adopt: !user_id }`); an account already there is refused with the "taken" sentence. The add route deletes the Firebase account it MADE when its transaction then fails (best effort, logged; `identity.deleteAccount`); an adopted account is never deleted.
