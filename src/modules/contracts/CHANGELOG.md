@@ -11,6 +11,10 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
+
+**Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Contracts in the Back office's Sales and marketing (was Distribution). Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.
+
 ## 2026-11-07 · Allotments: rooms held under a contract (D27-383 item 8, built under D27-396; C-12 now built)
 
 **Asked for.** The master's build-all brief, item 8: a block of rooms of a type held for a company or travel agent over dates, at their contract rate, with a release (days before arrival) after which unpicked rooms go back on sale at the night audit, recorded; a pickup is a booking against it; Availability and the Calendar show held rooms as held, never as sold; an allotment never overbooks the hotel. With the rooming list and the waitlist (reservations' entry of the same day).

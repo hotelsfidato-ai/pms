@@ -406,7 +406,8 @@ describe("who may open the export", () => {
     const where = (label: string) =>
       menu.filter((s) => s.items.some((i) => i.label === label)).map((s) => s.label);
 
-    expect(where("Accounting export")).toEqual(["Reports"]);
+    /* The Reports place's Money group since the five places (2 December). */
+    expect(where("Accounting export")).toEqual(["Money"]);
 
     const notBuilt = menu.flatMap((s) => s.items).filter((i) => i.notBuilt).map((i) => i.to);
     expect(notBuilt).not.toContain("/coming-soon/accounting");

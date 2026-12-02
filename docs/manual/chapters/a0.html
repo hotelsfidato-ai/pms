@@ -158,9 +158,10 @@
   <table>
     <thead><tr><th style="width:32%">Part</th><th>What it does</th></tr></thead>
     <tbody>
-      <tr><td>The menu (dark, on the left)</td><td>Your working menu, in sections such as <span class="ui">Front desk</span> and <span class="ui">Bookings</span>. Click a section's name to fold or open it: one click does it, also for a section that starts folded (<span class="ui">Point of sale</span>, <span class="ui">Banquet</span>, <span class="ui">Laundry</span>, <span class="ui">Spa</span>, <span class="ui">Reports</span>, <span class="ui">System</span>, <span class="ui">Sales and marketing</span> and <span class="ui">Distribution</span>); the computer remembers. A folded section shows how many screens it holds. The section holding the screen you are on never folds. Only the Front office menu starts with sections folded; the Restaurant's and Settings' menus are short, and start open. <span class="ui">Collapse</span> at the foot shrinks the menu to icons.</td></tr>
+      <tr><td>The menu (dark, on the left)</td><td>Your working menu for the place you are in (A0.4), in groups such as <span class="ui">Rooms</span> and <span class="ui">Bookings</span>. Click a group's name to fold or open it: one click does it, also for a group that starts folded (<span class="ui">Banquet</span>, <span class="ui">Laundry</span> and <span class="ui">Spa</span>); the computer remembers. A folded group shows how many screens it holds. The group holding the screen you are on never folds. <span class="ui">Collapse</span> at the foot shrinks the menu to icons.</td></tr>
       <tr><td><span class="ui">Find a screen…</span> (top)</td><td>Finds any screen you may open, and guests and bookings (A0.6). <kbd>Ctrl</kbd> <kbd>K</kbd> opens it from anywhere.</td></tr>
-      <tr><td>The space switcher (top right)</td><td><span class="ui">Front office</span> · <span class="ui">Restaurant</span> · <span class="ui">Settings</span>. Only shown to people who have two or more (A0.4).</td></tr>
+      <tr><td>The places (top right)</td><td><span class="ui">Front office</span> · <span class="ui">Restaurant</span> · <span class="ui">Reports</span> · <span class="ui">Back office</span> · <span class="ui">Setup</span>; below a wide screen, one button naming the place you are in. Only shown to people who have two or more (A0.4).</td></tr>
+      <tr><td><span class="ui">New booking</span> (top right)</td><td>On every Front office screen, for whoever may make a booking (A0.4). On a phone, the orange <b>+</b> at the foot.</td></tr>
       <tr><td>The bell</td><td>Your notifications: things the system or a colleague wants you to know. While some are unread, the browser tab shows how many in front of its name, for example <span class="msg">“(2) Dashboard · …”</span>, so a tab in the background shows it too.</td></tr>
       <tr><td>Your name and role</td><td>The account menu: your property, where you start, Start here, and <span class="ui">Sign out</span>.</td></tr>
       <tr><td>A yellow line under the top bar</td><td>Only when the hotel's business date is behind the real date, on every screen, with a link to <span class="ui">Night audit</span> for those who may open it (A1.1).</td></tr>
@@ -170,9 +171,9 @@
   </table>
 
   <figure class="shot" id="fig-A0-4">
-    <img src="img/A0-4.png" alt="The Dashboard with the frame every screen shares: the menu, Find a screen, the space switcher, the bell, the account menu, the business date and Collapse">
+    <img src="img/A0-4.png" alt="The Dashboard with the frame every screen shares: the menu, Find a screen, the places, the bell, the account menu, the business date and Collapse">
     <figcaption><b>Figure A0-4.</b> The frame every screen shares.</figcaption>
-    <ol class="callouts"><li>Menu</li><li>Find a screen</li><li>Space switcher</li><li>Notifications</li><li>Account menu</li><li>Business date and heading</li><li>Collapse the menu</li></ol>
+    <ol class="callouts"><li>Menu</li><li>Find a screen</li><li>The places</li><li>Notifications</li><li>Account menu</li><li>Business date and heading</li><li>Collapse the menu</li></ol>
   </figure>
 
   <figure class="shot" id="fig-A0-5">
@@ -190,60 +191,65 @@
   <p><b>An empty list offers the next step.</b> Where the words name a screen or a button (<span class="msg">“No rooms set up yet. Add them in Room types.”</span>), a button under them goes there: <span class="ui">Room types</span>, <span class="ui">New booking</span>, <span class="ui">Calendar</span>, <span class="ui">Arrivals</span>, <span class="ui">Add a checklist</span>. It shows only to people who may open that screen.</p>
 
   <p>Your menu is short on purpose. It lists the screens you work from, not everything you are allowed.
-     Everything else you may open is still one search away: if your menu leaves anything out, a <span class="ui">Find a screen</span> button sits at its foot.
+     Everything else you may open is still one search away: if your menus leave anything out, a <span class="ui">Find a screen</span> button sits at the menu's foot.
      The owner, Admin and GM also see entries marked <span class="ui">Not built yet</span>: services planned but not built. They open a page that says what the service will do.</p>
 
   <div class="box why">
     <h4>Why it works this way</h4>
     <p>A shorter menu per person, with nothing lost because every screen stays findable: the owner, 15 September. Housekeeping's menu gained Rooms and the kitchen manager's the Store in <span class="d">D22-19</span>.
-       Services not built yet sit in the section they will belong to, marked “Not built yet”, for the owner, admins and GMs only: <span class="d">D27-87</span>.
-       Sections that a property may not even have (banquet, laundry, spa, reports, system) start folded, and so do point of sale, sales and marketing and distribution: the owner, 19 September. A section opens or folds on the first click, even one that came folded, which the first click used to leave folded: <span class="d">D27-316</span>.</p>
+       Services not built yet sit in the group they will belong to, marked “Not built yet”, for the owner, admins and GMs only: <span class="d">D27-87</span>.
+       Groups that a property may not even have start folded: the owner, 19 September; since each place has its own short menu (2 December) that is the banquet, the laundry and the spa. A group opens or folds on the first click, even one that came folded, which the first click used to leave folded: <span class="d">D27-316</span>.</p>
   </div>
 
   <!-- A0.4 -->
-  <h2 id="a0-4"><span class="n">A0.4</span>The three spaces: Front office, Restaurant, Settings</h2>
-  <p>The system has three parts, each with its own menu. They are called <b>spaces</b>.</p>
+  <h2 id="a0-4"><span class="n">A0.4</span>The five places: Front office, Restaurant, Reports, Back office, Setup</h2>
+  <p>The system has five parts, each with its own menu. They are called <b>places</b>. The top bar names them; the menu on the left is always the menu of the place you are in.</p>
   <table>
-    <thead><tr><th style="width:18%">Space</th><th style="width:34%">What is in it</th><th style="width:20%">Opens on</th><th>Who has it</th></tr></thead>
+    <thead><tr><th style="width:16%">Place</th><th style="width:40%">What is in its menu</th><th style="width:18%">Opens on</th><th>Who has it</th></tr></thead>
     <tbody>
-      <tr><td>Front office</td><td>Rooms, bookings, guests, bills, housekeeping, reports: the hotel's work.</td><td>The <span class="ui">Dashboard</span></td><td>Everybody except the waiter, the chef and the kitchen manager.</td></tr>
-      <tr><td>Restaurant</td><td><span class="ui">Tables</span>, <span class="ui">Table bookings</span>, <span class="ui">Till</span>, <span class="ui">Terminal</span>, <span class="ui">Kitchen</span>, <span class="ui">Menu</span>, <span class="ui">Close restaurant day</span>, <span class="ui">Charges to rooms</span>, <span class="ui">Restaurant setup</span> (each person sees their own share).</td><td>The top of your Restaurant menu</td><td>Owner, Admin, GM, Hotel Manager, Accountant, Viewer. Reception only where the hotel has <b>“Reception can use the POS”</b> on. The waiter, the chef and the kitchen manager have the Restaurant <b>only</b>. Nobody, at a hotel without a restaurant.</td></tr>
-      <tr><td>Settings</td><td>How the hotel is set up, in groups: <span class="ui">Property</span>, <span class="ui">Rooms</span>, <span class="ui">Rates and tax</span>, <span class="ui">Money</span>, <span class="ui">Lists</span>, <span class="ui">Front desk</span>, <span class="ui">Messages</span>, <span class="ui">People and security</span>, <span class="ui">Modules and connections</span>.</td><td>The first settings page you may open (for the owner, <span class="ui">Profile</span>)</td><td>Owner, Admin and GM.</td></tr>
+      <tr><td>Front office</td><td>The desk's day, in seven groups: <span class="ui">Home</span> (<span class="ui">Dashboard</span>, <span class="ui">Approvals</span>, <span class="ui">Notifications</span>) · <span class="ui">Rooms</span> (<span class="ui">Rooms</span>, <span class="ui">Calendar</span>) · <span class="ui">Bookings</span> (<span class="ui">New booking</span>, <span class="ui">All bookings</span>, <span class="ui">Arrivals</span>, <span class="ui">In house</span> with <span class="ui">Due out</span>, the departures, <span class="ui">Walk-ins</span>, <span class="ui">Groups</span>, <span class="ui">CRS bookings</span>, <span class="ui">Waitlist</span>) · <span class="ui">Guests</span> (<span class="ui">Guests</span>, <span class="ui">Guest requests</span>, <span class="ui">Lost property</span>, <span class="ui">Online check-in</span>, <span class="ui">Guest messages</span>) · <span class="ui">Cashiering</span> (<span class="ui">Folios</span>, <span class="ui">Invoices</span>, <span class="ui">Payments</span>, <span class="ui">Cashiering</span>, <span class="ui">Company accounts</span>, <span class="ui">Form III</span>) · <span class="ui">Housekeeping</span> (<span class="ui">Housekeeping</span>, <span class="ui">Work orders</span>, <span class="ui">Checklists</span>, <span class="ui">Minibar</span>, <span class="ui">Wake-up calls</span>) · <span class="ui">Night audit</span>.</td><td>The <span class="ui">Dashboard</span>, or where you start (A0.2)</td><td>Everybody except the waiter, the bar, the chef and the kitchen manager.</td></tr>
+      <tr><td>Restaurant</td><td><span class="ui">Tables</span>, <span class="ui">Table bookings</span>, <span class="ui">Till</span>, <span class="ui">Bill history</span>, <span class="ui">Terminal</span>, <span class="ui">Kitchen</span>, <span class="ui">Menu</span>, <span class="ui">Close restaurant day</span>, <span class="ui">Charges to rooms</span>, <span class="ui">Restaurant setup</span> (each person sees their own share).</td><td>The top of your Restaurant menu</td><td>Owner, Admin, GM, Hotel Manager, Accountant, Viewer. Reception only where the hotel has <b>“Reception can use the POS”</b> on. The waiter, the bar, the chef and the kitchen manager have the Restaurant <b>only</b>. Nobody, at a hotel without a restaurant.</td></tr>
+      <tr><td>Reports</td><td><span class="ui">All reports</span> at the top, then every report in groups: <span class="ui">Front office</span>, <span class="ui">Statistics</span>, <span class="ui">Money</span>, <span class="ui">Tax</span>, <span class="ui">Restaurant</span>, <span class="ui">Store and equipment</span>. A <span class="ui">Find a report</span> box above them narrows the list as you type (A11).</td><td><span class="ui">All reports</span></td><td>Whoever reads reports and has no shortened menu: Owner, Admin, GM, Hotel Manager, Accountant, Revenue Manager, Viewer. Everybody else finds the reports they may open with Find a screen.</td></tr>
+      <tr><td>Back office</td><td><span class="ui">Finance</span> (<span class="ui">Cash deposits</span>, <span class="ui">Supplier dues</span>) · <span class="ui">Stores and purchasing</span> (<span class="ui">Store</span>, <span class="ui">Inventory</span>, <span class="ui">Equipment</span>, <span class="ui">Places and suppliers</span>, <span class="ui">Purchasing</span>) · <span class="ui">CRM</span> (<span class="ui">Companies and agents</span>, <span class="ui">Reviews</span>, <span class="ui">Guest feedback</span>, <span class="ui">Guest 360</span>, <span class="ui">Possible same person</span>) · <span class="ui">Sales and marketing</span> (<span class="ui">Leads and WhatsApp</span>, <span class="ui">Marketing</span>, <span class="ui">Loyalty</span>, <span class="ui">Contracts</span>, <span class="ui">Revenue outlook</span>) · <span class="ui">Banquet</span>, <span class="ui">Laundry</span>, <span class="ui">Spa</span> where the hotel has them · <span class="ui">Across properties</span>.</td><td>The top of your Back office menu</td><td>Whoever has a screen there: the managers and the Accountant, the Inventory Manager and Housekeeping (the Store), and reception where the hotel has laundry on (<span class="ui">Dockets</span>).</td></tr>
+      <tr><td>Setup</td><td>How the hotel is set up, in groups: <span class="ui">Property</span>, <span class="ui">Rooms</span>, <span class="ui">Rates and tax</span>, <span class="ui">Money</span>, <span class="ui">Lists</span>, <span class="ui">Front desk</span>, <span class="ui">Messages</span>, <span class="ui">People and security</span>, <span class="ui">Modules and connections</span>; then <span class="ui">System</span>. <span class="ui">Rates</span>, <span class="ui">Cancellation terms</span>, <span class="ui">Booking sources</span>, <span class="ui">Channel manager</span> and <span class="ui">People</span> open inside Setup. Its own pages' addresses start with <code>/settings/</code> (A17).</td><td>The first page you may open (for the owner, <span class="ui">Profile</span>)</td><td>Owner, Admin and GM; and whoever may open one of its screens, for example the Hotel Manager (<span class="ui">Rates</span>, <span class="ui">Cancellation terms</span>).</td></tr>
     </tbody>
   </table>
 
-  <h3>To move between spaces</h3>
+  <h3>To move between places</h3>
   <ol class="steps">
-    <li>Find the switcher: at a desk or tablet it is in the top bar; on a phone it is at the top of the menu drawer (A0.7).</li>
-    <li>Click the space's name. The highlighted name is the space you are in.</li>
-    <li>In Settings, <span class="ui">Back to front office</span> at the top of the menu also takes you back.</li>
+    <li>On a wide desk screen the five names are in the top bar, the one you are in highlighted: click another. On a smaller screen and on a phone, the top bar shows one button with the place you are in, for example <span class="ui">Front office</span> with a small arrow: click it and choose a place.</li>
+    <li>In Setup, <span class="ui">Back to front office</span> at the top of the menu also takes you back.</li>
   </ol>
-  <p>In Settings, an entry with a small arrow (↗) opens a Front office screen, for example <span class="ui">Rates</span> or <span class="ui">Cancellation terms</span>. It takes you out of Settings.</p>
-  <p>The Restaurant's own menu section is <span class="ui">Point of sale</span>. The waiter, the chef and the kitchen manager have the Restaurant only, so their whole working menu is there: <span class="ui">Guest requests</span> as well, <span class="ui">Kitchen stock</span> for the chef and the kitchen manager, and for the kitchen manager the <span class="ui">Store</span>.</p>
+  <p>The place follows the screen: open a screen from Find a screen, a link or a bookmark, and the top bar and the menu change to that screen's place. In Setup, an entry with a small arrow (↗) opens a screen of another place, for example <span class="ui">Guest messages</span> (Front office) or <span class="ui">CRS bookings</span>. It takes you out of Setup.</p>
+  <p>In every place, a group's name folds or opens it with one click; the computer remembers. A folded group shows how many screens it holds, and the group holding the screen you are on never folds. Everything starts open except <span class="ui">Banquet</span>, <span class="ui">Laundry</span> and <span class="ui">Spa</span> in the Back office.</p>
+  <p>The Restaurant's own menu group is <span class="ui">Point of sale</span>. The waiter, the bar, the chef and the kitchen manager have the Restaurant only, so their whole working menu is there: <span class="ui">Notifications</span> and <span class="ui">Guest requests</span> as well, <span class="ui">Kitchen stock</span> for the chef and the kitchen manager, and for the kitchen manager the <span class="ui">Store</span>.</p>
+
+  <h3>+ New booking</h3>
+  <p>On every Front office screen, the top bar has <span class="ui">New booking</span> for whoever may make a booking. It opens New booking (A2). On a phone it is the orange <b>+</b> in the middle of the bar at the foot of the screen (A0.7).</p>
 
   <figure class="shot" id="fig-A0-6">
-    <img src="img/A0-6.png" alt="The Settings space for the owner: Settings highlighted in the switcher, Back to front office, the Property group, and the arrow mark beside Rates">
-    <figcaption><b>Figure A0-6.</b> The Settings space and its own menu.</figcaption>
-    <ol class="callouts"><li>The switcher</li><li>Back to front office</li><li>Settings' groups</li><li>A link that leaves Settings (↗), here beside Rates</li></ol>
+    <img src="img/A0-6.png" alt="The Setup place for the owner: Setup highlighted in the top bar, Back to front office, the Property group, and Rates in the Rates and tax group">
+    <figcaption><b>Figure A0-6.</b> The Setup place and its own menu.</figcaption>
+    <ol class="callouts"><li>The places</li><li>Back to front office</li><li>Setup's groups</li><li>A link that leaves Setup (↗)</li></ol>
   </figure>
 
   <figure class="shot" id="fig-A0-7">
-    <img src="img/A0-7.png" alt="The Restaurant space for the General Manager: Restaurant highlighted in the switcher, the Point of sale menu, and Tables">
-    <figcaption><b>Figure A0-7.</b> The Restaurant space. Its addresses start with <code>/pos/</code>.</figcaption>
-    <ol class="callouts"><li>The switcher</li><li>The Restaurant's menu, Point of sale</li></ol>
+    <img src="img/A0-7.png" alt="The Restaurant place for the General Manager: Restaurant highlighted in the top bar, the Point of sale menu, and Tables">
+    <figcaption><b>Figure A0-7.</b> The Restaurant place. Its addresses start with <code>/pos/</code>.</figcaption>
+    <ol class="callouts"><li>The places</li><li>The Restaurant's menu, Point of sale</li></ol>
   </figure>
 
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
-      <li>No switcher at all? You have one space only. Housekeeping, the Inventory Manager and the Revenue Manager work in the Front office alone; the waiter, the chef and the kitchen manager in the Restaurant alone.</li>
-      <li>The Hotel Manager has Front office and Restaurant, not Settings.</li>
-      <li>The spaces change only how the menu is grouped. They do not change who may open a screen.</li>
+      <li>No place button at all? You have one place only: the waiter, the bar, the chef and the kitchen manager work in the Restaurant alone.</li>
+      <li>A place you have nothing in is not shown. Reception has no Reports place: the reports reception may open are one search away (A0.6).</li>
+      <li>The places change only how the menu is grouped. They do not change who may open a screen, and no address changed.</li>
     </ul>
   </div>
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Three spaces, each with its own menu, and who switches: <span class="d">D27-249</span>. The details (↗ links in Settings, the Accountant and the Viewer getting Front office and Restaurant, the restaurant staff keeping one space with no switcher, the switcher at the top of the phone's menu drawer): <span class="d">D27-256</span>.</p>
+    <p>Three spaces, each with its own menu, and who switches: <span class="d">D27-249</span>, <span class="d">D27-256</span>. Five places, the daily seven groups in the Front office, Reports and the Back office as places of their own, and Settings called Setup in the top bar: the owner's plan of 2 December, after the eZee study (one daily menu, the reports and the configuration each in their own place, + Add reservation on every screen). The Front office had grown to sixteen sections, and the six things the desk does all day were lost among them.</p>
   </div>
 
   <!-- A0.5 -->
@@ -254,9 +260,9 @@
 
   <h3>If you work at more than one property</h3>
   <ul>
-    <li><b>Account menu.</b> Under <span class="ui">Property</span>, each property you may work in is listed; a tick marks the chosen one. Click another and <b>the same screen opens for that hotel</b>: the address, the lists and the business date change together. On one record (a guest's bill, one equipment item) you land on that hotel's matching list instead (In house, Equipment). If you may not open that screen at the other hotel, its first screen opens. On the Dashboard and in Settings, the screen stays and the property changes.</li>
+    <li><b>Account menu.</b> Under <span class="ui">Property</span>, each property you may work in is listed; a tick marks the chosen one. Click another and <b>the same screen opens for that hotel</b>: the address, the lists and the business date change together. On one record (a guest's bill, one equipment item) you land on that hotel's matching list instead (In house, Equipment). If you may not open that screen at the other hotel, its first screen opens. On the Dashboard and in Setup, the screen stays and the property changes.</li>
     <li><b>Dashboard.</b> A <span class="ui">Property</span> box at the top right picks which hotel the Dashboard's figures are for. It changes the Dashboard only; the rest of the system stays on the property it was on. <span class="ui">New booking</span> beside it books at the property chosen there. The four tiles at the top then open that hotel's lists (A1.2).</li>
-    <li><b>The owner and Admin.</b> <span class="ui">All properties</span>, in the <span class="ui">Across properties</span> section of the menu, shows every property on one page. Click a property's name to open its Rooms.</li>
+    <li><b>The owner and Admin.</b> <span class="ui">All properties</span>, in the Back office's <span class="ui">Across properties</span> group, shows every property on one page. Click a property's name to open its Rooms.</li>
   </ul>
 
   <h3>A test hotel</h3>
@@ -294,7 +300,7 @@
   </ol>
   <p><b>The desk's jobs by the words you say.</b> <span class="msg">new booking</span> opens New booking, <span class="msg">walk in</span> Walk-ins, <span class="msg">check in</span> Arrivals, and <span class="msg">settle</span> or <span class="msg">check out</span> Due out: <kbd>Ctrl</kbd> <kbd>K</kbd>, the word, <kbd>Enter</kbd>.</p>
   <p><b>The <kbd>/</kbd> key</b> puts the cursor in the screen's own search box (All bookings, Guests and every list with one), unless you are already typing somewhere.</p>
-  <p>Each line shows the screen's section on the right (not on a phone). A screen that is yours to open but not in your menu says <span class="msg">“Not in your menu”</span>. A service not built yet says <span class="msg">“Not built yet”</span>.</p>
+  <p>Each line shows, on the right (not on a phone), the place and the group the screen is in, for example <span class="msg">“Reports · Tax”</span> or <span class="msg">“Front office · Bookings”</span>. A screen that is yours to open but not in your menu says <span class="msg">“Not in your menu”</span>. A service not built yet says <span class="msg">“Not built yet”</span>.</p>
 
   <h3>To find a guest or a booking</h3>
   <ol class="steps">
@@ -306,9 +312,9 @@
   <p>If nothing matches: <span class="msg">“Nothing called that. Try a shorter word, or what a guest would call it.”</span> (For somebody who does not work with bookings it says <span class="msg">“No screen called that”</span>.)</p>
 
   <figure class="shot" id="fig-A0-8">
-    <img src="img/A0-8.png" alt="Find a screen open over Reception's Dashboard with audit typed: Night audit and Night audit report, each Not in your menu, under Reports">
+    <img src="img/A0-8.png" alt="Find a screen open over Reception's Dashboard with audit typed: Night audit and Night audit report, each Not in your menu, with its place and group">
     <figcaption><b>Figure A0-8.</b> Find a screen, finding a screen that is not in the menu.</figcaption>
-    <ol class="callouts"><li>Type here</li><li>Not in your menu, still yours to open</li><li>The section it belongs to</li><li>Enter opens the highlighted line</li></ol>
+    <ol class="callouts"><li>Type here</li><li>Not in your menu, still yours to open</li><li>The place and group it belongs to</li><li>Enter opens the highlighted line</li></ol>
   </figure>
 
   <figure class="shot" id="fig-A0-9">
@@ -333,11 +339,13 @@
   <h2 id="a0-7"><span class="n">A0.7</span>At the desk and on a phone</h2>
   <p>It is the same system at the same address on every device. Only the layout changes with the width of the screen.</p>
   <table>
-    <thead><tr><th style="width:20%">&nbsp;</th><th>Wide: a desk computer (1024 px and wider)</th><th>Medium: a tablet held upright (640 to 1023 px)</th><th>Phone (under 640 px)</th></tr></thead>
+    <thead><tr><th style="width:20%">&nbsp;</th><th>Wide: a desk computer (1024 px and wider)</th><th>Medium: a tablet held upright (768 to 1023 px)</th><th>Phone (under 768 px)</th></tr></thead>
     <tbody>
-      <tr><td>Menu</td><td>Always on the left</td><td colspan="2">Hidden; open it with the menu button (☰, <span class="ui">Open navigation</span>) at the top left</td></tr>
-      <tr><td>Space switcher</td><td colspan="2">In the top bar</td><td>At the top of the menu drawer</td></tr>
-      <tr><td>Find a screen</td><td>A box with <kbd>Ctrl</kbd> <kbd>K</kbd></td><td>A box</td><td>A magnifying glass</td></tr>
+      <tr><td>Menu</td><td>Always on the left</td><td>Hidden; open it with the menu button (☰, <span class="ui">Open navigation</span>) at the top left</td><td>Hidden; <span class="ui">More</span> in the bar at the foot opens it, as does ☰ at the top left</td></tr>
+      <tr><td>The places</td><td>The five names in the top bar from 1536 px; below that, one button naming the place you are in</td><td colspan="2">One button in the top bar naming the place you are in</td></tr>
+      <tr><td>New booking</td><td colspan="2">In the top bar, on Front office screens</td><td>The orange <b>+</b> in the bar at the foot</td></tr>
+      <tr><td>The bar at the foot</td><td colspan="2">None</td><td><span class="ui">Home</span> · <span class="ui">Rooms</span> · <b>+</b> (New booking) · <span class="ui">Housekeeping</span> · <span class="ui">More</span>, each shown only to whoever may open it. Not on the Terminal, the Kitchen's screen or for somebody with the Restaurant alone. The page ends above it, so nothing hides behind it.</td></tr>
+      <tr><td>Find a screen</td><td>A box with <kbd>Ctrl</kbd> <kbd>K</kbd> from 1280 px; a magnifying glass below</td><td colspan="2">A magnifying glass</td></tr>
       <tr><td>Lists (Arrivals, In house…)</td><td colspan="2">A table or cards: your choice, with the two small buttons beside the search box (<span class="ui">Show as a table</span>, <span class="ui">Show as cards</span>). This device remembers it.</td><td>Always cards</td></tr>
       <tr><td>Rooms</td><td>Four tiles across, five from 1280 px</td><td colspan="2">Two across</td></tr>
       <tr><td>Calendar</td><td>The whole fortnight</td><td>The fortnight; if it does not fit, the chart scrolls sideways inside itself</td><td>Three nights and the edge of a fourth; swipe night by night. The room column stays put.</td></tr>
@@ -347,15 +355,15 @@
   <p>Two things follow you to every device, because they are saved on the server: where you start (A0.2), and whether Rooms and Calendar are grouped by <span class="ui">Room type</span> or <span class="ui">Floor</span> (A1.7).</p>
 
   <figure class="shot phone" id="fig-A0-10">
-    <img src="img/A0-10.png" alt="The Dashboard on a phone: the menu button, the magnifying glass, the bell and the round avatar across the top">
-    <figcaption><b>Figure A0-10.</b> The top bar on a phone.</figcaption>
-    <ol class="callouts"><li>Open the menu</li><li>Find a screen</li><li>Notifications</li><li>Account menu</li></ol>
+    <img src="img/A0-10.png" alt="The Dashboard on a phone: the menu button, the magnifying glass, the place button, the bell and the round avatar across the top; Home, Rooms, the orange plus, Housekeeping and More across the foot">
+    <figcaption><b>Figure A0-10.</b> The top bar and the bar at the foot on a phone.</figcaption>
+    <ol class="callouts"><li>Open the menu</li><li>Find a screen</li><li>The place you are in</li><li>Notifications</li><li>Account menu</li><li>The bar at the foot, with New booking (+)</li></ol>
   </figure>
 
   <figure class="shot phone" id="fig-A0-11">
-    <img src="img/A0-11.png" alt="The menu drawer open on a phone: Front office, Restaurant and Settings at the top, the menu, Find a screen at the foot">
-    <figcaption><b>Figure A0-11.</b> The menu drawer on a phone.</figcaption>
-    <ol class="callouts"><li>The space switcher</li><li>The menu</li><li>Find a screen</li></ol>
+    <img src="img/A0-11.png" alt="The menu drawer open on a phone: the Front office's groups, Find a screen at the foot">
+    <figcaption><b>Figure A0-11.</b> The menu drawer on a phone: the place's whole menu.</figcaption>
+    <ol class="callouts"><li>The menu</li><li>Find a screen</li></ol>
   </figure>
 
   <figure class="shot phone" id="fig-A0-12">

@@ -15,6 +15,12 @@ Work that touches the core or several services still goes in the root
 
 - `index.ts` exports `getMessageSwitches` and `setMessageSwitch`: Setup → Modules draws Online check-in's switch, saved through this service's route.
 
+---
+
+## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
+
+**Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Guest messages in the Front office's Guests group. Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.
+
 ## 2026-12-02 · Every voucher that goes is kept (lane S, the owner's 2 December)
 
 See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.

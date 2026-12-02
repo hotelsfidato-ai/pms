@@ -2,12 +2,14 @@ import { Hotel, UserCog, Settings, Plug, Terminal, Activity, CalendarClock } fro
 import { can, canAccess } from "@/lib/permissions";
 import type { ServiceNavEntry } from "@/components/app/navigation";
 
-/* Administration's menu entries — Across properties, and Administration
-   under System. Assembled by `navigation.ts`. */
+/* Administration's menu entries — Properties in the Back office's Across
+   properties; People and the rest in Setup (2 December). Assembled by `navigation.ts`. */
 export const nav: ServiceNavEntry[] = [
   { section: "across-properties", order: 10,
     label: "Properties", to: "/properties", icon: Hotel, resource: "hotel", matchPrefix: true },
-  { section: "across-properties", order: 20,
+  /* People is Setup's (the plan's "People and roles"): the console's People
+     and security group links it, and it opens there (2 December). */
+  { section: "system", order: 15,
     label: "People", to: "/people", icon: UserCog, resource: "user",
     keywords: ["staff", "users", "password", "team"], matchPrefix: true },
   /* D27-213, D27-214: ONE place for settings. "Settings" replaces

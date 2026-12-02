@@ -25,17 +25,15 @@ const EXPORTS_THE_BOOKS = (role: Role): boolean =>
   role === "owner" || role === "admin" || role === "gm" || role === "finance";
 
 export const nav: ServiceNavEntry[] = [
-  /* `listed: false`, like most of the Reports section: reachable by its
-     address and by "Find a screen", not pinned into anybody's shortened
-     menu. Those lists are the owner's own, chosen on 15 September, and
-     adding to one is their call rather than this chat's.
+  /* In the Reports place's Money group (2 December); in nobody's working
+     menu - those lists are the owner's own, chosen on 15 September.
 
      Order 140: the foot of the section, after the last report. 80 was
      taken by Yearly statistics and `navigation.test.ts` refused the
      clash - correctly, because two entries on one number order
      themselves by whichever service happens to be spread first. */
-  { section: "reports", order: 140,
+  { section: "reports-money", order: 140,
     label: "Accounting export", to: "/reports/accounting", icon: Calculator,
-    resource: "report", canSee: EXPORTS_THE_BOOKS, listed: false,
+    resource: "report", canSee: EXPORTS_THE_BOOKS,
     keywords: ["tally", "accounts", "ledger", "export", "accountant", "day book", "gst"] },
 ];

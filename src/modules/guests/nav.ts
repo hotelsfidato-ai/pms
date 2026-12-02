@@ -2,12 +2,12 @@ import { Users, Building2, Plug, ShieldAlert } from "lucide-react";
 import type { ServiceNavEntry } from "@/components/app/navigation";
 import { can } from "@/lib/permissions";
 
-/* Guests and companies — entries in three sections (Guests & CRM,
-   Configuration, Finance). Assembled by `navigation.ts`. Guests and
+/* Guests and companies — entries in four sections (the Front office's Guests
+   and Cashiering, the Back office's CRM, Setup's Property setup; 2 December). Assembled by `navigation.ts`. Guests and
    Companies and agents moved from Bookings to Guests & CRM on 21 September
    (the owner's decision). */
 export const nav: ServiceNavEntry[] = [
-  { section: "guests-crm", order: 10, workingMenus: ["front_desk"],
+  { section: "guests", order: 10, workingMenus: ["front_desk"],
     label: "Guests", to: "/guests", icon: Users, resource: "customer", matchPrefix: true },
   /* ⚠ THIS SAID "BOOKING SOURCES" AND THERE ARE NOW TWO OF THOSE.
      It was renamed from "Companies" for a good reason at the time —
@@ -36,7 +36,7 @@ export const nav: ServiceNavEntry[] = [
      deadline gets missed. It sits where somebody will see it.
      D25-38: it shows passport numbers, so only the people who check guests in
      see it - who may record Form C, the server's own rule (roleGate GUEST_ID). */
-  { section: "finance", order: 60,
+  { section: "cashiering", order: 60,
     label: "Form III", to: "/h/:code/form-c", icon: ShieldAlert, resource: "customer",
     canSee: (role) => can(role, "edit", "customer"),
     keywords: ["foreign", "frro", "passport", "form c"] },

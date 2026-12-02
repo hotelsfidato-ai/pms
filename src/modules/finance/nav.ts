@@ -2,22 +2,23 @@ import { Receipt, FileText, Wallet, Building2, PiggyBank } from "lucide-react";
 import type { ServiceNavEntry } from "@/components/app/navigation";
 import { can } from "@/lib/permissions";
 
-/* Finance's menu entries — the Finance section. "Folio" is finance's word;
+/* Finance's menu entries. What the desk uses all day is the Front office's
+   Cashiering group; Cash deposits stays in the Back office's Finance (2 December). "Folio" is finance's word;
    the desk says "bill" (owner, 15 September). Assembled by `navigation.ts`. */
 export const nav: ServiceNavEntry[] = [
-  { section: "finance", order: 10,
+  { section: "cashiering", order: 10,
     label: "Folios", to: "/h/:code/folios", icon: Receipt, resource: "invoice",
     keywords: ["bill", "bills", "folio"], matchPrefix: true },
-  { section: "finance", order: 20,
+  { section: "cashiering", order: 20,
     label: "Invoices", to: "/h/:code/invoices", icon: FileText, resource: "invoice",
     keywords: ["tax invoice", "gst invoice"], matchPrefix: true },
-  { section: "finance", order: 30,
+  { section: "cashiering", order: 30,
     label: "Payments", to: "/h/:code/payments", icon: Wallet, resource: "payment",
     keywords: ["receipts", "money in"] },
   /* The drawer somebody is holding right now. Beside the folios and
      payments it reconciles against, not under reports — a report is
      read afterwards, this is used during the shift. */
-  { section: "finance", order: 40, workingMenus: ["front_desk"],
+  { section: "cashiering", order: 40, workingMenus: ["front_desk"],
     label: "Cashiering", to: "/h/:code/cashiering", icon: Wallet, resource: "payment",
     /* Only for whoever may run a drawer: the server's rule (roleGate.ts
        DRAWER, `payment` create). The Viewer reads payments but was offered
@@ -31,7 +32,7 @@ export const nav: ServiceNavEntry[] = [
     label: "Cash deposits", to: "/h/:code/cash-deposits", icon: PiggyBank, resource: "payment",
     canSee: (role) => ["owner", "admin", "gm", "finance", "read_only"].includes(role),
     keywords: ["bank deposit", "deposit slip", "cash to bank"] },
-  { section: "finance", order: 50,
+  { section: "cashiering", order: 50,
     label: "Company accounts", to: "/h/:code/city-ledger", icon: Building2, resource: "invoice",
     /* Money owed (D27-145): the server asks `invoice` view of it, so the
        revenue manager, who holds `commission` for Booking sources, does not

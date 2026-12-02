@@ -10,7 +10,7 @@ import { useRole } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { getModules, queryKeys, type Stay } from "@/data/repositories";
 import { listStays, STAY_LABEL } from "@/modules/front-desk";
-import { navigationFor, sidebarFor, spacesFor, type NavItem } from "./navigation";
+import { navigationFor, sidebarFor, spacesFor, PLACE_NAMES, type NavItem } from "./navigation";
 
 /* ══════════════════════════════════════════════════════════════════
    FIND A SCREEN — the other half of a shorter menu
@@ -42,7 +42,7 @@ import { navigationFor, sidebarFor, spacesFor, type NavItem } from "./navigation
 interface Entry {
   item: NavItem;
   section: string;
-  /** In this person's own menu. The rest are theirs to open, just not listed. */
+  /** In the menu of one of this person's places. The rest are theirs to open, just not listed. */
   listed: boolean;
 }
 
@@ -61,9 +61,10 @@ function entriesFor(role: Parameters<typeof navigationFor>[0], code: string, mod
       for (const entry of [item, ...(item.children ?? [])]) {
         if (seen.has(entry.to)) continue;
         seen.add(entry.to);
-        /* A console group says it is Settings': "Front desk" is a section of the
-           Front office too. */
-        const name = section.space === "settings" ? `Settings · ${section.label}` : section.label ?? "";
+        /* The place first (2 December): "Front office · Bookings", "Setup ·
+           Money" - a group's name alone may be another place's too. */
+        const place = PLACE_NAMES[section.space ?? "front"];
+        const name = section.label ? `${place} · ${section.label}` : place;
         out.push({ item: entry, section: name, listed: listed.has(entry.to) });
       }
     }

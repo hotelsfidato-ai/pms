@@ -12,6 +12,10 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
+
+**Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Revenue outlook in the Back office's Sales and marketing (Rates is Setup's now). Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.
+
 ## 2026-10-12 · "Rates", not "the Rate calendar" (the owner's D27-307 (4))
 
 **Shipped:** `pages/Outlook.tsx`: "Nothing here changes a price - Rates does

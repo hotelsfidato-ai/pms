@@ -25,6 +25,12 @@ Work that touches the core or several services still goes in the root
 
 **Left open:** the page stays at `/settings/connections/modules` (Modules and connections), not moved under Property: lane N is moving places.
 
+---
+
+## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
+
+**Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** People moves to Setup (the System section, linked by the console's People and security); Properties stays in Across properties, now the Back office's. Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.
+
 ## 2026-12-02 · The full reset takes the kept copies (lane S, the owner's 2 December)
 
 See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.

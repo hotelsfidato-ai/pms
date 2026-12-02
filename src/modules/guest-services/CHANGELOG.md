@@ -18,6 +18,12 @@ Work that touches the core or several services still goes in the root
 - `nav.ts`: `module:` on the three entries.
 - Proved: wakeAndLost.test.ts "wake-up calls switched off (287)".
 
+---
+
+## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
+
+**Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Guest requests and Lost property in the Front office's Guests group, Wake-up calls in its Housekeeping group. Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.
+
 ## 2026-10-15 · A room with a letter, in any case (the owner's D27-335) - GS-2
 
 Migration 226 ("room numbers in capitals"): `app.guest_room_phone_link` matches the room whatever its capitals; Lost property's Room box is a text keyboard and its lookup (`wakeAndLost.ts`) compares in capitals. `db/tests/modules/guest-services.sql` gains "a room with a letter, typed in small letters, finds the guest (D27-335)". The whole change: inventory's `CHANGELOG.md`, 15 October.
