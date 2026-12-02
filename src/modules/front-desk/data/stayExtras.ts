@@ -145,7 +145,7 @@ async function call<T>(
 export interface GuestMarks {
   stayedBefore: number;
   whatsappAgreed: boolean;
-  /** Record only (289): nothing goes to the guest by itself. Absent from an
+  /** Record only (288): nothing goes to the guest by itself. Absent from an
       older server: off. */
   recordOnly?: boolean;
 }
@@ -161,7 +161,7 @@ export async function getGuestMarks(hotelId: string, stayId: string): Promise<Gu
   }
 }
 
-/** Record only (289): the whole booking - every room of a group - follows. */
+/** Record only (288): the whole booking - every room of a group - follows. */
 export async function setRecordOnly(
   hotelId: string, stayId: string, on: boolean,
 ): Promise<Result<{ recordOnly: boolean }>> {

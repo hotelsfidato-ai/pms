@@ -37,7 +37,7 @@ export const SWITCHES = [
       + "an agent or a booking site goes by Send invoice." },
   { kind: "review", label: "Review request", on: false,
     when: "When a clerk presses Ask for a review, after check-out." },
-  /* Not a message: New booking's "Send nothing to the guest" starts on this (289). */
+  /* Not a message: New booking's "Send nothing to the guest" starts on this (288). */
   { kind: "record-only", label: "New bookings send nothing unless switched on", on: false,
     when: "On: every new booking is saved as record only - no voucher, check-in link or invoice goes to "
       + "the guest by itself - unless the clerk switches sending on for it. Off: they go as above." },

@@ -149,7 +149,7 @@ afterAll(async () => {
   await closePool();
 });
 
-describe("the training hotel sends, marked DEMO (289)", () => {
+describe("the training hotel sends, marked DEMO (288)", () => {
   it("a voucher email: [DEMO] and the DEMO line asked of the workflow, the PDF named DEMO-", async () => {
     const r = await attempt((c) => send(c, message(H.training)));
     expect(r.ok, r.ok ? "" : r.reason).toBe(true);
@@ -219,7 +219,7 @@ describe("the training hotel sends, marked DEMO (289)", () => {
   });
 });
 
-describe("record only: send nothing to the guest (289)", () => {
+describe("record only: send nothing to the guest (288)", () => {
   it("is off unless the hotel's default says on, and a booking may say either", async () => {
     const [plain] = await book("Plain");
     expect(await off(plain!.id)).toBe(false);

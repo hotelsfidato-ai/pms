@@ -32,7 +32,7 @@ export function SendCheckInLink({ hotelId, stayId }: { hotelId: string; stayId: 
   const connected = sent.data?.connected ?? false;
   /* NOTHING LEAVES A TEST HOTEL (the owner's D27-296 (4)): off, with the
      sentence the server refuses a send with (409) - but the training hotel's
-     goes, marked DEMO (289). */
+     goes, marked DEMO (288). */
   const test = useSendsNothing(hotelId);
   if (!sent.data?.onlineCheckIn) return null;
 

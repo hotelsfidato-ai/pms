@@ -16,7 +16,7 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
-## 2026-12-02 · Record only on the stay panel (lane X, migration 289)
+## 2026-12-02 · Record only on the stay panel (lane X, migration 288)
 
 **Asked for:** the owner, 2 December: a booking saved only to record it shows so, and can be changed later.
 **Shipped:** the booking's panel shows "Record only — nothing is sent" and, for whoever may change a booking, the tick "Send nothing to the guest (record only)" (`POST /stays/:id/record-only`, CHANGE_BOOKING; every room of the group follows). `guest-marks` answers `recordOnly`.

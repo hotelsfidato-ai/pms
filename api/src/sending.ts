@@ -202,7 +202,7 @@ export async function send(client: Client, message: Message): Promise<SendResult
   /* ⚠ D27-296: NOTHING LEAVES A TEST HOTEL - asked first, whatever is set up.
      Written down as the attempt's outcome (failed, in these words), so a
      sweep that counts its tries stops at its limit and the desk reads why.
-     ONE EXCEPTION (289, the owner, 2 December): the training hotel sends a
+     ONE EXCEPTION (288, the owner, 2 December): the training hotel sends a
      booking's own messages, each marked DEMO (`demoBody` below). */
   const { rows: [hotel] } = await client.query<{ test: boolean; training: boolean }>(
     "select app.is_test_hotel($1::uuid) as test, app.is_training_hotel($1::uuid) as training",
@@ -213,7 +213,7 @@ export async function send(client: Client, message: Message): Promise<SendResult
     return { ok: false, reason: NOTHING_SENT };
   }
 
-  /* RECORD ONLY (289): a booking saved to send nothing is sent nothing, unless
+  /* RECORD ONLY (288): a booking saved to send nothing is sent nothing, unless
      a clerk said yes to "Send anyway?". Not attempted, so not written down;
      the sweeps never ask for one (jobs.ts, invoices.ts). The guest's own
      sign-in code is the guest asking, and goes. */
@@ -291,7 +291,7 @@ export async function send(client: Client, message: Message): Promise<SendResult
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   DEMO (289): what the training hotel may send, and how it is marked
+   DEMO (288): what the training hotel may send, and how it is marked
 
    A booking's own messages only - the voucher both ways (the sweep, Send
    voucher, Send check-in link), the guest's sign-in code and the invoice
@@ -327,7 +327,7 @@ function demoBody(body: {
   if (body.files) body.files = body.files.map(named);
 }
 
-/** Said where a record-only booking is refused a message (289). */
+/** Said where a record-only booking is refused a message (288). */
 export const RECORD_ONLY = "This booking was saved as record only, so nothing is sent to the guest.";
 
 /** A desk press on a record-only booking: the question, answered 409 with
@@ -335,7 +335,7 @@ export const RECORD_ONLY = "This booking was saved as record only, so nothing is
 export const ASK_FIRST = "This booking was saved as record only. Send anyway?";
 export const askFirst = () => ({ ok: false as const, reason: ASK_FIRST, recordOnly: true as const });
 
-/** Is what this message is about a record-only booking (289)? */
+/** Is what this message is about a record-only booking (288)? */
 export async function recordOnly(client: Client, message: Pick<Message, "about" | "abouts">): Promise<boolean> {
   const about = message.about ?? message.abouts?.[0] ?? null;
   if (!about) return false;

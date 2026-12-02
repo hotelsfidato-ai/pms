@@ -16,7 +16,7 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
-## 2026-12-02 · Record only on New booking and Quick booking (lane X, migration 289)
+## 2026-12-02 · Record only on New booking and Quick booking (lane X, migration 288)
 
 **Asked for:** the owner, 2 December: "Add an option for not sending mail or WhatsApp - it's just for recording the data."
 **Shipped:** the switch "Send nothing to the guest (record only)" on New booking (under Guest agreed to WhatsApp) and Quick booking (above Payment), carried to More details; it starts on the hotel's `deskRules.recordOnly` (Settings > Guest messages). The booking route takes `messagesOff`; `makeBooking` saves it on every room, absent = the hotel's default (`app.new_bookings_send_nothing`). Send voucher on the Booked card asks "Send anyway?" for a record-only booking; the training hotel's Send voucher is on.

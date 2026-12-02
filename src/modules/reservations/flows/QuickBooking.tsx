@@ -131,7 +131,7 @@ export function QuickBooking({ hotelId, start, onClose }: {
   const [companyGuest, setCompanyGuest] = useState(false);
   const [company, setCompany] = useState<GuestCompany>({ name: "", gstin: "", address: "" });
   const [bookingSourceId, setBookingSourceId] = useState("");
-  /* Record only (289): starts on the hotel's default (Settings > Guest messages). */
+  /* Record only (288): starts on the hotel's default (Settings > Guest messages). */
   const [recordOnly, setRecordOnly] = useState(rules?.recordOnly === true);
   const [payKind, setPayKind] = useState<"none" | "advance" | "full">("none");
   const [advance, setAdvance] = useState("");

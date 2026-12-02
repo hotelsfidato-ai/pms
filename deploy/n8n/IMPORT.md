@@ -145,7 +145,7 @@ Connection health turns red, the PMS emails that address once (at most once
 an hour per connection). Empty: no alert emails. It needs the
 `health-alert` draft in the workflow, below.
 
-### The 2 December change: the training hotel's emails marked DEMO (289)
+### The 2 December change: the training hotel's emails marked DEMO (288)
 
 A NEW node, nothing else changed: **Mark DEMO**, a Code node (Run Once for
 All Items) between **Read the message** and **Stop here?**. Its code is the

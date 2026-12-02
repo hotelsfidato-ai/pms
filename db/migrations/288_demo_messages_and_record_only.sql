@@ -1,5 +1,5 @@
 -- =============================================================================
--- 289 · The training hotel sends, marked DEMO; a booking may be record only
+-- 288 · The training hotel sends, marked DEMO; a booking may be record only
 --       (the owner, 2 December 2026)
 -- =============================================================================
 -- 1 · THE TRAINING HOTEL MAY SEND. "The demo can also send the booking for

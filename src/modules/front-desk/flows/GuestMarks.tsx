@@ -20,7 +20,7 @@ import type { Stay } from "@/data/repositories";
      Agreed to WhatsApp                the tick (D21-72). The desk may change
                                       it here at any time (the owner, 21
                                       September); the audit log keeps who.
-     Record only                      "Record only - nothing is sent" (289), and
+     Record only                      "Record only - nothing is sent" (288), and
                                       its switch for whoever may change a
                                       booking; every room of a group follows.
      Guest 360                        for the owner, an administrator and the

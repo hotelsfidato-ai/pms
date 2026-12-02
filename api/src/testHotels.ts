@@ -91,7 +91,7 @@ export const OUTSIDE: Readonly<Record<string, string>> = {
     "This is a test hotel: its figures never go to the accounts.",
 };
 
-/* THE TRAINING HOTEL'S OWN BOOKING MESSAGES GO, marked DEMO (289, the owner,
+/* THE TRAINING HOTEL'S OWN BOOKING MESSAGES GO, marked DEMO (288, the owner,
    2 December): these three buttons reach sending.ts, which decides and marks. */
 export const DEMO_MAY: ReadonlySet<string> = new Set([
   "POST /api/hotels/:code/stays/:id/confirmation",
@@ -113,7 +113,7 @@ export const nothingLeavesTestHotels: MiddlewareHandler = async (c, next) => {
   return next();
 };
 
-/** Is the hotel with this code the training hotel (289)? Asked as nobody. */
+/** Is the hotel with this code the training hotel (288)? Asked as nobody. */
 export async function isTrainingHotelCode(code: string): Promise<boolean> {
   return withUser("", async (client) => {
     const { rows } = await client.query<{ training: boolean }>(

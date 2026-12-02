@@ -11,7 +11,7 @@ Work that touches the core or several services still goes in the root
 
 ---
 
-## 2026-12-02 · The training hotel sends, marked DEMO; record only (lane X, migration 289)
+## 2026-12-02 · The training hotel sends, marked DEMO; record only (lane X, migration 288)
 
 **Asked for:** the owner, 2 December: "The demo can also send the booking for this, like on WhatsApp and mail - so the booking can go, but it needs to be marked as demo." And, 21:15: "Add an option for not sending mail or WhatsApp - it's just for recording the data."
 **Shipped:** `api/src/sending.ts` decides both, once: `app.is_training_hotel` (a test hotel of itself) lets a booking's own messages go (`DEMO_KINDS`: the voucher both ways, the sign-in code, the invoice email) and marks them - `demo` in the POST (the n8n workflow's new **Mark DEMO** node wraps the email at send time: "[DEMO] " subject, the DEMO line top and foot), "DEMO · not a real booking — " in the WhatsApp template's first field (the guest's name), "DEMO-" on the PDF's name; a test copy of a real hotel and every other kind stay refused. Record only (`reservations.messages_off`): `send` refuses a message about such a booking without the clerk's `anyway`; the voucher sweep (`owedNow`) and the invoice sweep pass it by; Send voucher, Send check-in link and Send invoice answer 409 "This booking was saved as record only. Send anyway?" and go on `{ anyway: true }`. The test hotels' gate lets the training hotel's three send buttons through (`DEMO_MAY`). Settings > Guest messages: "New bookings send nothing unless switched on" (`record-only`, off). Web: `SendAnyway` (Yes, send / No) in the three buttons; the training hotel's buttons are on (`useSendsNothing`).

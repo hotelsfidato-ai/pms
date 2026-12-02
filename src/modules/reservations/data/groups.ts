@@ -180,7 +180,7 @@ export async function createBooking(
     /** D27-246: a booking site's booking, prepaid there (on by default). */
     prepaidOnSite?: boolean;
     whatsappAgreed?: boolean;
-    /** Record only (289): nothing goes to the guest by itself. Absent: the
+    /** Record only (288): nothing goes to the guest by itself. Absent: the
         hotel's default. */
     messagesOff?: boolean;
     /** "Guest agreed to offers" - kept against the phone and email (D25-39). */

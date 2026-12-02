@@ -118,7 +118,7 @@ export async function runInvoices(
   const result: InvoiceSweep = { due: 0, sent: 0 };
   const pace = perSweep();
   if (!canSend() || pace === null) return result;
-  /* Not for a booking saved as record only (289): Send invoice asks first. */
+  /* Not for a booking saved as record only (288): Send invoice asks first. */
   const owed = await asNobody(async (c) => {
     const all = await invoicesOwed(c, null);
     if (!all.length) return all;
@@ -161,7 +161,7 @@ invoiceSends.post("/:code/invoices/:number{.+}/send", async (c) => {
     if (owed.length === 0) {
       return refuse("It has gone to the guest by email already, or the guest has no email address.");
     }
-    /* RECORD ONLY (289): one explicit yes, then it goes. */
+    /* RECORD ONLY (288): one explicit yes, then it goes. */
     if (!anyway && await recordOnly(client, { about: { kind: "invoice", id: invoice.id } })) return askFirst();
     const failed: string[] = [];
     for (const o of owed) {

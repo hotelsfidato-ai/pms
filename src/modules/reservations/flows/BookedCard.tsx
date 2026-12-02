@@ -222,7 +222,7 @@ function Voucher({ hotelId, stayId }: { hotelId: string; stayId: string }) {
   });
   /* NOTHING LEAVES A TEST HOTEL (the owner's D27-296 (4)): off, with the
      sentence the server refuses a send with (409) - but the training hotel's
-     goes, marked DEMO (289). */
+     goes, marked DEMO (288). */
   const test = useSendsNothing(hotelId);
   if (!sent.data) return <p className="text-sm text-grey-500">{sent.isError ? "-" : "Checking the voucher…"}</p>;
 
@@ -243,7 +243,7 @@ function Voucher({ hotelId, stayId }: { hotelId: string; stayId: string }) {
     setBusy(true);
     const r = await sendVoucher(hotelId, stayId, anyway);
     setBusy(false);
-    /* Record only (289): one explicit yes, then it goes. */
+    /* Record only (288): one explicit yes, then it goes. */
     if (!r.ok && asksFirst(r.reason)) return setAsk(true);
     setAsk(false);
     if (!r.ok) return toast.error("Voucher not sent", r.reason);

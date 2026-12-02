@@ -121,7 +121,7 @@ export default function BookingPage() {
      needs the company's name and GSTIN. */
   const [companyGuest, setCompanyGuest] = useState(false);
   const [whatsapp, setWhatsapp] = useState(false);
-  /* Record only (289): starts on the hotel's default (Settings > Guest messages). */
+  /* Record only (288): starts on the hotel's default (Settings > Guest messages). */
   const [recordOnly, setRecordOnly] = useState(rules?.recordOnly === true);
   const [offersAgreed, setOffersAgreed] = useState(false);
   /* A safety practice, not a demographic note: placed away from stairwells

@@ -38,7 +38,7 @@ const refuse = (reason: string) => ({ ok: false as const, reason });
 export const CHECKIN_OFF = "Online check-in is off at this hotel, so there is no check-in link. "
   + "The owner or the GM switches it on in Settings > Property > Online check-in.";
 
-/** The clerk's yes to "Send anyway?" for a record-only booking (289). */
+/** The clerk's yes to "Send anyway?" for a record-only booking (288). */
 const saidAnyway = async (c: { req: { json: <T>() => Promise<T> } }) =>
   (await c.req.json<{ anyway?: unknown }>().catch(() => ({}) as { anyway?: unknown })).anyway === true;
 

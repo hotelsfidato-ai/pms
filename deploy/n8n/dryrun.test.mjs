@@ -193,7 +193,7 @@ const mark = (body, out) =>
   new Function("$", "$input", MARK)(() => ({ first: () => ({ json: { body } }) }), { all: () => [out] })[0];
 const DEMO = { subject: "[DEMO] ", line: "This is a demo message from Fidato Training Hotel. It is not a real booking." };
 
-it("the training hotel's email (289): [DEMO] before the subject, the DEMO line at the top and the foot", () => {
+it("the training hotel's email (288): [DEMO] before the subject, the DEMO line at the top and the foot", () => {
   const plain = confirmation({ link: LINK });
   const out = mark({ demo: DEMO }, plain).json;
   expect(out.subject).toBe(`[DEMO] ${plain.json.subject}`);

@@ -316,7 +316,7 @@ stayExtras.delete("/:code/stays/:id/inclusions/:lineId", async (c) => {
                      tick or untick here at any time (the owner, 21
                      September). The reservations audit trigger keeps who
                      and when.
-     recordOnly      the booking sends the guest nothing (289), below.
+     recordOnly      the booking sends the guest nothing (288), below.
 
    Asked of THIS property's booking: row security answers "no such stay"
    for another hotel's, so the count is never a window into it. */
@@ -341,7 +341,7 @@ stayExtras.get("/:code/stays/:id/guest-marks", async (c) => {
   });
 });
 
-/* RECORD ONLY (289): "Send nothing to the guest", changed on the stay by
+/* RECORD ONLY (288): "Send nothing to the guest", changed on the stay by
    whoever may change a booking (the role gate's CHANGE_BOOKING). Every room of
    its group follows; the reservations audit trigger keeps who and when. */
 stayExtras.post("/:code/stays/:id/record-only", async (c) => {

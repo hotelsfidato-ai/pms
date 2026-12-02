@@ -61,7 +61,7 @@ export const isTrainingHotel = (hotel: Pick<ApiHotel, "code" | "testOf"> | null 
   Boolean(hotel?.testOf) && hotel?.testOf === hotel?.code;
 
 /** Does nothing go to a guest from this hotel? A test hotel's sending
-    buttons are off with NOTHING_SENT - except the training hotel's (289). */
+    buttons are off with NOTHING_SENT - except the training hotel's (288). */
 export function useSendsNothing(code?: string | null): boolean {
   const inView = useUi((s) => s.hotelId);
   const at = code || inView;

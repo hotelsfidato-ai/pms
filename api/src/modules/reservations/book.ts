@@ -100,7 +100,7 @@ export interface BookingRequest {
   whatsappAgreed?: boolean;
   /** D27-246: a booking-site booking prepaid there (absent = yes, 187's default). */
   prepaidOnSite?: boolean;
-  /** RECORD ONLY (289): nothing is sent to the guest by itself. Absent: the
+  /** RECORD ONLY (288): nothing is sent to the guest by itself. Absent: the
       hotel's default (Settings > Guest messages), off unless switched on. */
   messagesOff?: boolean;
 
@@ -887,7 +887,7 @@ export async function makeBooking(
            typeof request.prepaidOnSite === "boolean" ? request.prepaidOnSite : null,
            line.complimentary === true || rate === 0 ? null : terms.discount?.amount ?? null,
            text(request.specialRequest),
-           /* Every room of the booking the same (289). */
+           /* Every room of the booking the same (288). */
            typeof request.messagesOff === "boolean" ? request.messagesOff : null],
         );
 

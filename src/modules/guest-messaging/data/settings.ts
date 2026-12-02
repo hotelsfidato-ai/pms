@@ -52,7 +52,7 @@ export const setReportEmails = (
   hotel: string, reports: Pick<DailyReportEmail, "key" | "isOn" | "addresses">[],
 ) => api<{ ok: true }>(`/api/hotels/${hotel}/report-emails`, { method: "PUT", body: JSON.stringify({ reports }) });
 
-/** `anyway`: the clerk's yes to "Send anyway?" for a record-only booking (289). */
+/** `anyway`: the clerk's yes to "Send anyway?" for a record-only booking (288). */
 export const sendInvoice = (hotel: string, number: string, anyway = false) =>
   api<{ ok: true }>(`/api/hotels/${hotel}/invoices/${number}/send`,
     { method: "POST", body: JSON.stringify(anyway ? { anyway } : {}) });
