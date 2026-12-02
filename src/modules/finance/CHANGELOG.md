@@ -8,6 +8,17 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · A tax invoice prints on one A4 page per copy, not half on one sheet and half on the next (lane Z)
+
+**Asked for:** the owner, 2 December, with a photo of release 27's printed invoice (one night, cash): each copy, ORIGINAL and DUPLICATE, came out over two sheets, the head, facts and lines on one and the words, payments, tax details, strip, signatures and ladder on the next. "This 50/50 should not be the case - fix it."
+**Found:** the block under the lines is kept together (`break-inside-avoid`), and with lane W's 18 mm signature space, the always-printed Company and GSTIN rows and lane I's thirteen-rung ladder it no longer fit under the lines, so the whole block jumped to the next page alone. Reproduced in headless Chrome with lane I's sheet: a company with a long name and a three-line address, three nights, a restaurant charge and two payments printed 2 pages per copy, page 2 holding only the block (before: one night 268 mm of the page's 279; the worst 322 mm; eight lines and three payments 386 mm).
+**Shipped:** `InvoiceSheet`'s print rules (`PAGE_CSS`, paper only; the screen is unchanged): tighter rows in the facts, the lines and the small tables; logos 7.5 mm; the facts' columns 1.4 : 1 with a 3 mm gutter (the company and address are the long ones); the ladder at 8.5 pt; 15 mm to sign; the strip and the group's office smaller, the office on one line. Every Rule 46 item stays. A longer bill breaks between its lines with their header repeated, and the lines' Total and the block under them keep with the last line (`break-before: avoid`), so no page holds the block alone. Each copy still starts on its own page. The proforma bill and the credit note are the same sheet and fit the same way.
+**Proved:** pages per copy, the app's print (printToPDF A4, `preferCSSPageSize`) and Chrome's own, before → after: one night 1 → 1 (268 → 203 mm); worst 2 → 1 (240 mm); eight lines + three payments 2 → 1 (272 mm); credit note 2 → 1; proforma with UPI QR 2 → 1; twenty lines 2 → 2, page 2 now the repeated header, the last line, the Total and the block. `invoiceLayout.test.tsx` holds the print rules (jsdom lays nothing out); PDFs and the measuring scripts in `.local/z/`.
+**Left open:** per-copy page numbers (as lane I). Pictures A4-19, A4-19u and A5-P1 (Figure A4-21) are stale (paper only).
+**Commits:** branch dec02/invoice-one-page.
+
+---
+
 ## 2026-12-02 · The tax invoice in the structure of the hotel's eZee invoice, our design kept (lane I)
 
 **Asked for:** the owner, 2 December, with the eZee "FolioInvoice15" PDF: "Make sure the invoice follows this structure and format, as the current one is not looking that ok, but keep the overall design the same - just the structure follows from this."

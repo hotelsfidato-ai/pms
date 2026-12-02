@@ -112,6 +112,48 @@ describe("the e-mailed tax invoice, as printed (D27-343)", () => {
     expect(text).not.toContain("INR 4,200.00");
   });
 
+  /* LANE Z (the owner, 2 December: a live invoice came out half on one sheet,
+     half on the next). The worst one page must hold: a company with a long
+     name and a three-line address, eight lines at two rates, three payments. */
+  const room = (date: string, amount: number) =>
+    ({ description: "Room 204 - Deluxe", category: "room", date, amount, taxRate: 5, taxAmount: amount * 0.05, sac: "996311" });
+  const eight = {
+    ...facts,
+    recipient: { name: "Maharashtra State Electricity Distribution Company Limited (Solapur Circle)", gstin: "27AAECM2933K1ZB",
+      address: "Prakashgad, Plot No. G-9, Anant Kanekar Marg, Station Road, Bandra (East), Mumbai 400051, near Bandra Kurla Complex, Maharashtra",
+      state: "Maharashtra" },
+    lines: [room("2026-10-08", 3500), room("2026-10-09", 3500), room("2026-10-10", 3500), room("2026-10-11", 3500),
+      { description: "Restaurant - bill 1043", category: "food", date: "2026-10-09", amount: 1240, taxRate: 5, taxAmount: 62, sac: "996331" },
+      { description: "Restaurant - bill 1071", category: "food", date: "2026-10-11", amount: 860, taxRate: 5, taxAmount: 43, sac: "996331" },
+      { description: "Laundry", category: "laundry", date: "2026-10-10", amount: 420, taxRate: 18, taxAmount: 75.6, sac: "999712" },
+      { description: "Airport transfer", category: "transport", date: "2026-10-12", amount: 1800, taxRate: 18, taxAmount: 324, sac: "996601" }],
+    taxableValue: 18320, cgst: { rate: null, amount: 602.3 }, sgst: { rate: null, amount: 602.3 }, total: 19524.6,
+    payments: [{ date: "2026-10-08", description: "Received - UPI", amount: 5000 },
+      { date: "2026-10-10", description: "Received - Card", amount: 5000 },
+      { date: "2026-10-12", description: "Transferred to city ledger", amount: 9524.6 }],
+  } as typeof facts;
+
+  it("the worst ordinary bill - a long company, eight lines at two rates, three payments - is one A4 page (lane Z)", async () => {
+    const pdf = await invoicePdf(eight, false, BRAND);
+    expect(pages(pdf)).toBe(1);
+    const text = pdfText(pdf);
+    for (const words of ["Bill To GSTIN No", "27AAECM2933K1ZB", "SGST @ 9.00%", "Transferred to city ledger", "Guest's signature",
+      "Authorised signatory", "FIDATO HOTELS", "Page 1 of 1"]) expect(text, words).toContain(words);
+  });
+
+  it("a longer bill breaks between lines, repeats their header, and takes its last line over with the totals (lane Z)", async () => {
+    const lines = Array.from({ length: 20 }, (_, i) => room(`2026-10-${String(i + 1).padStart(2, "0")}`, 3500));
+    const pdf = await invoicePdf({ ...eight, lines, taxableValue: 70000, cgst: { rate: 2.5, amount: 1750 },
+      sgst: { rate: 2.5, amount: 1750 }, total: 73500 } as typeof facts, false, BRAND);
+    expect(pages(pdf)).toBe(2);
+    const text = pdfText(pdf);
+    const secondHead = text.indexOf("SR NO", text.indexOf("SR NO") + 1);
+    expect(secondHead, "the lines' header, again on the second page").toBeGreaterThan(0);
+    expect(text.slice(secondHead, text.indexOf("TOTAL PAYABLE AMOUNT")), "the last line, between it and the totals")
+      .toContain("Room 204 - Deluxe");
+    expect(text).toContain("Page 2 of 2");
+  });
+
   it("without the group's settings: no logos, and the hotel's own name at the foot", async () => {
     const pdf = await invoicePdf(facts, false, NO_BRAND);
     expect(images(pdf)).toBe(0);
