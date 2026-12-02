@@ -191,6 +191,8 @@ menu        GET    /:code/till/menu                         a dish's taxRate is 
             POST   /:code/till/menu/categories/:id/tax-kind the section's heading picker (D22-4, 23 Sep):
                                                             restaurant, bar, banquet, other; alcohol only where
                                                             served. The menu's grant (roleGate MENU)
+            POST   /:code/till/menu/categories/:id/liquor-bill 279: {on} - the section prints on the Liquor bill
+                                                            when billed apart (cigarettes); alcohol always. MENU
             POST   /:code/till/menu/items/:id/prep
             POST   /:code/till/menu/items/:id/mrp           D27-373: the dish's MRP, {mrp} above 0, or null / ""
                                                             to clear it (a dash); the menu's grant (MENU). Values

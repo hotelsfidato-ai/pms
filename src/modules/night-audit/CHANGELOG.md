@@ -8,6 +8,18 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · What the close is doing, while it runs (UXF-30's checklist; lane L)
+
+**Shipped.** `pages/NightAudit.tsx`: while the run is pending, under the button: Tonight's room charges, Arrivals who did not come, Allotment rooms back on sale, The restaurant's day, each with the kit's Spinner (static words; the green card says what each did).
+
+**Proved.** `nightAudit.test.tsx` "lists what the close is doing": numbers in the lane's report.
+
+## 2026-11-25 · The closed day's card readable, a missing count a dash (UXF-30, D27-400 wave 3, front desk lane)
+
+**Shipped.** `pages/NightAudit.tsx`: the success card's figures at `text-base`, and `orDash` for rooms posted ("- rooms posted", not "0 rooms posted"). The stage checklist while it runs was not built (optional in the council's notes).
+
+**Proved.** `nightAudit.test.tsx` 9 (the warning case now also proves the dash).
+
 ## 2026-11-06 · The Night audit list is checked again every time it opens (Shimla)
 
 **Asked for:** the owner, 6 November: Shimla's Night audit "is not running because of an error, even though the drawer is closed".

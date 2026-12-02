@@ -86,4 +86,23 @@ describe("Room types in the settings console", () => {
       { path: `/api/hotels/${HOTEL}/rooms/order`, method: "PUT", body: { numbers: ["103", "101", "102"] } },
     ]));
   });
+
+  /* PAT-20 (D27-400): the bin sat between the arrows and deleted at once. */
+  it("deletes a type's photo only after asking", async () => {
+    const real = vi.mocked(apiModule.api).getMockImplementation()!;
+    vi.mocked(apiModule.api).mockImplementation(async (path: string, init?: RequestInit) =>
+      !init?.method && path.endsWith("/photos")
+        ? ({ photos: [{ id: "p1", caption: null, width: 10, height: 10 }], most: 10 } as never)
+        : real(path, init));
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Photos" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Delete this photo" }));
+    expect(sent, "nothing is sent on the first press").toEqual([]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Yes, delete this photo" }));
+    await waitFor(() => expect(sent).toEqual([
+      { path: `/api/hotels/${HOTEL}/room-types/rt-1/photos/p1`, method: "DELETE", body: undefined },
+    ]));
+  });
 });

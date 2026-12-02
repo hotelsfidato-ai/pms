@@ -16,6 +16,84 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · New booking counts what is left to fix (UXF-06's summary; lane L, the leftovers of Waves 1-3)
+
+**Asked for.** The owner, 2 December: "fix all pending stuff"; the master's lane L, item 1 (wave 2 left it open).
+
+**Shipped.** `pages/BookingPage.tsx`: the reasons are one list (`fixes`), in the order the line under the buttons named them; the line is the first, and with more than one it starts "3 things to fix · ". A hotel's required fields all count, not only the first; nothing else changed (the buttons' gate is still the first reason).
+
+**Proved.** See the lane's report (`onePage.test.tsx`, `newBookingReturning.test.tsx` read the line with `toContain`).
+
+## 2026-11-25 · All bookings keeps its tab and date, New booking where bookings are looked for, New walk-in (D27-400 wave 3, front desk)
+
+**Asked for.** The master, wave 3 (D27-400): PAT-12, UXF-17, UXF-16, UXF-33, UXF-18, maxLength 120 (SEC-38).
+
+**Shipped.**
+- `pages/Reservations.tsx`: the tab (`?tab=`) and the date (`?since=`) in the address, replaced not pushed, so Back and a reload keep them; never the search (names and phones). New booking in the title row and under an empty state, for reservation create. A visible "Leaving from". A guest handed from the Guests list (`searchBookingsFor`, `data/booking.ts`, memory only) opens as the search.
+- `nav.ts`: New booking order 5, first in Bookings (the owner's D27-400 (12)); `navigation.test.ts` updated.
+- `pages/BookingPage.tsx`: `?walkin=1` - tonight, the Walk-in source, Check in now the filled button, the room picked on the page. Visible labels: Percent / ₹ a night, Reason for the discount, Why it is allowed. Full name `maxLength` 120.
+
+**Proved.** `allBookingsWindow.test.tsx` 3 of 3 (new: tab and date in the address, never the search; New booking's link; the handed search); `onePage.test.tsx` (new: New walk-in's page, the 120 cap); `newBookingFields.test.tsx` reads the new labels.
+
+**Left open.** FilterBar not adopted (council: delete it if unused - the shared lane's call). No Source filter (an owner question).
+
+## 2026-11-25 · New booking: problems beside the field, folds that open, one Save, check-in in place, 1,500 in the advance (D27-400 wave 2, front desk)
+
+**Asked for.** The master, wave 2 of the council's plan (D27-400 (9), (10)): UXF-06 + PAT-22, UXF-07, UXF-08, UXF-09, and wave 1's left-open advance with commas.
+
+**Shipped.** `pages/BookingPage.tsx`:
+- A `touched` set (on leaving a box) and `tried` (pressing the reason under the buttons, now a link): each box says its own problem as Field's `error` - the name, phone, email, GSTIN, company name, booking source, Bill-to company, the other sales person, the hotel's required fields and the advance; never while typing. Pressing the reason scrolls to the first box in trouble. The reason line stays the first problem, as before.
+- `Fold` takes `open`: Booking details or More about the guest opens by itself when it holds a field the hotel requires or one whose problem is showing, and never snaps shut by itself; required fields carry Field's red star.
+- "Save and assign room" removed: Save booking reads "Save booking and give room 204" when a room is picked (none while waiting for the hotel).
+- The advance reads through `parseAmount` (a text box with `numeric`): "1,500" is 1500.
+- `flows/BookedCard.tsx`: "Check in now" (which went to Arrivals) is front desk's own `CheckInFlow` in place on the booked stay, started from the ID typed on the page (`guestId`, held in the page only; nothing about the ID is sent before the check-in).
+
+**Proved.** `onePage.test.tsx` 22 of 22 (new: a phone's problem only after leaving the box; the reason pressed shows the name and source problems; a required Market segment opens Booking details with its star; 1,500 sent as 1500; the Booked card's Check in opens with the typed Aadhaar and nothing of it was sent with the booking); the two tests that named "Save and assign room" now prove it is gone and the label names the room.
+
+**Left open.** The brief's "2 things to fix" count under the buttons was not made: the line keeps the first reason (PAT-22's version), which pressed shows them all. The nationality's required problem is said under the buttons only (it is on the ID card, always open).
+
+**Commits:** `74ad615d`, and this session's last.
+
+---
+
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Shipped:** New booking first in Bookings, order 5 (UXF-17 menu order); New booking's Company is the searchable Combobox with each GSTIN (PAT-05, VIS-16); the Waitlist's empty list offers Put a guest on the waitlist, its Remove in the window is secondary, not orange (PAT-20). **Proved:** contractPrice, overCreditLimit, onePage tests pick the company through the searchable box (onePage by typing and Enter); 22 pass. navigation.test.ts pins the new order.
+
+---
+
+## 2026-11-25 · New booking asks "Leave without saving?" (PAT-15, D27-400 wave 1)
+
+**Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): leaving a half-filled New booking asks first; nothing stored on the PC.
+
+**Shipped.** `pages/BookingPage.tsx` mounts the shell's new `components/app/LeaveGuard.tsx` while a name, phone, email, company, group name, note, special request or advance is typed and the booking is not being saved. A click on a link to another screen opens Leave without saving? (Stay / Leave, Leave re-clicks the same link so the menu drawer closes as before); closing or reloading the tab gets the browser's question (`beforeunload`). Nothing goes to localStorage.
+
+**Proved.** `components/app/leaveGuard.test.tsx` 3 of 3 (asks, Stay keeps the screen, Leave goes where the link said; beforeunload prevented; nothing asked when nothing is typed); `src/modules/reservations` in the lane's 605 of 605.
+
+**Left open.** The browser's Back button and a screen opened from Ctrl K are not caught: react-router's `useBlocker` needs a data router, and `App.tsx` uses `BrowserRouter` (the master's file). Recommend moving to `createBrowserRouter` as its own change, then `useBlocker` in LeaveGuard.
+
+**Commits:** `f3e44b6c`
+
+---
+
+## 2026-11-25 · A guest's name at most 120 characters, trimmed (SEC-38, the council's wave 1, D27-400)
+
+**Asked for:** the council's SEC-38, approved by the owner ("go with the council"): the main booking path took a name of any length, untrimmed; it prints on cards, bills and KOTs and goes to WhatsApp, which refuses one over 1,024 characters.
+
+**Shipped**
+- `api/src/modules/reservations/book.ts`: beside the blank check, the name is trimmed and refused over 120 characters ("A name is at most 120 characters."), the rooming list's and waitlist's own rule. Every caller of `makeBooking` goes through it. The channel fingerprint is still taken from the name as sent, so a channel's retry matches as before.
+- The guest's edit and the other adults on a stay: guests' `CHANGELOG.md`.
+
+**Proved**
+- `newBooking.test.ts` 26/26 (two new: 121 characters refused with nothing written; a name sent with spaces is kept trimmed).
+
+**Left open**
+- New booking's name box has no `maxLength`; the server refuses in words. A screen change is not this lane's.
+
+**Commits:** see the master's merge of the wave 1 security lane.
+
+---
+
 ## 2026-11-07 · An old system's bookings come in through makeBooking (D27-383 item 7, by the build-all helper)
 
 Admin's Bring in old data (`api/src/modules/admin/oldSystem.ts`) makes each booking to come with `makeBooking`,

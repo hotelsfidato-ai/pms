@@ -88,6 +88,10 @@ describe("a hotel's bank details on Settings", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    /* Asked once first (PAT-20, D27-400): nothing is sent on the first press. */
+    await new Promise((r) => setTimeout(r, 20));
+    expect(sent).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, remove" }));
     await waitFor(() => expect(sent).toEqual([
       { path: "/api/hotels/AGR/bank-details", method: "DELETE", body: undefined },
     ]));

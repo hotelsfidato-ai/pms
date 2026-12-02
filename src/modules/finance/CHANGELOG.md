@@ -18,6 +18,79 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The Bill tab's More: Proforma bill, Split the bill, Change rate (UXF-26's last part; lane L)
+
+**Asked for.** The owner, 2 December: "fix all pending stuff"; lane L item 2 (wave 2 left the menu unmade).
+
+**Shipped.** `flows/FolioPanel.tsx`: beside Add charge, the kit's `Menu` "More" (the Till's) holds Proforma bill, Split the bill and Change rate, each for the same roles as before. `InvoiceDialog` and `SplitBillDialog` (was `SplitBillButton`) are opened by the panel; `ChangeRateButton` went, `ChangeRateDialog` is opened directly. What each does is unchanged; Settle and its window untouched (lane P's).
+
+**Proved.** `billTabControls.test.tsx` (each role's acts, Proforma and Split read from More), `billPrint.test.tsx`, `printedBills.test.tsx`, `editCharge.test.tsx` (Change rate from More; reception has none in More): numbers in the lane's report.
+
+## 2026-11-25 · Open bill on the payment's message, labelled credit-limit reasons, no ₹0 for an unpriced charge (D27-400 wave 3, front desk lane)
+
+**Shipped.** `flows/FolioPanel.tsx`: SettleDialog's `billPath` - "₹… received" carries Open bill (the printed bill, for invoice view); "Why it is allowed" in Add charge and Settle is a labelled Field (UXF-33); the hotel's charge list prints a dash for a null price, never `money(0)` (such charges are already left out of the list; this is the guard).
+
+**Proved.** `payAndCheckOut.test.tsx` 8 (new: Open bill opens `/h/5EL/stays/stay-1/bill`); `addCharge.test.tsx` 4 (new: no option at ₹0). The ₹0 is the one the shared lane found (below).
+
+## 2026-11-25 · Wave 3, shared parts (D27-400)
+
+**Shipped:** Split the bill's company and Record a company's payment's Who paid are the searchable Combobox, the company's GSTIN under its name in Split the bill (PAT-05); Invoices writes why Issue is greyed under it (UXF-20). **Proved:** perBill.test.tsx, 3 pass (a new one for the written reason); finance suite green. **Found:** FolioPanel's Add charge list prints `money(i.rate ?? 0)`, a zero for a missing price (owner's rule: a dash); not changed here, the Bill tab is the front-desk lane's.
+
+## 2026-11-25 · Wave 2, several stays' bills in one read (D27-400, UXF-23)
+
+**Shipped:** `GET /api/hotels/:code/folios?stays=a,b,…` answers those stays' bills (settled ones included,
+a stay with no bill absent), one FOLIO_SELECT with `having bill_stay = any($2::uuid[])`; ids not uuids are
+dropped, 300 at most. Same BILLS gate as the list. Web: `getFolioBalances` in `data/folios.ts`, exported.
+
+**Proved:** API `noBill.test.ts` 4 (new: the balances equal each stay's own read, an unbilled stay and junk
+left out); `refunds.test.ts` 13 (the plain list unchanged).
+
+## 2026-11-25 · Take payment and check out in one act; the next act at the top of the Bill tab; Add charge opens with no category (D27-400 wave 2, front desk)
+
+**Asked for.** The master, wave 2 of the council's plan the owner approved (D27-400 (5), (11)): UXF-01 + UXF-26, PAT-16, and wave 1's left-open Add charge category.
+
+**Shipped.**
+- `flows/FolioPanel.tsx`: Settle (now `size="md"`) and Check out sit at the top of the Bill tab under the balance; Check out's reason is printed under the row (`data-checkout-reason`); Add charge, Proforma, Split and Change rate are the small row under them. The check-out is one function (`outFor`) for both doors.
+- `SettleDialog` takes `thenCheckOut`: for a guest in the house paying the whole bill exactly (not split, not before arrival, not over the bill, not over a credit limit) it shows the leaving-early step and the next-destination box in the window, makes Take payment secondary and adds the orange **Take payment and check out** (`data-pay-and-check-out`). The payment goes first through the same `settle`; only when it is taken does the same `checkOut` run. A refused or unsendable check-out leaves the payment standing and the panel says in red (`data-not-checked-out`): "₹… received, but … is not checked out: <reason>". The late-departure step still opens; both server checks are untouched.
+- `QuickCheckOut` (exported): the same `CheckOutButton` confirmation and `checkOut` for front desk's Due out row; a refusal that needs another step opens the guest's bill.
+- `AddChargeDialog`: Category opens on a dash; Post charge stays grey with "Choose the category." until one is chosen (a list pick fills it).
+
+**Proved.** `payAndCheckOut.test.tsx` 7 of 7 (the order settle then checkOut; a refused payment checks nobody out - fails with the guard removed, tried once; the red line on a refused and on an unsendable check-out; not offered for a part payment; the early reason asked and sent); `amountWithCommas.test.tsx` now proves the empty category; `onePress`, `overCreditLimit` choose a category first. Finance 150 of 150 before the merge of cp6.
+
+**Left open.** UXF-26's "More" menu for Proforma, Split and Change rate was not made: they stay small buttons under the main act (their dialogs own their triggers; a menu would mean rewiring three dialogs and their tests). Say if the menu is wanted.
+
+**Commits:** `9088fcfe`, `74ad615d`, and this session's last.
+
+## 2026-11-25 · Amounts with commas, a greyed button that says why, a refused check-out that keeps its window (D27-400 wave 1)
+
+**Asked for.** The master, wave 1 of the council's plan the owner approved (D27-400): UXF-25 ("1,500" is read as 1,500, not zero; the "0" placeholder becomes a dash; a greyed button says why) and UXF-03/PAT-04 (a refused check-out keeps the dialog and the leaving-early reason).
+
+**Shipped.**
+- `src/lib/format.ts`: `parseAmount` (commas, spaces, ₹; null for empty or not a number, never a zero) and `amountError` ("Type the amount, like 1500").
+- `flows/FolioPanel.tsx`: Add charge and Settle read their Amount through it, show the error under the box, a dash placeholder, and a line above the greyed button: "Type what the charge is for." / "Type the amount." / "More than the bill: tick to hold it as the guest's credit." Settle's Paying is a dash while nothing is typed.
+- `flows/RefundStep.tsx`: the same reader; Give refund's line names what is missing (how it goes back, the amount, at most ₹… by that way, the reference, why).
+- `flows/FolioPanel.tsx` `CheckOutButton`: `onCheckOut` returns `{ ok, reason? }`. A refusal with a reason stays in the window, in red above the buttons, the leaving-early reason still typed; the late-reason and next-destination refusals close it (another step asks) without clearing the reason; success closes and clears.
+
+**Proved.** `lib/format.test.ts` parser cases; `amountWithCommas.test.tsx` 4 of 4 (Add charge 1,500 → 1500, the dash, the why lines, the unreadable error; Settle 1,50,000 → 150000, Paying a dash; Refund 1,500 → 1500 and "Say why."); `leavingEarly.test.tsx` 3 of 3 (the refusal case); `src/modules/finance` 143 of 143 in 39 files.
+
+**Left open.** Add charge still opens on category Food (the brief's "start with no category picked" is not in the plan's summary of UXF-25): recommend opening with no category, a dash, until one is chosen or a list item fills it - the owner's call. New booking's advance (`BookingPage.tsx`, `Number(advance)`) still reads "1,500" as not a number; not one of the plan's four boxes: recommend the same `parseAmount`.
+
+**Commits:** `f3e44b6c`
+
+---
+
+## 2026-11-25 · An expense's bill photo served with the sandbox header (SEC-37, the council's wave 1, D27-400)
+
+**Shipped**
+- `api/src/modules/finance/expenses.ts` `serveExpensePhoto`: `Content-Security-Policy: default-src 'none'; sandbox` and `X-Content-Type-Options: nosniff`, as the guest's logo and gallery. The app opens the file from a blob URL, which these headers do not reach, so nothing changes on screen.
+
+**Proved**
+- `pettyCash.test.ts` 10/10, the photo's round trip now asserts both headers.
+
+**Commits:** see the master's merge of the wave 1 security lane.
+
+---
+
 ## 2026-11-13 · The UPI QR code on an unpaid bill (D27-396 wave 4, "build all")
 
 **Asked for.** The master, wave 4 of D27-396: a UPI QR code on the bill. The guest scans it with any UPI app and pays the amount due to the hotel's own UPI ID; nothing is charged, sent or recorded by the system, and the desk records the payment when it arrives. No money moves through Fidato and no service is called.

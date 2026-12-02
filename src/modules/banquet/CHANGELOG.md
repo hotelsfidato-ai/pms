@@ -11,6 +11,10 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-25 · The function bill's amount reads commas, and a greyed Take payment says why (UXF-25, D27-400 wave 1)
+
+`components/FunctionBill.tsx` `PayDialog`: the Amount is read by `lib/format`'s `parseAmount` ("43,000" is 43000, was 0), a dash placeholder, "Type the amount, like 1500" under an unreadable one, and a line under the form while Take payment is grey ("Type the amount." / "More than the bill: tick to hold it as the host's credit."). **Proved:** `banquet.test.tsx` 20 of 20 (the new case posts `amount: 43000`). **Commits:** `f3e44b6c`
+
 ## 2026-10-14 · "offered", not "OFFERED", on the Add a hall form (the owner's D27-319 (1))
 
 `pages/BanquetSetup.tsx`, the Usual rate's hint: "Optional, and only ever offered on the booking form. ..." (was capitals). **Proved:** `banquet.test.tsx` 19 of 19 after the change (none asserts the hint); Add a hall opened on my copy (5ELT, banquet switched on in the scratch `fidato_d319`) reads "Optional, and only ever offered on the booking form."

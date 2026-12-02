@@ -89,6 +89,7 @@ function BankDetailsDialog({ hotelCode, bank, onClose, onSaved }: {
         branch: bank.branch ?? "", ifsc: bank.ifsc, upi: bank.upi ?? "" }
     : BLANK);
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const put = (key: keyof typeof BLANK, upper = false) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: upper ? e.target.value.toUpperCase() : e.target.value }));
 
@@ -118,7 +119,15 @@ function BankDetailsDialog({ hotelCode, bank, onClose, onSaved }: {
         description="As they should print on the booking voucher. The group's owner is told of this change."
         footer={
           <>
-            {bank && <Button variant="ghost" size="lg" disabled={busy} onClick={() => void remove()}>Remove</Button>}
+            {/* Asked once (PAT-20, D27-400): the voucher then prints no bank details. */}
+            {bank && (asking ? (
+              <span className="mr-auto flex items-center gap-1.5">
+                <span className="text-sm text-grey-600">Remove them?</span>
+                <Button variant="danger" size="lg" disabled={busy} onClick={() => void remove()}>Yes, remove</Button>
+              </span>
+            ) : (
+              <Button variant="ghost" size="lg" disabled={busy} onClick={() => setAsking(true)}>Remove</Button>
+            ))}
             <Button variant="secondary" size="lg" onClick={onClose}>Cancel</Button>
             <Button variant="primary" size="lg" loading={busy} onClick={() => void save()}>Save</Button>
           </>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { HeldError } from "@/lib/api";
-import { Button, Dialog, DialogContent, Input, Segmented, toast } from "@/components/ui";
+import { Button, Dialog, DialogContent, Field, fieldProps, Input, Segmented, toast } from "@/components/ui";
 import {
   checklistFor, tickChecklist, JOB_LABELS, type Checklist, type ChecklistJob,
 } from "@/modules/housekeeping/data/housekeeping";
@@ -100,9 +100,14 @@ export function ChecklistFlow({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         title={`Room ${room.number} · ${JOB_LABELS[job]}`}
-        description={inspection
+        /* How far through, in the words (UXO-23): a list of twenty showed
+           nothing of where the person was. No "All OK": every item is
+           answered one by one (the owner, D27-400 Q13). */
+        description={`${inspection
           ? "Answer each item. A failed one needs a note, and sends the room back for cleaning."
-          : "Tick each item as it is done. The room is clean when every item is ticked."}
+          : "Tick each item as it is done. The room is clean when every item is ticked."} `
+          + `${ok.filter((v) => (inspection ? v !== null : v === true)).length} of ${items.length} `
+          + (inspection ? "answered." : "ticked.")}
         footer={
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 w-full">
             <Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -139,14 +144,17 @@ export function ChecklistFlow({
                     <Answer on={ok[i] === false} tone="failed" label={`${item}: failed`}
                       onPress={() => setOk((o) => o.map((v, k) => (k === i ? false : v)))} />
                   </div>
+                  {/* Its label in sight (UXO-23), not only read aloud. */}
                   {ok[i] === false && (
-                    <Input
-                      className="mt-2"
-                      aria-label={`What is wrong with ${item}`}
-                      placeholder="What is wrong"
-                      value={notes[i] ?? ""}
-                      onChange={(e) => setNotes((n) => n.map((v, k) => (k === i ? e.target.value : v)))}
-                    />
+                    <Field label={`What is wrong with ${item}`} className="mt-2">
+                      {(f) => (
+                        <Input
+                          {...fieldProps(f)}
+                          value={notes[i] ?? ""}
+                          onChange={(e) => setNotes((n) => n.map((v, k) => (k === i ? e.target.value : v)))}
+                        />
+                      )}
+                    </Field>
                   )}
                 </div>
               ) : (

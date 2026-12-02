@@ -65,8 +65,9 @@ export function noteSignIn(uid: string, authTime: number | undefined, headers: H
   seen.add(key);
 
   const device = headers.get("user-agent")?.slice(0, 300) ?? null;
-  const address = headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || headers.get("x-real-ip") || null;
+  /* SEC-13: nginx sets X-Real-IP to the address it saw. X-Forwarded-For's
+     first entry is whatever the caller wrote, so it is not read. */
+  const address = headers.get("x-real-ip")?.trim() || null;
   return withUser("", (client) => client.query(
     "select app.note_sign_in($1, to_timestamp($2), $3, $4)", [uid, authTime, device, address]))
     .then(() => undefined, (error: unknown) => {

@@ -74,7 +74,7 @@ export default function ApprovalsPage() {
           icon={<CheckCircle2 />}
           title={tab === "pending" ? "Nothing is waiting on you" : "Nothing has been asked for yet"}
           description={tab === "pending"
-            ? "When somebody raises a purchase request, asks to take equipment out of the store, or pays a cash expense from a drawer or the restaurant tin, it appears here."
+            ? "When somebody raises a purchase request, asks to take equipment out of the store, pays a cash expense from a drawer or the restaurant tin, or asks for a void, NC or discount from the restaurant, it appears here."
             : "Decided requests stay here so you can see what was approved and by whom."}
         /></Card>
       )}
@@ -145,6 +145,11 @@ function Decide({ approval: a, code, onDone }: {
 }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  /* WHAT WENT WRONG, SAID WHERE IT HAPPENED (UXO-31): a missing reason at
+     the note, the server's refusal under the buttons - not in a corner
+     message that is gone before the GM has read it. */
+  const [noteError, setNoteError] = useState<string | undefined>();
+  const [refused, setRefused] = useState<string | null>(null);
   const qc = useQueryClient();
 
   if (!a.mayDecide) {
@@ -152,16 +157,18 @@ function Decide({ approval: a, code, onDone }: {
   }
 
   const send = async (decision: "approved" | "rejected") => {
+    setRefused(null);
     /* A refusal needs a reason: the person who asked has to know what to
        do next. Approving does not. */
     if (decision === "rejected" && !note.trim()) {
-      toast.error("Say why it is refused, so the person who asked knows what to do next.");
+      setNoteError("Say why it is refused, so the person who asked knows what to do next.");
       return;
     }
+    setNoteError(undefined);
     setBusy(true);
     const out = await decide(code, a.id, decision, note.trim() || undefined);
     setBusy(false);
-    if (!out.ok) { toast.error(out.reason); return; }
+    if (!out.ok) { setRefused(out.reason); return; }
     toast.success(decision === "approved" ? "Approved." : "Refused, and they have been told why.");
     await qc.invalidateQueries({ queryKey: ["approvals"] });
     onDone();
@@ -169,15 +176,19 @@ function Decide({ approval: a, code, onDone }: {
 
   return (
     <div className="mt-3 border-t border-grey-100 pt-3">
-      <Field label="A note (required to refuse)">
+      <Field label="A note (required to refuse)" error={noteError}>
         {(f) => <Textarea {...fieldProps(f)} value={note} rows={2}
                           placeholder="Why, in a sentence."
-                          onChange={(e) => setNote(e.target.value)} />}
+                          onChange={(e) => { setNote(e.target.value); setNoteError(undefined); }} />}
       </Field>
+      {/* Refuse set apart from Approve (UXO-31): a waiter waits at the table
+          on this tap, and the two side by side invited the wrong one. */}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button onClick={() => send("approved")} disabled={busy}>Approve</Button>
+        <div className="flex-1" />
         <Button variant="secondary" onClick={() => send("rejected")} disabled={busy}>Refuse</Button>
       </div>
+      {refused && <p role="alert" className="mt-2 text-sm text-brand-red-700">{refused}</p>}
     </div>
   );
 }

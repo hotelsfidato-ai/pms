@@ -114,6 +114,9 @@ export interface MenuCategory {
   /** Its tax heading (D22-4). Null is not set. Absent in a menu cached
       before 23 September, which reads the same. */
   taxKind?: SectionHeading | null;
+  /** Prints on the Liquor bill when billed apart (279): cigarettes, say.
+      Alcohol always does. */
+  onLiquorBill?: boolean;
   /** The preparation time every dish in here inherits unless it sets
       its own. Null means nobody has said. */
   prepMinutes: number | null;
@@ -174,6 +177,15 @@ export interface OrderLine {
       (typed by staff) or numbered (put on a dish already sent). Its own
       quantity; the bill reads "+ Extra papad". Null or absent otherwise. */
   extra?: "custom" | "numbered" | null;
+  /** Prints on the Liquor bill when billed apart (279): alcohol, a ticked
+      section, or under such a dish. Absent before 29 November: VAT lines. */
+  onLiquorBill?: boolean;
+}
+
+/** One of the two papers of Separate bills (279), from the server's split. */
+export interface BillPart {
+  net: number; discount: number; service: number; taxable: number; tax: number;
+  taxes: { scheme: "gst" | "vat"; rate: number; tax: number }[];
 }
 
 /** A custom add-on as Customise and the pad hold it (D27-291): typed by
@@ -315,6 +327,12 @@ export interface Order {
   couponCode?: string | null;
   /** The hotel's UPI ID and payee for the QR on an open bill (migration 275); null: none. */
   upi?: { id: string; payee: string } | null;
+  /** The hotel rounds every bill paid here by cash, card or UPI to the rupee
+      (automatic round-off, 192): what Card and UPI take. Absent: not known. */
+  autoRoundOff?: boolean;
+  /** The restaurant's ready-made reasons for a void, NC and Close unpaid
+      (278, UXO-09), offered as one tap; [] or absent: none. */
+  reasons?: string[];
   /** What was sent to the GM about this bill, and the answer (D27-363). */
   requests?: PosRequest[];
   /** Its payment mode changed before the night audit (D27-363). */
@@ -338,9 +356,10 @@ export interface Order {
   vatBill?: string | null;
   /** Printed as two bills, food (GST) and liquor (VAT) - the owner, 25 Nov. */
   separateBills?: boolean;
-  /** Each tax scheme's own figures, from the same split as `taxes`: what the
-      two papers print. `service` is the voluntary charge's share (GST only). */
-  schemes?: { scheme: "gst" | "vat"; net: number; discount: number; service: number; taxable: number; tax: number }[];
+  /** The Food and Liquor bills' own figures and tax lines, cut from the same
+      split as `taxes` (279): what the two papers print. `service` is the
+      voluntary charge's share. Absent on an answer from before 29 November. */
+  parts?: Record<"food" | "liquor", BillPart>;
   /** Bills printed after payment (D27-292): the next one is BILL · DUPLICATE. */
   billsPrinted?: number;
   lines: OrderLine[];
@@ -655,11 +674,13 @@ export function declineGuestOrder(
 }
 
 /** The waiter carried these Ready dishes out: they are served (D27-222).
-    Only a ready dish; the server says why not. */
+    Only a ready dish; the server says why not. `undo` is the message's Undo:
+    those dishes back to Ready, only if they are still served. */
 export function takeDishes(
-  hotelId: string, orderId: string, lineIds: string[],
+  hotelId: string, orderId: string, lineIds: string[], undo = false,
 ): Promise<TillResult> {
-  return write(`/api/hotels/${hotelId}/till/orders/${orderId}/taken`, { lineIds });
+  return write(`/api/hotels/${hotelId}/till/orders/${orderId}/taken`,
+    undo ? { lineIds, undo: true } : { lineIds });
 }
 
 /** `reason` is required once the kitchen has the dish, and only a manager
@@ -1277,6 +1298,13 @@ export function setCategoryCourse(
   );
 }
 
+/** A section on the Liquor bill when billed apart, from the Menu screen (279). */
+export function setCategoryLiquorBill(
+  hotelId: string, categoryId: string, on: boolean,
+): Promise<TillResult> {
+  return write(`/api/hotels/${hotelId}/till/menu/categories/${categoryId}/liquor-bill`, { on });
+}
+
 /** A section's tax heading, from the Menu screen (D22-4). */
 export function setCategoryTaxKind(
   hotelId: string, categoryId: string, kind: SectionHeading,
@@ -1547,6 +1575,8 @@ export interface TillSetup {
     name: string; packingCharge?: number | null;
     /** The voluntary service charge, % (260); null is none, the default. */
     serviceChargePct?: number | null;
+    /** The ready-made reasons (278, UXO-09); [] none, the default. */
+    reasons?: string[];
   } | null;
   /** Every section switched on, an empty one included. */
   sections: { id: string; name: string; tables: SetupTable[] }[];
@@ -1574,6 +1604,11 @@ export function setPackingCharge(hotelId: string, amount: number | null): Done {
     bill by itself: the cashier ticks it, per bill, with the guest's yes. */
 export function setServiceChargeRate(hotelId: string, percent: number | null): Done {
   return simplePost(setupPath(hotelId, "service-charge"), { percent });
+}
+
+/** The restaurant's ready-made reasons (278, UXO-09): the GM's words, in order. */
+export function setRestaurantReasons(hotelId: string, reasons: string[]): Done {
+  return simplePost(setupPath(hotelId, "reasons"), { reasons });
 }
 
 /* ── Profit per dish (D27-383 item 9) ──────────────────────────────── */
@@ -2064,7 +2099,11 @@ export interface DayEnd {
   };
   /** What a PERSON must decide before this can close. Empty is the
       only state in which the Finalize button does anything. */
-  blockers: { id: string; reason: string; detail: string | null }[];
+  blockers: {
+    id: string; reason: string; detail: string | null;
+    /** The open bills, by id, on `open_orders` (UXO-24): each opens on the Till. */
+    orders?: { id: string; orderNo: string }[];
+  }[];
   /** Food struck after the kitchen had it, with who and why (D27-119). */
   struck?: StruckDish[];
   /** Paid bills voided that day (D27-324). Left out of every figure in

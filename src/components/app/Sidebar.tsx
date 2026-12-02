@@ -9,6 +9,7 @@ import { navigationFor, sidebarFor, spaceOf, spacesFor, type NavItem } from "./n
 import { SpaceSwitcher } from "./SpaceSwitcher";
 import { Tooltip } from "@/components/ui";
 import { getModules } from "@/data/repositories";
+import { decidesSomething, listApprovals } from "@/data/repositories/approvals";
 
 /* ══════════════════════════════════════════════════════════════════
    SIDEBAR
@@ -78,6 +79,15 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     - sections.reduce(
       (n, s) => n + s.items.reduce((m, i) => m + 1 + (i.children?.length ?? 0), 0), 0);
   const setCommandOpen = useUi((s) => s.setCommandOpen);
+  /* WHAT WAITS ON YOU, ON APPROVALS' ENTRY (UXO-31): the page's own query,
+     kept fresh by the bell's half-minute read (NotificationBell) and by every
+     decision - no second timer. */
+  const approvals = useQuery({
+    queryKey: ["approvals", hotelId, "pending"],
+    queryFn: () => listApprovals(hotelId, "pending"),
+    enabled: Boolean(hotelId) && decidesSomething(role),
+  });
+  const waiting = approvals.data?.rows?.filter((a) => a.status === "pending" && a.mayDecide).length ?? 0;
 
   /* The open page's entry in view: the Settings console's menu is longer
      than the window, and a page near its foot opened on the menu's top. */
@@ -182,8 +192,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   onClick={() => toggleSection(key, isFolded)}
                   aria-expanded={!isFolded}
                   className="w-full flex items-center gap-1 px-2.5 mb-1.5 text-2xs
-                             font-semibold uppercase tracking-wider text-white/35
-                             hover:text-white/60 focus-visible:outline-none
+                             font-semibold uppercase tracking-wider text-on-navy-faint
+                             hover:text-on-navy-muted focus-visible:outline-none
                              focus-visible:ring-1 focus-visible:ring-white/40 rounded"
                 >
                   <ChevronDown
@@ -195,7 +205,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   {/* How many are folded away, so a closed section never
                       reads as an empty one. */}
                   {isFolded && (
-                    <span className="ml-auto tabular-nums text-white/25">
+                    <span className="ml-auto tabular-nums text-on-navy-faint">
                       {section.items.length}
                     </span>
                   )}
@@ -214,6 +224,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       collapsed={collapsed}
                       currentPath={location.pathname}
                       onNavigate={onNavigate}
+                      count={item.to.endsWith("/approvals") ? waiting : 0}
                     />
                   ))}
                 </ul>
@@ -233,7 +244,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             onClick={() => { onNavigate?.(); setCommandOpen(true); }}
             className={cn(
               "flex items-center gap-2.5 w-full h-9 rounded-md",
-              "text-sm text-white/70 hover:text-white hover:bg-white/8",
+              "text-sm text-on-navy-muted hover:text-white hover:bg-white/8",
               "transition-colors duration-150",
               collapsed ? "justify-center px-0" : "px-2.5",
             )}
@@ -252,7 +263,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           onClick={toggle}
           className={cn(
             "flex items-center gap-2.5 w-full h-9 rounded-md",
-            "text-sm text-white/55 hover:text-white hover:bg-white/8",
+            "text-sm text-on-navy-faint hover:text-white hover:bg-white/8",
             "transition-colors duration-150",
             collapsed ? "justify-center px-0" : "px-2.5",
           )}
@@ -273,12 +284,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function SidebarItem({
-  item, collapsed, currentPath, onNavigate,
+  item, collapsed, currentPath, onNavigate, count = 0,
 }: {
   item: NavItem;
   collapsed: boolean;
   currentPath: string;
   onNavigate?: () => void;
+  /** How many wait on this entry (Approvals): a badge, nothing at 0. */
+  count?: number;
 }) {
   const Icon = item.icon;
 
@@ -296,8 +309,10 @@ function SidebarItem({
     <NavLink
       to={item.to}
       onClick={onNavigate}
+      /* The count said in words, not as a bare figure after the label. */
+      {...(count > 0 ? { "aria-label": `${item.label}, ${count} waiting` } : {})}
       className={cn(
-        "flex items-center gap-2.5 rounded-md text-base font-medium",
+        "relative flex items-center gap-2.5 rounded-md text-base font-medium",
         /* A service not built yet takes a second line for its mark
            (D27-87), so its name is never cut to fit it. */
         item.notBuilt && !collapsed ? "min-h-9 py-1.5" : "h-9",
@@ -305,22 +320,30 @@ function SidebarItem({
         collapsed ? "justify-center px-0" : "px-2.5",
         groupActive
           ? "bg-white/10 text-white"
-          : "text-white/65 hover:text-white hover:bg-white/6",
+          : "text-on-navy-muted hover:text-white hover:bg-white/6",
       )}
     >
       <Icon className="size-[18px] shrink-0" />
       {!collapsed && (item.notBuilt ? (
         <span className="min-w-0">
           <span className="block truncate">{item.label}</span>
-          <span className="block text-xs font-normal text-white/45">Not built yet</span>
+          <span className="block text-xs font-normal text-on-navy-faint">Not built yet</span>
         </span>
       ) : (
         <span className="truncate">{item.label}</span>
       ))}
+      {count > 0 && (
+        <span className={cn(
+          "rounded-full bg-brand-orange-600 text-white text-2xs font-semibold tabular text-center",
+          collapsed ? "absolute top-0.5 right-1.5 min-w-4 h-4 px-1 leading-4" : "ml-auto min-w-5 h-5 px-1.5 leading-5",
+        )}>
+          {count > 9 ? "9+" : count}
+        </span>
+      )}
       {/* A console link to a Front office screen: it leaves the console. */}
       {item.leaves && !collapsed && (
         <>
-          <ArrowUpRight className="size-3.5 shrink-0 ml-auto text-white/40" aria-hidden />
+          <ArrowUpRight className="size-3.5 shrink-0 ml-auto text-on-navy-faint" aria-hidden />
           <span className="sr-only">(opens in Front office)</span>
         </>
       )}
@@ -355,7 +378,7 @@ function SidebarItem({
                     "transition-colors duration-150",
                     active
                       ? "text-white bg-white/8"
-                      : "text-white/50 hover:text-white/90 hover:bg-white/5",
+                      : "text-on-navy-faint hover:text-white hover:bg-white/5",
                   )}
                 >
                   {child.label}

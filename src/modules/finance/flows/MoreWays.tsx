@@ -1,5 +1,5 @@
 import { Plus, X } from "lucide-react";
-import { moneyPrecise } from "@/lib/format";
+import { moneyPrecise, parseAmount } from "@/lib/format";
 import { Button, Field, fieldProps, Input, NativeSelect } from "@/components/ui";
 import type { SettleInput } from "../data/postings";
 
@@ -14,27 +14,28 @@ import type { SettleInput } from "../data/postings";
 /** One line as typed: a way of paying and its amount. */
 export interface WayLine { method: string; amount: string }
 
-const paise = (s: string) => Math.round((Number(s) || 0) * 100);
+const num = (s: string) => parseAmount(s) ?? 0;
+const paise = (s: string) => Math.round(num(s) * 100);
 
 /** What the lines come to, rupees to the paise. */
 export const waysTotal = (all: WayLine[]) => all.reduce((n, l) => n + paise(l.amount), 0) / 100;
 
 /** Why the lines cannot be taken as they are; null when they can. */
 export function waysProblem(all: WayLine[]): string | null {
-  if (all.some((l) => !(Number(l.amount) > 0))) return "Each way of paying needs an amount above 0.";
+  if (all.some((l) => !(num(l.amount) > 0))) return "Each way of paying needs an amount above 0.";
   if (new Set(all.map((l) => l.method)).size !== all.length) return "Each way of paying once: put its amounts on one line.";
   return null;
 }
 
 /** "Cash ₹500.00, UPI ₹500.00". */
 export const waysWords = (all: { method: string; amount: number | string }[]) =>
-  all.map((l) => `${l.method} ${moneyPrecise(Number(l.amount))}`).join(", ");
+  all.map((l) => `${l.method} ${moneyPrecise(typeof l.amount === "number" ? l.amount : num(l.amount))}`).join(", ");
 
 /** What the server is sent: one way as it always was; several as `lines`. */
 export function waysPayload(all: WayLine[]): Pick<SettleInput, "method" | "amount" | "lines"> {
   return all.length === 1
-    ? { method: all[0]!.method, amount: Number(all[0]!.amount) }
-    : { amount: waysTotal(all), lines: all.map((l) => ({ method: l.method, amount: Number(l.amount) })) };
+    ? { method: all[0]!.method, amount: num(all[0]!.amount) }
+    : { amount: waysTotal(all), lines: all.map((l) => ({ method: l.method, amount: num(l.amount) })) };
 }
 
 export function MoreWays({ ways, first, more, onChange, target, className, fieldClass }: {

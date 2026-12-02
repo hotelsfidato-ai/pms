@@ -42,6 +42,7 @@ const NOBODY = "This booking did not go ahead, so nobody is in its room to recor
 /** The sentence refusing what was typed, or null: the desk's own rules. */
 function typedProblem(b: Body, today: string): string | null {
   if (!b.fullName?.trim()) return "A guest has a name.";
+  if (b.fullName.trim().length > 120) return "A name is at most 120 characters.";
   if (!b.nationality?.trim()) return "Nationality is a two-letter country code, e.g. IN.";
   const id = b.identity ?? {};
   if (id.idType?.trim() && !id.idNumber?.trim()) return `A ${id.idType} needs its number.`;

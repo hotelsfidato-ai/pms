@@ -8,14 +8,16 @@ import { useUi } from "@/lib/ui";
 import { useLiveOrders } from "@/lib/useLiveOrders";
 import {
   Page, PageHeader, Card, CardBody, Button, Skeleton, EmptyState, toast,
-  Dialog, DialogContent, Field, fieldProps, Input,
+  Dialog, DialogContent, Field, fieldProps, Input, Drawer, DrawerContent,
 } from "@/components/ui";
+import { OrderPanel } from "@/modules/pos/pages/Till";
 import { StartHere } from "@/components/app/StartHere";
 import { mayReach } from "@/components/app/navigation";
 import { useRole } from "@/lib/session";
+import { can } from "@/lib/permissions";
 import { OrderPad } from "@/modules/pos/flows/OrderPad";
 import { draftedTables } from "@/lib/draft";
-import { getFloor, clearTable, setOutletClosed, takeDishes, type FloorTable, type FloorParcel, type TableState, type OffFor } from "@/modules/pos/data/till";
+import { getFloor, getOrder, clearTable, setOutletClosed, takeDishes, type FloorTable, type FloorParcel, type TableState, type OffFor } from "@/modules/pos/data/till";
 import { NewParcel } from "@/modules/pos/components/NewParcel";
 import { useBillPrint } from "@/modules/pos/flows/printBill";
 import { ReadFailed, ReadStale } from "@/components/ui";
@@ -84,8 +86,10 @@ const TILE: Record<TableState, string> = {
     dishes, and Clear is what its table needs. */
 const finished = (s: TableState) => s === "paid" || s === "closed";
 
-/* The tile's two small actions: 44px capsules, white on the tint. */
-const TILE_ACTION = "press size-11 grid place-items-center rounded-full border border-grey-300 bg-white text-grey-600 hover:text-ink-900 hover:border-grey-400 cursor-pointer";
+/* The tile's two small actions, white on the tint: the icon and its word
+   under it (UXO-33), the house's stacked button (Housekeeping's marks) - an
+   eye alone read as "view", and a hover title is nothing on a touch screen. */
+const TILE_ACTION = "press flex-1 min-h-12 py-1 flex flex-col items-center justify-center gap-0.5 rounded-[10px] border border-grey-300 bg-white text-xs font-medium text-grey-700 hover:text-ink-900 hover:border-grey-400 cursor-pointer";
 
 /** Restaurant setup (D22-6), where tables are laid out. */
 const SETUP = "/pos/:code/setup";
@@ -108,6 +112,8 @@ export default function FloorPage() {
   const [pad, setPad] = useState<
     { table: FloorTable; orderId?: string } | null
   >(null);
+  /* The bill the eye opened, in a sheet over the floor (UXO-02); null: none. */
+  const [billFor, setBillFor] = useState<{ orderId: string; label: string } | null>(null);
 
   /* ⚠ A ROUND LEFT ON A PAD IS INVISIBLE OTHERWISE. The kitchen has
      nothing, the bill has nothing, and only the phone in one waiter's
@@ -177,10 +183,19 @@ export default function FloorPage() {
   const take = async (table: FloorTable) => {
     if (!table.orderId || !table.readyIds?.length) return;
     setBusy(table.id);
-    const res = await takeDishes(hotelId, table.orderId, table.readyIds);
+    const orderId = table.orderId;
+    const readyIds = table.readyIds;
+    const res = await takeDishes(hotelId, orderId, readyIds);
     setBusy(null);
     if (!res.ok) return toast.error("Not taken", res.reason);
     refresh();
+    /* A Taken tapped on the wrong tile (D27-400, wave 3): Undo puts the
+       same dishes back at the pass, as the kitchen's Ready has. */
+    toast.success(`Taken at ${table.label}`, undefined, {
+      duration: 10_000,
+      action: { label: "Undo", onClick: () => void takeDishes(hotelId, orderId, readyIds, true)
+        .then((r) => { if (!r.ok) toast.error("Not undone", r.reason); refresh(); }) },
+    });
   };
 
   const sections = floor.data?.sections ?? [];
@@ -214,8 +229,15 @@ export default function FloorPage() {
                   minutes: 0, payable: 0, ready: 0, readyIds: [] }), orderId: o.id });
               }} />
             )}
-            <CloseOutlet outlet={outlet} closed={!!closed} hotelId={hotelId}
-                         onDone={refresh} />
+            {/* Close early stops every new order: the owner, an Admin and the GM
+                only, as the server asks (UXO-32), and set apart from New
+                parcel, the button a waiter uses. */}
+            {can(role, "edit", "room_config") && (
+              <div className="sm:ml-6">
+                <CloseOutlet outlet={outlet} closed={!!closed} hotelId={hotelId}
+                             onDone={refresh} />
+              </div>
+            )}
           </div>
         )}
       />
@@ -297,11 +319,13 @@ export default function FloorPage() {
                   <div className="flex gap-2 mt-2">
                     <button type="button" aria-label={`Print the bill for ${p.name}'s parcel`}
                       disabled={busy === t.id} onClick={() => void print(t)} className={TILE_ACTION}>
-                      <Printer className="size-4" />
+                      <Printer className="size-4" aria-hidden />
+                      Print
                     </button>
                     <button type="button" aria-label={`Open ${p.name}'s parcel`}
-                      onClick={() => navigate(`/pos/${hotelId}/till?order=${p.orderId}`)} className={TILE_ACTION}>
-                      <Eye className="size-4" />
+                      onClick={() => setBillFor({ orderId: p.orderId, label: t.label })} className={TILE_ACTION}>
+                      <Eye className="size-4" aria-hidden />
+                      Bill
                     </button>
                   </div>
                 </div>
@@ -383,10 +407,11 @@ export default function FloorPage() {
                         <button
                           type="button"
                           aria-label={`Open the bill ${t.label} is joined to`}
-                          onClick={() => navigate(`/pos/${hotelId}/till?order=${t.orderId}`)}
+                          onClick={() => t.orderId && setBillFor({ orderId: t.orderId, label: t.joinedTo ?? t.label })}
                           className={TILE_ACTION}
                         >
-                          <Eye className="size-4" />
+                          <Eye className="size-4" aria-hidden />
+                          Bill
                         </button>
                       </div>
                     </>
@@ -505,16 +530,17 @@ export default function FloorPage() {
                               onClick={() => void print(t)}
                               className={TILE_ACTION}
                             >
-                              <Printer className="size-4" />
+                              <Printer className="size-4" aria-hidden />
+                              Print
                             </button>
                             <button
                               type="button"
                               aria-label={`Open ${t.label}`}
-                              onClick={() => navigate(
-                                `/pos/${hotelId}/till?order=${t.orderId}`)}
+                              onClick={() => t.orderId && setBillFor({ orderId: t.orderId, label: t.label })}
                               className={TILE_ACTION}
                             >
-                              <Eye className="size-4" />
+                              <Eye className="size-4" aria-hidden />
+                              Bill
                             </button>
                           </>
                         )}
@@ -529,6 +555,11 @@ export default function FloorPage() {
       )}
 
       {bill.dialog}
+
+      {billFor && (
+        <FloorBill hotelId={hotelId} orderId={billFor.orderId} label={billFor.label}
+          onClose={() => { setBillFor(null); refresh(); }} />
+      )}
 
       {/* Over the floor, never instead of it. The pad closes and the
           waiter is looking at the same room they were looking at. */}
@@ -545,6 +576,63 @@ export default function FloorPage() {
         />
       )}
     </Page>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   THE BILL, OVER THE FLOOR (UXO-02, D27-400)
+
+   The eye used to leave for the Till: scroll to Cash there, then back to
+   Tables to Clear. Now the Till's own OrderPanel opens in a sheet here -
+   the same panel, so a settle, a discount, NC or Close unpaid is exactly
+   the Till's - and once the bill is finished the sheet offers Clear, so
+   the table is free without leaving the floor.
+   ══════════════════════════════════════════════════════════════════ */
+function FloorBill({ hotelId, orderId, label, onClose }: {
+  hotelId: string; orderId: string; label: string; onClose: () => void;
+}) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const current = useQuery({
+    queryKey: ["till-order", hotelId, orderId],
+    queryFn: () => getOrder(hotelId, orderId),
+  });
+  const order = current.data ?? null;
+  const changed = () => {
+    void current.refetch();
+    void qc.invalidateQueries({ queryKey: ["floor", hotelId] });
+    void qc.invalidateQueries({ queryKey: ["till-orders"] });
+    void qc.invalidateQueries({ queryKey: ["folio"] });
+  };
+  const finished = order !== null && order.status !== "open" && order.status !== "joined";
+  const clear = async () => {
+    setBusy(true);
+    const res = await clearTable(hotelId, orderId);
+    setBusy(false);
+    if (!res.ok) return toast.error("Not cleared", res.reason);
+    toast.success(`${order?.table ?? label} is free`);
+    onClose();
+  };
+  return (
+    <Drawer open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DrawerContent title={label} description="The bill, as the Till has it."
+        footer={finished ? (
+          <Button variant="primary" size="lg" className="w-full" loading={busy} onClick={() => void clear()}>
+            Clear {order?.table ?? label}
+          </Button>
+        ) : undefined}>
+        {order ? (
+          /* Settling or closing it unpaid FINISHES it: the sheet stays, now
+             paid, with Print the bill and Clear. */
+          <OrderPanel order={order} hotelId={hotelId} busy={busy} setBusy={setBusy}
+            onDone={changed} onChanged={changed} />
+        ) : current.error ? (
+          <ReadFailed compact error={current.error} what="this bill" onRetry={() => void current.refetch()} />
+        ) : (
+          <Skeleton className="h-64 w-full" />
+        )}
+      </DrawerContent>
+    </Drawer>
   );
 }
 

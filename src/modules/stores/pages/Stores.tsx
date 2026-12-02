@@ -990,6 +990,17 @@ const GST_RATES = [0, 5, 18, 40];
 /** The picker's answer for a breakage nobody owns up to; sent as null. */
 const NOT_KNOWN = "not-known";
 
+/* THE DELIVERY BEING RECEIVED (UXO-29). A kirana delivery of twelve items is
+   twelve Receives, and its supplier and bill number were typed twelve times.
+   The last delivery's store, supplier and bill number start the next one,
+   said so under the box, and the suppliers typed are offered as a list. Only
+   what this person typed, and only in this tab: never on disk, so a reload or
+   another day starts empty. */
+let lastDelivery: { storeId: string; supplier: string; reference: string } | null = null;
+const suppliersTyped = new Set<string>();
+/** For tests: forget the last delivery. */
+export function forgetLastDelivery() { lastDelivery = null; suppliersTyped.clear(); }
+
 export function MoveDialog({ code, item, kind, stores, inUse = [], people = [], startStoreId, outlets, open, onOpenChange, onDone }: {
   code: string; item: StockItem; kind: StockKind;
   stores: StoreSummary[];
@@ -1007,13 +1018,15 @@ export function MoveDialog({ code, item, kind, stores, inUse = [], people = [], 
   const offered = kind === "receipt" ? stores.filter((s) => s.isActive)
     : kind === "breakage" || kind === "adjustment" ? [...stores, ...inUse]
       : stores;
-  const [storeId, setStoreId] = useState(() => startingStore(offered, startStoreId));
+  const [remembered] = useState(() => (kind === "receipt" ? lastDelivery : null));
+  const [storeId, setStoreId] = useState(() =>
+    startingStore(offered, startStoreId ?? remembered?.storeId ?? null));
   const [qty, setQty] = useState("");
   const [cost, setCost] = useState("");
   /* ST-1, X-1 (D27-120): 5 kg at 0 dragged the average down. 0 only ticked Free. */
   const [costFree, setCostFree] = useState(false);
-  const [supplier, setSupplier] = useState("");
-  const [reference, setReference] = useState("");
+  const [supplier, setSupplier] = useState(remembered?.supplier ?? "");
+  const [reference, setReference] = useState(remembered?.reference ?? "");
   const [note, setNote] = useState("");
   const [outletId, setOutletId] = useState("");
   /* D27-238: a delivery's GST (all three or none) and expiry; an issue's
@@ -1077,6 +1090,17 @@ export function MoveDialog({ code, item, kind, stores, inUse = [], people = [], 
     && (isCount ? (counted ?? -1) >= 0 : quantity > 0)
     && (!needsOutlet || outletId !== "") && emptiesOk && gstOk
     && (!isBreakage || brokenBy !== "");
+  /* WHY THE BUTTON IS GREY, in words beside it (UXO-29), the first thing
+     missing - as Housekeeping's buttons say why. */
+  const missing = ready ? null
+    : !store ? "Choose a store."
+    : quantity === null || !Number.isFinite(quantity) || quantity === 0
+      || (isCount ? (counted ?? -1) < 0 : quantity < 0)
+      ? (isCount ? "Type what the shelf holds." : "Type how many.")
+    : needsOutlet && outletId === "" ? "Choose which outlet."
+    : !emptiesOk ? "Say how many empties."
+    : !gstOk ? "GST is the rate, the amount and whether it can be claimed - all three, or none."
+    : "Say who broke it, or Not known.";
 
   const submit = async () => {
     if (busy || !ready || quantity === null || !store) return;
@@ -1105,6 +1129,10 @@ export function MoveDialog({ code, item, kind, stores, inUse = [], people = [], 
     });
     setBusy(false);
     if (!res.ok) return toast.error("Not recorded", res.reason);
+    if (isReceipt) {
+      lastDelivery = { storeId: store.id, supplier: supplier.trim(), reference: reference.trim() };
+      if (supplier.trim()) suppliersTyped.add(supplier.trim());
+    }
 
     toast.success(
       isCount
@@ -1129,6 +1157,7 @@ export function MoveDialog({ code, item, kind, stores, inUse = [], people = [], 
             : `${here} ${item.unit} in ${store.name}`}
         footer={
           <>
+            {missing && <p className="mr-auto text-sm text-grey-600" data-move-missing>{missing}</p>}
             <Button variant="secondary"
                     onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button variant="primary" disabled={!ready || busy}
@@ -1265,15 +1294,23 @@ export function MoveDialog({ code, item, kind, stores, inUse = [], people = [], 
                          onChange={(e) => setExpiresOn(e.target.value)} />
                 )}
               </Field>
-              <Field label="Who from">
+              <Field label="Who from"
+                     hint={remembered?.supplier ? "As on the delivery received before this one. Change it if this is another." : undefined}>
                 {(f) => (
-                  <Input {...fieldProps(f)} value={supplier}
-                         placeholder="Kirana Bros"
-                         onChange={(e) => setSupplier(e.target.value)} />
+                  <>
+                    <Input {...fieldProps(f)} value={supplier} list="suppliers-typed"
+                           placeholder="Kirana Bros"
+                           onChange={(e) => setSupplier(e.target.value)} />
+                    <datalist id="suppliers-typed">
+                      {[...suppliersTyped].map((s) => <option key={s} value={s} />)}
+                    </datalist>
+                  </>
                 )}
               </Field>
               <Field label="Delivery note or bill number"
-                     hint="What somebody holds in their hand when they ask why the count is what it is.">
+                     hint={remembered?.reference
+                       ? "As on the delivery received before this one. Change it if this is another bill."
+                       : "What somebody holds in their hand when they ask why the count is what it is."}>
                 {(f) => (
                   <Input {...fieldProps(f)} value={reference}
                          onChange={(e) => setReference(e.target.value)} />

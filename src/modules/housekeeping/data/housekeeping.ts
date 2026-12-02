@@ -12,6 +12,19 @@ import { noteReachable, noteUnreachable } from "@/lib/offline";
 
 /* ── E · Housekeeping ─────────────────────────────────────────────── */
 
+/* The board's own reads: what the live channel refreshes, and what a mark
+   asks again (UXO-22, PAT-14). */
+export const BOARD_KEYS = ["housekeeping", "hk-assignments", "rooms", "work-orders", "item-repairs"];
+
+/** After a change on the board - a mark, Out of order, a repair: every read
+    is marked out of date (asked again when next opened, the Calendar and
+    Rooms) and only the board's own are asked now, not every read on a phone
+    on a stairwell's signal (UXF-23, D27-400). */
+export function refreshBoard(qc: import("@tanstack/react-query").QueryClient) {
+  void qc.invalidateQueries({ refetchType: "none" });
+  return qc.invalidateQueries({ predicate: (q) => BOARD_KEYS.includes(String(q.queryKey[0])) });
+}
+
 export interface HousekeepingRoom {
   number: string;
   type: string;
@@ -78,7 +91,9 @@ export async function listHousekeeping(
 }
 
 export async function markRoom(
-  hotelId: string, roomNumber: string, state: "clean" | "inspected",
+  hotelId: string, roomNumber: string,
+  /** "dirty": a cleaned room taken back, a manager's (UXF-22); the server refuses anybody else. */
+  state: "clean" | "inspected" | "dirty",
 ): Promise<OperationResult<HousekeepingRoom>> {
   /* Delegates rather than writing its own copy.
    

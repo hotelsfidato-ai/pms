@@ -34,7 +34,9 @@ export const nav: ServiceNavEntry[] = [
     children: [
       { label: "In house now", to: "/h/:code/in-house", icon: Users, resource: "reservation" },
       { workingMenus: ["front_desk"],
-        label: "Due out", to: "/h/:code/in-house/due-out", icon: CalendarRange, resource: "reservation" },
+        label: "Due out", to: "/h/:code/in-house/due-out", icon: CalendarRange, resource: "reservation",
+        /* Ctrl K, "settle", Enter (PAT-07, D27-400). */
+        keywords: ["check out", "checkout", "settle", "leaving"] },
     ],
   },
   { section: "front-desk", order: 30, workingMenus: ["front_desk"],

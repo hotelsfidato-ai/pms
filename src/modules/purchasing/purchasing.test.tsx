@@ -303,6 +303,14 @@ describe("purchasing", () => {
       expect(screen.getByRole("link", { name: "Purchase request" }).getAttribute("href"))
         .toBe("/h/PUA/purchasing/waiting");
 
+      /* UXO-31: Refuse with no note says so AT the note, and sends nothing. */
+      fireEvent.click(screen.getByRole("button", { name: "Refuse" }));
+      const note = screen.getByLabelText("A note (required to refuse)");
+      expect(note.getAttribute("aria-invalid"), "the missing reason is not shown at the note").toBe("true");
+      expect(document.getElementById(note.getAttribute("aria-describedby")!)?.textContent)
+        .toMatch(/Say why it is refused/);
+      expect(posted).toEqual([]);
+
       fireEvent.click(screen.getByRole("button", { name: "Approve" }));
       await waitLong(() =>
         expect(posted).toEqual(["POST /api/hotels/PUA/approvals/ap1/approved"]));

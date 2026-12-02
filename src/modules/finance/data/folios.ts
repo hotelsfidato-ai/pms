@@ -99,6 +99,19 @@ export async function getFolio(hotelId: string, stayId: string): Promise<Folio |
   }
 }
 
+/** These stays' balances in one request (UXF-23, D27-400): a stay with no
+    bill is absent, never 0 (FIN-2). Refused (403) is no figures at all. */
+export async function getFolioBalances(hotelId: string, stayIds: string[]): Promise<Map<string, number>> {
+  if (!hotelId || stayIds.length === 0) return new Map();
+  try {
+    const folios = await api<Folio[]>(`/api/hotels/${hotelId}/folios?stays=${stayIds.join(",")}`);
+    return new Map(folios.map((f) => [f.stayId, f.balance]));
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 403)) return new Map();
+    throw error;
+  }
+}
+
 /** Folios still carrying a balance — includes overpayments, which are negative. */
 /** The groups' master bills carrying a balance (the owner's D27-226): the
     company's nights, listed once under the group, never under each guest. */

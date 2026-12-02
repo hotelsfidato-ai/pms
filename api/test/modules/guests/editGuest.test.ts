@@ -87,6 +87,7 @@ describe("GU-1 · Edit guest", () => {
     ["an email", { email: "not-an-email" }, /not an email address/],
     ["a country", { nationality: "ZZ" }, /not a country code/],
     ["a blank name", { fullName: " " }, "A guest has a name."],
+    ["a name over 120 characters", { fullName: "x".repeat(121) }, "A name is at most 120 characters."],
     ["a title", { title: "Sir" }, /A title is Mr, Ms, Mrs, Dr or none/],
   ])("refuses %s, and writes nothing", async (_, body, why) => {
     const before = await sql("select to_jsonb(g) as g from guests g where id = $1", [guestId]);

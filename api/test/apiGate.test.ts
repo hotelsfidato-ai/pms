@@ -83,3 +83,12 @@ describe("what passes the gate without a person", () => {
     expect(body.error, "the gate never answered").toBeUndefined();
   });
 });
+
+/* SEC-12: a shared desk PC's browser keeps no copy of what the API answers,
+   unless a route says otherwise (attachments.test.ts proves that is kept). */
+describe("what a browser may keep", () => {
+  it("is nothing, by default, under /api", async () => {
+    const res = await app.request("/api/hotels/5EL/guests");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+});

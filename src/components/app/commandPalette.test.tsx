@@ -92,6 +92,33 @@ describe("Find a screen, for a guest or a booking", () => {
     await waitFor(async () => expect((await bookings()).length).toBe(2));
   });
 
+  it("finds who is in a room by its number, exactly (UXF-14)", async () => {
+    as("front_desk");
+    const type = open();
+    type("203");
+    const found = await bookings();
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain("Asha Rao");
+    expect(found[0]).toContain("Room 203");
+  });
+
+  it("finds a one- or two-character room number exactly, and only that room (wave 2)", async () => {
+    STAYS.push({ id: "st-7", reference: "FH-5EL-2608-0009", guest: "Meena Iyer", roomNumber: "7",
+      arrival: "2026-08-24", departure: "2026-08-27", status: "in-house", phone: "" });
+    try {
+      as("front_desk");
+      const type = open();
+      type("7");
+      const found = await bookings();
+      expect(found).toHaveLength(1);
+      expect(found[0]).toContain("Meena Iyer");
+      expect(found[0]).toContain("Room 7");
+      type("20");
+      await new Promise((r) => setTimeout(r, 50));
+      expect(screen.queryByRole("group", { name: "Bookings" }), "20 is not 203").toBeNull();
+    } finally { STAYS.pop(); }
+  });
+
   it("gives a role that does not see guests no phone match, and one that does not see bookings nothing", async () => {
     as("housekeeping");
     const type = open();
@@ -110,5 +137,52 @@ describe("Find a screen, for a guest or a booking", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByRole("group", { name: "Bookings" })).toBeNull();
     expect(asked.filter((p) => p.endsWith("/stays")), "nothing asked for").toEqual([]);
+  });
+});
+
+/* PAT-07 and MOT-06 (wave 3, D27-400). */
+describe("the desk's keys", () => {
+  it("finds the desk's jobs by the words people say: settle, check out, check in, walk in, new booking", async () => {
+    as("front_desk");
+    const type = open();
+    const first = () => screen.getAllByRole("option")[0]!.textContent ?? "";
+    type("settle");
+    expect(first()).toContain("Due out");
+    type("check out");
+    expect(first()).toContain("Due out");
+    type("check in");
+    expect(first()).toContain("Arrivals");
+    type("walk in");
+    expect(first()).toContain("Walk-ins");
+    type("new booking");
+    expect(first()).toContain("New booking");
+  });
+
+  it("says it is looking while the bookings load, rather than collapsing or saying nothing was found", async () => {
+    as("front_desk");
+    vi.spyOn(apiModule, "api").mockImplementation(() => new Promise(() => {}));
+    const type = open();
+    type("zzzq");
+    expect(await screen.findByText("Looking for bookings…")).toBeTruthy();
+    expect(screen.queryByText("Nothing called that")).toBeNull();
+  });
+
+  it("puts the cursor in the page's search on '/', but not while typing elsewhere", () => {
+    as("front_desk");
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <CommandPalette />
+          <main><input type="search" aria-label="Search bookings" /><textarea aria-label="Note" /></main>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const search = screen.getByRole("searchbox");
+    const note = screen.getByLabelText("Note");
+    note.focus();
+    fireEvent.keyDown(note, { key: "/" });
+    expect(document.activeElement, "typing a / in a note stays in the note").toBe(note);
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(document.activeElement).toBe(search);
   });
 });

@@ -2,14 +2,15 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BedDouble, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { money, dateLong } from "@/lib/format";
+import { dateLong } from "@/lib/format";
 import {
   Button, Dialog, DialogTrigger, DialogContent,
   StatusPill, toast,
 } from "@/components/ui";
 import { fetchStays } from "@/modules/front-desk/data/stays";
-import { listAllRooms, blockedFor, BUSINESS_DATE, type Stay, type Room } from "@/data/repositories";
-import { assignRoom } from "@/modules/front-desk/data/operations";
+import { BUSINESS_DATE, type Stay } from "@/data/repositories";
+import { assignRoom, assignableRooms } from "@/modules/front-desk/data/operations";
+import { RoomTiles } from "./RoomTiles";
 import { GuestPreferences, PreferenceMark } from "@/modules/guests";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -34,9 +35,17 @@ import { GuestPreferences, PreferenceMark } from "@/modules/guests";
    guarantees no double-booking; this turns its error into a sentence.
    ══════════════════════════════════════════════════════════════════ */
 
-export function AssignRoomFlow({ hotelId }: { hotelId: string }) {
+export function AssignRoomFlow({ hotelId, stay, open: openProp, onOpenChange }: {
+  hotelId: string;
+  /** FROM THE GUEST'S PANEL (UXF-10, D27-400): this booking, so the list of
+      every unplaced booking is skipped; opened by the panel's menu. */
+  stay?: Stay;
+  open?: boolean; onOpenChange?: (o: boolean) => void;
+}) {
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
+  const setOpen = (o: boolean) => (onOpenChange ? onOpenChange(o) : setOwnOpen(o));
   const [stayId, setStayId] = useState("");
   const [room, setRoom] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,12 +56,7 @@ export function AssignRoomFlow({ hotelId }: { hotelId: string }) {
        lists. No end date, as a booking far ahead can be given its room too
        (D27-387, the load test). */
     queryFn: () => fetchStays(hotelId, BUSINESS_DATE, "9999-12-31"),
-    enabled: open,
-  });
-  const rooms = useQuery({
-    queryKey: ["rooms", hotelId],
-    queryFn: () => listAllRooms(hotelId),
-    enabled: open,
+    enabled: open && !stay,
   });
 
   /* A booking with no room number is one nobody has placed yet. The
@@ -65,21 +69,19 @@ export function AssignRoomFlow({ hotelId }: { hotelId: string }) {
       !s.roomNumber && s.status === "due-in",
   );
 
-  const chosen = unassigned.find((s) => s.id === stayId) ?? null;
+  const chosen = stay ?? unassigned.find((s) => s.id === stayId) ?? null;
 
-  /* Rooms that are free of a guest right now. The server refuses a
-     genuine clash on the stay's own dates — this list is the courtesy
-     that stops the clerk finding out the hard way. */
-  const taken = new Set(
-    (stays.data ?? [])
-      .filter((s) => s.status === "in-house" || s.status === "due-out")
-      .map((s) => s.roomNumber),
-  );
-  const available = (rooms.data ?? []).filter(
-    (r: Room) => r.status !== "out-of-service" && !taken.has(r.number)
-      /* Not a room blocked on one of the chosen stay's nights (D27-339). */
-      && !(chosen && blockedFor(r, chosen.arrival, chosen.departure)),
-  );
+  /* THE ROOMS AS TILES, check-in's (UXF-10): the booked type first, each
+     with its housekeeping state, and a room that cannot take this guest on
+     the stay's nights - out of service, blocked, somebody in it then -
+     greyed with why. Asked from the arrival, so the nights are the stay's
+     own (D27-339). The server refuses a real clash anyway. */
+  const rooms = useQuery({
+    queryKey: ["assignable", hotelId, chosen?.roomType, chosen?.arrival, chosen?.roomNumber, chosen?.departure],
+    queryFn: () => assignableRooms(hotelId, chosen!.roomType,
+      chosen!.arrival < BUSINESS_DATE ? BUSINESS_DATE : chosen!.arrival, chosen!.roomNumber, chosen!.departure),
+    enabled: open && !!chosen,
+  });
 
   const reset = () => { setStayId(""); setRoom(""); };
 
@@ -109,16 +111,20 @@ export function AssignRoomFlow({ hotelId }: { hotelId: string }) {
       open={open}
       onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}
     >
-      <DialogTrigger asChild>
-        <Button variant="secondary" size="sm">
-          <Plus className="size-4" />
-          Assign room
-        </Button>
-      </DialogTrigger>
+      {!stay && (
+        <DialogTrigger asChild>
+          <Button variant="secondary" size="sm">
+            <Plus className="size-4" />
+            Assign room
+          </Button>
+        </DialogTrigger>
+      )}
 
       <DialogContent
-        title="Assign a room"
-        description={`Give an arriving booking a room before they get here. As of ${dateLong(BUSINESS_DATE)}.`}
+        title={stay ? `Assign a room · ${stay.guest}` : "Assign a room"}
+        description={stay
+          ? `${stay.roomType}, ${dateLong(stay.arrival)} → ${dateLong(stay.departure)}${stay.roomNumber ? `. Now room ${stay.roomNumber}.` : "."}`
+          : `Give an arriving booking a room before they get here. As of ${dateLong(BUSINESS_DATE)}.`}
         footer={
           <>
             <Button variant="ghost" onClick={() => setOpen(false)}>
@@ -135,9 +141,9 @@ export function AssignRoomFlow({ hotelId }: { hotelId: string }) {
           </>
         }
       >
-        {stays.isLoading || rooms.isLoading ? (
+        {stays.isLoading ? (
           <p className="text-base text-grey-500 py-6 text-center">Loading…</p>
-        ) : unassigned.length === 0 ? (
+        ) : !stay && unassigned.length === 0 ? (
           <div className="text-center py-8">
             <BedDouble className="size-6 text-grey-300 mx-auto mb-3" />
             <p className="text-md font-semibold text-ink-900">
@@ -150,7 +156,7 @@ export function AssignRoomFlow({ hotelId }: { hotelId: string }) {
           </div>
         ) : (
           <div className="space-y-5">
-            <div>
+            {!stay && <div>
               <p className="text-2xs uppercase tracking-wide text-grey-500 mb-2">
                 Waiting for a room · {unassigned.length}
               </p>
@@ -183,36 +189,30 @@ export function AssignRoomFlow({ hotelId }: { hotelId: string }) {
                   </li>
                 ))}
               </ul>
-            </div>
+            </div>}
 
             {/* D27-383 item 10: what the guest likes, before the room is chosen. */}
             {chosen && <GuestPreferences hotelId={hotelId} guestId={chosen.guestId} editable={false} />}
             {chosen && (
-              <label className="block">
-                <span className="block text-2xs uppercase tracking-wide text-grey-500 mb-1">
-                  Room
-                </span>
-                <select
-                  value={room}
-                  onChange={(e) => setRoom(e.target.value)}
-                  className="w-full h-11 px-3 rounded-md border border-grey-300 text-base"
-                >
-                  <option value="">Choose a room…</option>
-                  {available.map((r) => (
-                    <option key={r.number} value={r.number}>
-                      {r.number} · {r.type}
-                      {r.rackRate === null ? "" : ` · ${money(r.rackRate)}`}
-                      {r.type !== chosen.roomType ? "  (different type)" : ""}
-                    </option>
-                  ))}
-                </select>
+              <div>
+                <p className="text-2xs uppercase tracking-wide text-grey-500 mb-2">Room</p>
+                {rooms.isLoading ? (
+                  <p className="text-base text-grey-500 py-3">Reading the rooms…</p>
+                ) : rooms.isError ? (
+                  <p className="text-base text-brand-red-700 py-3">The rooms could not be read. Try again.</p>
+                ) : (
+                  /* A booking arriving on a later day may be given a room
+                     dirty now: it is cleaned before they come. */
+                  <RoomTiles rooms={rooms.data ?? []} value={room} onPick={setRoom}
+                    bookedType={chosen.roomType} allowDirty={chosen.arrival > BUSINESS_DATE} />
+                )}
                 {/* The guest booked a type. Putting them in another one is
                     allowed and worth saying before it happens, not after. */}
                 <span className="block text-2xs text-grey-500 mt-1 leading-relaxed">
                   {chosen.guest} booked a {chosen.roomType}. Another type is
                   allowed - it will be noted on the assignment.
                 </span>
-              </label>
+              </div>
             )}
           </div>
         )}

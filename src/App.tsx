@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  BrowserRouter, Routes, Route, Navigate, useLocation,
+  Route, Navigate, useLocation,
+  createBrowserRouter, createRoutesFromElements, RouterProvider,
 } from "react-router";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -19,6 +20,7 @@ import PlacesAndSuppliersPage from "@/pages/PlacesAndSuppliers";
 import SignInPage from "@/pages/SignIn";
 import { TwoStepGate } from "@/modules/admin";
 import DesignSystemPage from "@/pages/DesignSystem";
+import NotFoundPage from "@/pages/NotFound";
 /* Every service's screen addresses, from its own routes file
    (docs/SERVICE-FOLDERS-PLAN.md). */
 import { routes as frontDeskRoutes } from "@/modules/front-desk/routes";
@@ -239,6 +241,111 @@ function RequireSession() {
   return <AppShell />;
 }
 
+/* A DATA ROUTER (wave 2, D27-400): react-router's useBlocker needs one, and
+   that is what lets "Leave without saving?" ask before the browser's Back
+   button and a screen opened from Ctrl K too, not only before a link
+   (LeaveGuard). The tree is the one BrowserRouter held. */
+const routeTree = createRoutesFromElements(
+  <>
+      <Route path="/signin" element={<SignInRoute />} />
+      {/* ⚠ THE GUEST'S OWN PAGE, OUTSIDE THE SESSION GATE — mounted 21
+          September, two days after the guest-page chat asked for exactly
+          this line, proved it, and reverted it because this file is the
+          master's. Until then /g/:token fell through to the catch-all:
+          the page was merged and NO GUEST COULD OPEN IT (root MEMORY 310).
+
+          It is outside RequireSession on purpose. A guest has no sign-in
+          and never will; the token in the address is the whole credential
+          (migration 114), and everything behind the six-digit code is
+          refused by the SERVER, not by this router. */}
+      {guestPagePublicRoutes}
+
+      <Route element={<RequireSession />}>
+        {/* Each service's screens come from its own routes file
+            (docs/SERVICE-FOLDERS-PLAN.md), so a service adding a
+            screen never edits this one. Order does not matter:
+            react-router ranks routes by how specific they are. */}
+        {reportsRoutes}
+        {adminRoutes}
+        {guestsRoutes}
+        {frontDeskRoutes}
+        {housekeepingRoutes}
+        {reservationsRoutes}
+        {inventoryRoutes}
+        {financeRoutes}
+        {posRoutes}
+        {banquetRoutes}
+        {storesRoutes}
+        {nightAuditRoutes}
+        {channelManagerRoutes}
+        {/* Coming soon: one page each for the services not built yet. */}
+        {accountingRoutes}
+        {crmRoutes}
+        {contractsRoutes}
+        {crsRoutes}
+        {guestMessagingRoutes}
+        {guestServicesRoutes}
+        {equipmentRoutes}
+        {purchasingRoutes}
+        {roomSystemsRoutes}
+        {laundryRoutes}
+        {leadsRoutes}
+        {loyaltyRoutes}
+        {marketingRoutes}
+        {onlineCheckinRoutes}
+        {paymentsRoutes}
+        {revenueManagementRoutes}
+        {reputationRoutes}
+        {spaRoutes}
+
+        {/* What belongs to no service. */}
+        {/* Hiding it in the nav is not removing it: the route would
+            still resolve for anyone who typed the path, and the page
+            would still be in the bundle. */}
+        {import.meta.env.DEV && (
+          <Route path="/design-system" element={<DesignSystemPage />} />
+        )}
+        <Route path="/notifications" element={<NotificationsPage />} />
+        {/* Everything waiting on you, from every service (D18-19).
+            Core, because the approvals engine spans them all. */}
+        <Route
+          path="/h/:code/approvals"
+          element={
+            <RequireAccess path="/h/:code/approvals" resource="notification">
+              <PropertyScope /><ApprovalsPage />
+            </RequireAccess>
+          }
+        />
+        {/* Places and suppliers: shared by the Store, equipment and
+            purchasing, so core. Guarded like the Store. */}
+        <Route
+          path="/h/:code/places"
+          element={
+            <RequireAccess path="/h/:code/places" resource="stock">
+              <PropertyScope /><PlacesAndSuppliersPage />
+            </RequireAccess>
+          }
+        />
+
+        {/* Property level */}
+        <Route
+          path="/h/:code"
+          element={<><PropertyScope /><PropertyIndex /></>}
+        />
+
+        {/* An address that is no screen says so, inside the shell
+            (PAT-01, UXF-32): it went quietly to the home screen. */}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+  </>,
+);
+
+/** Made when the app mounts, so it starts at the address the browser has. */
+function Router() {
+  const [router] = useState(() => createBrowserRouter(routeTree));
+  return <RouterProvider router={router} />;
+}
+
 export default function App() {
   return (
     <PersistQueryClientProvider
@@ -268,98 +375,7 @@ export default function App() {
         },
       }}
     >
-      <BrowserRouter>
-        <Routes>
-          <Route path="/signin" element={<SignInRoute />} />
-          {/* ⚠ THE GUEST'S OWN PAGE, OUTSIDE THE SESSION GATE — mounted 21
-              September, two days after the guest-page chat asked for exactly
-              this line, proved it, and reverted it because this file is the
-              master's. Until then /g/:token fell through to the catch-all:
-              the page was merged and NO GUEST COULD OPEN IT (root MEMORY 310).
-
-              It is outside RequireSession on purpose. A guest has no sign-in
-              and never will; the token in the address is the whole credential
-              (migration 114), and everything behind the six-digit code is
-              refused by the SERVER, not by this router. */}
-          {guestPagePublicRoutes}
-
-          <Route element={<RequireSession />}>
-            {/* Each service's screens come from its own routes file
-                (docs/SERVICE-FOLDERS-PLAN.md), so a service adding a
-                screen never edits this one. Order does not matter:
-                react-router ranks routes by how specific they are. */}
-            {reportsRoutes}
-            {adminRoutes}
-            {guestsRoutes}
-            {frontDeskRoutes}
-            {housekeepingRoutes}
-            {reservationsRoutes}
-            {inventoryRoutes}
-            {financeRoutes}
-            {posRoutes}
-            {banquetRoutes}
-            {storesRoutes}
-            {nightAuditRoutes}
-            {channelManagerRoutes}
-            {/* Coming soon: one page each for the services not built yet. */}
-            {accountingRoutes}
-            {crmRoutes}
-            {contractsRoutes}
-            {crsRoutes}
-            {guestMessagingRoutes}
-            {guestServicesRoutes}
-            {equipmentRoutes}
-            {purchasingRoutes}
-            {roomSystemsRoutes}
-            {laundryRoutes}
-            {leadsRoutes}
-            {loyaltyRoutes}
-            {marketingRoutes}
-            {onlineCheckinRoutes}
-            {paymentsRoutes}
-            {revenueManagementRoutes}
-            {reputationRoutes}
-            {spaRoutes}
-
-            {/* What belongs to no service. */}
-            {/* Hiding it in the nav is not removing it: the route would
-                still resolve for anyone who typed the path, and the page
-                would still be in the bundle. */}
-            {import.meta.env.DEV && (
-              <Route path="/design-system" element={<DesignSystemPage />} />
-            )}
-            <Route path="/notifications" element={<NotificationsPage />} />
-            {/* Everything waiting on you, from every service (D18-19).
-                Core, because the approvals engine spans them all. */}
-            <Route
-              path="/h/:code/approvals"
-              element={
-                <RequireAccess path="/h/:code/approvals" resource="notification">
-                  <PropertyScope /><ApprovalsPage />
-                </RequireAccess>
-              }
-            />
-            {/* Places and suppliers: shared by the Store, equipment and
-                purchasing, so core. Guarded like the Store. */}
-            <Route
-              path="/h/:code/places"
-              element={
-                <RequireAccess path="/h/:code/places" resource="stock">
-                  <PropertyScope /><PlacesAndSuppliersPage />
-                </RequireAccess>
-              }
-            />
-
-            {/* Property level */}
-            <Route
-              path="/h/:code"
-              element={<><PropertyScope /><PropertyIndex /></>}
-            />
-
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <Router />
     </PersistQueryClientProvider>
   );
 }
