@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { randomUUID } from "node:crypto";
 import { withSession } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { resolveDate } from "../../businessDate.ts";
@@ -594,9 +595,9 @@ export async function changePaymentMethod(
     [hotelId, p.folio_id, p.business_date, `Received - ${way.label} (was ${p.label})`,
      -amount, p.posted_by, p.payment_id]);
   await client.query(
-    `insert into payments (hotel_id, posting_id, method, method_label, amount, round_off)
-     values ($1, $2::bigint, $3, $4, $5, $6)`,
-    [hotelId, made!.id, way.kind, way.label, amount, roundOff]);
+    `insert into payments (hotel_id, posting_id, method, method_label, amount, round_off, receipt_id)
+     values ($1, $2::bigint, $3, $4, $5, $6, (select receipt_id from payments where id = $7::uuid))`,
+    [hotelId, made!.id, way.kind, way.label, amount, roundOff, p.payment_id]);
   return { ok: true, id: made!.id };
 }
 
@@ -840,6 +841,8 @@ export interface PaymentToTake {
   heldAsCredit?: boolean | undefined;
   /* One press, one payment (28 September). */
   idempotencyKey?: string | null | undefined;
+  /* The lines of one payment taken in several ways share it (280). */
+  receiptId?: string | undefined;
 }
 
 /** WHO IS PAYING - the caller's part. The stay route: the guest's and the
@@ -994,21 +997,87 @@ export async function takeFolioPayment(
   );
 
   await client.query(
-    `insert into payments (hotel_id, posting_id, method, method_label, amount, pan, form_97, round_off)
-     values ($1, $2::bigint, $3, $4, $5, $6, $7, $8)`,
-    [hotelId, made[0]!.id, method, way.label, amount, pan, form97, roundOff],
+    `insert into payments (hotel_id, posting_id, method, method_label, amount, pan, form_97, round_off, receipt_id)
+     values ($1, $2::bigint, $3, $4, $5, $6, $7, $8, $9::uuid)`,
+    [hotelId, made[0]!.id, method, way.label, amount, pan, form97, roundOff, input.receiptId ?? null],
   );
 
   return { ok: true, id: made[0]!.id, roundOff };
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/* ══════════════════════════════════════════════════════════════════
+   ONE PAYMENT, SEVERAL WAYS (the owner, 2 December): ₹1,000 as Cash ₹500
+   and UPI ₹500. `lines` absent, it is the one-way payment above, unchanged.
+   Present, they must add up to `amount`, each above 0, each way once and
+   cash on one line (so the PAN's line and the cash limit see the cash as
+   one sum). Each line is its own payment through the door above - the
+   drawer, the methods report and the bill stay right - sharing one receipt
+   id (280). All of them or none: a line refused undoes the ones before it.
+   ══════════════════════════════════════════════════════════════════ */
+export async function takePayment(
+  client: Client, hotelId: string, folioId: string | null,
+  input: PaymentToTake & { lines?: unknown }, payer: Payer,
+): Promise<{ ok: true; id: string; roundOff: number } | { ok: false; reason: string; needs?: Needs }> {
+  const { lines, receiptId: _, ...one } = input;
+  if (lines === undefined) return takeFolioPayment(client, hotelId, folioId, one, payer);
+  const no = (reason: string) => ({ ok: false as const, reason });
+  if (!Array.isArray(lines) || lines.length === 0) return no("Say how it was paid.");
+  const ways = lines as { method?: unknown; amount?: unknown }[];
+  for (const [i, l] of ways.entries()) {
+    if (typeof l?.amount !== "number" || !Number.isFinite(l.amount) || l.amount <= 0) {
+      return no(`Line ${i + 1}: an amount above 0.`);
+    }
+  }
+  const paise = ways.reduce((n, l) => n + Math.round((l.amount as number) * 100), 0);
+  if (typeof input.amount !== "number" || paise !== Math.round(input.amount * 100)) {
+    return no(`The lines come to ₹${inr(paise / 100)}, not ₹${inr(Number(input.amount) || 0)}.`);
+  }
+  const labels = ways.map((l) => String(l.method ?? ""));
+  if (new Set(labels).size !== labels.length) return no("Each way of paying once: put its amounts on one line.");
+  const { rows: known } = await client.query<{ label: string; kind: string }>(
+    "select label, kind from payment_methods where hotel_id = $1 and is_active and label = any($2::text[])",
+    [hotelId, labels]);
+  const unknown = labels.find((l) => !known.some((k) => k.label === l));
+  if (unknown !== undefined) return no(`"${unknown}" is not a payment method this hotel takes.`);
+  if (known.filter((k) => k.kind === "cash").length > 1) return no("Cash is one line: put it together.");
+
+  /* The payer's turn first, then the press: a repeat finds line 1 taken, and
+     so all of them (one transaction). */
+  for (const key of payer.locks) {
+    await client.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [key]);
+  }
+  const done = await postedWith(client, hotelId, input.idempotencyKey ?? null);
+  if (done) return { ok: true, id: done, roundOff: 0 };
+
+  const receiptId = input.idempotencyKey ?? randomUUID();
+  await client.query("savepoint several_ways");
+  let id = "";
+  let roundOff = 0;
+  for (const [i, l] of ways.entries()) {
+    const taken = await takeFolioPayment(client, hotelId, folioId, {
+      ...one, method: labels[i], amount: l.amount as number,
+      idempotencyKey: i === 0 ? input.idempotencyKey : null, receiptId,
+    }, payer);
+    if (!taken.ok) {
+      await client.query("rollback to savepoint several_ways");
+      return { ...taken, reason: `${labels[i]} ₹${inr(l.amount as number)}: ${taken.reason}` };
+    }
+    id ||= taken.id;
+    roundOff = Math.round((roundOff + taken.roundOff) * 100) / 100;
+  }
+  await client.query("release savepoint several_ways");
+  return { ok: true, id, roundOff };
+}
+
+const UUID =/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 postings.post("/:code/stays/:id/payments", async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as PaymentToTake & {
     /* Which bill, when the stay's is split (QA FI-2). Without it, the
        stay's first bill, as before. */
     folioId?: string;
+    /* Several ways of paying, adding up to `amount` (2 December). */
+    lines?: unknown;
   };
 
   const result = await withSession(c.get("subject"), async (client): Promise<Outcome | null> => {
@@ -1035,7 +1104,7 @@ postings.post("/:code/stays/:id/payments", async (c) => {
       [hotelId, stayId, body.folioId ?? null]);
     if (body.folioId && !bills[0]) return refuse("That bill is not on this stay.");
 
-    const taken = await takeFolioPayment(client, hotelId, bills[0]?.id ?? null, {
+    const taken = await takePayment(client, hotelId, bills[0]?.id ?? null, {
       ...body, idempotencyKey: c.req.header("idempotency-key") ?? null,
     }, {
       /* The guest's turn, then the group's - always in that order, so two
@@ -1081,7 +1150,7 @@ postings.post("/:code/stays/:id/payments", async (c) => {
    payments take the group's turn, as its rooms' do. Cash counts the
    group's bills, the master's and its rooms' (D25-40, "its group"). */
 postings.post("/:code/groups/:id/payments", async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as PaymentToTake & { overLimitReason?: string };
+  const body = (await c.req.json().catch(() => ({}))) as PaymentToTake & { overLimitReason?: string; lines?: unknown };
 
   const result = await withSession(c.get("subject"), async (client): Promise<Outcome | null> => {
     const hotelId = await hotelIdFor(client, c.req.param("code"));
@@ -1101,7 +1170,7 @@ postings.post("/:code/groups/:id/payments", async (c) => {
       [hotelId, groupId]);
     if (!master) return refuse("This group has no host account to settle.");
 
-    const taken = await takeFolioPayment(client, hotelId, master.id, {
+    const taken = await takePayment(client, hotelId, master.id, {
       ...body, idempotencyKey: c.req.header("idempotency-key") ?? null,
     }, {
       locks: [`payment-group:${groupId}`],

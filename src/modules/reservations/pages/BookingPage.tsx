@@ -28,7 +28,10 @@ import {
   listCompanies, listBookingSources, ReturningGuest,
   GuestIdFields, guestIdState, guestIdPayload, deskGuestId, type GuestId,
 } from "@/modules/guests";
-import { getRateBeforeGst, getTaxRate, listBillingCompanies, settle } from "@/modules/finance";
+import {
+  getRateBeforeGst, getTaxRate, listBillingCompanies, settle,
+  MoreWays, waysPayload, waysProblem, waysTotal, waysWords, type WayLine,
+} from "@/modules/finance";
 import { getAllotment, getContractTariff, listCompanyRecords, type ContractTariff } from "@/modules/contracts";
 import { listWaitlist } from "@/modules/reservations/data/waitlist";
 import { WaitlistDialog } from "@/modules/reservations/flows/WaitlistDialog";
@@ -213,6 +216,10 @@ export default function BookingPage() {
   const [specialRequest, setSpecialRequest] = useState("");
   const [advance, setAdvance] = useState("");
   const [advanceBy, setAdvanceBy] = useState(rules?.defaultPaymentMethod ?? "Cash");
+  /* ADVANCE OR FULL PAYMENT (the owner, 2 December), and the ways after the
+     first when it is paid several ways (Cash ₹500 + UPI ₹500). */
+  const [payKind, setPayKind] = useState<"advance" | "full">("advance");
+  const [moreWays, setMoreWays] = useState<WayLine[]>([]);
   const [earlyReason, setEarlyReason] = useState("");
   const [waiveEarly, setWaiveEarly] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -542,13 +549,18 @@ export default function BookingPage() {
   const isEarly = oneToday && (early.data?.isEarly ?? false);
   const picked = checkRooms.data?.find((r) => r.number === first?.room);
 
+  const ways = [{ method: advanceBy, amount: advance }, ...moreWays];
   /* "1,500" is 1500 (D27-400 wave 2, the money boxes' one reader). */
   const advanceRead = parseAmount(advance);
-  const advanceAmount = advance.trim() === "" ? null : advanceRead;
+  const advanceAmount = moreWays.length ? waysTotal(ways) : advance.trim() === "" ? null : advanceRead;
   /* No hold on cash (D27-200): the taker's drawer opens by itself on the
      first cash after the night audit, so the payment door never refuses it. */
-  const advanceProblem = advance.trim() !== "" && !(advanceRead !== null && advanceRead > 0)
+  const advanceProblem = moreWays.length ? waysProblem(ways)
+    : advance.trim() !== "" && !(advanceRead !== null && advanceRead > 0)
     ? "An advance is an amount above 0." : null;
+  /* FULL PAYMENT is the booking's total as the summary shows it, tax in; not
+     known (a room unpriced, no tax rule), nothing is filled in (no default). */
+  const total = bookingBill(nights, dayUse, lines, quotes).bill;
 
   /* RULE 6: a button that cannot be used says why, under it. */
   /* THE HOTEL'S REQUIRED FIELDS (192, D27-260 Q2), said before Save; the
@@ -653,6 +665,7 @@ export default function BookingPage() {
     setWaiting(rules?.defaultGuarantee === "tentative"); setExpected(""); setExpectedOut(""); setGroupName("");
     setLines([]); setSeeded(false); setDiscountMode("none"); setDiscountPct(""); setDiscountReason("");
     setPromotionId(""); setNotes(""); setAdvance(""); setAdvanceBy(rules?.defaultPaymentMethod ?? "Cash"); setPrepaid(true);
+    setPayKind("advance"); setMoreWays([]);
     setEarlyReason(""); setWaiveEarly(false); setCampaign("");
     setTouched(new Set()); setTried(false);
     /* Not from the allotment or the entry any more, and not filled from them again. */
@@ -731,9 +744,11 @@ export default function BookingPage() {
     let advanceTaken: Booked["advance"];
     if (advanceAmount !== null && lead?.id) {
       const p = await settle(hotelId, lead.id, {
-        method: advanceBy, amount: advanceAmount, businessDate: today, heldAsCredit: true,
+        ...waysPayload(ways), businessDate: today, heldAsCredit: true,
       }, crypto.randomUUID());
-      advanceTaken = p.ok ? { amount: advanceAmount } : { failed: p.reason ?? "Not taken." };
+      advanceTaken = p.ok
+        ? { amount: advanceAmount, total, ...(moreWays.length ? { ways: waysWords(ways) } : {}) }
+        : { failed: p.reason ?? "Not taken." };
     }
 
     /* CHECK IN NOW goes through front desk's own check-in, which gives the
@@ -1083,9 +1098,22 @@ export default function BookingPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Advance"
+            <CardHeader title="Payment"
               description="Held as the guest's credit until the nights are charged." />
-            <CardBody>
+            <CardBody className="space-y-3">
+              <Segmented<"advance" | "full"> value={payKind}
+                onChange={(k) => {
+                  setPayKind(k); setMoreWays([]);
+                  setAdvance(k === "full" && total !== null ? String(total) : "");
+                }}
+                options={[{ value: "advance", label: "Advance" }, { value: "full", label: "Full payment" }]} />
+              {payKind === "full" && (
+                <p className="text-sm text-grey-600" data-full-payment>
+                  {total === null
+                    ? "The booking's total is not known yet, so nothing is filled in: price every room first, or type the amount."
+                    : `The booking's total, tax in: ${moneyPrecise(total)}.`}
+                </p>
+              )}
               <div className="grid gap-3 grid-cols-2">
                 <Field label="Amount" error={said("advance")}>
                   {(f) => (
@@ -1105,6 +1133,9 @@ export default function BookingPage() {
                   )}
                 </Field>
               </div>
+              <MoreWays ways={payingWays(rules, false)} first={{ method: advanceBy, amount: advance }}
+                more={moreWays} onChange={setMoreWays} fieldClass="h-12 text-base"
+                target={payKind === "full" ? total : null} />
             </CardBody>
           </Card>
 
@@ -1313,7 +1344,7 @@ export default function BookingPage() {
         </div>
 
         <Summary nights={nights} dayUse={dayUse} lines={lines} quotes={quotes} types={types}
-          advance={advanceProblem ? null : advanceAmount} />
+          advance={advanceProblem ? null : advanceAmount} full={payKind === "full"} />
       </div>
 
       {/* THE TWO BUTTONS, at the bottom (D27-158). The one filled button is
@@ -1680,13 +1711,9 @@ function Discount({
 /* ── The figures ──────────────────────────────────────────────────
    It refuses to show a total it cannot stand behind: a dash before any
    price is known, and while any part is unpriced or its tax unknown. */
-function Summary({ nights, dayUse, lines, quotes, types, advance }: {
-  nights: number; dayUse: boolean; lines: Line[]; quotes: Quote[];
-  types: { id: string; name: string }[];
-  /** A valid advance typed on the page; null when none. */
-  advance: number | null;
-}) {
-  const rooms = lines.reduce((n, l) => n + l.rooms, 0);
+/** The booking's figures: charges, tax and the bill, each null while not
+    known. The summary's, and Full payment's (2 December). */
+function bookingBill(nights: number, dayUse: boolean, lines: Line[], quotes: Quote[]) {
   /* What is charged: each night, or a day use's one day (D27-227). */
   const units = dayUse ? 1 : nights;
   const priced = lines.length > 0 && quotes.every((q) => q.nightly !== null);
@@ -1695,7 +1722,20 @@ function Summary({ nights, dayUse, lines, quotes, types, advance }: {
     lines.reduce((p, l, i) => p + paise(each(quotes[i]!, l)) * l.rooms * units, 0) / 100;
   const charges = priced ? sum((q) => q.nightly ?? 0) : null;
   const tax = taxed ? sum((q) => q.taxPerNight ?? 0) : null;
-  const bill = charges !== null && tax !== null ? charges + tax : null;
+  const bill = charges !== null && tax !== null ? Math.round((charges + tax) * 100) / 100 : null;
+  return { units, priced, taxed, charges, tax, bill };
+}
+
+function Summary({ nights, dayUse, lines, quotes, types, advance, full }: {
+  nights: number; dayUse: boolean; lines: Line[]; quotes: Quote[];
+  types: { id: string; name: string }[];
+  /** A valid advance typed on the page; null when none. */
+  advance: number | null;
+  /** Taken as the full payment, not an advance (2 December). */
+  full: boolean;
+}) {
+  const rooms = lines.reduce((n, l) => n + l.rooms, 0);
+  const { units, priced, taxed, charges, tax, bill } = bookingBill(nights, dayUse, lines, quotes);
   const due = bill === null ? null : Math.round((bill - (advance ?? 0)) * 100) / 100;
   const unpriced = quotes.filter((q) => q.unpriced).map((q) => q.unpriced);
   const noRule = priced && !taxed && quotes.some((q) => q.taxRate === null);
@@ -1727,7 +1767,7 @@ function Summary({ nights, dayUse, lines, quotes, types, advance }: {
         <dl className="pt-3 border-t border-grey-200 divide-y divide-grey-200">
           <Row label="Room charges" value={charges === null ? "-" : moneyPrecise(charges)} />
           <Row label="GST" value={tax === null ? "-" : moneyPrecise(tax)} />
-          {advance !== null && <Row label="Advance" value={`- ${moneyPrecise(advance)}`} />}
+          {advance !== null && <Row label={full ? "Full payment" : "Advance"} value={`- ${moneyPrecise(advance)}`} />}
           <div className="flex items-baseline justify-between py-2">
             <dt className="text-base font-medium text-ink-900">Due</dt>
             <dd className={cn("text-2xl font-semibold tabular", due === null && "text-grey-500")}>

@@ -28,6 +28,8 @@ const calls: Array<{ method: string; path: string; body: Record<string, unknown>
 const asked: string[] = [];
 let modules: Record<string, boolean> = {};
 let refuseCheckIn = false;
+/** The tax card has no rule for the rate: the booking's total is not known. */
+let noTaxRule = false;
 /** The booked stay as the server reads it back, for the Booked card (UXF-09). */
 let fullStay: Record<string, unknown> | null = null;
 
@@ -37,6 +39,7 @@ beforeEach(() => {
   asked.length = 0;
   modules = {};
   refuseCheckIn = false;
+  noTaxRule = false;
   fullStay = null;
   vi.spyOn(apiModule, "api").mockImplementation(async (path: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
@@ -90,7 +93,7 @@ beforeEach(() => {
       return { roomType: "Deluxe", total: 3000, unpriced: null,
                nights: [{ night: "2026-08-25", total: 3000, unpriced: null }] } as never;
     }
-    if (path.includes("/tax/room/rate")) return { kind: "room", rate: 5, scheme: "gst" } as never;
+    if (path.includes("/tax/room/rate")) return { kind: "room", rate: noTaxRule ? null : 5, scheme: "gst" } as never;
     if (path.endsWith("/rooms")) {
       return [
         { number: "101", type: "Deluxe", floor: 1, status: "clean", maxOccupancy: 3, rackRate: 3000 },
@@ -236,7 +239,8 @@ describe("the advance", () => {
     await waitFor(() => expect(button("Check in now").disabled).toBe(false));
     fireEvent.click(button("Check in now"));
 
-    await screen.findByText(/Advance of ₹3,150.00 taken/);
+    /* ₹3,150 is the booking's whole total (₹3,000 + 5% GST): paid in full. */
+    await screen.findByText(/Paid in full: ₹3,150.00/);
     expect(calls.map((c) => c.path.split("/").slice(-1)[0])).toEqual(["bookings", "payments", "check-in"]);
     expect(calls[1]!.body).toMatchObject({ method: "UPI", amount: 3150, heldAsCredit: true });
   });
@@ -301,6 +305,74 @@ describe("the advance", () => {
     expect(screen.queryByText(/Advance not taken/)).toBeNull();
     const paid = calls.find((c) => c.path.endsWith("/stays/r-1/payments"));
     expect(paid?.body).toMatchObject({ method: "Cash", amount: 2000, heldAsCredit: true });
+  });
+
+  /* THE OWNER, 2 DECEMBER: Advance or Full payment, and one payment in
+     several ways (Cash ₹500 + UPI ₹500). */
+  it("Full payment fills the booking's total, tax in, and the Booked card says Paid in full", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    type(/^Full name/, "Anna Smith");
+    pick(/^Booking source/, "src-1");
+    await screen.findByText("₹3,150.00");
+    fireEvent.click(screen.getByRole("tab", { name: "Full payment" }));
+    expect((screen.getByLabelText("Amount", { selector: "input" }) as HTMLInputElement).value).toBe("3150");
+    expect(document.querySelector("[data-full-payment]")!.textContent).toContain("₹3,150.00");
+    await waitFor(() => expect(button("Save booking").disabled).toBe(false));
+    fireEvent.click(button("Save booking"));
+    await screen.findByText(/Paid in full: ₹3,150.00, held as the guest's credit/);
+  });
+
+  it("Full payment fills in nothing when the total is not known, and says why", async () => {
+    noTaxRule = true;
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    await screen.findByText(/The tax card has no rule for this rate/);
+    fireEvent.click(screen.getByRole("tab", { name: "Full payment" }));
+    expect((screen.getByLabelText("Amount", { selector: "input" }) as HTMLInputElement).value).toBe("");
+    expect(document.querySelector("[data-full-payment]")!.textContent).toContain("total is not known yet");
+  });
+
+  it("takes one payment in two ways: the lines add up, are sent together, and the card names both", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    type(/^Full name/, "Anna Smith");
+    pick(/^Booking source/, "src-1");
+    await screen.findByText("₹3,150.00");
+    fireEvent.click(screen.getByRole("tab", { name: "Full payment" }));
+    type("Amount", "2000");
+    fireEvent.click(screen.getByRole("button", { name: /Another way of paying/ }));
+    /* The rest of the total is offered on the new line, in the next way. */
+    expect((screen.getByLabelText("Amount 2", { selector: "input" }) as HTMLInputElement).value).toBe("1150");
+    pick(/^Method 2/, "UPI");
+    expect(document.querySelector("[data-ways-total]")!.textContent)
+      .toBe("₹3,150.00 in all: Cash ₹2,000.00, UPI ₹1,150.00");
+    /* The same way twice is refused, and Save says why. */
+    pick(/^Method 2/, "Cash");
+    expect(document.querySelector("[data-ways-total]")!.textContent).toContain("Each way of paying once");
+    await waitFor(() => expect(button("Save booking").disabled).toBe(true));
+    pick(/^Method 2/, "UPI");
+    await waitFor(() => expect(button("Save booking").disabled).toBe(false));
+    fireEvent.click(button("Save booking"));
+
+    await screen.findByText(/Paid in full: ₹3,150.00 \(Cash ₹2,000.00, UPI ₹1,150.00\)/);
+    const paid = calls.find((c) => c.path.endsWith("/stays/r-1/payments"));
+    expect(paid?.body).toEqual({
+      amount: 3150, businessDate: "2026-08-25", heldAsCredit: true,
+      lines: [{ method: "Cash", amount: 2000 }, { method: "UPI", amount: 1150 }],
+    });
+  });
+
+  it("says an advance's balance from the booking's total", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    type(/^Full name/, "Anna Smith");
+    pick(/^Booking source/, "src-1");
+    await screen.findByText("₹3,150.00");
+    type("Amount", "1000");
+    await waitFor(() => expect(button("Save booking").disabled).toBe(false));
+    fireEvent.click(button("Save booking"));
+    await screen.findByText(/Advance of ₹1,000.00 taken, held as the guest's credit\. Balance ₹2,150.00\./);
   });
 });
 

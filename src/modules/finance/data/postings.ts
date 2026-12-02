@@ -24,6 +24,8 @@ export type BillLine = Posting & {
   scheme?: "gst" | "vat"; rate?: number | null;
   /** Where the line came from (D27-223): an early or late fee is the room's. */
   source?: string | null;
+  /** A payment taken in several ways at one press: its lines share it (280). */
+  receiptId?: string;
 };
 
 export async function getFolioPostings(hotelId: string, stayId: string): Promise<BillLine[]> {
@@ -188,7 +190,11 @@ export async function changePaymentMethod(
 
 /** What Settle hands the server: a stay's bill, or a group's master bill. */
 export interface SettleInput {
-  method: string; amount: number; businessDate: string;
+  /** The way of paying; absent when `lines` name several. */
+  method?: string; amount: number; businessDate: string;
+  /** ONE PAYMENT, SEVERAL WAYS (2 December): adding up to `amount`, each
+      taken as its own payment in one go - all or none. */
+  lines?: { method: string; amount: number }[];
   /** D25-40: more than ₹1,00,000 in cash at once needs one of these. */
   pan?: string; form97?: boolean;
   /** D27-4: the desk confirmed a payment larger than the bill. */
