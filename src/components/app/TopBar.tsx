@@ -7,7 +7,7 @@ import { AccountMenu } from "./AccountMenu";
 import { BusinessDateBehind } from "./BusinessDateBehind";
 import { SpaceSwitcher } from "./SpaceSwitcher";
 import { spaceOf } from "./navigation";
-import { useNewBooking } from "./newBooking";
+import { useNewBooking, useNewBookingKey } from "./newBooking";
 import { Button } from "@/components/ui";
 import { SetupBar } from "@/modules/admin";
 
@@ -29,6 +29,9 @@ export function TopBar() {
   const setMobileNavOpen = useUi((s) => s.setMobileNavOpen);
   const { pathname } = useLocation();
   const newBooking = useNewBooking();
+  const front = spaceOf(pathname) === "front";
+  /* N opens it on every Front office screen (2 December). */
+  useNewBookingKey(front ? newBooking : null);
 
   return (
     <>
@@ -86,8 +89,9 @@ export function TopBar() {
         {/* On every Front office screen, for whoever may book; from 768px -
             the phone has the orange + in its bottom bar. Secondary, not
             orange: the page keeps its one primary action. */}
-        {newBooking && spaceOf(pathname) === "front" && (
-          <Button variant="secondary" onClick={newBooking} leadingIcon={<Plus className="size-4" />}
+        {newBooking && front && (
+          <Button variant="secondary" onClick={newBooking} title="New booking (N)" aria-keyshortcuts="N"
+            leadingIcon={<Plus className="size-4" />}
             className="hidden md:inline-flex mr-1.5">
             New booking
           </Button>

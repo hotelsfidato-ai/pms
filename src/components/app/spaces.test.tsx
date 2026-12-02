@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AGRA_HOTEL, go, signedIn, startSignedIn } from "@/test/app";
 import App from "@/App";
 import { flatNavigationFor, mayReach, sidebarFor, spaceOf, spacesFor, type Space } from "./navigation";
@@ -208,7 +208,7 @@ describe("the addresses", () => {
     cleanup();
 
     as("group-admin");
-    go("/h/5EL/stay");
+    go("/h/5EL/arrivals");
     render(<App />);
     /* The top bar's and the phone bar's: CSS shows one at a time. */
     expect(await screen.findAllByRole("button", { name: "New booking" }, { timeout: 10000 })).toHaveLength(2);
@@ -219,6 +219,42 @@ describe("the addresses", () => {
     render(<App />);
     await screen.findAllByRole("link", { name: /Tables/ });
     expect(screen.queryByRole("navigation", { name: "Places" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "New booking" })).toBeNull();
     expect(screen.queryByRole("navigation", { name: "Phone bar" })).toBeNull();
+  });
+});
+
+describe("+ New booking from the chrome (2 December)", () => {
+  beforeEach(() => {
+    startSignedIn();
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    signedIn({ scope: {
+      staffId: "22222222-2222-2222-2222-222222222222", email: "gm@fidato.in", fullName: "GM",
+      isGroupAdmin: false, hotels: [{ hotelId: AGRA_HOTEL, role: "gm" }],
+    } });
+  });
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+  it("opens Quick booking from the top bar, and N does too on a Front office screen with no button of its own", async () => {
+    go("/h/5EL/arrivals");
+    render(<App />);
+    const buttons = await screen.findAllByRole("button", { name: "New booking" }, { timeout: 10000 });
+    fireEvent.click(buttons[0]!);
+    expect(await screen.findByRole("dialog", { name: "Quick booking" }, { timeout: 10000 })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quick booking" })).toBeNull());
+    fireEvent.keyDown(document.body, { key: "n" });
+    expect(await screen.findByRole("dialog", { name: "Quick booking" })).toBeTruthy();
+    /* One dialog for one press. */
+    expect(screen.getAllByRole("dialog", { name: "Quick booking" })).toHaveLength(1);
+  });
+
+  it("leaves N to the page's own button where there is one, so one press opens one dialog", async () => {
+    go("/h/5EL/stay");
+    render(<App />);
+    await screen.findAllByRole("button", { name: "New booking" }, { timeout: 10000 });
+    await waitFor(() => expect(document.querySelector("[data-new-booking]")).not.toBeNull(), { timeout: 10000 });
+    fireEvent.keyDown(document.body, { key: "n" });
+    expect(await screen.findAllByRole("dialog", { name: "Quick booking" })).toHaveLength(1);
   });
 });
