@@ -153,6 +153,8 @@ describe("each guest message, switched per hotel (D27-261, D27-264)", () => {
        like the invoice. */
     expect(body.messages.map((m) => [m["kind"], m["isOn"]])).toEqual([
       ["booking-voucher", true], ["online-checkin", false], ["invoice", false], ["review", false],
+      /* 289: not a message - New booking's record-only default, off = today. */
+      ["record-only", false],
     ]);
     expect(body.messages.some((m) => "daysBefore" in m || "sendFrom" in m), "no timing").toBe(false);
     expect(body.catchUp, "shown, not changed").toEqual({ from: "09:00", until: "21:00" });

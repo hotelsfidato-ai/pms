@@ -4,7 +4,8 @@ import { Send } from "lucide-react";
 import { Button, toast } from "@/components/ui";
 import { getGuestMessages } from "./data/guestMessages";
 import { sendInvoice } from "./data/settings";
-import { NOTHING_SENT, useIsTestHotel } from "@/lib/testHotel";
+import { NOTHING_SENT, useSendsNothing } from "@/lib/testHotel";
+import { asksFirst, SendAnyway } from "./SendAnyway";
 
 /* ══════════════════════════════════════════════════════════════════
    SEND INVOICE (D27-252, D27-261) - one button, for the Invoice page
@@ -17,23 +18,35 @@ import { NOTHING_SENT, useIsTestHotel } from "@/lib/testHotel";
 
 export function SendInvoice({ hotelId, number }: { hotelId: string; number: string }) {
   const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState(false);
   const state = useQuery({ queryKey: ["guest-messages", hotelId], queryFn: () => getGuestMessages(hotelId) });
   const connected = state.data?.connected ?? false;
   /* NOTHING LEAVES A TEST HOTEL (the owner's D27-296 (4)): off, with the
-     sentence the server refuses a send with (409). */
-  const test = useIsTestHotel(hotelId);
+     sentence the server refuses a send with (409) - but the training hotel's
+     goes, marked DEMO (289). */
+  const test = useSendsNothing(hotelId);
 
-  const send = async () => {
+  const send = async (anyway = false) => {
     setBusy(true);
     try {
-      await sendInvoice(hotelId, number);
+      await sendInvoice(hotelId, number, anyway);
+      setAsk(false);
       toast.success("Invoice sent to the guest");
     } catch (error) {
-      toast.error("Invoice not sent", error instanceof Error ? error.message : undefined);
+      if (asksFirst(error)) setAsk(true);
+      else toast.error("Invoice not sent", error instanceof Error ? error.message : undefined);
     } finally {
       setBusy(false);
     }
   };
+
+  if (ask) {
+    return (
+      <div className="print:hidden">
+        <SendAnyway busy={busy} onYes={() => void send(true)} onNo={() => setAsk(false)} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-1 print:hidden">

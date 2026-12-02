@@ -82,10 +82,10 @@ export interface Unreachable {
     the one door out, which records the attempt. Refused (an error with the
     server's sentence) for a booking waiting for the hotel, not confirmed,
     or with nowhere to send it. */
-export const sendCheckInLink = (hotelCode: string, reservationId: string) =>
+export const sendCheckInLink = (hotelCode: string, reservationId: string, anyway = false) =>
   api<{ ok: true }>(
     `/api/hotels/${hotelCode}/stays/${encodeURIComponent(reservationId)}/checkin-link`,
-    { method: "POST", body: "{}" });
+    { method: "POST", body: JSON.stringify(anyway ? { anyway } : {}) });
 
 /** Everything sent at one property, newest first - or, given a booking,
     only what went about that one. */

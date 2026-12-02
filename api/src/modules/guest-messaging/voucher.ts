@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
-import { canSend, NOT_CONNECTED } from "../../sending.ts";
+import { askFirst, canSend, recordOnly, NOT_CONNECTED } from "../../sending.ts";
 import {
   channelFor, claimTurn, dueFromDatabase, linkFromDatabase, messageFor, sendVoucher, withVoucher, KIND, LIMITS,
   NO_VOUCHER, type Due,
@@ -38,9 +38,14 @@ const refuse = (reason: string) => ({ ok: false as const, reason });
 export const CHECKIN_OFF = "Online check-in is off at this hotel, so there is no check-in link. "
   + "The owner or the GM switches it on in Settings > Property > Online check-in.";
 
+/** The clerk's yes to "Send anyway?" for a record-only booking (289). */
+const saidAnyway = async (c: { req: { json: <T>() => Promise<T> } }) =>
+  (await c.req.json<{ anyway?: unknown }>().catch(() => ({}) as { anyway?: unknown })).anyway === true;
+
 voucher.post("/:code/stays/:id/confirmation", async (c) => {
   /* Asked before any session: nothing is looked up, nothing recorded. */
   if (!canSend()) return c.json(refuse(NOT_CONNECTED), 503);
+  const anyway = await saidAnyway(c);
 
   const result = await withSession(c.get("subject"), async (client, session) => {
     const { rows: stay } = await client.query<{
@@ -62,6 +67,7 @@ voucher.post("/:code/stays/:id/confirmation", async (c) => {
       return refuse(`This booking is ${booking.status.replace("_", " ")}, so no voucher goes.`);
     }
 
+    if (!anyway && await recordOnly(client, { about: { kind: "reservation", id: booking.lead } })) return askFirst();
     await claimTurn(client, KIND.confirmation, booking.lead);
     await claimTurn(client, KIND.voucher, booking.lead);
     /* Every way the voucher is still owed (D27-235, D27-264) - in the
@@ -87,7 +93,7 @@ voucher.post("/:code/stays/:id/confirmation", async (c) => {
       const message = await withVoucher(client, messageFor(due, link)!);
       if (!message) { failed.push(NO_VOUCHER); continue; }
       const answer = await sendVoucher(client, {
-        ...message, sentBy: { id: session.staffId, name: session.fullName },
+        ...message, sentBy: { id: session.staffId, name: session.fullName }, ...(anyway ? { anyway } : {}),
       });
       if (!answer.ok) failed.push(answer.reason);
     }
@@ -111,6 +117,7 @@ voucher.post("/:code/stays/:id/confirmation", async (c) => {
    ══════════════════════════════════════════════════════════════════ */
 voucher.post("/:code/stays/:id/checkin-link", async (c) => {
   if (!canSend()) return c.json(refuse(NOT_CONNECTED), 503);
+  const anyway = await saidAnyway(c);
 
   const result = await withSession(c.get("subject"), async (client, session) => {
     /* Read under the clerk's own session: a clerk who may not see this
@@ -143,6 +150,7 @@ voucher.post("/:code/stays/:id/checkin-link", async (c) => {
     const { rows: on } = await client.query<{ on: boolean }>(
       "select app.online_checkin_on($1::uuid) as on", [b.hotel_id]);
     if (!on[0]?.on) return refuse(CHECKIN_OFF);
+    if (!anyway && await recordOnly(client, { about: { kind: "reservation", id: b.id } })) return askFirst();
 
     const due: Due = {
       kind: KIND.voucher, channel: null, reservationId: b.id, reference: b.reference,
@@ -169,7 +177,7 @@ voucher.post("/:code/stays/:id/checkin-link", async (c) => {
       const message = await withVoucher(client, fresh);
       if (!message) { failed.push(NO_VOUCHER); continue; }
       const answer = await sendVoucher(client, {
-        ...message, sentBy: { id: session.staffId, name: session.fullName },
+        ...message, sentBy: { id: session.staffId, name: session.fullName }, ...(anyway ? { anyway } : {}),
       });
       if (!answer.ok) failed.push(answer.reason);
     }

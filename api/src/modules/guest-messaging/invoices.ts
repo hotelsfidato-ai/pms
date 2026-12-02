@@ -1,7 +1,9 @@
 import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
 import { withUser, type Client } from "../../db.ts";
-import { canSend, messageIdFor, send, NOT_CONNECTED, type Message, type SendResult } from "../../sending.ts";
+import {
+  askFirst, canSend, messageIdFor, recordOnly, send, NOT_CONNECTED, type Message, type SendResult,
+} from "../../sending.ts";
 import { inr } from "../../reportRender.ts";
 import { invoiceFacts } from "../finance/index.ts";
 import { invoiceBrand, invoiceFile } from "./invoiceDocument.ts";
@@ -95,7 +97,7 @@ export async function invoiceToKeep(client: Client, hotelId: string, number: str
 
 /** One invoice, one way: the turn, the question again, then the one door out. */
 async function sendOne(
-  client: Client, owed: OwedInvoice, sentBy: { id: string; name: string } | null,
+  client: Client, owed: OwedInvoice, sentBy: { id: string; name: string } | null, anyway = false,
 ): Promise<SendResult> {
   await claimTurn(client, "invoice", `${owed.invoiceId}:${owed.channel}`);
   const still = (await invoicesOwed(client, owed.hotel.id, owed.invoiceId))
@@ -103,7 +105,7 @@ async function sendOne(
   if (!still) return { ok: false, reason: NOT_OWED };
   const message = await invoiceMessage(client, owed);
   if (!message) return { ok: false, reason: "That invoice could not be read." };
-  return send(client, { ...message, sentBy });
+  return send(client, { ...message, sentBy, ...(anyway ? { anyway } : {}) });
 }
 
 export interface InvoiceSweep { due: number; sent: number }
@@ -116,7 +118,16 @@ export async function runInvoices(
   const result: InvoiceSweep = { due: 0, sent: 0 };
   const pace = perSweep();
   if (!canSend() || pace === null) return result;
-  const owed = await asNobody((c) => invoicesOwed(c, null));
+  /* Not for a booking saved as record only (289): Send invoice asks first. */
+  const owed = await asNobody(async (c) => {
+    const all = await invoicesOwed(c, null);
+    if (!all.length) return all;
+    const { rows } = await c.query<{ id: string }>(
+      "select id::text from unnest($1::uuid[]) id where app.messages_off('reservation', id::text)",
+      [all.map((o) => o.reservationId)]);
+    const off = new Set(rows.map((r) => r.id));
+    return all.filter((o) => !off.has(o.reservationId));
+  });
   result.due = owed.length;
   for (const o of owed.filter((x) => x.issuedBy).slice(0, pace)) {
     try {
@@ -136,6 +147,7 @@ const refuse = (reason: string) => ({ ok: false as const, reason });
 
 invoiceSends.post("/:code/invoices/:number{.+}/send", async (c) => {
   if (!canSend()) return c.json(refuse(NOT_CONNECTED), 503);
+  const anyway = (await c.req.json<{ anyway?: unknown }>().catch(() => ({}) as { anyway?: unknown })).anyway === true;
   const result = await withSession(c.get("subject"), async (client, session) => {
     const { rows } = await client.query<{ id: string; hotel_id: string; is_note: boolean }>(
       `select i.id::text, i.hotel_id::text, i.credits_id is not null as is_note
@@ -149,9 +161,11 @@ invoiceSends.post("/:code/invoices/:number{.+}/send", async (c) => {
     if (owed.length === 0) {
       return refuse("It has gone to the guest by email already, or the guest has no email address.");
     }
+    /* RECORD ONLY (289): one explicit yes, then it goes. */
+    if (!anyway && await recordOnly(client, { about: { kind: "invoice", id: invoice.id } })) return askFirst();
     const failed: string[] = [];
     for (const o of owed) {
-      const answer = await sendOne(client, o, { id: session.staffId, name: session.fullName });
+      const answer = await sendOne(client, o, { id: session.staffId, name: session.fullName }, anyway);
       if (!answer.ok) failed.push(answer.reason);
     }
     return failed.length ? refuse(failed.join(" ")) : { ok: true as const };

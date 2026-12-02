@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import * as apiModule from "@/lib/api";
 import { startSignedIn } from "@/test/app";
+import { useSession } from "@/lib/session";
 import NewBookingPage from "@/modules/reservations/pages/BookingPage";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -113,6 +114,8 @@ describe("New booking's Phase 1 fields", () => {
       discount: { percent: 10, reason: "Returning family" },
       address: { city: "Leeds", pincode: "LS1 4AP" },
       lines: [{ roomTypeId: "rt-1", rooms: 1 }],
+      /* 289: record only, off as the hotel's default is. */
+      messagesOff: false,
     });
     expect(posted[0]!.body).not.toHaveProperty("companyId");
     expect(await screen.findByText("Held, waiting for the hotel")).toBeTruthy();
@@ -121,4 +124,29 @@ describe("New booking's Phase 1 fields", () => {
   /* It fills every field New booking has: 13 s alone, over 20 s when the whole
      suite runs at once (release 14's gates). */
   }, 60_000);
+});
+
+/* 289 (the owner, 2 December): "Send nothing to the guest (record only)"
+   starts on the hotel's default, Settings > Guest messages. */
+describe("New booking's record-only switch", () => {
+  const mount = () => render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter><NewBookingPage /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const theSwitch = async () =>
+    (await screen.findByRole("switch", { name: /Send nothing to the guest \(record only\)/ })).getAttribute("aria-checked");
+
+  it("starts off", async () => {
+    mount();
+    expect(await theSwitch()).toBe("false");
+  });
+
+  it("starts on where the hotel's default says new bookings send nothing", async () => {
+    useSession.setState((s) => ({
+      hotels: s.hotels.map((h) => ({ ...h, deskRules: { ...(h.deskRules ?? {}), recordOnly: true } as never })),
+    }));
+    mount();
+    expect(await theSwitch()).toBe("true");
+  });
 });

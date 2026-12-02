@@ -105,8 +105,9 @@ export const makeGuestLink = (hotelId: string, stayId: string) =>
     { origin: "desk" });
 
 /** The booking's one voucher, now (D27-35). Refused if it went already. */
-export const sendVoucher = (hotelId: string, stayId: string) =>
-  send(`/api/hotels/${hotelId}/stays/${stayId}/confirmation`, "POST", {});
+/** `anyway`: the clerk's yes to "Send anyway?" for a record-only booking (289). */
+export const sendVoucher = (hotelId: string, stayId: string, anyway = false) =>
+  send(`/api/hotels/${hotelId}/stays/${stayId}/confirmation`, "POST", anyway ? { anyway } : {});
 
 /** The booking's voucher PDF (D27-187), opened in a new tab to view, print
     or save. It sends nothing. The tab is opened first, inside the press: one

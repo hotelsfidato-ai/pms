@@ -389,6 +389,8 @@ groups.post("/:code/bookings", async (c) => {
     offersAgreed?: boolean;
     /* D27-246: "Prepaid on the booking site", for a booking site's booking. */
     prepaidOnSite?: boolean;
+    /* 289: "Send nothing to the guest (record only)"; absent, the hotel's default. */
+    messagesOff?: boolean;
     /* The desk's, from Phase 1 (D27-33): each checked in makeBooking. */
     tentative?: boolean; expectedDeparture?: string; salesPerson?: string;
     companyId?: string; discount?: BookingDiscount;
@@ -451,6 +453,7 @@ groups.post("/:code/bookings", async (c) => {
     ...(typeof input.guestId === "string" && input.guestId ? { guestId: input.guestId } : {}),
     whatsappAgreed: input.whatsappAgreed === true,
     ...(typeof input.prepaidOnSite === "boolean" ? { prepaidOnSite: input.prepaidOnSite } : {}),
+    ...(typeof input.messagesOff === "boolean" ? { messagesOff: input.messagesOff } : {}),
     tentative: input.tentative === true,
     ...(typeof input.expectedDeparture === "string" ? { expectedDeparture: input.expectedDeparture } : {}),
     ...(typeof input.salesPerson === "string" ? { salesPerson: input.salesPerson } : {}),

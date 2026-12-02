@@ -145,6 +145,9 @@ async function call<T>(
 export interface GuestMarks {
   stayedBefore: number;
   whatsappAgreed: boolean;
+  /** Record only (289): nothing goes to the guest by itself. Absent from an
+      older server: off. */
+  recordOnly?: boolean;
 }
 
 export async function getGuestMarks(hotelId: string, stayId: string): Promise<GuestMarks | null> {
@@ -155,6 +158,23 @@ export async function getGuestMarks(hotelId: string, stayId: string): Promise<Gu
     /* A stay the stand-in data made up, or the line down: no marks, rather
        than a panel that will not open. */
     return null;
+  }
+}
+
+/** Record only (289): the whole booking - every room of a group - follows. */
+export async function setRecordOnly(
+  hotelId: string, stayId: string, on: boolean,
+): Promise<Result<{ recordOnly: boolean }>> {
+  try {
+    return await api(`/api/hotels/${hotelId}/stays/${stayId}/record-only`, {
+      method: "POST", body: JSON.stringify({ on }),
+    });
+  } catch (error) {
+    if (error instanceof ApiError) {
+      const p = error.body as { reason?: string } | undefined;
+      return { ok: false, reason: p?.reason ?? error.message };
+    }
+    throw error;
   }
 }
 

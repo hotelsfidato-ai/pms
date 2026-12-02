@@ -283,8 +283,12 @@ export async function owedNow(
      guest our booking voucher" (the master, under D27-396). The desk's Send
      voucher, which reads dueFromDatabase, still can. */
   if (due.length === 0) return due;
+  /* A booking saved as RECORD ONLY (289) is not sent its voucher by itself
+     either; Send voucher asks the clerk first. */
   const { rows } = await client.query<{ id: string }>(
-    "select app.quietly_imported($1::uuid[])::text as id", [due.map((d) => d.reservationId)]);
+    `select app.quietly_imported($1::uuid[])::text as id
+     union select id::text from unnest($1::uuid[]) id where app.messages_off('reservation', id::text)`,
+    [due.map((d) => d.reservationId)]);
   const quiet = new Set(rows.map((r) => r.id));
   return quiet.size ? due.filter((d) => !quiet.has(d.reservationId)) : due;
 }

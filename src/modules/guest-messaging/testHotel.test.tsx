@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as apiModule from "@/lib/api";
 import { HOTEL, TEST_HOTEL, startSignedIn, withDemoHotel, withTestHotel } from "@/test/app";
 import { NOTHING_SENT } from "@/lib/testHotel";
-import { SendCheckInLink } from "@/modules/guest-messaging";
+import { RECORD_ONLY_ASK, SendCheckInLink } from "@/modules/guest-messaging";
 
 /* ══════════════════════════════════════════════════════════════════
    NOTHING LEAVES A TEST HOTEL (the owner's D27-296 (4))
@@ -17,12 +17,15 @@ import { SendCheckInLink } from "@/modules/guest-messaging";
    src/modules/reservations/testHotel.test.tsx.
    ══════════════════════════════════════════════════════════════════ */
 
-function mount(code: string) {
-  const spy = vi.spyOn(apiModule, "api").mockImplementation(async (url: string) => {
+function mount(code: string, recordOnly = false) {
+  const spy = vi.spyOn(apiModule, "api").mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.startsWith(`/api/hotels/${code}/guest-messages`)) {
       return { connected: true, notConnected: null, onlineCheckIn: true, messages: [], unreachable: [] } as never;
     }
-    if (url.endsWith("/checkin-link")) return { ok: true } as never;
+    if (url.endsWith("/checkin-link")) {
+      if (recordOnly && !String(init?.body).includes("anyway")) throw new apiModule.ApiError(409, RECORD_ONLY_ASK);
+      return { ok: true } as never;
+    }
     throw new apiModule.ApiError(500, `called ${url}`);
   });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -50,5 +53,33 @@ describe("Send check-in link in a test hotel", () => {
     const button = await screen.findByRole("button", { name: /Send check-in link/ });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     expect(screen.queryByText(NOTHING_SENT)).toBeNull();
+  });
+});
+
+/* 289 (the owner, 2 December): the training hotel - a test hotel of itself -
+   sends its booking messages, marked DEMO by the server; and a booking saved
+   as record only asks first, then sends on the one yes. */
+describe("the training hotel, and a record-only booking", () => {
+  const sends = (spy: ReturnType<typeof mount>) =>
+    spy.mock.calls.filter((c) => String(c[0]).endsWith("/checkin-link")).map((c) => String((c[1] as RequestInit).body));
+
+  it("the training hotel's button is on, without the test hotel's sentence", async () => {
+    withTestHotel({ code: "DEMO", of: "DEMO" });
+    const spy = mount("DEMO");
+    const button = await screen.findByRole("button", { name: /Send check-in link/ });
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByText(NOTHING_SENT)).toBeNull();
+    fireEvent.click(button);
+    await waitFor(() => expect(sends(spy)).toEqual(["{}"]));
+  });
+
+  it("asks \"Send anyway?\" for a record-only booking, and sends on Yes, send", async () => {
+    withTestHotel({ inView: false });
+    const spy = mount(HOTEL, true);
+    fireEvent.click(await screen.findByRole("button", { name: /Send check-in link/ }));
+    expect(await screen.findByText(RECORD_ONLY_ASK)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, send" }));
+    await waitFor(() => expect(sends(spy)).toEqual(["{}", JSON.stringify({ anyway: true })]));
+    await waitFor(() => expect(screen.queryByText(RECORD_ONLY_ASK)).toBeNull());
   });
 });

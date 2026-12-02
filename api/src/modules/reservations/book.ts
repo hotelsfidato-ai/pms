@@ -100,6 +100,9 @@ export interface BookingRequest {
   whatsappAgreed?: boolean;
   /** D27-246: a booking-site booking prepaid there (absent = yes, 187's default). */
   prepaidOnSite?: boolean;
+  /** RECORD ONLY (289): nothing is sent to the guest by itself. Absent: the
+      hotel's default (Settings > Guest messages), off unless switched on. */
+  messagesOff?: boolean;
 
   /* ── The desk's, from Phase 1 (D27-33). Left out of the fingerprint like
      guestId: a sender's retry is judged on what a sender sends. ── */
@@ -838,13 +841,13 @@ export async function makeBooking(
               notes, special_request, is_single_lady, contract_id, prepaid_on_site,
               -- WHO MADE IT (RES-14, the owner's D27-239): the person signed
               -- in, or null for a machine's booking. It was never written.
-              created_by)
+              created_by, messages_off)
            values ($1,$2,$3,$4,$5::date,$6::date,$7,$8,$9,$10,$30,$11,
                    $12,$13,$14,$15,$16::time,$17,$18::numeric,
                    $19,$20,$21,$22,
                    $23,$24::time,$25,$26,$27::numeric,$28,$29,$35::numeric,
                    $31,$36,$32,$33::uuid, coalesce($34::boolean, true),
-                   app.current_user_id())
+                   app.current_user_id(), coalesce($37::boolean, app.new_bookings_send_nothing($1)))
            returning id::text`,
           [hotelId, ref[0]!.reference, guestId, line.roomTypeId,
            request.checkIn, request.checkOut, adults, children, adults + children,
@@ -883,7 +886,9 @@ export async function makeBooking(
            text(request.notes), request.isSingleLady === true, contract?.id ?? null,
            typeof request.prepaidOnSite === "boolean" ? request.prepaidOnSite : null,
            line.complimentary === true || rate === 0 ? null : terms.discount?.amount ?? null,
-           text(request.specialRequest)],
+           text(request.specialRequest),
+           /* Every room of the booking the same (289). */
+           typeof request.messagesOff === "boolean" ? request.messagesOff : null],
         );
 
         /* A BOOKING NEEDS SOMEWHERE TO PUT MONEY, from the moment it

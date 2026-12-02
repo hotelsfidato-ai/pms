@@ -53,6 +53,7 @@ interface HotelRow {
   invoice_at_checkout: string;
   invoice_copies: number;
   gm_may_undo_check_in: boolean;
+  record_only: boolean;
   holidays: Array<{ day: string; name: string; colour: string | null }>;
 }
 
@@ -109,6 +110,8 @@ hotels.get("/", async (c) => {
               invoice_at_checkout, invoice_copies,
               /* D27-397: the GM may undo a check-in (262). */
               gm_may_undo_check_in,
+              /* 289: New booking's "Send nothing to the guest" starts on this. */
+              app.new_bookings_send_nothing(id) as record_only,
               /* Shaded like a weekend on the Calendar and Rates (192). */
               (select coalesce(json_agg(json_build_object(
                         'day', to_char(hh.day, 'YYYY-MM-DD'), 'name', hh.name, 'colour', hh.colour)
@@ -162,6 +165,7 @@ hotels.get("/", async (c) => {
           invoiceAtCheckout: h.invoice_at_checkout,
           invoiceCopies: h.invoice_copies,
           gmMayUndoCheckIn: h.gm_may_undo_check_in,
+          recordOnly: h.record_only,
           holidays: h.holidays,
         },
       })),
