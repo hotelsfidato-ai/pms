@@ -228,6 +228,41 @@ describe("D17-36 - the switches are the owner's and an administrator's", () => {
     expect(card).not.toContain("Point of sale");
   });
 
+  /* The owner, 2 December: one list, grouped, each with one line; Online
+     check-in among them, saved through its own route. */
+  it("lists every module in its group, and switches Minibar and Online check-in", async () => {
+    as("admin");
+    const put = vi.fn();
+    const post = vi.fn();
+    server({
+      "GET /api/hotels/5EL/modules": () => ({ modules: [
+        { module: "pos", enabled: true }, { module: "minibar", enabled: false },
+        { module: "banquet", enabled: true }, { module: "booking_notes", enabled: true },
+      ] }),
+      "GET /api/hotels/5EL/guest-message-settings": () => ({
+        messages: [{ kind: "online-checkin", label: "Online check-in", when: "", isOn: false, changedBy: null, changedAt: null }],
+        catchUp: { from: "", until: "" },
+      }),
+      "POST /api/hotels/5EL/modules/minibar": () => { post(); return { ok: true }; },
+      "PUT /api/hotels/5EL/guest-message-settings/online-checkin": () => { put(); return { ok: true }; },
+    });
+    renderSettings("connections/modules");
+    const minibar = await screen.findByRole("switch", { name: /Minibar/ });
+    const online = await screen.findByRole("switch", { name: /Online check-in/ });
+    const groupOf = (el: HTMLElement) => el.closest(".rounded-lg.border-grey-200")?.textContent ?? "";
+    expect(groupOf(minibar)).toContain("Front office");
+    expect(groupOf(online)).toContain("Front office");
+    expect(groupOf(await screen.findByRole("switch", { name: /^Point of sale/ }))).toContain("Restaurant");
+    expect(groupOf(await screen.findByRole("switch", { name: /^Banquet hall/ }))).toContain("Back office");
+    expect(groupOf(await screen.findByRole("switch", { name: /Notes section/ }))).toContain("Booking page");
+    expect(screen.queryByRole("switch", { name: /Spa/ }), "not offered by the server, not drawn").toBeNull();
+
+    fireEvent.click(minibar);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    fireEvent.click(online);
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+  });
+
   it("the general manager opens Settings and sees no switch, on any page", async () => {
     as("gm");
     settingsServer();

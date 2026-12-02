@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
+import { moduleGate } from "../../moduleGate.ts";
 import type { Client } from "../../db.ts";
 import { can, type Role } from "../../permissions.ts";
 
@@ -49,6 +50,9 @@ export const REFUSED =
   "Guest requests are for the front desk, housekeeping, the kitchen and the restaurant. Ask one of them.";
 
 export const requests = new Hono<{ Variables: { subject: string } }>();
+/* Off at this hotel: guest requests refused (287). */
+requests.use("/:code/requests", moduleGate("guest_requests"));
+requests.use("/:code/requests/*", moduleGate("guest_requests"));
 
 type Session = { staffId: string; isGroupAdmin: boolean };
 

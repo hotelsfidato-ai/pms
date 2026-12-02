@@ -35,6 +35,6 @@ export const finishDigilocker = (code: string, state: string) =>
 
 /* A wake-up call from the guest's page (D27-241), behind the code. */
 export const getWakeUps = (token: string) =>
-  api<{ calls: Array<{ callAt: string; status: string }> }>(at(token, "/wake-up"), withUnlock(token));
+  api<{ offered: boolean; calls: Array<{ callAt: string; status: string }> }>(at(token, "/wake-up"), withUnlock(token));
 export const askWakeUp = (token: string, day: string, time: string) =>
   api<{ sent: true }>(at(token, "/wake-up"), withUnlock(token, { method: "POST", body: JSON.stringify({ day, time }) }));

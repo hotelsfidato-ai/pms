@@ -1,5 +1,8 @@
 import { Link } from "react-router";
-import { ShieldOff } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ShieldOff, ToggleLeft } from "lucide-react";
+import { getModules } from "@/data/repositories";
+import { moduleName } from "@/lib/moduleList";
 import { useRole } from "@/lib/session";
 import { useUi } from "@/lib/ui";
 import { ROLE_LABELS, type Resource } from "@/lib/permissions";
@@ -55,8 +58,29 @@ export function RequireAccess({
 }) {
   const role = useRole();
   const code = useUi((s) => s.hotelId);
+  /* The sidebar's own read (same key): a module switched off at this hotel
+     is not drawn in the menu, and its page says why (the owner, 2 December). */
+  const modules = useQuery({
+    queryKey: ["modules", code], queryFn: () => getModules(code), enabled: Boolean(code), staleTime: 5 * 60_000,
+  });
+  const module = entryFor(path)?.module;
+  const switchedOff = !!module && modules.data?.[module] === false;
 
-  if (mayReach(role, path)) return <>{children}</>;
+  if (mayReach(role, path) && !switchedOff) return <>{children}</>;
+  if (switchedOff && mayReach(role, path)) {
+    return (
+      <Page>
+        <div className="max-w-lg mx-auto text-center py-16">
+          <div className="size-11 rounded-full bg-grey-100 grid place-items-center mx-auto mb-4">
+            <ToggleLeft className="size-5 text-grey-400" />
+          </div>
+          <p className="text-base text-grey-600 leading-relaxed">
+            This hotel does not use {moduleName(module!) ?? entryFor(path)!.label}. Switch it on in Setup → Modules.
+          </p>
+        </div>
+      </Page>
+    );
+  }
 
   /* Back to the person's own first screen (QA RO-5): "the dashboard" sent
      housekeeping, the kitchen and the store to a screen they are kept

@@ -97,6 +97,13 @@ describe("adding a hotel", () => {
         `select app.module_enabled($1, 'bar_stock') as made,
                 app.module_enabled((select id from hotels where code = 'AGR'), 'bar_stock') as open`, [id]);
       expect(on.rows[0]).toEqual({ made: false, open: true });
+      /* And the six of 287 (the owner, 2 December: "a configuration setting"). */
+      const six = await db.query<{ module: string; on: boolean }>(
+        `select m as module, app.module_enabled($1, m) as on
+           from unnest(array['minibar', 'wake_up_calls', 'lost_property', 'work_orders',
+                             'checklists', 'guest_requests']) as m`, [id]);
+      expect(six.rows.filter((r) => r.on)).toEqual([]);
+      expect(six.rows).toHaveLength(6);
     } finally {
       await db.query("select * from app.delete_property('ZBAR')").catch(() => undefined);
       await db.query("delete from provisioning_keys where label = 'adminWrites'");

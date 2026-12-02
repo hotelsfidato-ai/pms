@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
+import { moduleGate } from "../../moduleGate.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import type { Client } from "../../db.ts";
 import { checkRepairable, setRepairStatus, REPAIR_WAITING } from "../equipment/index.ts";
@@ -29,6 +30,9 @@ import {
    ══════════════════════════════════════════════════════════════════ */
 
 export const housekeeping = new Hono<{ Variables: { subject: string } }>();
+/* Off at this hotel: work orders refused (287). */
+housekeeping.use("/:code/work-orders", moduleGate("work_orders"));
+housekeeping.use("/:code/work-orders/*", moduleGate("work_orders"));
 
 async function resolve(client: Client, code: string) {
   const { rows } = await client.query<{ id: string }>(

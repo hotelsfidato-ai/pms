@@ -159,10 +159,13 @@ admin.post("/admin/hotels", async (c) => {
 
       /* D27-369: a hotel added here starts with Bar stock off, until the
          owner or an Admin turns it on in Admin, Properties. The hotels open
-         before it keep it on: no row reads on (239). */
+         before it keep it on: no row reads on (239). The six modules of 287
+         the same way (the owner, 2 December: "a configuration setting"). */
       await client.query(
         `insert into hotel_modules (hotel_id, module, is_enabled, changed_by)
-         values ($1, 'bar_stock', false, app.current_user_id())`, [rows[0]!.id]);
+         select $1::uuid, m, false, app.current_user_id()
+           from unnest(array['bar_stock', 'minibar', 'wake_up_calls', 'lost_property',
+                             'work_orders', 'checklists', 'guest_requests']) as m`, [rows[0]!.id]);
 
       /* Neither room TYPES nor ROOMS arrive: provision_property() asks
          for no template (D27-263), and both are added in Set up this

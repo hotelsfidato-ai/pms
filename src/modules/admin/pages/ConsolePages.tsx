@@ -11,7 +11,7 @@ import { HotelGalleryCard } from "@/modules/admin/components/HotelGalleryCard";
 import { SigningIn } from "@/modules/admin/components/SigningIn";
 import { TwoStepRequiredCard } from "@/modules/admin/components/TwoStep";
 import { BankDetailsCard, HousePoliciesCard } from "@/modules/admin/components/VoucherSettings";
-import { ModulesCard, BOOKING_SECTION } from "@/modules/admin/pages/Admin";
+import { ModulesList } from "@/modules/admin/pages/Admin";
 import { CommissioningCard } from "@/modules/admin/flows/CommissioningCard";
 import { PropertyProfileCard } from "@/modules/admin/components/PropertyProfileCard";
 import { FrontDeskCard } from "@/modules/inventory";
@@ -113,20 +113,14 @@ export function SigningInSettings() {
 }
 
 /* D17-36: the switches stay with the owner and an Admin; the page is not
-   offered to anybody else (console.settings.ts), and asks again here. */
+   offered to anybody else (console.settings.ts), and asks again here. Off
+   means gone from every menu and refused by the server (the owner, 2 December). */
 export function ModulesSettings() {
   const hotelId = useHotel();
   if (!switchesModules(useRole())) return null;
   return (
     <ConsolePage title="Modules">
-      <ModulesCard hotelId={hotelId} title="Modules"
-        description="What this property runs."
-        info="Off means the screens go and the API refuses them."
-        only={(m) => !BOOKING_SECTION(m)} />
-      <ModulesCard hotelId={hotelId} title="New booking"
-        description="The sections that fold open on New booking."
-        info="Off hides one at this property; nothing already booked changes."
-        only={BOOKING_SECTION} />
+      <ModulesList hotelId={hotelId} />
     </ConsolePage>
   );
 }

@@ -41,6 +41,10 @@ export const SWITCHABLE = [
   /* D27-383 item 10: the feedback survey after check-out, per property, off
      until turned on (migration "the feedback survey"; decided under D27-396). */
   "feedback_survey",
+  /* The owner, 2 December: "All hotels don't have minibar - that's a
+     configuration setting." Six modules, each ON where it was used and OFF
+     where it never was (287); a hotel added after starts with them OFF. */
+  "minibar", "wake_up_calls", "lost_property", "work_orders", "checklists", "guest_requests",
 ] as const;
 
 

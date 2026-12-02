@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
+import { moduleGate } from "../../moduleGate.ts";
 import type { Client } from "../../db.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import { can, type Role } from "../../permissions.ts";
@@ -30,6 +31,10 @@ import { roleAt } from "./repairRoles.ts";
    ══════════════════════════════════════════════════════════════════ */
 
 export const checklists = new Hono<{ Variables: { subject: string } }>();
+/* Off at this hotel: the lists and their runs refused (287). */
+checklists.use("/:code/checklists", moduleGate("checklists"));
+checklists.use("/:code/checklists/*", moduleGate("checklists"));
+checklists.use("/:code/housekeeping/checklist-runs", moduleGate("checklists"));
 
 export const JOBS = ["checkout", "stayover", "deep", "inspection"] as const;
 const JOB_WORDS: Record<string, string> = {
@@ -238,7 +243,7 @@ export async function needsChecklist(
 ): Promise<boolean> {
   if (state !== "clean" && state !== "inspected") return false;
   const { rows } = await client.query<{ needs: boolean }>(
-    `select h.checklists_required and exists (
+    `select h.checklists_required and app.module_enabled(h.id, 'checklists') and exists (
               select 1 from hk_checklists c join rooms r on r.hotel_id = c.hotel_id
                where c.hotel_id = h.id and r.number = $2
                  and (c.room_type_id = r.room_type_id or c.room_type_id is null)

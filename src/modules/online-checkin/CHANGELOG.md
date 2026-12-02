@@ -12,6 +12,10 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The wake-up section only where wake-up calls are on (lane O, the owner's 2 December)
+
+- `GET /api/guest/:token/wake-up` answers `offered` (`app.guest_wake_up_offered`, 287); the POST refuses when off. `WakeUpSection` draws nothing when `offered` is false.
+
 ## 2026-12-02 · Fits a small monitor: less bulk, clearer headings (lane U)
 
 **Asked for:** the owner, 2 December, on the hotel's 1280-1366 PC: "its size is big ... the menus are too big and the

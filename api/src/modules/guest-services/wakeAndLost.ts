@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
+import { moduleGate } from "../../moduleGate.ts";
 import type { Role } from "../../permissions.ts";
 import { DESK, placeAndRole } from "./requests.ts";
 
@@ -22,6 +23,11 @@ import { DESK, placeAndRole } from "./requests.ts";
    ══════════════════════════════════════════════════════════════════ */
 
 export const wakeAndLost = new Hono<{ Variables: { subject: string } }>();
+/* Each off at this hotel: its routes refused (287). */
+wakeAndLost.use("/:code/wake-up-calls", moduleGate("wake_up_calls"));
+wakeAndLost.use("/:code/wake-up-calls/*", moduleGate("wake_up_calls"));
+wakeAndLost.use("/:code/lost-property", moduleGate("lost_property"));
+wakeAndLost.use("/:code/lost-property/*", moduleGate("lost_property"));
 
 export const LOST_LOGGERS: readonly Role[] = [...DESK, "housekeeping"];
 const WAKE_REFUSED = "Wake-up calls are for the front desk. Ask one of them.";

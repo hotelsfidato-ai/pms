@@ -186,6 +186,7 @@ notifications.get("/:code/notifications", async (c) => {
       const { rows: [open] } = await client.query<{ n: number }>(
         `select count(*)::int as n from work_orders
           where hotel_id = $1 and reservation_id is not null and status = 'open'
+            and app.module_enabled($1, 'guest_requests')
             and (case when category in ('housekeeping', 'fnb') then category
                       else 'maintenance' end) = any($2::text[])`, [hotelId, teams]);
       if (open!.n) {
@@ -270,7 +271,7 @@ notifications.get("/:code/notifications", async (c) => {
       const { rows: [wake] } = await client.query<{ due: number; asked: number }>(
         `select count(*) filter (where status = 'set' and call_at <= now() + interval '15 minutes')::int as due,
                 count(*) filter (where status = 'asked')::int as asked
-           from wake_up_calls where hotel_id = $1`, [hotelId]);
+           from wake_up_calls where hotel_id = $1 and app.module_enabled($1, 'wake_up_calls')`, [hotelId]);
       if (wake!.due) {
         out.push({
           id: "wake-up-calls-due", hotelId: code, category: "customer",

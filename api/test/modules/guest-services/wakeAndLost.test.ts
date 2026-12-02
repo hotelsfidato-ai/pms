@@ -160,3 +160,31 @@ describe("lost property (D27-241)", () => {
     expect((await call("finance", "/lost-property")).status).toBe(403);
   });
 });
+
+/* The owner, 2 December (287): wake-up calls switched off at a hotel - the
+   desk's screen refused, the guest's page offers none, the bell is quiet. */
+describe("wake-up calls switched off (287)", () => {
+  it("refuses the desk, takes no ask from the guest's page, and rings no bell", async () => {
+    const guest = (method = "GET", body?: unknown) => app.request(`/api/guest/${TOKEN}/wake-up`, {
+      method, headers: { "content-type": "application/json", authorization: `Guest ${UNLOCK}` },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    expect(((await (await guest()).json()) as { offered: boolean }).offered).toBe(true);
+    await sql(`insert into wake_up_calls (hotel_id, reservation_id, call_at, created_by)
+               values ($1, $2, now() + interval '5 minutes', $3)`, [hotelId, stay, staff.get("front_desk")]);
+
+    await sql("insert into hotel_modules (hotel_id, module, is_enabled) values ($1, 'wake_up_calls', false)", [hotelId]);
+    try {
+      const desk = await call("front_desk", "/wake-up-calls");
+      expect(desk.status).toBe(403);
+      expect(((await desk.json()) as { reason: string }).reason)
+        .toBe("This hotel does not use Wake-up calls. Switch it on in Setup → Modules.");
+      expect(((await (await guest()).json()) as { offered: boolean }).offered).toBe(false);
+      expect((await guest("POST", { day: tomorrow, time: "05:45" })).status).toBe(409);
+      expect(await bell("front_desk")).not.toContain("wake-up-calls-due");
+      expect((await call("front_desk", "/lost-property")).status, "lost property is its own switch").toBe(200);
+    } finally {
+      await sql("delete from hotel_modules where hotel_id = $1 and module = 'wake_up_calls'", [hotelId]);
+    }
+  });
+});

@@ -18,6 +18,8 @@ import { getMatrix } from "@/modules/admin/data/admin";
 import { RESTAURANT_BY_NAME } from "@/modules/admin/restaurantRights";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
 import { getModules, setModule } from "@/data/repositories";
+import { MODULE_GROUPS, ONLINE_CHECKIN, type ModuleLine } from "@/lib/moduleList";
+import { getMessageSwitches, setMessageSwitch } from "@/modules/guest-messaging";
 
 /* ══════════════════════════════════════════════════════════════════
    ADMINISTRATION
@@ -475,101 +477,13 @@ export function IntegrationsPage() {
    hiding alone would not be disabling.
    ══════════════════════════════════════════════════════════════════ */
 
-const MODULE_COPY: Record<string, { label: string; note: string }> = {
-  pos: {
-    label: "Point of sale",
-    note: "The till, the kitchen pass and the menu. Turning it off also " +
-      "stops an outside till posting bills to this property.",
-  },
-  banquet: {
-    label: "Banquet hall",
-    note: "The diary, the halls and their packages. A hall cannot be sold " +
-      "twice for the same session. Off means those screens go and the API " +
-      "refuses them.",
-  },
-  /* The owner's per-hotel switch of 14 September (087). On at every hotel
-     that existed then; off for a hotel added after, until somebody turns
-     it on. Only the owner or an administrator can flip any of these
-     (D17-36, 17 September) — before 087 any clerk at the property could,
-     and until D17-36 the GM could. */
-  reception_pos: {
-    label: "Reception can use the POS",
-    note: "Reception staff take, bill and settle orders at the till. Off " +
-      "hides the point of sale from Reception and the API refuses them; " +
-      "every other role is unaffected.",
-  },
-  /* D17-66: the connection to SU is being built (108). Off at every
-     property until somebody turns it on, and nothing reaches a booking
-     site while it is off. */
-  /* D17-54, 18 September (115): each shows only where it is switched on. Off
-     at every property until somebody turns it on. */
-  laundry: {
-    label: "Laundry",
-    note: "A guest's laundry, charged to their room, and the hotel's own linen " +
-      "going out and coming back. Off means the screens go and the API refuses them.",
-  },
-  spa: {
-    label: "Spa",
-    note: "Treatments, the day's diary, and each one charged to the guest's " +
-      "room. Off means the screens go and the API refuses them.",
-  },
-  /* D21-90, 22 September: "some do and many do not". Off at every property
-     until the owner or an administrator turns it on. */
-  alcohol: {
-    label: "Serves alcohol",
-    note: "Alcohol on the menu, taxed as VAT rather than GST: its own rate on " +
-      "the tax card, and one VAT line on the bill. Off means no menu section " +
-      "can sell it and the till refuses it.",
-  },
-  /* D27-367, 26 October: on at every property until turned off (239); a
-     hotel added after 27 October starts with it off (D27-369). */
-  bar_stock: {
-    label: "Bar stock",
-    note: "The bar's store and counter, their counts, the counter's requests, the bar bills and the FLR " +
-      "registers; every KOT takes its drinks off the counter and the night audit waits for the count. " +
-      "Off means those screens go, the API refuses them, KOTs take nothing and the night audit does not wait.",
-  },
-  /* D27-179, 30 September: off at every property until turned on (L2). */
-  loyalty: {
-    label: "Loyalty",
-    note: "Members earn points on their stays here and use them on their room " +
-      "charges. Off means nobody joins, earns or uses points at this property.",
-  },
-  /* D27-383 item 10: off at every property until turned on (decided under D27-396). */
-  feedback_survey: {
-    label: "Feedback survey",
-    note: "After check-out the guest's own page asks for scores out of 5 and a comment, once a stay, " +
-      "and a review request carries the link. Off means nobody is asked.",
-  },
-  channel_manager: {
-    label: "Channel manager",
-    note: "Rooms, rates and bookings shared with Booking.com, Agoda and the " +
-      "other sites through SU. Off means this property sends them nothing " +
-      "and takes no booking from them.",
-  },
-  /* D27-163, 29 September: New booking's fold-open sections, on until
-     turned off (159). Their own card below: nothing is refused when one
-     is off, the section is simply not drawn. */
-  booking_company: {
-    label: "Company section",
-    note: "Bill a booking to a company, with its GSTIN; and the guest's own company name, GSTIN and address. " +
-      "Off, every new booking is billed to the guest and those three fields are not shown.",
-  },
-  booking_notes: {
-    label: "Notes section",
-    note: "A note kept on the booking.",
-  },
-};
-
-export const BOOKING_SECTION = (module: string) => module.startsWith("booking_");
-
-export function ModulesCard({ hotelId, title, description, info, only }: {
-  hotelId: string; title: string; description: string;
-  /** The rest of what the card says, behind its (i). */
-  info?: string;
-  /** Which of the property's switches this card draws. */
-  only: (module: string) => boolean;
-}) {
+/* ONE LIST (the owner, 2 December): every switch in its group - Front office,
+   Restaurant, Back office, Booking page - with one line of what it does
+   (src/lib/moduleList.ts). A module the server offers that the list has no
+   place for is not drawn; modulesPerHotel.test.ts fails first. Online
+   check-in is a guest message's switch (282) and saves through its own
+   route, which decides who may (the owner, an Admin, the GM). */
+export function ModulesList({ hotelId }: { hotelId: string }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -578,50 +492,64 @@ export function ModulesCard({ hotelId, title, description, info, only }: {
     queryFn: () => getModules(hotelId),
     enabled: Boolean(hotelId),
   });
+  const messages = useQuery({
+    queryKey: ["message-switches", hotelId],
+    queryFn: () => getMessageSwitches(hotelId),
+    enabled: Boolean(hotelId),
+  });
+  const onlineCheckIn = messages.data?.messages.find((m) => m.kind === "online-checkin");
 
-  const toggle = async (module: string, enabled: boolean) => {
-    setBusy(module);
-    const result = await setModule(hotelId, module, enabled);
+  const toggle = async (line: ModuleLine, enabled: boolean) => {
+    setBusy(line.module);
+    let result: { ok: boolean; reason?: string };
+    if (line.module === ONLINE_CHECKIN) {
+      result = await setMessageSwitch(hotelId, "online-checkin", { isOn: enabled })
+        .then(() => ({ ok: true }), (e: unknown) => ({ ok: false, reason: e instanceof Error ? e.message : undefined }));
+    } else {
+      result = await setModule(hotelId, line.module, enabled);
+    }
     setBusy(null);
     if (!result.ok) return toast.error("Not changed", result.reason);
-    toast.success(
-      enabled ? "Turned on" : "Turned off",
-      `${MODULE_COPY[module]?.label ?? module} at this property.`,
-    );
-    /* The sidebar reads the same query key, so it rebuilds with this. */
-    void queryClient.invalidateQueries({ queryKey: ["modules", hotelId] });
+    toast.success(enabled ? "Turned on" : "Turned off", `${line.label} at this property.`);
+    /* The sidebar reads the same query keys, so it rebuilds with this. */
+    void queryClient.invalidateQueries({
+      queryKey: line.module === ONLINE_CHECKIN ? ["message-switches", hotelId] : ["modules", hotelId],
+    });
   };
 
-  return (
-    <Card>
-      <SettingHeader title={title} line={description} {...(info ? { info } : {})} />
-      <CardBody className="py-0 divide-y divide-grey-100">
-        {Object.entries(modules.data ?? {}).filter(([module]) => only(module)).map(([module, enabled]) => (
-          <div key={module} className="py-3">
-            <Switch
-              checked={enabled}
-              /* ⚠ NOT `|| module === "banquet"` ANY MORE.
-                 That was hardcoded when banquet did not exist, alongside a
-                 note reading "Not built yet". Stage 14 built it — three
-                 screens, four tables and an API — and NOBODY CAME BACK FOR
-                 THE SWITCH. The copy and the code disagreed for eight days
-                 and the owner found it by trying to turn banquet on and
-                 watching nothing happen.
+  const enabledOf = (module: string) =>
+    module === ONLINE_CHECKIN ? onlineCheckIn?.isOn : modules.data?.[module];
 
-                 A disabled control with stale copy is worse than a missing
-                 one: it looks like an answer. `moduleSwitchesAreLive` in
-                 `Admin.test.tsx` now fails if any module the API accepts
-                 comes back disabled. */
-              disabled={busy === module}
-              onCheckedChange={(next) => void toggle(module, next)}
-              label={MODULE_COPY[module]?.label ?? module}
-              description={MODULE_COPY[module]?.note}
-            />
-          </div>
-        ))}
-        {modules.isLoading && <Skeleton className="h-16 w-full my-3" />}
-      </CardBody>
-    </Card>
+  return (
+    <>
+      {MODULE_GROUPS.map((group) => {
+        const lines = group.modules.filter((l) => enabledOf(l.module) !== undefined);
+        return (
+          <Card key={group.title}>
+            <SettingHeader title={group.title} line={group.line} />
+            <CardBody className="py-0 divide-y divide-grey-100">
+              {lines.map((line) => (
+                <div key={line.module} className="py-3">
+                  <Switch
+                    checked={enabledOf(line.module)!}
+                    /* ⚠ NEVER HARDCODED DISABLED. Banquet's switch was, with
+                       "Not built yet" beside it, for eight days after banquet
+                       was built; the owner found it by trying it. A disabled
+                       control with stale copy looks like an answer.
+                       `App.test.tsx` fails if any switch here comes back disabled. */
+                    disabled={busy === line.module}
+                    onCheckedChange={(next) => void toggle(line, next)}
+                    label={line.label}
+                    description={line.note}
+                  />
+                </div>
+              ))}
+              {modules.isLoading && <Skeleton className="h-16 w-full my-3" />}
+            </CardBody>
+          </Card>
+        );
+      })}
+    </>
   );
 }
 
