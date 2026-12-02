@@ -26,7 +26,7 @@ function menu(at = "/h/AGR/stores") {
       isGroupAdmin: false, hotels: [{ hotelId: AGRA_HOTEL, role: "owner" }],
     },
   });
-  useUi.setState({ hotelId: "AGR", foldedSections: {}, sidebarCollapsed: false });
+  useUi.setState({ hotelId: "AGR", foldedSections: {}, sidebarPinned: false });
   vi.spyOn(apiModule, "api").mockImplementation(() => new Promise(() => {}) as never);
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

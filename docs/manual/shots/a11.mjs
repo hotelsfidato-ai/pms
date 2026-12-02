@@ -94,9 +94,7 @@ export const SHOTS = [
     ],
   },
 
-  /* The wide ones: the wall size, the menu folded. */
-  { id: "A11-05b", title: "Fold the menu", noShot: true, as: "General Manager", size: "wall",
-    path: "/reports/night-audit", steps: [{ click: "label:Collapse sidebar" }, { wait: 500 }] },
+  /* The wide ones: the wall size, the menu folded (it rests folded unless pinned, 2 December). */
   {
     id: "A11-06", title: "The Night audit report: the rooms charged, free, and checked out", as: "General Manager",
     size: "wall", path: "/reports/night-audit", steps: [LOADED("Daily Sales"), SMALLER, { wait: 600 }],
@@ -151,12 +149,6 @@ export const SHOTS = [
       { n: 5, at: "text:The group's accountant confirms", side: "left" },
     ],
   },
-  { id: "A11-14b", title: "Open the menu again", noShot: true, as: "General Manager",
-    path: "/reports", steps: [
-      { eval: `(() => { const v = JSON.parse(localStorage.getItem("fidato.ui")); v.state.sidebarCollapsed = false;
-        localStorage.setItem("fidato.ui", JSON.stringify(v)); location.reload(); })()` },
-      { wait: 2500 }, { settle: true },
-    ] },
 
   {
     id: "A11-09", title: "Monthly occupancy: the chart", as: "General Manager",

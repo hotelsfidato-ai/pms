@@ -198,7 +198,7 @@ export const SHOTS = [
       { n: 4, at: "css:button[aria-label^=Notifications]", side: "bottom" },
       { n: 5, at: "label:Account and property", side: "bottom" },
       { n: 6, at: "text:BUSINESS DATE", side: "right" },
-      { n: 7, at: "text:Collapse", side: "right" },
+      { n: 7, at: "label:Pin the menu open", side: "right" },
     ],
   },
   {

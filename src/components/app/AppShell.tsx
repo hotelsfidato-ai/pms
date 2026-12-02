@@ -117,7 +117,7 @@ export function AppShell() {
             navigation sidebar down its left edge is not a tax invoice —
             and the invoice page cannot hide the shell from inside it. */}
         <div className="hidden lg:block no-print">
-          <Sidebar />
+          <Sidebar desktop />
         </div>
 
         {/* Tablet / mobile drawer */}
