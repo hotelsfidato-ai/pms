@@ -50,8 +50,9 @@ const BOOKING = {
 };
 
 /** The door's answer to "send me the code" (D27-105). */
-const SENT = { sent: true, message: "We sent the code on WhatsApp to the number ending 4321." };
-const ON_WHATSAPP = { name: "Send the code on WhatsApp" };
+const SENT = { sent: true, message: "We sent the code by email to a…@example.com." };
+/* No WhatsApp code (the owner, 2 December): asked only that it is never offered. */
+const ON_WHATSAPP = { name: /WhatsApp/ };
 const BY_EMAIL = { name: "Send the code by email" };
 
 type Answer = (init?: RequestInit) => unknown;
@@ -107,14 +108,15 @@ describe("before the six digits are answered", () => {
 
     expect(await screen.findByText("A. Guest")).toBeTruthy();
     expect(screen.getByText("FH-2609-5001")).toBeTruthy();
-    expect(screen.getByText(/on the booking, ending 4321/)).toBeTruthy();
+    expect(screen.getByText(/by email to a…@example.com/)).toBeTruthy();
+    expect(screen.queryByText(/ending 4321/), "nothing of the number").toBeNull();
     expect(screen.queryByText(/Verified/)).toBeNull();
   });
 
   it("asks the server for nothing else — no details, no requests, and no code (D27-210)", async () => {
     const spy = server({ [OPEN]: () => BOOKING, [`${OPEN}/code`]: () => SENT });
     open();
-    await screen.findByRole("button", ON_WHATSAPP);
+    await screen.findByRole("button", BY_EMAIL);
 
     /* The link, and nothing more: opening sends no code (D27-210), and a
        screen that fetched what is behind the code and hid it would be a
@@ -185,14 +187,14 @@ describe("a room's fixed card (D21-7)", () => {
   };
 
   it("shows the hotel and the room number, and nothing of the guest (D21-14)", async () => {
-    const toTheRoom = "We sent the code on WhatsApp to the phone on the booking.";
+    const toTheRoom = "We sent the code by email to the email on the booking.";
     server({ [OPEN]: () => CARD, [`${OPEN}/code`]: () => ({ sent: true, message: toTheRoom }) });
     open();
 
     expect(await screen.findByRole("heading", { name: "Room 204" })).toBeTruthy();
-    /* Both ways are offered: a card cannot say which the booking has. */
-    expect(screen.getByRole("button", BY_EMAIL)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", ON_WHATSAPP));
+    /* The email is offered: a card cannot say whether the booking has one. */
+    expect(screen.queryByRole("button", ON_WHATSAPP)).toBeNull();
+    fireEvent.click(screen.getByRole("button", BY_EMAIL));
     expect(await screen.findByText(toTheRoom), "the code goes, with no digits said").toBeTruthy();
     expect(screen.getByText("5 Elements Akkalkot")).toBeTruthy();
     expect(screen.queryByText(/ending/), "not even the last four digits").toBeNull();
@@ -213,55 +215,36 @@ describe("a room's fixed card (D21-7)", () => {
 describe("the code, the way the guest chooses (D27-207, D27-210)", () => {
   const codeCalls = (spy: ReturnType<typeof server>) => spy.mock.calls.filter((c) => c[0] === `${OPEN}/code`);
 
-  it("sends nothing on opening, and says where each way would go", async () => {
+  it("sends nothing on opening, says where the code would go, and offers no WhatsApp", async () => {
     const spy = server({ [OPEN]: () => BOOKING, [`${OPEN}/code`]: () => SENT });
     open();
 
-    expect(await screen.findByText(
-      "We send six digits on WhatsApp to the number on the booking, ending 4321, or by email to a…@example.com.",
-    )).toBeTruthy();
-    expect(screen.getByRole("button", ON_WHATSAPP)).toBeTruthy();
+    expect(await screen.findByText("We send six digits by email to a…@example.com.")).toBeTruthy();
     expect(screen.getByRole("button", BY_EMAIL)).toBeTruthy();
+    expect(screen.queryByRole("button", ON_WHATSAPP), "no WhatsApp code (the owner, 2 December)").toBeNull();
     expect(screen.queryByLabelText("Your phone number"), "nothing to type but the code").toBeNull();
     expect(codeCalls(spy), "no code goes until the guest asks").toHaveLength(0);
   });
 
-  it("sends by the way the guest presses, with nothing typed, and says where it went", async () => {
-    const byEmail = { sent: true, message: "We sent the code by email to a…@example.com." };
-    const spy = server({
-      [OPEN]: () => BOOKING,
-      [`${OPEN}/code`]: (init) => (String(init?.body).includes("email") ? byEmail : SENT),
-    });
+  it("sends by email when pressed, with nothing typed, and says where it went", async () => {
+    const spy = server({ [OPEN]: () => BOOKING, [`${OPEN}/code`]: () => SENT });
     open();
 
-    fireEvent.click(await screen.findByRole("button", ON_WHATSAPP));
+    fireEvent.click(await screen.findByRole("button", BY_EMAIL));
     expect(await screen.findByText(SENT.message)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", BY_EMAIL));
-    expect(await screen.findByText(byEmail.message)).toBeTruthy();
     expect(codeCalls(spy).map((c) => c[1]?.body), "only the way goes: no number, no address")
-      .toEqual(['{"by":"whatsapp"}', '{"by":"email"}']);
+      .toEqual(['{"by":"email"}']);
   });
 
-  /* A booking's link already shows what the booking carries: a way that
-     cannot work is not offered. */
-  it("offers only the way the booking has, and Ask the desk when it has neither", async () => {
-    server({ [OPEN]: () => ({ ...BOOKING, emailHint: null }) });
-    open();
-    expect(await screen.findByRole("button", ON_WHATSAPP)).toBeTruthy();
-    expect(screen.queryByRole("button", BY_EMAIL)).toBeNull();
-    cleanup();
-
-    server({ [OPEN]: () => ({ ...BOOKING, phoneHint: null }) });
-    open();
-    expect(await screen.findByRole("button", BY_EMAIL)).toBeTruthy();
-    expect(screen.queryByRole("button", ON_WHATSAPP)).toBeNull();
-    expect(screen.queryByText(/ending/)).toBeNull();
-    cleanup();
-
-    const spy = server({ [OPEN]: () => ({ ...BOOKING, phoneHint: null, emailHint: null }) });
+  /* A booking's link already shows what the booking carries: with no email
+     there is no way to send a code, though the booking has a number. */
+  it("says Ask the desk, and asks the door nothing, for a booking with no email", async () => {
+    const spy = server({ [OPEN]: () => ({ ...BOOKING, emailHint: null }) });
     open();
     expect(await screen.findByText(
-      "There is no mobile number or email address on this booking, so no code can be sent. Ask the desk.")).toBeTruthy();
+      "There is no email address on this booking, so no code can be sent. Ask the desk.")).toBeTruthy();
+    expect(screen.queryByRole("button", ON_WHATSAPP)).toBeNull();
+    expect(screen.queryByRole("button", BY_EMAIL)).toBeNull();
     expect(screen.queryByLabelText("The six digits"), "no code to wait for, no box").toBeNull();
     expect(codeCalls(spy), "nothing asked of the door").toHaveLength(0);
   });
@@ -275,7 +258,7 @@ describe("the code, the way the guest chooses (D27-207, D27-210)", () => {
       [`${OPEN}/code`]: () => { throw new apiModule.ApiError(503, message); },
     });
     open();
-    fireEvent.click(await screen.findByRole("button", ON_WHATSAPP));
+    fireEvent.click(await screen.findByRole("button", BY_EMAIL));
 
     expect(await screen.findByText(message)).toBeTruthy();
     expect(screen.queryByText(/Request failed/)).toBeNull();
@@ -286,7 +269,7 @@ describe("the code, the way the guest chooses (D27-207, D27-210)", () => {
   it("shows a development server's code on screen, in a development build", async () => {
     server({ [OPEN]: () => BOOKING, [`${OPEN}/code`]: () => ({ ...SENT, devCode: "482913" }) });
     open();
-    fireEvent.click(await screen.findByRole("button", ON_WHATSAPP));
+    fireEvent.click(await screen.findByRole("button", BY_EMAIL));
     expect(await screen.findByText("482913")).toBeTruthy();
     expect(screen.getByText(/Development only/)).toBeTruthy();
   });
@@ -338,13 +321,13 @@ describe("Continue with Google (D27-207), with no script of Google's (OCI-10)", 
 
     server({ [OPEN]: () => BOOKING });
     open();
-    await screen.findByRole("button", ON_WHATSAPP);
+    await screen.findByRole("button", BY_EMAIL);
     expect(screen.queryByRole("button", CONTINUE), "no client id on the server").toBeNull();
     cleanup();
 
     server({ [OPEN]: () => ({ ...WITH_GOOGLE, emailHint: null }) });
     open();
-    await screen.findByRole("button", ON_WHATSAPP);
+    await screen.findByText(/no email address on this booking/);
     expect(screen.queryByRole("button", CONTINUE), "no email on the booking to match").toBeNull();
   });
 

@@ -55,7 +55,9 @@ export function proformaOf(bill: StayBill): { data: InvoiceDetail; proforma: Pro
         fssai: hotel.fssai ?? null, phone: hotel.phone, email: hotel.email ?? null,
         website: hotel.website ?? null, pan: hotel.pan ?? null,
       },
-      recipient: { name: stay.guest, gstin: null, address: null },
+      /* The server's recipient, by the tax invoice's own rule (the owner,
+         2 December): a company guest's bill names the company and its GSTIN. */
+      recipient: bill.recipient ?? { name: stay.guest, gstin: null, address: null },
       placeOfSupply: hotel.state, sacCode: "996311",
       lines,
       taxableValue: bill.net,

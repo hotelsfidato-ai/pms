@@ -18,6 +18,21 @@ the guest's page, addable by the desk at check-in, encrypted with the
 hotel's own password and kept in Google Drive - never on this server.
 **Not built, on purpose:** paying online, choosing a room.
 
+**2 December (the owner): online check-in only at the hotels switched on, and
+no WhatsApp code.** `app.online_checkin_on` answers OFF where a hotel saved no
+switch (migration 282; Settings > Property > Online check-in, or Guest messages
+on/off). Off: the door's opening answer says `onlineCheckIn: false`, the page
+shows "This hotel does not offer online check-in..." where the details and the
+ID photo would be, and the door refuses `POST details` and the guest's
+`POST id-photo` with that sentence (409); DigiLocker is not offered. The rest of
+the page (bill, requests, dining, wake-up) is unchanged. The code goes BY EMAIL
+ONLY: `POST /code` refuses anything but `{by: "email"}` (400, "The code goes by
+email only, not on WhatsApp..."), the page offers only "Send the code by email",
+and a booking with no email reads "There is no email address on this booking,
+so no code can be sent. Ask the desk." The room and the phone (`/g/h/<hotel>`)
+still match the room and the phone, and its code goes to the booking's email.
+Rule 4 below keeps its history; where it says WhatsApp, read email.
+
 ```
 src/modules/online-checkin/        the guest's page, the desk's screen, their data and tests
 api/src/routes/guestDoor.ts        the door, and the desk's routes (the brief gives this lane that file)
@@ -281,7 +296,7 @@ list each unread message has "Reply", to its booking's list.
 | Method | Path | Before the code | What it does |
 |---|---|---|---|
 | GET | `/api/guest/:token` | answers | the booking or the room; `verified` for THIS phone; `canSendCodes`; `offers` once unlocked |
-| POST | `/api/guest/:token/code` | answers | `{ by: "whatsapp" \| "email" }`: a code to the phone or the email on the stay it resolves to, nothing else read; says where, or "Ask the desk". Asked only when the guest presses (D27-210) |
+| POST | `/api/guest/:token/code` | answers | `{ by: "email" }` only (anything else 400, the owner, 2 December): a code to the email on the stay it resolves to, nothing else read;\| "email" }`: a code to the phone or the email on the stay it resolves to, nothing else read; says where, or "Ask the desk". Asked only when the guest presses (D27-210) |
 | POST | `/api/guest/:token/verify` | answers | the six digits; hands back the unlock once |
 | POST | `/api/guest/:token/google` | answers | Continue with Google (D27-207): Google's signed answer; the same unlock when its address is the stay's. Refused like an unknown link while `GOOGLE_CLIENT_ID` is unset |
 | GET/POST | `/api/guest/:token/details` | **refused** | what the guest sent / send it, as a submission |

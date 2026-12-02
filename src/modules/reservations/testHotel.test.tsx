@@ -19,10 +19,10 @@ const booked: Booked = {
   bookings: [{ id: "stay-1", reference: "FH-0001", roomType: "Deluxe", rate: 3699 }],
 };
 
-function mount(code: string) {
+function mount(code: string, onlineCheckIn = false) {
   const spy = vi.spyOn(apiModule, "api").mockImplementation(async (url: string) => {
     if (url.startsWith(`/api/hotels/${code}/guest-messages`)) {
-      return { connected: true, notConnected: null, onlineCheckIn: false, messages: [], unreachable: [] } as never;
+      return { connected: true, notConnected: null, onlineCheckIn, messages: [], unreachable: [] } as never;
     }
     if (url.includes("/voucher")) return { ok: true } as never;
     throw new apiModule.ApiError(500, `called ${url}`);
@@ -57,5 +57,23 @@ describe("Send voucher in a test hotel", () => {
     const button = await screen.findByRole("button", { name: /Send voucher/ });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     expect(screen.queryByText(NOTHING_SENT)).toBeNull();
+  });
+});
+
+/* The owner, 2 December (migration 282): online check-in only at the hotels
+   switched on. Off, the Booked card shows none of it - no guest's page link,
+   no Send check-in link; on, both are back. */
+describe("online check-in on the Booked card", () => {
+  it("shows none of it where the hotel has it off, and both where it is on", async () => {
+    withTestHotel({ inView: false });
+    mount(HOTEL);
+    await screen.findByRole("button", { name: /Send voucher/ });
+    expect(screen.queryByRole("button", { name: /The guest's page link/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Send check-in link/ })).toBeNull();
+    cleanup();
+
+    mount(HOTEL, true);
+    expect(await screen.findByRole("button", { name: /The guest's page link/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Send check-in link/ })).toBeTruthy();
   });
 });

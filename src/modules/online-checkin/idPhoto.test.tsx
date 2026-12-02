@@ -85,6 +85,22 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
+/* The owner, 2 December (migration 282): online check-in only at the hotels
+   switched on. Off, the page says so where the details would be, and asks the
+   door for neither the details nor the ID photo; the rest of the page stays. */
+describe("online check-in switched off at the hotel", () => {
+  it("says it is not offered, and asks for no details and no ID photo", async () => {
+    const spy = server(guestDoor(PHOTO, { [OPEN]: () => ({ ...BOOKING, onlineCheckIn: false }) }));
+    openGuest();
+    expect(await screen.findByText(
+      "This hotel does not offer online check-in. The desk takes your details when you arrive.")).toBeTruthy();
+    expect(screen.getByText("Verified on this phone")).toBeTruthy();
+    const asked = spy.mock.calls.map((c) => String(c[0]).split("?")[0]);
+    expect(asked).not.toContain(`${OPEN}/details`);
+    expect(asked).not.toContain(`${OPEN}/id-photo`);
+  });
+});
+
 describe("the guest's own page", () => {
   it("says what is asked, the Aadhaar rule and who sees it BEFORE the file button, and needs the tick", async () => {
     const sent = uploads();

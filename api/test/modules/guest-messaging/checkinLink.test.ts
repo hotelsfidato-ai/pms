@@ -54,6 +54,10 @@ const book = async (name: string, over: Record<string, unknown> = {}) => {
   return ((await res.json()) as { bookings: { id: string; reference: string }[] }).bookings[0]!;
 };
 
+const switchOn = () => sql(
+  `insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', true)
+   on conflict (hotel_id, kind) do update set is_on = true`, [hotelId]);
+
 const recorded = async (id: string) => (await sql(
   `select status, channel, sent_by::text from messages_sent
     where about_kind = 'reservation' and about_id = $1
@@ -75,9 +79,9 @@ beforeAll(async () => {
   await sql("delete from staff_hotels where staff_id = $1", [clerk]);
   await sql("insert into staff_hotels (staff_id, hotel_id, role) values ($1, $2, 'front_desk')",
     [clerk, hotelId]);
-  /* No online check-in switch saved: on, the default (D27-281), for the
-     link tests. */
-  await sql("delete from guest_message_settings where hotel_id = $1 and kind = 'online-checkin'", [hotelId]);
+  /* Online check-in switched ON for the link tests: off unless switched on
+     (the owner, 2 December; migration 282). */
+  await switchOn();
 
   server = createServer((req, res) => {
     let raw = "";
@@ -198,18 +202,26 @@ describe("Send check-in link (D27-105)", () => {
     expect(sent(), "nothing goes twice").toEqual([]);
   });
 
-  /* D27-281: where the hotel switched online check-in off, the voucher goes
-     with no link - and no guest page is minted for it. */
-  it("sends the voucher with no check-in link where online check-in is switched off", async () => {
-    await sql("insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', false)", [hotelId]);
+  /* The owner, 2 December (migration 282): with NO switch saved, online
+     check-in is off - the voucher goes with no link, no guest page is minted
+     for it, and Send check-in link is refused in words, sending nothing. */
+  it("is off with no switch saved: no link in the voucher, and Send check-in link refused", async () => {
+    await sql("delete from guest_message_settings where hotel_id = $1 and kind = 'online-checkin'", [hotelId]);
     try {
+      expect((await sql("select app.online_checkin_on($1::uuid) as on", [hotelId])).rows[0].on).toBe(false);
       const b = await book("No link");
       expect((await call(clerk, "POST", `/stays/${b.id}/confirmation`, {})).status).toBe(200);
       expect(received).toHaveLength(1);
       expect("link" in received[0]!.data, "no link").toBe(false);
       expect((await sql("select 1 from guest_links where reservation_id = $1", [b.id])).rows).toHaveLength(0);
+
+      received = [];
+      const link = await call(clerk, "POST", `/stays/${b.id}/checkin-link`, {});
+      expect(link.status).toBe(409);
+      expect(((await link.json()) as { reason: string }).reason).toMatch(/^Online check-in is off at this hotel/);
+      expect(received).toHaveLength(0);
     } finally {
-      await sql("delete from guest_message_settings where hotel_id = $1 and kind = 'online-checkin'", [hotelId]);
+      await switchOn();
     }
   });
 

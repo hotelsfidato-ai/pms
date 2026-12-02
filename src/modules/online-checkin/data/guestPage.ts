@@ -59,6 +59,10 @@ export interface GuestPageView {
   digilocker: boolean;
   /** What the hotel offers behind the code (D21-63): "spa", "laundry". */
   offers: string[];
+  /** Whether the hotel takes the guest's details here (the owner, 2 December;
+      migration 282). False: the page says it is not offered. Absent (an older
+      server): read as on. */
+  onlineCheckIn?: boolean;
 }
 
 const KEY = (token: string) => `guest-unlock:${token.slice(0, 12)}`;
@@ -97,8 +101,8 @@ export const openGuestPage = (token: string): Promise<GuestPageView> =>
 export const logoAddress = async (token: string): Promise<string> =>
   `${await apiBase()}${at(token, "/logo")}`;
 
-/* The door's own sentence - where it went, or why it did not (no mobile
-   number on the booking, five an hour, WhatsApp refused). The screen
+/* The door's own sentence - where it went, or why it did not (no email
+   on the booking, five an hour, sending refused). The screen
    prints it and decides nothing from it. */
 export interface CodeAnswer {
   sent: boolean;
@@ -109,11 +113,11 @@ export interface CodeAnswer {
   devCode?: string;
 }
 
-/** The guest's choice, and nothing typed (D27-207, D27-210): the code goes
-    to the number or the email the booking carries. Nothing is sent until
-    the guest presses one - opening the page sends nothing. */
-export const sendCode = (token: string, by: "whatsapp" | "email"): Promise<CodeAnswer> =>
-  api<CodeAnswer>(at(token, "/code"), { method: "POST", body: JSON.stringify({ by }) });
+/** Nothing typed (D27-207, D27-210): the code goes to the email the booking
+    carries - by email only, no WhatsApp (the owner, 2 December). Nothing is
+    sent until the guest presses it - opening the page sends nothing. */
+export const sendCode = (token: string): Promise<CodeAnswer> =>
+  api<CodeAnswer>(at(token, "/code"), { method: "POST", body: JSON.stringify({ by: "email" }) });
 
 export async function verifyCode(token: string, code: string): Promise<{ verified: boolean }> {
   const answer = await api<{ verified: boolean; unlock?: string }>(at(token, "/verify"), {

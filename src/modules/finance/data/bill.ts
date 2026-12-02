@@ -72,6 +72,10 @@ export interface StayBill {
       audit's own rule on the server (FIN-24, 1 October): not a night on the
       group's master, not a night somebody reversed. The desk's bill only. */
   nightsToCome?: number;
+  /** Who the bill is addressed to, by the tax invoice's own rule: the company
+      and its GSTIN for a company guest (the owner, 2 December). The desk's
+      bill only; absent, the guest's name. */
+  recipient?: InvoiceDetail["recipient"] | null;
   /** The hotel's UPI ID and payee for the QR on the desk's proforma (migration 275); null: none. */
   upi?: Upi | null;
 }

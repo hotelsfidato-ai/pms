@@ -17,6 +17,21 @@ See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-V
 
 - `jobs.ts` `sendVoucher`: the one door out for a voucher (the sweep, Send voucher, Send check-in link), and the PDF that went is kept against the booking (`api/src/keptCopies.ts`). `invoiceToKeep` (index.ts) draws an invoice or credit note for finance to keep.
 
+---
+
+## 2026-12-02 · Online check-in is a switch per hotel, OFF unless switched on (the owner, 2 December; lane F)
+
+**Asked for:** "Remove this online check-in and make this a toggle option ... set this online check-in only to selective hotels."
+
+**Shipped**
+- Migration **282** (`282_online_checkin_off_by_default.sql`): `app.online_checkin_on` answers OFF where a hotel saved no switch (205's function, one word back). `SWITCHES` says `on: false` and its words name the guest's page link and the "not offered" page.
+- Send check-in link (`POST /stays/:id/checkin-link`) is refused where it is off: "Online check-in is off at this hotel, so there is no check-in link. The owner or the GM switches it on in Settings > Property > Online check-in." The button was already hidden (`onlineCheckIn` on the guest-messages read); the voucher already carried no link when off (`linkFromDatabase`).
+- Settings > Property > **Online check-in** (`messages.settings.ts`, order 55, before Documents): the one switch, `OnlineCheckIn` in `pages/MessageSwitches.tsx` (the same rows, filtered). Guest messages on/off keeps the row.
+
+**Proved:** see the root report of lane F (tests, counts).
+
+---
+
 ## 2026-11-07 · The sweep sends no voucher to a booking brought in from an old system, unless its import said so (D27-383 item 7, by the build-all helper)
 
 The master's decision under D27-396: admin's Bring in old data sends the guests of the bookings it brings in nothing

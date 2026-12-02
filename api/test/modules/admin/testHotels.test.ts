@@ -373,6 +373,12 @@ describe("nothing leaves a test hotel (D27-296 (4))", () => {
     };
     const saved = ["DIGILOCKER_CLIENT_ID", "DIGILOCKER_CLIENT_SECRET", "DIGILOCKER_REDIRECT_URI"]
       .map((k) => [k, process.env[k]] as const);
+    /* DigiLocker is offered only where online check-in is on (the owner,
+       2 December; migration 282): on at both, so the test hotel is the only difference. */
+    for (const hotel of [test, real]) {
+      await sql(`insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', true)
+                 on conflict (hotel_id, kind) do update set is_on = true`, [hotel]);
+    }
     process.env["DIGILOCKER_CLIENT_ID"] = "th-client";
     process.env["DIGILOCKER_CLIENT_SECRET"] = "th-secret";
     process.env["DIGILOCKER_REDIRECT_URI"] = "https://example.invalid/th";

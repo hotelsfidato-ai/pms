@@ -167,6 +167,10 @@ beforeEach(async () => {
      the time of day it runs (D22-42). */
   await sql("delete from guest_messaging_began");
   await sql("insert into guest_messaging_began (began_at) values (now() - interval '1 day')");
+  /* Online check-in switched on here: off unless it is (the owner, 2 December;
+     migration 282), and these tests follow the link. */
+  await sql(`insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', true)
+             on conflict (hotel_id, kind) do update set is_on = true`, [hotelId]);
 });
 
 const recorded = async () => (await sql(
@@ -174,25 +178,20 @@ const recorded = async () => (await sql(
   [hotelId])).rows as Array<{ about_id: string; kind: string; status: string }>;
 
 describe("the sweep, as the server runs it", () => {
-  /* D27-281: online check-in is on unless a hotel switches it off. Where it
-     did, no guest page is minted for the voucher and none goes with it - so
-     its PDF prints no link and no QR, and the email has no link line. */
-  it("mints no guest page and sends no link where the hotel switched online check-in off", async () => {
-    await sql("insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', false)", [hotelId]);
-    try {
-      const out = await runOnce(asTheSweep, mine);
-      expect(out.sent).toBe(3);
-      expect(received.map((m) => m.kind)).toEqual(["booking-voucher", "booking-voucher", "booking-voucher"]);
-      expect(received.every((m) => !("link" in m.data)), "no link in any message").toBe(true);
-      expect((await sql("select 1 from guest_links where hotel_id = $1", [hotelId])).rows).toHaveLength(0);
-    } finally {
-      await sql("delete from guest_message_settings where hotel_id = $1 and kind = 'online-checkin'", [hotelId]);
-    }
+  /* The owner, 2 December (migration 282): online check-in is off unless a
+     hotel switches it on. With no switch saved, no guest page is minted for
+     the voucher and none goes with it - so its PDF prints no link and no QR,
+     and the email has no link line. */
+  it("mints no guest page and sends no link where the hotel saved no switch", async () => {
+    await sql("delete from guest_message_settings where hotel_id = $1 and kind = 'online-checkin'", [hotelId]);
+    const out = await runOnce(asTheSweep, mine);
+    expect(out.sent).toBe(3);
+    expect(received.map((m) => m.kind)).toEqual(["booking-voucher", "booking-voucher", "booking-voucher"]);
+    expect(received.every((m) => !("link" in m.data)), "no link in any message").toBe(true);
+    expect((await sql("select 1 from guest_links where hotel_id = $1", [hotelId])).rows).toHaveLength(0);
   });
 
-  it("sends the link on every voucher where the hotel saved no switch (D27-281)", async () => {
-    expect((await sql("select 1 from guest_message_settings where hotel_id = $1 and kind = 'online-checkin'",
-      [hotelId])).rows, "no switch saved").toHaveLength(0);
+  it("sends the link on every voucher where the hotel switched online check-in on", async () => {
     await runOnce(asTheSweep, mine);
     expect(received.map((m) => m.kind)).toEqual(["booking-voucher", "booking-voucher", "booking-voucher"]);
     expect(received.every((m) => /\/g\/[\w-]{20,}$/.test(m.data["link"] ?? "")), "a link in each").toBe(true);

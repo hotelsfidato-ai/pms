@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as apiModule from "@/lib/api";
 import { useUi } from "@/lib/ui";
 import { SendInvoice } from "@/modules/guest-messaging";
-import MessageSwitches from "@/modules/guest-messaging/pages/MessageSwitches";
+import MessageSwitches, { OnlineCheckIn } from "@/modules/guest-messaging/pages/MessageSwitches";
+import { settingsPages } from "@/modules/guest-messaging/messages.settings";
 import DailyReportEmails from "@/modules/guest-messaging/pages/DailyReportEmails";
 
 /* Settings → Messages (D27-252, D27-261, D27-264, D27-280): the switches, the
@@ -48,6 +49,27 @@ describe("Guest messages on/off", () => {
     await waitFor(() => expect(bodyOf(spy, `${SWITCHES}/invoice`)).toEqual({ isOn: true }));
     expect(spy.mock.calls.find((c) => c[0] === `${SWITCHES}/invoice`)?.[1]?.method).toBe("PUT");
     expect(screen.getByText(/only from 09:00 to 21:00/)).toBeTruthy();
+  });
+});
+
+/* The owner, 2 December: online check-in a switch per hotel, off unless
+   switched on (migration 282) - in the property's settings too. */
+describe("Settings > Property > Online check-in", () => {
+  it("shows that one switch and saves it through its own route", async () => {
+    const spy = serve({
+      [SWITCHES]: () => ({ ...switches, messages: [...switches.messages,
+        { kind: "online-checkin", label: "Online check-in", when: "The guest's own page.", isOn: false, changedBy: null, changedAt: null }] }),
+      [`${SWITCHES}/online-checkin`]: () => ({ ok: true }),
+    });
+    mount(<OnlineCheckIn />);
+    const row = (await screen.findByText("Online check-in", { selector: "p" })).closest("li")!;
+    expect(screen.queryByText("Tax invoice"), "only this hotel's online check-in").toBeNull();
+    fireEvent.click(within(row).getByRole("switch"));
+    await waitFor(() => expect(bodyOf(spy, `${SWITCHES}/online-checkin`)).toEqual({ isOn: true }));
+  });
+
+  it("is registered under Property in the settings console", () => {
+    expect(settingsPages.find((p) => p.slug === "online-checkin")).toMatchObject({ group: "property", label: "Online check-in" });
   });
 });
 

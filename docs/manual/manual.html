@@ -1539,6 +1539,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <ul>
     <li><b>Send voucher</b> goes once. After that the button is replaced by <span class="msg">“Voucher sent”</span> with the day, the time and who sent it. It goes to the guest by WhatsApp or email, as the WhatsApp tick decides (A10.7).</li>
+    <li><b>The guest's page link</b> and <b>Send check-in link</b> show only where the hotel has online check-in switched on (Settings, Property, <span class="ui">Online check-in</span>, A17.4). It is off unless it is switched on.</li>
     <li>Where nothing can be sent, the buttons are greyed and say why. On the demo hotel the sentence is <span class="msg">“Sending is not set up yet. Bills and vouchers print and download as usual; nothing goes by WhatsApp or email until …”</span>.</li>
     <li><span class="ui">Check in</span> shows here too for a guest arriving today, one room, not yet checked in. It opens the check-in window (A3) right here, with the ID typed on New booking already in it: the document is not typed twice, and nothing of it is kept before the check-in.</li>
     <li><span class="ui">Open the booking</span> opens it in All bookings (a group: the group's page, A2.6). <span class="ui">Another booking</span> clears the page for the next call.</li>
@@ -2589,7 +2590,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- A3.8 -->
   <h2 id="a3-8"><span class="n">A3.8</span>Express check-in: a guest who sent their ID online</h2>
-  <p>A guest can send their ID and address from their own page before they arrive. The page's link comes with the voucher, and the desk can send it again (A2.4, A10.7). Online check-in is on for every hotel unless the hotel switches it off. A guest cannot pay or choose a room from their page.</p>
+  <p>A guest can send their ID and address from their own page before they arrive. The page's link comes with the voucher, and the desk can send it again (A2.4, A10.7). Online check-in is off unless the hotel switches it on: Settings, Property, <span class="ui">Online check-in</span> (A17.4), or Messages, <span class="ui">Guest messages on/off</span>. Where it is off, the voucher has no link, the desk shows no Send check-in link, and a guest who opens their page reads <span class="msg">“This hotel does not offer online check-in. The desk takes your details when you arrive.”</span> The code that opens the page goes by email only, to the booking's own address; with none, the page says <span class="msg">“There is no email address on this booking, so no code can be sent. Ask the desk.”</span> A guest cannot pay or choose a room from their page.</p>
   <p>What the guest sends is not on their record until the desk has looked at the real ID and confirmed it. Then, at check-in, the ID is not typed again.</p>
 
   <h3>To confirm what a guest sent</h3>
@@ -2641,7 +2642,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Everything the guest sends is a submission that the desk confirms against the ID, under the clerk's name: <span class="d">D21-8</span>. An Aadhaar is shown as its last four digits on every screen: <span class="d">D21-18</span>. An Indian guest whose ID the desk confirmed just collects the key; a foreign guest still goes through the full check: <span class="d">D27-236</span>. Express counts only this stay's own confirmed submission: <span class="d">D27-242</span>. Online check-in is on for every hotel: <span class="d">D27-281</span>.</p>
+    <p>Everything the guest sends is a submission that the desk confirms against the ID, under the clerk's name: <span class="d">D21-8</span>. An Aadhaar is shown as its last four digits on every screen: <span class="d">D21-18</span>. An Indian guest whose ID the desk confirmed just collects the key; a foreign guest still goes through the full check: <span class="d">D27-236</span>. Express counts only this stay's own confirmed submission: <span class="d">D27-242</span>. Online check-in only at the hotels switched on, and no code on WhatsApp: the owner, 2 December (it was on for every hotel, <span class="d">D27-281</span>).</p>
   </div>
 
   <!-- A3.9 -->
@@ -3161,7 +3162,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>On the Bill tab, click <span class="ui">More</span>, then <span class="ui">Proforma bill</span>. The window <span class="ui">Proforma bill</span> is the print preview.</li>
     <li>Click <span class="ui">Print</span>. The bill opens on a page of its own; print it from there.</li>
   </ol>
-  <p>It is laid out as the tax invoice is (Figure A4-21): the hotel, the stay in two columns, every line with its HSN/SAC, its taxable value and each tax, the payments, the tax by rate and the totals. Under the <span class="ui">Total</span> come <span class="ui">Paid</span>, any night still to be posted tonight, and <span class="ui">Balance due</span> (or <span class="ui">Overpaid</span>). A reversed line and its reversal are left off it. It says <span class="msg">“Proforma Bill”</span> and that it is not a tax invoice, and carries the booking's reference, never an invoice number: the numbered tax invoice is issued at check-out (A5.9).</p>
+  <p>It is laid out as the tax invoice is (Figure A4-21): the hotel, the stay in two columns, every line with its HSN/SAC, its taxable value and each tax, the payments, the tax by rate and the totals. Under the <span class="ui">Total</span> come <span class="ui">Paid</span>, any night still to be posted tonight, and <span class="ui">Balance due</span> (or <span class="ui">Overpaid</span>). <span class="ui">Bill to</span> is who the tax invoice will be made out to: for a company guest (A2.2, Edit guest in A10.3), the company, its GSTIN and its address. A reversed line and its reversal are left off it. It says <span class="msg">“Proforma Bill”</span> and that it is not a tax invoice, and carries the booking's reference, never an invoice number: the numbered tax invoice is issued at check-out (A5.9).</p>
 
   <figure class="shot" id="fig-A4-18">
     <img src="img/A4-18.png" alt="The Proforma bill window for A4 Test Kulkarni: Print at the top, the PROFORMA BILL heading with the booking's reference, the stay's dates and room 305, the line that it is not a tax invoice, the stay in two columns, and the lines with HSN/SAC, SGST and CGST">
@@ -7594,7 +7595,7 @@ figure.shot.phone img { max-width: 72mm; }
     <thead><tr><th style="width:20%">Message</th><th style="width:30%">When</th><th>How</th></tr></thead>
     <tbody>
       <tr><td><b>Booking voucher</b></td><td>Once, when a booking is confirmed. A booking waiting for the hotel sends nothing until it is confirmed.</td><td>By <b>email</b> where the guest has an email, with the voucher PDF; and on <b>WhatsApp</b> where the booking is ticked <span class="ui">Agreed to WhatsApp</span> and has a phone, with the same PDF. Each way is its own message.</td></tr>
-      <tr><td><b>The sign-in code</b></td><td>When the guest opens their own check-in page</td><td>On WhatsApp to the booking's own phone, or by email to the booking's email: the guest chooses. No switch: it is how a guest gets in.</td></tr>
+      <tr><td><b>The sign-in code</b></td><td>When the guest opens their own check-in page</td><td>By email to the booking's own email, only; never on WhatsApp (the owner, 2 December). No switch: it is how a guest gets in.</td></tr>
       <tr><td><b>Tax invoice</b></td><td>When an invoice is issued, if the hotel's switch is on and the invoice is made out to the guest. One made out to a company, an agent or a booking site goes only with <span class="ui">Send invoice</span> (chapter A4)</td><td>By email only, with the invoice PDF. Never a credit note.</td></tr>
       <tr><td><b>Review request</b></td><td>When a clerk asks, after check-out (A10.10), if the hotel's switch is on</td><td>WhatsApp or email, as the clerk chooses.</td></tr>
     </tbody>
@@ -7613,7 +7614,7 @@ figure.shot.phone img { max-width: 72mm; }
   <ul>
     <li><span class="ui">Send voucher</span>: sends the voucher now, instead of waiting for it to go by itself. Once the voucher has gone by email, the button is replaced by <span class="msg">“Voucher sent 9 Oct 2026, 14:05 by …”</span>. It goes once: <span class="msg">“The voucher for this booking has gone already, or three tries to send it failed. It is sent once, and not again from here.”</span></li>
     <li><span class="ui">View voucher</span>: opens the PDF to look at, print or save. It sends nothing. It is also under <span class="ui">More options</span> on a booking's panel, for a confirmed booking still to arrive.</li>
-    <li><span class="ui">Send check-in link</span>: sends the voucher again, with the guest's check-in link, every way the guest can be reached: <span class="msg">“Voucher sent again, with the check-in link”</span>. Hidden where the hotel has switched online check-in off.</li>
+    <li><span class="ui">Send check-in link</span>: sends the voucher again, with the guest's check-in link, every way the guest can be reached: <span class="msg">“Voucher sent again, with the check-in link”</span>. Hidden unless the hotel has switched online check-in on; the server refuses it then too: <span class="msg">“Online check-in is off at this hotel, so there is no check-in link. The owner or the GM switches it on in Settings > Property > Online check-in.”</span></li>
   </ul>
   <p>While sending is not set up, both send buttons are grey and the sentence under them says why (A10.8). Other refusals: <span class="msg">“This booking is waiting for the hotel, so nothing is sent to the guest. Confirm it first.”</span>; <span class="msg">“There is nowhere to send it: no email address, and no telephone number the guest agreed to WhatsApp on.”</span>; <span class="msg">“No voucher could be made for this booking, so nothing went on WhatsApp.”</span> (tell the manager).</p>
 
@@ -7626,7 +7627,7 @@ figure.shot.phone img { max-width: 72mm; }
     <figcaption><b>Figure A10-11.</b> Guest messages on/off.</figcaption>
     <ol class="callouts">
       <li>Booking voucher: on unless switched off</li>
-      <li>Online check-in: the link and QR code in the voucher, and Send check-in link</li>
+      <li>Online check-in: off until switched on; the link and QR code in the voucher, the guest's page link and Send check-in link</li>
       <li>Tax invoice: off until switched on; only invoices issued after that, and only one made out to the guest</li>
       <li>Review request: off until switched on</li>
       <li>The catch-up hours for bookings made before sending began: fixed</li>
@@ -7645,7 +7646,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Fewer messages: the voucher is the confirmation, sent once, with the check-in link printed in its PDF; no day-before reminder; the desk's button stays to send it again: <span class="d">D27-264</span>. The voucher both ways, email and WhatsApp: <span class="d">D27-235</span>. WhatsApp through the central system's already-approved voucher template for now: <span class="d">D27-266</span>; online check-in on for every hotel, a hotel may switch it off: <span class="d">D27-281</span>. The tax invoice by email only: <span class="d">D27-284</span>; by itself only when it is made out to the guest, never when it is made out to a booking site, an agent or a company: <span class="d">D27-313</span>. One voucher per group, to its lead guest: <span class="d">D22-41</span>, <span class="d">D22-52</span>. Every future booking confirmed on switch-on day, soonest arrival first, at the owner's pace: <span class="d">D21-33</span>, <span class="d">D21-34</span>; the catch-up only from 09:00 to 21:00: <span class="d">D22-42</span>. English only: <span class="d">D21-73</span>.</p>
+    <p>Fewer messages: the voucher is the confirmation, sent once, with the check-in link printed in its PDF; no day-before reminder; the desk's button stays to send it again: <span class="d">D27-264</span>. The voucher both ways, email and WhatsApp: <span class="d">D27-235</span>. WhatsApp through the central system's already-approved voucher template for now: <span class="d">D27-266</span>; online check-in on for every hotel (<span class="d">D27-281</span>) until the owner, 2 December: off unless a hotel is switched on, and the sign-in code by email only. The tax invoice by email only: <span class="d">D27-284</span>; by itself only when it is made out to the guest, never when it is made out to a booking site, an agent or a company: <span class="d">D27-313</span>. One voucher per group, to its lead guest: <span class="d">D22-41</span>, <span class="d">D22-52</span>. Every future booking confirmed on switch-on day, soonest arrival first, at the owner's pace: <span class="d">D21-33</span>, <span class="d">D21-34</span>; the catch-up only from 09:00 to 21:00: <span class="d">D22-42</span>. English only: <span class="d">D21-73</span>.</p>
   </div>
 
   <!-- A10.8 -->
@@ -11098,7 +11099,7 @@ figure.shot.phone img { max-width: 72mm; }
   <table>
     <thead><tr><th style="width:20%">Group</th><th>Pages (↗ opens a Front office screen)</th><th style="width:12%">Section</th></tr></thead>
     <tbody>
-      <tr><td>Property</td><td><span class="ui">Profile</span>, <span class="ui">Set up this hotel</span>, <span class="ui">Backfill data</span>, <span class="ui">Bring in old data</span>, <span class="ui">Logo and photos</span>, <span class="ui">Highlights</span>, <span class="ui">Cancellation terms</span> ↗ (A2), <span class="ui">Amenities</span>, <span class="ui">Group</span>, <span class="ui">Policies</span>, <span class="ui">Documents</span></td><td>A17.2 to A17.4</td></tr>
+      <tr><td>Property</td><td><span class="ui">Profile</span>, <span class="ui">Set up this hotel</span>, <span class="ui">Backfill data</span>, <span class="ui">Bring in old data</span>, <span class="ui">Logo and photos</span>, <span class="ui">Highlights</span>, <span class="ui">Cancellation terms</span> ↗ (A2), <span class="ui">Amenities</span>, <span class="ui">Group</span>, <span class="ui">Policies</span>, <span class="ui">Online check-in</span>, <span class="ui">Documents</span></td><td>A17.2 to A17.4</td></tr>
       <tr><td>Rooms</td><td><span class="ui">Room types</span></td><td>A17.5</td></tr>
       <tr><td>Rates and tax</td><td><span class="ui">Rates</span> ↗ (A15), <span class="ui">Rate plans</span>, <span class="ui">Meal plans</span>, <span class="ui">Taxes</span></td><td>A17.6, A17.7</td></tr>
       <tr><td>Money</td><td><span class="ui">Bank details</span>, <span class="ui">Payment methods</span>, <span class="ui">Extra charges</span>, <span class="ui">Room discounts</span>, <span class="ui">Commission</span>, <span class="ui">Pickup and drop</span></td><td>A17.8, A17.9</td></tr>
@@ -11603,6 +11604,9 @@ figure.shot.phone img { max-width: 72mm; }
     <h4>Why it works this way</h4>
     <p>The group's office details on every voucher's footer, the bank details and the house policies per hotel: <span class="d">D27-215</span>. One Policies page; the child ages as words only, for now: <span class="d">D27-257</span>.</p>
   </div>
+
+  <h3>Online check-in</h3>
+  <p><span class="ui">Online check-in</span>, in the Property group before <span class="ui">Documents</span>, is one switch for the hotel chosen in the top bar (the owner, an Admin and the GM). <b>It is off unless it is switched on</b> (the owner, 2 December): only the hotels chosen offer it. On, the voucher prints the guest's check-in link and QR code, and the desk has <span class="ui">The guest's page link</span> and <span class="ui">Send check-in link</span> (A2.4, A10.7). Off, none of it shows, and a guest who opens an older link reads <span class="msg">“This hotel does not offer online check-in. The desk takes your details when you arrive.”</span>; the rest of their page (the bill, requests, dining) stays. The same switch is the <span class="ui">Online check-in</span> row of Messages, <span class="ui">Guest messages on/off</span> (A17.12).</p>
 
   <h3>Documents</h3>
   <p><span class="ui">Documents</span>, last in the Property group, shows what the hotel prints and sends, one tab each: <span class="ui">Tax invoice</span>, <span class="ui">Proforma bill</span>, <span class="ui">Registration card</span>, <span class="ui">Booking voucher</span> and <span class="ui">Restaurant bill</span>. Each tab says when the document is printed, links to where that is set, and shows a sample: the real document with this hotel's name and address and a made-up guest, <span class="msg">“SAMPLE · NOT VALID”</span> across it and no GSTIN. Nothing on the page is saved or sent.</p>
@@ -12182,7 +12186,7 @@ figure.shot.phone img { max-width: 72mm; }
     <thead><tr><th style="width:24%">Message</th><th>When it goes</th></tr></thead>
     <tbody>
       <tr><td>Booking voucher</td><td>Once, when a booking is confirmed: the voucher PDF, on WhatsApp and by email. It carries the check-in link only while Online check-in is on.</td></tr>
-      <tr><td>Online check-in</td><td>The guest's own check-in page: its link and QR code in the voucher, and the desk's Send check-in link.</td></tr>
+      <tr><td>Online check-in</td><td>The guest's own check-in page: its link and QR code in the voucher, the desk's Send check-in link and the guest's page link. Off, the guest's page says online check-in is not offered here. Off until switched on; the same switch is under Property (A17.4).</td></tr>
       <tr><td>Tax invoice</td><td>When the invoice is issued, by email, if it is made out to the guest. Only invoices issued after it is switched on; one made out to a company, an agent or a booking site goes by Send invoice.</td></tr>
       <tr><td>Review request</td><td>When a clerk presses Ask for a review, after check-out.</td></tr>
     </tbody>
@@ -12380,6 +12384,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Put the logo on the bills</td><td>Property › Logo and photos, Upload</td><td>A17.3</td></tr>
       <tr><td>Say what the hotel has</td><td>Property › Amenities: switch it on</td><td>A17.3</td></tr>
       <tr><td>Change the voucher's policies</td><td>Property › Policies, House policies, Edit</td><td>A17.4</td></tr>
+      <tr><td>Offer online check-in at this hotel</td><td>Property › Online check-in: switch it on</td><td>A17.4</td></tr>
       <tr><td>Add a room type or a room</td><td>Rooms › Room types</td><td>A17.5</td></tr>
       <tr><td>Stop selling a plan</td><td>Rates and tax › Rate plans: its switch</td><td>A17.6</td></tr>
       <tr><td>Set a GST rate</td><td>Rates and tax › Taxes, Edit or Set it</td><td>A17.7</td></tr>
@@ -13354,7 +13359,7 @@ figure.shot.phone img { max-width: 72mm; }
     <thead><tr><th style="width:26%">Message</th><th>When, and how</th><th style="width:20%">Decided</th></tr></thead>
     <tbody>
       <tr><td>The booking voucher</td><td>Once, when a booking is confirmed: by email with the PDF, and on WhatsApp with the PDF where the guest agreed. It is the confirmation; there is no separate one and no day-before reminder. Its PDF prints the guest's check-in link and QR code where the hotel has online check-in on. One per group, to the lead guest.</td><td><span class="d">D27-264</span> <span class="d">D27-235</span> <span class="d">D27-281</span> <span class="d">D22-41</span></td></tr>
-      <tr><td>The check-in code</td><td>When the guest asks for it on their page: on WhatsApp or by email</td><td><span class="d">D27-207</span></td></tr>
+      <tr><td>The check-in code</td><td>When the guest asks for it on their page: by email only, to the booking's own address (no WhatsApp code since the owner, 2 December)</td><td><span class="d">D27-207</span></td></tr>
       <tr><td>The tax invoice</td><td>By email only, when issued, where the hotel has switched it on and the invoice is made out to the guest; one made out to a company, an agent or a booking site only by the desk's Send invoice; never a credit note</td><td><span class="d">D27-261</span> <span class="d">D27-284</span> <span class="d">D27-313</span></td></tr>
       <tr><td>Daily report emails</td><td>After each night audit, each report switched on, to the addresses the hotel typed: one email per address, a PDF for each report; nobody gets anything until an address is typed</td><td><span class="d">D27-280</span>, <span class="d">D27-371</span></td></tr>
       <tr><td>The health alert</td><td>When a connection turns red (B5.10)</td><td><span class="d">D27-276</span></td></tr>
@@ -13548,7 +13553,7 @@ figure.shot.phone img { max-width: 72mm; }
   </div>
   <ul>
     <li><b>Our own WhatsApp templates</b>: on hold while the CRS's approved ones are used <span class="d">D27-266</span>.</li>
-    <li><b>Online check-in</b> is on for every hotel by default; a hotel can switch it off <span class="d">D27-281</span>.</li>
+    <li><b>Online check-in</b> is off unless a hotel is switched on (the owner, 2 December); it was on for every hotel by default <span class="d">D27-281</span>.</li>
     <li><b>The leads app moved into the PMS</b>: withdrawn; it keeps running on its own <span class="d">D27-100</span>.</li>
     <li><b>A payment gateway</b>: excluded for now <span class="d">D17-57</span> <span class="d">D25-36</span>.</li>
   </ul>
@@ -14256,7 +14261,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>An automatic night audit</td><td>A person presses the button. A hotel that forgets stays on yesterday, safe and visible (HANDOVER § 4; B9.7).</td></tr>
       <tr><td>Two-step sign-in for staff</td><td>Planned for the owner, admins and GMs once you upgrade the Firebase plan (<span class="d">D27-243</span>). Two-step sign-in is recommended for every n8n user now (<span class="d">D21-96</span>).</td></tr>
       <tr><td>Our own WhatsApp templates</td><td>Meta refused new templates in the account on 3 October, so the CRS's approved templates are used (<span class="d">D27-266</span>). <code>booking_confirmation</code> waits for Meta's review (<span class="d">D27-281</span>, <span class="d">D27-285</span>); <code>booking_voucher</code> is on hold (<span class="d">D27-266</span>).</td></tr>
-      <tr><td>Online check-in, "later"</td><td>Switched off on 3 October (<span class="d">D27-266</span>), then on for every hotel by default on 5 October (<span class="d">D27-281</span>).</td></tr>
+      <tr><td>Online check-in, "later"</td><td>Switched off on 3 October (<span class="d">D27-266</span>), then on for every hotel by default on 5 October (<span class="d">D27-281</span>), then off unless a hotel is switched on, and the code by email only (the owner, 2 December).</td></tr>
       <tr><td>The review request</td><td>Left for later, off per hotel (<span class="d">D27-266</span>).</td></tr>
       <tr><td>Online payments</td><td>Excluded: guests pay at the desk (<span class="d">D17-57</span>, <span class="d">D25-36</span>); later, after the release in hand (<span class="d">D27-239</span>). Marked "Not built yet".</td></tr>
       <tr><td>The booking engine</td><td>Dropped: the channel manager's own booking engine is used, its bookings arriving like any channel's (<span class="d">D27-180</span>).</td></tr>

@@ -14,6 +14,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 **Proved:** `onePage.test.tsx` (four new cases; the first advance case now reads Paid in full, its ₹3,150 being the whole total).
 
+
+---
+
+## 2026-12-02 · The Booked card's guest's page link only where online check-in is on (the owner, 2 December; lane F)
+
+**Shipped:** `BookedCard` reads the voucher's own guest-messages query (same key) and shows "The guest's page link" only where `onlineCheckIn` is true, beside Send check-in link, which already hid itself. Off by default since migration 282. The route behind it (`POST /stays/:id/guest-link`) is unchanged: the guest's page also carries the bill and the in-stay sections.
+
+**Proved:** `testHotel.test.tsx` - off: neither button; on: both.
 ---
 
 ## 2026-12-02 · New booking counts what is left to fix (UXF-06's summary; lane L, the leftovers of Waves 1-3)

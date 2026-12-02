@@ -32,9 +32,10 @@ import { surveyDoor } from "./guestSurvey.ts";
 
    GET  /api/guest/:token          what this booking is, and whether the guest
                                    has proved who they are yet
-   POST /api/guest/:token/code     send a six-digit code to the phone or the
-                                   email THE BOOKING carries - the guest
-                                   chooses which, and types neither (D27-207)
+   POST /api/guest/:token/code     send a six-digit code to the email THE
+                                   BOOKING carries - the guest types nothing
+                                   (D27-207; by email only, the owner,
+                                   2 December: no WhatsApp code)
    POST /api/guest/:token/verify   answer it
 
    and, for the desk, inside the ordinary staff gate:
@@ -99,6 +100,7 @@ guestDoor.get("/:token", async (c) => {
   const ways = await ask<{ email_hint: string | null }>(
     "select * from app.guest_link_ways($1)", [hash]);
   const test = await isTestHotelCode(it.hotel_code);
+  const checkin = await checkinOn(it.hotel_id);
 
   return c.json({
     kind: it.kind,
@@ -133,12 +135,25 @@ guestDoor.get("/:token", async (c) => {
        before the code (D27-210): on where its settings are, on a link that
        reaches a stay (D27-235 2.5). */
     digilocker: digilockerOn() && (it.kind === "booking" || it.occupied)
-      /* D27-296: never from a test hotel - DigiLocker is outside. */
-      && !test,
+      /* D27-296: never from a test hotel - DigiLocker is outside. Its ID
+         waits for the desk as details: only where online check-in is on. */
+      && !test && checkin,
     /* What this hotel offers behind the code (D21-63): only once unlocked. */
     offers: it.verified ? (it.offers ?? []) : [],
+    /* Whether the hotel takes the guest's details here (the owner, 2 December;
+       migration 282). The same answer for every link of the hotel. Off, the
+       page says so where the details form would be; the rest of the page -
+       the bill, requests, dining - is unchanged. */
+    onlineCheckIn: checkin,
   });
 });
+
+/** Is online check-in switched on at this hotel? Off unless it is (282). */
+const checkinOn = async (hotelId: string): Promise<boolean> =>
+  (await ask<{ on: boolean }>("select app.online_checkin_on($1::uuid) as on", [hotelId]))[0]?.on === true;
+/* The page says the same where the form would be (GuestPage.tsx's NOT_OFFERED). */
+const CHECKIN_NOT_OFFERED = "This hotel does not offer online check-in. "
+  + "The desk takes your details when you arrive.";
 
 /* The answer to "send me the code", whichever way it went. ONE sentence and
    ONE shape: a right number, a wrong number and one knock too many all get
@@ -163,17 +178,16 @@ const codeOnScreen = (): boolean =>
   env.allowDevAuth && process.env["GUEST_CODE_ON_SCREEN"] === "1";
 
 /* The answers to "send me the code" (D27-105). The guest types nothing: the
-   code goes to the number THE STAY carries, and the page says where - its
-   last four digits, or on a room card nothing of the number (D21-14). The
-   old rule that a right number and a wrong one must read the same went with
-   the typed number: there is nothing left to guess. */
-/* The page says NO_PHONE itself on a booking's link with no number
-   (GuestPage.tsx) - change one, change both; the door's copy answers a room
-   card, which never shows the number. */
-const NO_PHONE = "There is no mobile number on this booking, so no code can be "
-  + "sent. Ask the desk.";
+   code goes to the email THE STAY carries, and the page says where - the
+   address masked, or on a room card nothing of it (D21-14).
+   BY EMAIL ONLY (the owner, 2 December): the WhatsApp way is gone. The page
+   says NO_EMAIL itself on a booking's link with no address (GuestPage.tsx) -
+   change one, change both; the door's copy answers a room card, which never
+   shows the address. */
+const BY_EMAIL_ONLY = "The code goes by email only, not on WhatsApp. Ask for it by "
+  + "email, or ask the desk.";
 const NO_EMAIL = "There is no email address on this booking, so no code can be "
-  + "sent by email. Ask the desk.";
+  + "sent. Ask the desk.";
 const TOO_OFTEN = "Five codes have gone to this booking in the last hour. "
   + "Use the latest one, or ask the desk.";
 const NOT_SENT = "The code could not be sent just now. Try again in a minute, "
@@ -182,10 +196,11 @@ const NOT_SENT = "The code could not be sent just now. Try again in a minute, "
 guestDoor.post("/:token/code", async (c) => {
   const hash = sha256(c.req.param("token"));
   const onScreen = codeOnScreen();
-  /* WHICH WAY, the guest's choice (D27-207): WhatsApp, or the email on the
-     booking. Only the word is read - never a number or an address. */
+  /* Only the word is read - never a number or an address - and the only way
+     left is "email" (the owner, 2 December). Refused before anything else, so
+     nothing is counted or issued. */
   const body = await c.req.json<{ by?: string }>().catch(() => ({}) as { by?: string });
-  const byEmail = body.by === "email";
+  if (body.by !== "email") return c.json({ sent: false, message: BY_EMAIL_ONLY }, 400);
   /* Nothing can be sent: say so first. Asked before the knock is counted, so
      a guest reading this sentence has not spent one of their five an hour. */
   if (!canSend() && !onScreen) return c.json({ sent: false, message: CANNOT_SEND }, 503);
@@ -198,26 +213,20 @@ guestDoor.post("/:token/code", async (c) => {
   const client = await pool.connect();
   try {
     /* One call: the code, AND what the message needs - the stay, its name and
-       the booking's own number (162). None of the number goes into the
-       answer; it goes only into the message. */
+       the booking's own address (167). The whole address goes only into the
+       message, never into the answer. */
     const { rows } = await client.query<{
-      code: string | null; sent_to: string | null; phone?: string | null; email?: string | null;
+      code: string | null; sent_to: string | null; email: string | null;
       reservation_id: string; reference: string; guest_name: string;
       hotel_id: string; hotel_code: string; hotel_name: string; room_card: boolean;
-    }>(byEmail ? "select * from app.guest_email_code_make($1)"
-               : "select * from app.guest_code_make($1)", [hash]);
+    }>("select * from app.guest_email_code_make($1)", [hash]);
     const made = rows[0];
     if (!made) return c.json({ error: NOTHING_HERE }, 404);
-    const address = byEmail ? made.email : made.phone;
-    if (!made.code || !address) return c.json({ sent: false, message: byEmail ? NO_EMAIL : NO_PHONE });
+    if (!made.code || !made.email) return c.json({ sent: false, message: NO_EMAIL });
 
     /* Where it went, as the page may say it: on a room card nothing of the
-       guest (D21-14); on a booking's link the number's last digits or the
-       address masked, never whole. */
-    const where = byEmail
-      ? (made.room_card ? "to the email on the booking" : `to ${made.sent_to}`)
-      : (made.room_card ? "to the phone on the booking"
-        : `to the number ending ${made.sent_to!.replace("…", "")}`);
+       guest (D21-14); on a booking's link the address masked, never whole. */
+    const where = made.room_card ? "to the email on the booking" : `to ${made.sent_to}`;
     if (onScreen) {
       return c.json({
         sent: true,
@@ -229,15 +238,13 @@ guestDoor.post("/:token/code", async (c) => {
     /* THE CODE LEAVES THROUGH THE ONE DOOR OUT AND NOWHERE ELSE
        (api/src/sending.ts). It is not logged and not returned.
 
-       ⚠ TO THE WHOLE NUMBER (OCI-2). This once passed `sent_to`, the masked
-       "…0011" kept for the record, as the recipient - so the first code
-       sent once WhatsApp was connected would have reached nobody. */
+       ⚠ TO THE WHOLE ADDRESS (OCI-2), never `sent_to`, the masked one kept
+       for the record. */
     const answer = await send(client, {
-      channel: byEmail ? "email" : "whatsapp",
+      channel: "email",
       kind: "guest-link-code",
       hotel: { id: made.hotel_id, code: made.hotel_code, name: made.hotel_name },
-      to: byEmail ? { name: made.guest_name, email: address }
-        : { name: made.guest_name, phone: address },
+      to: { name: made.guest_name, email: made.email },
       /* The email's words are written in the workflow from these (D17-87). */
       data: {
         code: made.code, reference: made.reference,
@@ -246,7 +253,7 @@ guestDoor.post("/:token/code", async (c) => {
       about: { kind: "reservation", id: made.reservation_id },
     });
     return c.json(answer.ok
-      ? { sent: true, message: `We sent the code ${byEmail ? "by email" : "on WhatsApp"} ${where}.` }
+      ? { sent: true, message: `We sent the code by email ${where}.` }
       : { sent: false, message: NOT_SENT });
   } finally {
     client.release();
@@ -403,6 +410,8 @@ guestDoor.get("/:token/details", async (c) => {
 guestDoor.post("/:token/details", async (c) => {
   const door = await openedHere(c);
   if (!door) return refused(c);
+  /* The owner, 2 December (migration 282): only where the hotel switched it on. */
+  if (!(await checkinOn(door.it.hotel_id))) return c.json({ error: CHECKIN_NOT_OFFERED }, 409);
   const b = await c.req.json<Record<string, unknown>>().catch(() => ({}) as Record<string, unknown>);
 
   /* Checked here only so a typing slip gets a sentence rather than a fault;
@@ -592,6 +601,7 @@ guestDoor.post("/:token/id-photo", async (c) => {
   /* D27-296: a test hotel's photo would go to Drive. */
   if (await isTestHotelCode(code)) return c.json({ error: NOTHING_SENT }, 409);
   if (!idPhotosOn(code)) return c.json({ error: PHOTO_NOT_OFFERED }, 409);
+  if (!(await checkinOn(door.it.hotel_id))) return c.json({ error: CHECKIN_NOT_OFFERED }, 409);
   if (tooOften(door.hash, "photo")) return c.json({ error: PHOTO_TOO_OFTEN }, 429);
 
   /* The length the browser declares is the length Node will read, and no

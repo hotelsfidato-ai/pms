@@ -3,6 +3,7 @@ import { withSession } from "../../auth.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import type { Client } from "../../db.ts";
 import { roomNightsDue, roomNightWords, nightsToCome, ORIGIN } from "../night-audit/index.ts";
+import { stayRecipient } from "./invoices.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    FOLIOS — derived from the ledger, never stored
@@ -353,7 +354,14 @@ folios.get("/:code/stays/:id/bill", async (c) => {
     if (!found) return null;
     /* The nights still to come on this bill, by the run's own rule - the Bill
        tab's box and its Due count nothing themselves (FIN-24, 1 October). */
-    const bill = { ...found, nightsToCome: await nightsToCome(client, hotelId, stayId), upi: rows[0]!.upi };
+    const bill = {
+      ...found, nightsToCome: await nightsToCome(client, hotelId, stayId), upi: rows[0]!.upi,
+      /* Who it is addressed to, by the tax invoice's own rule (the owner,
+         2 December): a company guest's proforma names the company and its
+         GSTIN. The guest's own page reads the bill through its door and
+         keeps the guest's name. */
+      recipient: await stayRecipient(client, hotelId, stayId),
+    };
     if (!rows[0]!.staying) return bill;
     const [night] = await roomNightsDue(client, hotelId, await businessDateFor(client, hotelId), stayId);
     if (!night || night.comp || night.gst === null) return bill;

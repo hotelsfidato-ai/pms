@@ -16,6 +16,21 @@ project, still goes in the root `CHANGELOG.md`.
 
 **Proved:** see the lane report (API `severalWays.test.ts`, web `severalWays.test.tsx`).
 
+
+---
+
+## 2026-12-02 · A company guest's proforma bill names the company and its GSTIN (the owner, 2 December; lane F)
+
+**Asked for:** "If there is a person who is from a company, we also need to show the company GSTIN and the company name in the invoices."
+
+**Found:** the tax invoice already did (a `companies` row billed, or the GSTIN the guest or the desk typed, D27-371). The desk's printed proforma did not: `BillPrint` addressed every bill to `stay.guest` with no GSTIN, and the sheet hid "Bill to GSTIN" on a proforma. Place of supply is the hotel's state on every invoice: right for a room and for food served there (IGST Act s.12(3) and 12(4): where the hotel is), so CGST + SGST whatever the company's state - no tax maths changed.
+
+**Shipped**
+- `invoices.ts`: the stay invoice route's query became `stayBills` (each bill and its recipient), and `stayRecipient` is its own default choice (the bill carrying charges, else the first). The route reads `stayBills` exactly as before.
+- `folios.ts` `GET /stays/:id/bill` adds `recipient` from `stayRecipient` - the rule is written once. `BillPrint` uses it (the guest's name where absent); `InvoiceSheet` prints "Bill to GSTIN" on a proforma when there is one ("not registered" stays the tax invoice's).
+- The guest's own page reads the bill through its door and keeps the guest's name (unchanged).
+
+**Proved:** see the root report of lane F (tests, counts).
 ---
 
 ## 2026-12-02 · The Bill tab's More: Proforma bill, Split the bill, Change rate (UXF-26's last part; lane L)

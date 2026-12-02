@@ -20,7 +20,7 @@ import { DigiLockerButton } from "@/modules/online-checkin/DigiLockerButton";
    ══════════════════════════════════════════════════════════════════ */
 
 const TICKET = "a-ticket-from-the-door-0123456789abcdef";
-const SENT = "If the room and the number match a guest staying now, a code is on its way to that number on WhatsApp.";
+const SENT = "If the room and the number match a guest staying now, a code is on its way to the email on that booking. No email on the booking? Ask the desk.";
 
 type Answer = (init?: RequestInit) => unknown;
 function server(routes: Record<string, Answer>) {

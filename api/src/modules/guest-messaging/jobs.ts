@@ -298,7 +298,8 @@ export async function owedNow(
    ponytail: a copy of `linkFor` in guestDoor.ts, which is not exported —
    the master's file. Import it instead once it is. */
 export async function linkFromDatabase(client: Client, due: Due): Promise<string> {
-  /* D27-281: online check-in is on unless the hotel switched it off. Off, no
+  /* Online check-in is off unless the hotel switched it on (the owner,
+     2 December; migration 282, reversing D27-281). Off, no
      page is minted and the message carries no link - so the voucher prints
      none and the email has no link line. */
   const { rows: on } = await client.query<{ on: boolean }>(

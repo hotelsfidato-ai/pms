@@ -16,6 +16,18 @@ import { getMessageSwitches, setMessageSwitch, type MessageSwitch } from "../dat
    ══════════════════════════════════════════════════════════════════ */
 
 export default function MessageSwitches() {
+  return <Switches title="Guest messages on/off"
+    description="Which messages this hotel's guests get by themselves, and when. The wording stays in the sending workflow." />;
+}
+
+/* SETTINGS → PROPERTY → ONLINE CHECK-IN (the owner, 2 December): the same
+   switch, where the hotel is set up. Off unless switched on (migration 282). */
+export function OnlineCheckIn() {
+  return <Switches title="Online check-in" only="online-checkin"
+    description="Whether this hotel offers online check-in. Off, guests get no check-in link and the desk shows none of it." />;
+}
+
+function Switches({ title, description, only }: { title: string; description: string; only?: string }) {
   const hotel = useUi((s) => s.hotelId);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["message-switches", hotel], queryFn: () => getMessageSwitches(hotel), enabled: !!hotel });
@@ -28,21 +40,22 @@ export default function MessageSwitches() {
 
   return (
     <Page>
-      <PageHeader title="Guest messages on/off"
-        description="Which messages this hotel's guests get by themselves, and when. The wording stays in the sending workflow." />
+      <PageHeader title={title} description={description} />
       {q.isError && <ReadFailed error={q.error} what="the guest messages' switches" onRetry={() => void q.refetch()} />}
       {q.data && (
         <Card>
           <ul className="divide-y divide-grey-100">
-            {q.data.messages.map((m) => (
+            {q.data.messages.filter((m) => !only || m.kind === only).map((m) => (
               <Row key={m.kind} m={m} busy={save.isPending}
                 onSave={(isOn) => save.mutate({ kind: m.kind, isOn })} />
             ))}
           </ul>
-          <p className="px-4 py-3 text-sm text-grey-600 border-t border-grey-100">
-            A booking made before sending was first switched on is confirmed
-            only from {q.data.catchUp.from} to {q.data.catchUp.until}, the hotel's time (fixed).
-          </p>
+          {!only && (
+            <p className="px-4 py-3 text-sm text-grey-600 border-t border-grey-100">
+              A booking made before sending was first switched on is confirmed
+              only from {q.data.catchUp.from} to {q.data.catchUp.until}, the hotel's time (fixed).
+            </p>
+          )}
         </Card>
       )}
     </Page>
