@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { Field, Input, NativeSelect, Switch, Term, fieldProps } from "@/components/ui";
+import { useState, type ReactNode } from "react";
+import { Field, Input, NativeSelect, Segmented, Switch, Term, fieldProps } from "@/components/ui";
 import { useCurrentHotel } from "@/lib/session";
 import {
   ForeignGuestFields, formIIIMissing, idExpired, idProblem, particularsPayload,
   ID_TYPES, NO_PARTICULARS, type Particulars,
 } from "./ForeignGuestFields";
+import { idAtCheckInProblem } from "../../../../api/src/validate.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE GUEST'S ID, ASKED ONCE (D27-158, D27-163)
@@ -26,7 +27,28 @@ export interface GuestId {
   particulars: Particulars;
   /** An expired passport or visa, and the desk said "check in anyway" (GU-2). */
   expiredOk: boolean;
+  /** How the desk records it (lane V, 2 December): a photo or scan of the
+      ID, or its typed number. Unset: a photo where the hotel keeps them. */
+  way?: "photo" | "number";
 }
+
+/** THE PHOTO OR SCAN WAY (lane V, the owner, 2 December: "the option to
+    upload each photo or scan - not take the number"), given by the flow
+    that has somewhere to send it. */
+export interface IdPhotoWay {
+  /** The hotel can keep ID photos; `off` is the server's sentence why not. */
+  on: boolean;
+  off: string | null;
+  /** The booker's photo or scan is kept on the stay (the walk-in: chosen,
+      with the guest's yes, and sent before its check-in). */
+  kept: boolean;
+  /** The boxes that take it: the desk's, or the walk-in's. */
+  boxes: ReactNode;
+}
+
+/** The way shown: as chosen, else a photo where the hotel keeps them. */
+export const idWayOf = (id: GuestId, photo?: { on: boolean } | null): "photo" | "number" =>
+  id.way ?? (photo?.on ? "photo" : "number");
 
 export const noGuestId = (nationality = "IN"): GuestId => ({
   nationality, idType: "", idNumber: "", idSkipReason: "",
@@ -46,40 +68,48 @@ export const deskGuestId = (
 };
 
 /** What the boxes say, and the one reason a check-in cannot go yet
-    (null when it can). `today` is the hotel's business date. */
-export function guestIdState(id: GuestId, today: string) {
+    (null when it can). `today` is the hotel's business date. `photo`: the
+    hotel keeps ID photos, and the booker's is kept - the server's own rule
+    (validate.ts, idAtCheckInProblem) decides with it. */
+export function guestIdState(id: GuestId, today: string, photo?: { on: boolean; kept: boolean } | null) {
   const captured = Boolean(id.idType && id.idNumber.trim());
   const foreign = (id.nationality.trim().toUpperCase() || "IN") !== "IN";
   const wrong = idProblem(id.particulars, id.idType, id.idNumber, id.nationality, today);
   const formIII = foreign ? formIIIMissing(id.particulars, id.nationality, captured) : [];
   const expired = foreign ? idExpired(id.particulars, today) : [];
+  /* The number is optional for an Indian guest whose own ID is kept. */
+  const byPhoto = !captured && !foreign && Boolean(photo?.kept && id.idType);
   const blocked =
-    !captured && !id.idSkipReason.trim()
-      ? "Record the ID document - type and number - or give a reason for skipping it."
-      : wrong
+    idAtCheckInProblem({
+      idType: id.idType, idNumber: id.idNumber, skipReason: id.idSkipReason,
+      nationality: id.nationality, photoKept: Boolean(photo?.kept), photoOffered: Boolean(photo?.on),
+    })
+      ?? wrong
         ?? (formIII.length > 0 ? `Form III still needs: ${formIII.join(", ")}.` : null)
         ?? (expired.length > 0 && !id.expiredOk
           ? "The document has expired: say whether to check in anyway." : null);
-  return { captured, foreign, wrong, formIII, expired, blocked };
+  return { captured, foreign, wrong, formIII, expired, blocked, byPhoto };
 }
 
 /** The check-in call's three fields, as the check-in has always sent them:
     the nationality always (a foreign guest with the ID skipped still
-    reaches the register), the document only when it was captured. */
-export function guestIdPayload(id: GuestId) {
-  const { captured, foreign } = guestIdState(id, "");
+    reaches the register), the document only when it was captured - or,
+    by a photo or scan kept (`photoKept`), its type alone. */
+export function guestIdPayload(id: GuestId, photoKept = false) {
+  const { captured, foreign, byPhoto } = guestIdState(id, "", { on: photoKept, kept: photoKept });
   const p = particularsPayload(id.particulars);
   return {
     identity: {
       nationality: id.nationality,
-      ...(captured ? { idType: id.idType, idNumber: id.idNumber.trim(), ...p.identity } : {}),
+      ...(captured ? { idType: id.idType, idNumber: id.idNumber.trim(), ...p.identity }
+        : byPhoto ? { idType: id.idType } : {}),
     },
     ...(foreign ? { visit: p.visit } : {}),
     idSkipReason: id.idSkipReason,
   };
 }
 
-export function GuestIdFields({ value, onChange, today, withDocument = true, companion = false }: {
+export function GuestIdFields({ value, onChange, today, withDocument = true, companion = false, photo }: {
   value: GuestId;
   onChange: (next: GuestId) => void;
   today: string;
@@ -89,11 +119,19 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
   /** Another adult in the room (D27-382): nothing here holds up the check-in,
       so no reason for a missing ID is asked and an expired one is only said. */
   companion?: boolean;
+  /** Offered with somewhere to send it (lane V): "Photo or scan" or "Type
+      the number", for an Indian guest; a foreign guest's numbers are typed
+      and their scan is kept as well. */
+  photo?: IdPhotoWay;
 }) {
   const idsOff = useCurrentHotel()?.deskRules?.idTypesOff ?? [];
 
   const set = (patch: Partial<GuestId>) => onChange({ ...value, ...patch });
-  const s = guestIdState(value, today);
+  const s = guestIdState(value, today, photo);
+  const way = idWayOf(value, photo);
+  /* The photo way hides the number box; with the hotel keeping no photos
+     it says why, and the number is asked as before. */
+  const byNumber = !photo || s.foreign || way === "number" || !photo.on;
   /* A WRONG DOCUMENT IS SAID ONCE A BOX IS LEFT (PAT-22), not at the first
      digit of twelve; the greyed button's own line says it meanwhile. */
   const [left, setLeft] = useState(false);
@@ -117,6 +155,18 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
         )
       ) : (
         <>
+          {photo && !s.foreign && (
+            <div className="space-y-1.5" data-id-way>
+              <Segmented value={way}
+                onChange={(w) => set(w === "photo" ? { way: w, idNumber: "" } : { way: w })}
+                options={[{ value: "photo", label: "Photo or scan" }, { value: "number", label: "Type the number" }]} />
+              {way === "photo" && !photo.on && (
+                <p className="text-sm text-grey-600" data-id-photo-off>
+                  {photo.off ?? "ID photos are off for this hotel."} Type the number instead.
+                </p>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Document">
               {(f) => (
@@ -130,15 +180,19 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
                 </NativeSelect>
               )}
             </Field>
-            <Field label="Number" required={Boolean(value.idType)}>
-              {(f) => (
-                <Input {...fieldProps(f)} value={value.idNumber} disabled={!value.idType}
-                  placeholder={value.idType === "passport" ? "P1234567" : "Document number"}
-                  onChange={(e) => set({ idNumber: e.target.value })} />
-              )}
-            </Field>
+            {byNumber && (
+              <Field label="Number" required={Boolean(value.idType)}>
+                {(f) => (
+                  <Input {...fieldProps(f)} value={value.idNumber} disabled={!value.idType}
+                    placeholder={value.idType === "passport" ? "P1234567" : "Document number"}
+                    onChange={(e) => set({ idNumber: e.target.value })} />
+                )}
+              </Field>
+            )}
           </div>
-          {!s.captured && !companion && (
+          {/* The photo or scan: the way itself, or a foreign guest's extra. */}
+          {photo && photo.on && (!byNumber || s.foreign) && photo.boxes}
+          {!s.captured && !s.byPhoto && !companion && (
             <Field label="Reason for skipping" required>
               {(f) => (
                 <Input {...fieldProps(f)} value={value.idSkipReason}

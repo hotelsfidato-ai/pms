@@ -28,8 +28,11 @@ import { GuestCompanyFields } from "@/modules/reservations/flows/GuestCompanyFie
 import type { QuickCarry } from "@/modules/reservations/flows/QuickBooking";
 import {
   listCompanies, listBookingSources, ReturningGuest,
-  GuestIdFields, guestIdState, guestIdPayload, deskGuestId, type GuestId,
+  GuestIdFields, guestIdState, guestIdPayload, deskGuestId, idWayOf, type GuestId,
 } from "@/modules/guests";
+import {
+  ChooseIdPhoto, NO_ID_CHOSEN, sendIdPhoto, useIdPhotos, type ChosenId,
+} from "@/modules/online-checkin";
 import {
   listBillingCompanies, settle,
   MoreWays, waysPayload, waysProblem, waysTotal, waysWords, type WayLine,
@@ -128,6 +131,11 @@ export default function BookingPage() {
   const [pincode, setPincode] = useState("");
   const [country, setCountry] = useState("");
   const [guestId, setGuestId] = useState<GuestId>(() => deskGuestId(rules));
+  /* A WALK-IN'S ID BY PHOTO OR SCAN (lane V, 2 December): chosen here, with
+     the guest's yes, and sent by Check in now once the booking is made and
+     before its check-in. Save booking sends nothing: the check-in asks. */
+  const [idChosen, setIdChosen] = useState<ChosenId>(NO_ID_CHOSEN);
+  const idPhotos = useIdPhotos();
   /* ⚠ TWO QUESTIONS, TWO FIELDS: the CHANNEL (how it reached us, required -
      the owner, 8 September - and nothing pre-chosen except a walk-in's) and
      the ACCOUNT behind it (optional). */
@@ -406,7 +414,15 @@ export default function BookingPage() {
   const totalRooms = lines.reduce((n, l) => n + l.rooms, 0);
   const salesPerson = salesPick === OTHER ? salesOther.trim() : salesPick;
   const arrivesToday = from !== null && from === today;
-  const idState = guestIdState(guestId, today ?? "");
+  /* Shown for an Indian guest's "Photo or scan", and as a foreign guest's
+     extra; sent only when shown, chosen and agreed to. */
+  const idFrom = (idWayOf(guestId, idPhotos) === "photo" || guestId.nationality.trim().toUpperCase() !== "IN")
+    && Boolean(idChosen.front && idChosen.agreed);
+  const idPhoto = idPhotos && arrivesToday ? {
+    ...idPhotos, kept: idPhotos.on && idFrom,
+    boxes: <ChooseIdPhoto value={idChosen} onChange={setIdChosen} disabled={saving} />,
+  } : undefined;
+  const idState = guestIdState(guestId, today ?? "", idPhoto);
 
   /* ── Check in now: asked of front desk's own doors ─────────────── */
   const first = lines[0];
@@ -535,7 +551,7 @@ export default function BookingPage() {
     setCompanyName(""); setCompanyGstin(""); setCompanyAddress(""); setCompanyGuest(false);
     setWhatsapp(false); setOffersAgreed(false); setSingleLady(false);
     setAddressLine(""); setCity(""); setStateName(""); setPincode(""); setCountry("");
-    setGuestId(deskGuestId(rules));
+    setGuestId(deskGuestId(rules)); setIdChosen(NO_ID_CHOSEN);
     setBookingSourceId(""); setBusinessSource(null); setMarketSegment("");
     setSalesPick(""); setSalesOther(""); setBillTo(rules?.defaultBillTo ?? "guest"); setCompanyId("");
     setWaiting(rules?.defaultGuarantee === "tentative"); setExpected(""); setExpectedOut(""); setGroupName("");
@@ -631,11 +647,17 @@ export default function BookingPage() {
        room itself: the ID, Form III and the early arrival are asked there. */
     let checkedIn: Booked["checkedIn"];
     if (now && lead?.id && first) {
-      const c = await checkIn(hotelId, lead.id, {
-        roomNumber: first.room, adults: first.adults, children: first.children,
-        ratePlan: first.mealPlan, ...guestIdPayload(guestId), businessDate: today,
-        earlyReason, waiveEarly, offersAgreed,
-      });
+      /* The ID's photo or scan first, as the booker's: the check-in then
+         takes its type alone for an Indian guest (the server's rule). */
+      const photoKept = Boolean(idPhoto?.kept);
+      const notSent = photoKept
+        ? await sendIdPhoto(hotelId, lead.id, idChosen).then(() => null, (e: Error) => e.message) : null;
+      const c = notSent ? { ok: false as const, reason: `The ID photo was not added: ${notSent}` }
+        : await checkIn(hotelId, lead.id, {
+          roomNumber: first.room, adults: first.adults, children: first.children,
+          ratePlan: first.mealPlan, ...guestIdPayload(guestId, photoKept), businessDate: today,
+          earlyReason, waiveEarly, offersAgreed,
+        });
       checkedIn = c.ok ? { room: first.room } : { failed: c.reason ?? "Refused." };
       if (c.ok) assigned[lead.reference] = { room: first.room };
     }
@@ -911,7 +933,7 @@ export default function BookingPage() {
                 : "The document is taken when they check in."} />
             <CardBody className="space-y-4">
               <GuestIdFields value={guestId} onChange={setGuestId} today={today ?? ""}
-                withDocument={arrivesToday} />
+                withDocument={arrivesToday} {...(idPhoto ? { photo: idPhoto } : {})} />
               {/* ARRIVING EARLY, by the property's clock, not the device's; the
                   server refuses without a reason either way. */}
               {isEarly && (

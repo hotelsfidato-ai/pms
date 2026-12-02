@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { dateTime } from "@/lib/format";
 import {
@@ -31,6 +31,21 @@ const REASONS: { value: RemoveReason; label: string }[] = [
 ];
 const sidesSaid = (sides: string[]) => (sides.includes("back") ? "front and back" : "front");
 
+/** A PDF scan (lane V, 2 December), in the browser's own PDF viewer: made
+    a blob in this screen's memory - the page may frame a blob, never a data
+    address - and let go when the screen drops it. */
+function Scan({ image, title }: { image: string; title: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof URL.createObjectURL !== "function") return;
+    const bytes = Uint8Array.from(atob(image.slice(image.indexOf(",") + 1)), (ch) => ch.charCodeAt(0));
+    const made = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [image]);
+  return url ? <iframe src={url} title={title} className="w-full h-96 rounded-md border border-grey-200" /> : null;
+}
+
 /** The photo itself, once asked for. */
 function Shown({ code, id }: { code: string; id: string }) {
   const shown = useMutation({ mutationFn: () => getIdPhotoAtDesk(code, id) });
@@ -48,9 +63,13 @@ function Shown({ code, id }: { code: string; id: string }) {
     <div className="w-full flex flex-col gap-2">
       <div className="flex flex-wrap gap-3">
         {shown.data.photos.map((p) => (
-          <figure key={p.side} className="min-w-0">
-            <img src={p.image} alt={`The ${p.side} of the guest's ID`}
-              className="max-h-72 max-w-full rounded-md border border-grey-200" />
+          <figure key={p.side} className={p.image.startsWith("data:application/pdf") ? "w-full" : "min-w-0"}>
+            {p.image.startsWith("data:application/pdf") ? (
+              <Scan image={p.image} title={`The ${p.side} of the guest's ID, a PDF scan`} />
+            ) : (
+              <img src={p.image} alt={`The ${p.side} of the guest's ID`}
+                className="max-h-72 max-w-full rounded-md border border-grey-200" />
+            )}
             <figcaption className="text-sm text-grey-600 mt-1 capitalize">{p.side}</figcaption>
           </figure>
         ))}

@@ -843,7 +843,8 @@ describe("the desk adds one at check-in (D27-210)", () => {
     const unticked = await deskAdds(deskId, otherStayId, { front: jpeg(), agreed: false });
     expect(unticked.status).toBe(400);
     expect(await said(unticked)).toBe("Tick that the guest agreed to the hotel keeping this photo.");
-    expect((await deskAdds(deskId, otherStayId, { front: Buffer.from("%PDF-1.7 not a photo") })).status).toBe(400);
+    /* A PDF scan is the desk's since lane V (idScanCheckIn.test.ts); a GIF is not. */
+    expect((await deskAdds(deskId, otherStayId, { front: Buffer.from("GIF89a not a photo") })).status).toBe(400);
 
     storeDown = true;
     const down = await deskAdds(deskId, otherStayId);

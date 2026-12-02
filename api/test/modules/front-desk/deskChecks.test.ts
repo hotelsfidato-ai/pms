@@ -118,7 +118,7 @@ describe("the walk-in (FD-1, FD-2, FD-6, FD-7)", () => {
   it("asks an Indian guest for an ID or a reason, as check-in does, and leaves a booking", async () => {
     const { id, res } = await walkIn("No ID", "101");
     expect(res.status).toBe(409);
-    expect(await reasonOf(res)).toMatch(/Record the guest's ID document/);
+    expect(await reasonOf(res)).toMatch(/Record the ID document/);
     /* The booking stands and nobody is checked in (D27-158). */
     expect(await statusOf(id)).toBe("confirmed");
   });

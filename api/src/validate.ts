@@ -92,6 +92,34 @@ export function idNumberProblem(type: Text, number: Text): string | null {
     : "A document number is 4 to 40 characters.";
 }
 
+/** THE GUEST'S ID AT CHECK-IN - one rule for the desk's screen
+    (guestIdState) and the server's check-in, which refuses independently.
+    The owner, 2 December: "the option to upload each photo or scan - not
+    take the number". It may go with:
+      · a typed document, its type AND its number;
+      · a reason for skipping it (as always);
+      · for an INDIAN guest, the document's type and a photo or scan of
+        their ID kept on the stay (`photoKept`) - the number is optional.
+    A FOREIGN guest's passport and visa numbers are still typed: Form C and
+    Form III need them, and their scan is kept as well, never instead.
+    `photoOffered`: the hotel can keep ID photos - only the words change.
+    Null: it may go. */
+export function idAtCheckInProblem(id: {
+  idType: Text; idNumber: Text; skipReason: Text; nationality: Text;
+  photoKept: boolean; photoOffered: boolean;
+}): string | null {
+  if ((!blank(id.idType) && !blank(id.idNumber)) || !blank(id.skipReason)) return null;
+  const foreign = (id.nationality?.trim().toUpperCase() || "IN") !== "IN";
+  if (foreign) {
+    return "Record the ID document - type and number - or give a reason for skipping it."
+      + (id.photoKept || id.photoOffered ? " A foreign guest's passport number is typed for Form C; a scan does not replace it." : "");
+  }
+  if (id.photoKept) return blank(id.idType) ? "Choose which document the photo or scan is." : null;
+  return id.photoOffered
+    ? "Record the ID document - a photo or scan of it, or its type and number - or give a reason for skipping it."
+    : "Record the ID document - type and number - or give a reason for skipping it.";
+}
+
 /** The dates on a person's documents. Impossible ones are refused (the
     owner, 28 September): a birth or an issue date in the future, a
     document expiring before it was issued. `today` is the property's

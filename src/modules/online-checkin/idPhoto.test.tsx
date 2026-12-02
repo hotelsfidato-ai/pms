@@ -83,7 +83,10 @@ beforeEach(() => {
   try { sessionStorage.clear(); localStorage.clear(); } catch { /* jsdom without storage */ }
   localStorage.setItem(`guest-unlock:${TOKEN.slice(0, 12)}`, UNLOCK);
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+/** A phone or tablet (a coarse pointer), or a PC: jsdom has no matchMedia. */
+const pointer = (coarse: boolean) =>
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: coarse && q.includes("coarse") }));
 
 /* The owner, 2 December (migration 281): online check-in only at the hotels
    switched on. Off, the page says so where the details would be, and asks the
@@ -316,6 +319,7 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
 
   it("says the Aadhaar rule, needs the guest's yes, and sends to the stay's own route", async () => {
     signedIn();   // reception
+    pointer(true);
     const sent = uploads();
     server(desk({ on: true, off: null, keeper: false }));
     openAt();
@@ -323,6 +327,7 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
     expect(await screen.findByText(/cover the first 8 digits before you take the photo/)).toBeTruthy();
     const front = screen.getByLabelText("Front of the ID") as HTMLInputElement;
     expect(front.getAttribute("capture"), "the clerk photographs the ID in their hand").toBe("environment");
+    expect(front.accept, "a phone's camera: a photo").toBe("image/jpeg,image/png");
     const button = screen.getByRole("button", { name: "Add the photo" }) as HTMLButtonElement;
     choose("Front of the ID", aPhoto());
     choose("Back, if it has one", aPhoto("IMG_0002.jpg"));
@@ -340,6 +345,27 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
     expect(sent[0]!.form.get("back")).toBeInstanceOf(Blob);
     expect(sent[0]!.form.get("name"), "empty: the guest the booking is in the name of").toBe("");
     expect(document.querySelector("[data-add-id-photo] img"), "it is not fetched back").toBeNull();
+  });
+
+  /* Lane V (2 December): "upload each photo or scan". */
+  it("on a PC opens the file picker, which takes a PDF scan too, and sends it as it is", async () => {
+    signedIn();
+    pointer(false);
+    const sent = uploads();
+    server(desk({ on: true, off: null, keeper: false }));
+    openAt();
+    const front = await screen.findByLabelText("Front of the ID") as HTMLInputElement;
+    expect(front.getAttribute("capture"), "no camera on a PC").toBeNull();
+    expect(front.accept).toBe("image/jpeg,image/png,application/pdf");
+    expect(screen.getByText(/one PDF may hold both sides/)).toBeTruthy();
+    const scan = new File([new TextEncoder().encode("%PDF-1.7 made-up scan")], "scan.pdf", { type: "application/pdf" });
+    choose("Front of the ID", scan);
+    expect(screen.getByText("scan.pdf (PDF scan)")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("The guest agreed to the hotel keeping this photo"));
+    fireEvent.click(screen.getByRole("button", { name: "Add the photo" }));
+    await screen.findByText(/Added. It is kept/);
+    const front2 = sent[0]!.form.get("front") as File;
+    expect(new TextDecoder().decode(await front2.arrayBuffer())).toBe("%PDF-1.7 made-up scan");
   });
 
   it("names whose ID it is (2 December)", async () => {

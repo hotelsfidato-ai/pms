@@ -12,6 +12,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · An ID by photo or scan, at the desk (lane V)
+
+**Asked for:** the owner, 2 December: "For the ID there needs to be the option to upload each photo or scan - not take the number." **Shipped:** the desk's add (`AddIdPhotoAtDesk`, the check-in and the stay panel) takes a PDF scan as well on a PC (the camera on a phone or tablet); the server keeps it as `front.pdf`/`back.pdf` inside the same encrypted bundle (`api/src/routes/idPhotos.ts`, `photosFrom(form, scan)`), and the guest's own page still takes a JPEG or PNG only. A kept scan opens in the browser's PDF viewer from a blob in memory (`IdPhotosAtDesk`). New exports for front desk and New booking: `useIdPhotos`, `ChooseIdPhoto`, `sendIdPhoto`. **Proved:** `idPhoto.test.tsx` (20), `api/test/idScanCheckIn.test.ts`, `api/test/guestIdPhoto.test.ts`. **Left open:** live has no ID photo password or store - the owner's steps are `.local/dec02/release28-id-steps.md`. **Commits:** branch dec02/id-scans.
+
+---
+
 ## 2026-12-02 · Print through the Fidato Printer app (lane W)
 
 **Shipped:** the hotel card's and the desk's QR Print calls `src/lib/printPage.ts`: silent on the A4 printer in the Fidato Printer app 1.2.0, the browser's print screen elsewhere, as before. **Proved:** `src/lib/printPage.test.tsx`. **Commits:** branch dec02/print-a4.
