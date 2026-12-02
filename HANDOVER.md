@@ -48,6 +48,12 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **3 December, 05:00: RELEASE 29 READY AT e663845e (`release/r29`, copy `.claude/worktrees/release-r29`), website
+> `index-g_z8b0yF.js`. Release 28 is LIVE (72ef4c14; FXVM reset, business date 3 Dec). Gates green on e663845e (web
+> 280/1,897, API 278/3,485, db 2,119 on 289, replay, PG16, restore, to minute). Steps: `.local/release-29-steps.md`
+> (A1-A8; part F only if Viman Nagar starts from an earlier opening day — F2 takes `-v first_day=`, F3 removes the
+> kept PDFs, F4 "send nothing" on while back-filling). Waiting on the owner: today or an earlier opening day.
+
 > **3 December, 02:45: RELEASE 28 READY AT 72ef4c14 (`release/r28`, copy `.claude/worktrees/release-r28`), website
 > `index-CFeqXWQR.js`. Release 27 is LIVE (checked read-only 2 Dec: 500aefdf, AMR/FXVM/DEMO only, DEMO made with the postgres
 > socket command). Gates green on 72ef4c14 (web 280/1,897, API 276/3,470, db 2,119 on 288, replay, PG16, restore, to minute).

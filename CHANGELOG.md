@@ -50,6 +50,31 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-03 · Release 29: confirmations after midnight, the sweep's kept copy, a hotel reset to a chosen first day
+
+**Asked for:** remove the after-midnight rule (bookings made after midnight for the hotel's business date got no
+confirmation); Viman Nagar reset so its first day is its real opening day and past stays are entered as real bookings
+with tax invoices, then Night audit day by day (the owner's choice "B"); nothing mailed while back-filling.
+
+**Shipped** (one lane, R29; release/r29 = e663845e, website `index-g_z8b0yF.js`)
+- Migration 289: `app.guest_messages_owed` owes an arrival on the business date when the hotel is one day behind (looks
+  back one day at most; a stay already over never); `app.keep_copy` (security definer, this hotel's invoice or booking
+  only) so the sweep's kept voucher copy is saved; `owner_reset.clear(..., first_day)` overload.
+- `api/src/keptCopies.ts` writes through `app.keep_copy`; `deploy/release-29-fxvm-first-day.sql` for the owner.
+
+**Found** — the release review: the first rule (`least(today, business_date)`) reached every arrival back to a
+weeks-old business date (Amrapali, 22 Oct) — limited to one day (e663845e). The SQL reset leaves kept PDFs on disk —
+step F3 removes Viman Nagar's.
+
+**Proved** — full gates on e663845e: web 280/1,897; API 278/3,485; db 2,119 on 289; replay 289; PG16; restore 42; to minute.
+
+**Left open** — the owner: whether Viman Nagar starts today or from an earlier opening day (part F), and that date;
+early/late prompts while catching up past days (offered for later); the items left open by release 28.
+
+**Commits:** `c80c1a67 … e663845e`.
+
+---
+
 ## 2026-12-03 · Release 28: the owner's evening list of 2 December, audited
 
 **Asked for:** the eZee-structured invoice (then polished: one logo, bold labels, compact addresses, A4, one page a
