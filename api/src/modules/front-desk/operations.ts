@@ -10,7 +10,8 @@ import {
   saveIdentity, saveVisit, type Identity, type Visit,
 } from "../guests/index.ts";
 import { earnAtCheckOut } from "../loyalty/index.ts";
-import { countProblem, dateProblem, MAX_NIGHTS } from "../../validate.ts";
+import { countProblem, dateProblem, idAtCheckInProblem, MAX_NIGHTS } from "../../validate.ts";
+import { idPhotosOn } from "../../routes/idPhotos.ts";
 import { cancelStaleKeys } from "../room-systems/index.ts";
 import { ARRIVED, ASK_THE_GM, undoCheckIn, undoRight } from "./afterCheckIn.ts";
 
@@ -274,6 +275,22 @@ async function expressDocument(
   return d && !isForeign(d.nationality ?? "IN") ? { type: d.type, number: d.number } : null;
 }
 
+/** Whether a photo or scan of the BOOKER's ID is kept on this stay (lane V,
+    2 December): stored, sent by the guest or added at the desk, under their
+    name (a row naming nobody is the booker's, 282). Asked under the clerk's
+    own session, as the desk's photo routes ask. */
+async function bookerIdPhotoKept(client: Client, hotelId: string, stayId: string): Promise<boolean> {
+  const { rows } = await client.query<{ kept: boolean }>(
+    `select exists (
+       select 1 from guest_id_photos p
+         join reservations r on r.id = p.reservation_id
+         join guests g on g.id = r.guest_id
+        where p.hotel_id = $1 and p.reservation_id = $2 and p.status = 'stored'
+          and lower(btrim(coalesce(p.person_name, g.full_name))) = lower(btrim(g.full_name))) as kept`,
+    [hotelId, stayId]);
+  return rows[0]?.kept ?? false;
+}
+
 /* Whether a stay checks in by express, and the document, masked to its last
    four (D27-236 3.4): what the check-in screen shows in place of the ID. */
 operations.get("/:code/stays/:id/express-check-in", async (c) => {
@@ -315,9 +332,11 @@ operations.get("/:code/stays/:id/express-check-in", async (c) => {
                               or (x.kind = 'email' and x.value = app.email_key(g.email::text)))`,
       [hotelId, c.req.param("id")]);
     const offersAgreedOn = yes[0]?.agreed_on ?? null;
+    /* The booker's ID photo or scan kept (lane V): the number is then optional. */
+    const idPhoto = await bookerIdPhotoKept(client, hotelId, c.req.param("id"));
     return d
-      ? { express: true, document: { type: d.type, number: `${"•".repeat(Math.max(0, d.number.length - 4))}${d.number.slice(-4)}` }, advance, bookingSite, prepaidOnSite, offersAgreedOn }
-      : { express: false, advance, bookingSite, prepaidOnSite, offersAgreedOn };
+      ? { express: true, document: { type: d.type, number: `${"•".repeat(Math.max(0, d.number.length - 4))}${d.number.slice(-4)}` }, advance, bookingSite, prepaidOnSite, offersAgreedOn, idPhoto }
+      : { express: false, advance, bookingSite, prepaidOnSite, offersAgreedOn, idPhoto };
   });
   return body ? c.json(body) : c.json({ error: "No such property." }, 404);
 });
@@ -657,19 +676,6 @@ operations.post("/:code/stays/:id/check-in", async (c) => {
          records, never of the client; a foreign guest never passes it. */
       const express = !captured && !body.idSkipReason?.trim()
         ? await expressDocument(client, hotelId, stayId) : null;
-      if (!captured && !body.idSkipReason?.trim() && !express) {
-        return refuse(
-          "Record the guest's ID document - type and number - or give a " +
-            "reason for skipping it.",
-        );
-      }
-      if (identity?.idType && !identity.idNumber?.trim()) {
-        return refuse(`A ${identity.idType} needs its number.`);
-      }
-      /* FD-2, GU-2, BK-4, X-2 (round D): an Aadhaar "12ab", a birth in the
-         future, nationality "ZZ", a phone "abc" - refused in a sentence. */
-      const wrong = identityProblem(identity, body.visit, businessDate);
-      if (wrong) return refuse(wrong);
       /* Form III's own fields, before the first write (MEMORY 243). The
          nationality typed, else the one on file: leaving the field out must
          not be a way past the rule. And "IN" typed - the ID block opens on
@@ -679,6 +685,24 @@ operations.post("/:code/stays/:id/check-in", async (c) => {
       const typed = identity?.nationality?.trim().toUpperCase();
       const nationality = typed && !(typed === "IN" && isForeign(stay.nationality))
         ? typed : stay.nationality;
+      /* A PHOTO OR SCAN IN PLACE OF THE NUMBER (lane V, the owner, 2
+         December): an Indian guest whose own ID is kept on this stay goes
+         with its type alone - validate.ts's idAtCheckInProblem, the screen's
+         rule too. Asked of the server's own rows, never of the client. */
+      const photoKept = !captured && !express && !body.idSkipReason?.trim()
+        && !isForeign(nationality) && await bookerIdPhotoKept(client, hotelId, stayId);
+      const idRule = express ? null : idAtCheckInProblem({
+        idType: identity?.idType, idNumber: identity?.idNumber, skipReason: body.idSkipReason,
+        nationality, photoKept, photoOffered: idPhotosOn(c.req.param("code")),
+      });
+      if (idRule) return refuse(idRule);
+      if (identity?.idType && !identity.idNumber?.trim() && !photoKept) {
+        return refuse(`A ${identity.idType} needs its number.`);
+      }
+      /* FD-2, GU-2, BK-4, X-2 (round D): an Aadhaar "12ab", a birth in the
+         future, nationality "ZZ", a phone "abc" - refused in a sentence. */
+      const wrong = identityProblem(identity, body.visit, businessDate);
+      if (wrong) return refuse(wrong);
       const formIII = formIIIRefusal({ ...identity, nationality }, body.visit, captured);
       if (formIII) return refuse(formIII);
 
@@ -689,9 +713,11 @@ operations.post("/:code/stays/:id/check-in", async (c) => {
         earlyByDays ? businessDate : stay.check_in, body.prepaidOnSite);
       if (owed && owed.owed > 0) return refuse(advanceWords(owed));
 
+      /* By photo or scan, the type chosen is kept here: guest_documents
+         takes a type only with its number (026). */
       const notes = captured || express
         ? stay.notes
-        : [stay.notes, `ID not captured - ${body.idSkipReason}`]
+        : [stay.notes, photoKept ? `ID by photo or scan - ${identity!.idType}` : `ID not captured - ${body.idSkipReason}`]
             .filter(Boolean)
             .join(" · ");
 

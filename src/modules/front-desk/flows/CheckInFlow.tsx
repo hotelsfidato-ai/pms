@@ -16,7 +16,7 @@ import {
 } from "@/modules/guests";
 import { countProblem } from "../../../../api/src/validate.ts";
 import { RoomTiles } from "./RoomTiles";
-import { AddIdPhotoAtDesk, WaitingDetailsLink } from "@/modules/online-checkin";
+import { AddIdPhotoAtDesk, WaitingDetailsLink, useIdPhotos } from "@/modules/online-checkin";
 import { getTaxRate } from "@/modules/finance";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -68,7 +68,6 @@ export function CheckInFlow({
   const rules = useCurrentHotel()?.deskRules;
   const firstId = () => startId ?? deskGuestId(rules, stay.nationality);
   const [guestId, setGuestId] = useState<GuestId>(firstId);
-  const id = guestIdState(guestId, businessDate);
   const [earlyReason, setEarlyReason] = useState("");
   const [waiveEarly, setWaiveEarly] = useState(false);
   /* D25-39: offers only to a guest who said yes - asked here, face to face,
@@ -93,6 +92,15 @@ export function CheckInFlow({
   });
   const [otherId, setOtherId] = useState(false);
   const byExpress = (express.data?.express ?? false) && !otherId;
+  /* PHOTO OR SCAN, OR THE NUMBER (lane V, the owner, 2 December): where the
+     hotel keeps ID photos, the desk adds each guest's - the booker's first -
+     and the booker's kept on the stay (the server's answer above) stands in
+     for an Indian guest's number. */
+  const idPhotos = useIdPhotos();
+  const photo = idPhotos ? {
+    ...idPhotos, kept: express.data?.idPhoto ?? false, boxes: <AddIdPhotoAtDesk stayId={stay.id} />,
+  } : undefined;
+  const id = guestIdState(guestId, businessDate, photo);
 
   const permitted = useQuery({
     queryKey: ["checkin-allowed", hotelId, stay.id, stay.status],
@@ -186,7 +194,7 @@ export function CheckInFlow({
          a type and a number were both typed. */
       /* By express the nationality only: the server checks the confirmed
          document itself (D27-242). */
-      ...guestIdPayload(byExpress ? noGuestId(stay.nationality ?? "IN") : guestId),
+      ...guestIdPayload(byExpress ? noGuestId(stay.nationality ?? "IN") : guestId, photo?.kept),
       businessDate,
       /* Sent since 24 September: without it the server refused every
          check-in before the check-in hour. */
@@ -330,14 +338,17 @@ export function CheckInFlow({
               ) : (
                 <>
                   <Explained title="ID">
-                    Indian properties must record a guest's identity document. It can be skipped, but the reason is kept in the stay's note.
+                    Indian properties must record a guest's identity document. For an Indian guest a photo or scan
+                    of it will do in place of its number; a foreign guest's passport and visa numbers are typed for
+                    Form C, and their scan is kept as well. It can be skipped, but the reason is kept in the stay's note.
                   </Explained>
                   <WaitingDetailsLink reference={stay.reference} />
-                  <GuestIdFields value={guestId} onChange={setGuestId} today={businessDate} />
+                  <GuestIdFields value={guestId} onChange={setGuestId} today={businessDate} {...(photo ? { photo } : {})} />
                 </>
               )}
-              {/* D27-210: the desk adds the ID photo for a guest who sent none. */}
-              <AddIdPhotoAtDesk stayId={stay.id} />
+              {/* D27-210: the desk adds the ID photo for a guest who sent none -
+                  inside the ID's own boxes above, except by express. */}
+              {byExpress && <AddIdPhotoAtDesk stayId={stay.id} />}
             </section>
 
             {/* D27-382: the other adults. Each is saved on their own, so nobody

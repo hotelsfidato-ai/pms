@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Routes, Route } from "react-router";
 import * as apiModule from "@/lib/api";
 import { ApiError } from "@/lib/api";
 import { startSignedIn } from "@/test/app";
@@ -32,6 +32,8 @@ let refuseCheckIn = false;
 let noTaxRule = false;
 /** The booked stay as the server reads it back, for the Booked card (UXF-09). */
 let fullStay: Record<string, unknown> | null = null;
+/** The hotel keeps ID photos (lane V): the desk's screen says so. */
+let keepsIdPhotos = false;
 
 beforeEach(() => {
   startSignedIn();
@@ -41,6 +43,7 @@ beforeEach(() => {
   refuseCheckIn = false;
   noTaxRule = false;
   fullStay = null;
+  keepsIdPhotos = false;
   vi.spyOn(apiModule, "api").mockImplementation(async (path: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     if (method !== "GET") {
@@ -61,6 +64,9 @@ beforeEach(() => {
       return { ok: true } as never;
     }
     asked.push(path);
+    if (path.endsWith("/online-checkin") && keepsIdPhotos) {
+      return { waiting: [], requests: [], rooms: [], idPhotos: { on: true, off: null, keeper: false } } as never;
+    }
     /* What the server says before anybody's first cash of the day (D27-200). */
     if (path.endsWith("/cashier-shift")) {
       return { businessDate: "2026-08-25", shift: null, waiting: 0, colleagues: [], previous: null } as never;
@@ -138,6 +144,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const open = (entry = "/") => {
@@ -653,3 +660,45 @@ describe("Check in from the Booked card (UXF-09)", () => {
   });
 });
 
+/* LANE V (the owner, 2 December): "the option to upload each photo or scan -
+   not take the number". The walk-in has no booking to send it to until Check
+   in now makes one: the photo or scan is chosen here, with the guest's yes,
+   and sent as the booker's between the booking and the check-in - which then
+   takes the document's type alone. */
+describe("a walk-in's ID by photo or scan", () => {
+  it("is chosen here, sent as the booker's after the booking, and the check-in takes the type alone", async () => {
+    keepsIdPhotos = true;
+    /* The form upload goes by fetch, not api(). */
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const form = init.body as FormData;
+      calls.push({ method: "UPLOAD", path: new URL(url, "http://x").pathname, body: { name: form.get("name"), agreed: form.get("agreed") } });
+      return new Response(JSON.stringify({ added: true }), { status: 200 });
+    });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={["/h/5EL/book"]}>
+          <Routes><Route path="/h/:code/book" element={<BookingPage />} /></Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("heading", { name: "Guest" });
+    type(/^Full name/, "Anna Smith");
+    pick(/^Booking source/, "src-1");
+    pick(/^Room$/, "101");
+    await waitFor(() => expect(reasons()).toContain("Record the ID document - a photo or scan of it"));
+    expect(screen.queryByLabelText(/^Number/), "Photo or scan, first: no number").toBeNull();
+
+    pick(/^Document/, "aadhaar");
+    fireEvent.change(screen.getByLabelText("Front of the ID"),
+      { target: { files: [new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])], "scan.pdf", { type: "application/pdf" })] } });
+    expect(button("Check in now").disabled, "not without the guest's yes").toBe(true);
+    fireEvent.click(screen.getByLabelText("The guest agreed to the hotel keeping this photo"));
+    await waitFor(() => expect(button("Check in now").disabled).toBe(false));
+    fireEvent.click(button("Check in now"));
+
+    await waitFor(() => expect(calls.map((c) => c.path.split("/").slice(-1)[0])).toEqual(["bookings", "id-photo", "check-in"]));
+    expect(calls[1]).toMatchObject({ path: "/api/hotels/5EL/stays/r-1/id-photo", body: { name: "", agreed: "yes" } });
+    expect(calls[2]!.body).toMatchObject({ identity: { nationality: "IN", idType: "aadhaar" } });
+  });
+});

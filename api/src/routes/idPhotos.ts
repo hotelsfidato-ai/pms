@@ -61,7 +61,10 @@ export const MAX_PHOTO = 4 * 1024 * 1024;
 export const MAX_UPLOAD = 9 * 1024 * 1024;
 
 export type Side = "front" | "back";
-export interface Photo { side: Side; type: "image/jpeg" | "image/png"; bytes: Buffer }
+export interface Photo { side: Side; type: "image/jpeg" | "image/png" | "application/pdf"; bytes: Buffer }
+
+/** A side's name inside the bundle: front.jpg, back.png, front.pdf... */
+const EXT = { "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" } as const;
 
 const passwordFor = (hotelCode: string): string | null => {
   const typed = process.env[`ID_PHOTO_PASSWORD_${hotelCode.toUpperCase()}`] ?? "";
@@ -96,11 +99,18 @@ export const ID_PHOTOS_OFF = "ID photos are off for this hotel: its password, or
 /* ── What is accepted ───────────────────────────────────────────────
    Decided by the file's own first bytes, whatever the browser called it:
    a JPEG or a PNG. Not HEIC (the desk's browser cannot draw it; a phone
-   sends JPEG when only these two are asked for) and not PDF (pages,
-   links, scripts). */
-export function kindOf(bytes: Buffer): Photo["type"] | null {
+   sends JPEG when only these two are asked for).
+
+   A PDF SCAN AT THE DESK ONLY (lane V, the owner, 2 December: "upload each
+   photo or scan"): the desk's PC scanner writes PDFs, and one may hold both
+   sides. It is kept as it came, inside the same encrypted bundle, and is
+   opened only by staff in the browser's own PDF viewer. The guest's own
+   page still takes a photo alone - a stranger's PDF (pages, links,
+   scripts) is not taken through the public door. */
+export function kindOf(bytes: Buffer, scan = false): Photo["type"] | null {
   if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
   if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (scan && bytes.subarray(0, 5).equals(Buffer.from("%PDF-"))) return "application/pdf";
   return null;
 }
 
@@ -172,7 +182,7 @@ export async function put(
   const password = passwordFor(about.hotelCode);
   if (!password || photos.length === 0) return null;
 
-  const names = photos.map((p) => `${p.side}.${p.type === "image/png" ? "png" : "jpg"}`);
+  const names = photos.map((p) => `${p.side}.${EXT[p.type]}`);
   /* Inside the encryption, so a bundle explains itself to whoever opens it
      with the password - and to nobody else. */
   const words = [
@@ -238,8 +248,11 @@ export async function get(
   try {
     const photos: Photo[] = [];
     for (const entry of open(bundle, password)) {
-      const side = /^(front|back)\.(jpg|png)$/.exec(entry.name);
-      if (side) photos.push({ side: side[1] as Side, type: side[2] === "png" ? "image/png" : "image/jpeg", bytes: entry.bytes });
+      const side = /^(front|back)\.(jpg|png|pdf)$/.exec(entry.name);
+      if (side) {
+        const type = side[2] === "png" ? "image/png" : side[2] === "pdf" ? "application/pdf" : "image/jpeg";
+        photos.push({ side: side[1] as Side, type, bytes: entry.bytes });
+      }
     }
     return photos.length > 0 ? photos : "unreadable";
   } catch (error) {
@@ -301,21 +314,28 @@ export async function removeListed(
 
 /** The photos out of a form: `front` and, if the ID has one, `back`. A
     sentence instead when something is not right - said plainly, because
-    whoever reads it is already behind the code, or is staff. */
-export async function photosFrom(form: FormData): Promise<Photo[] | string> {
+    whoever reads it is already behind the code, or is staff. `scan`: the
+    desk's, where a PDF is taken too (one PDF may hold both sides). */
+export async function photosFrom(form: FormData, scan = false): Promise<Photo[] | string> {
   const photos: Photo[] = [];
   for (const side of ["front", "back"] as const) {
     const file = form.get(side);
     if (file === null || file === "") continue;
     if (!(file instanceof File)) return "Send the photo as a file.";
-    if (file.size > MAX_PHOTO) return "That photo is too large. Send one under 4 MB.";
+    if (file.size > MAX_PHOTO) return `That ${scan ? "file" : "photo"} is too large. Send one under 4 MB.`;
     const raw = Buffer.from(await file.arrayBuffer());
-    const type = kindOf(raw);
-    if (!type) return "That file is not a photo we can take. Send a JPEG or a PNG.";
+    const type = kindOf(raw, scan);
+    if (!type) {
+      return scan ? "That file is not a photo or scan we can take. Send a JPEG, a PNG or a PDF."
+        : "That file is not a photo we can take. Send a JPEG or a PNG.";
+    }
+    /* A PDF as it came: the scanner wrote it, not a phone's camera. */
     const bytes = type === "image/jpeg" ? withoutLocation(raw) : raw;
     if (!bytes) return "That photo could not be read. Take it again and send the new one.";
     photos.push({ side, type, bytes });
   }
-  if (!photos.some((p) => p.side === "front")) return "Choose the photo of the front of the ID.";
+  if (!photos.some((p) => p.side === "front")) {
+    return scan ? "Choose the photo or scan of the front of the ID." : "Choose the photo of the front of the ID.";
+  }
   return photos;
 }

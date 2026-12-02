@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · A walk-in's ID by photo or scan (lane V)
+
+**Shipped:** New booking's ID, for an arrival today where the hotel keeps ID photos, offers "Photo or scan": the photo or PDF scan is chosen with the guest's yes, and Check in now sends it as the booker's between the booking and the check-in, which then takes the document's type alone. Save booking sends nothing. **Proved:** `onePage.test.tsx` (29). **Commits:** branch dec02/id-scans.
+
+---
+
 ## 2026-12-02 · GST state codes moved to the API (lane I)
 
 **Shipped:** `gstinFacts.ts`'s `GST_STATES` now lives in `api/src/validate.ts` (the tax invoice's "State" reads it there) and is re-exported here; nothing else changed.

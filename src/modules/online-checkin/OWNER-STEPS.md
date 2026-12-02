@@ -193,7 +193,7 @@ opened in 7-Zip. **Do all five with a made-up photo** (photograph a blank
 card or a piece of paper, not anybody's ID):
 
 1. **Add it.** On a test booking at the hotel, in the check-in, add the photo
-   ("A photo of the ID", tick the box, **Add the photo**). It should say
+   ("A photo or scan of the ID", tick the box, **Add the photo**). It should say
    "Added".
 2. **See it in the PMS.** Front desk → **Online check-in** → **ID photos
    kept** → **Show the photo**. Your made-up photo appears.

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRole } from "@/lib/session";
 import { Button, Field, fieldProps, Input } from "@/components/ui";
 import { addIdPhotoAtDesk, getDesk } from "@/modules/online-checkin/data/desk";
@@ -26,12 +26,21 @@ import { shrinkPhoto } from "@/modules/online-checkin/shrinkPhoto";
    whose ID it is - empty is the guest the booking is in the name of - up
    to the booking's adults, which the server holds to.
 
+   A PHOTO OR SCAN IN PLACE OF THE NUMBER (lane V, 2 December): on a PC
+   the file picker takes a PDF scan too; once the booker's is added, the
+   check-in's number is optional for an Indian guest (the server's rule,
+   validate.ts idAtCheckInProblem), so the check-in's answer is asked again.
+
    Only the desk's roles are shown it. Where the hotel cannot keep ID
    photos (no password on the server) it says so, in the server's words.
    Drawn by the check-in and the stay panel; it draws nothing of its own
    around itself.
    ══════════════════════════════════════════════════════════════════ */
-export default function AddIdPhotoAtDesk({ stayId }: { stayId: string }) {
+
+/** Whether this hotel keeps ID photos, and the server's sentence when it
+    does not - the check-in's "Photo or scan" asks it. Null until known, and
+    for a role the desk's screen is not for. */
+export function useIdPhotos(): { on: boolean; off: string | null } | null {
   const code = useParams().code ?? "";
   const desk = DESK_ROLES.includes(useRole());
   const q = useQuery({
@@ -39,26 +48,66 @@ export default function AddIdPhotoAtDesk({ stayId }: { stayId: string }) {
     queryFn: () => getDesk(code),
     enabled: desk && !!code,
   });
-  const [chosen, setChosen] = useState<ChosenPhotos>({ front: null, back: null });
-  const [agreed, setAgreed] = useState(false);
+  /* An answer kept on the device from before this release has no `idPhotos`
+     (MEMORY 201). */
+  return desk ? q.data?.idPhotos ?? null : null;
+}
+
+export interface ChosenId extends ChosenPhotos { agreed: boolean }
+export const NO_ID_CHOSEN: ChosenId = { front: null, back: null, agreed: false };
+
+/** The photo or scan chosen, the Aadhaar rule and the guest's yes - nothing
+    sent. The walk-in sends it once its booking is made, before the check-in. */
+export function ChooseIdPhoto(
+  { value, onChange, disabled = false }:
+  { value: ChosenId; onChange: (next: ChosenId) => void; disabled?: boolean },
+) {
+  return (
+    <>
+      <p className="text-sm text-grey-600">{AADHAAR_MASKED}</p>
+      <IdPhotoInputs value={value} onChange={(p) => onChange({ ...value, ...p })} camera scan disabled={disabled} />
+      <label className="flex items-start gap-2.5 text-sm text-ink-900 pointer-coarse:min-h-11 cursor-pointer">
+        <input
+          type="checkbox" className="mt-0.5 size-4 accent-brand-orange cursor-pointer" disabled={disabled}
+          checked={value.agreed} onChange={(e) => onChange({ ...value, agreed: e.target.checked })}
+        />
+        The guest agreed to the hotel keeping this photo
+      </label>
+    </>
+  );
+}
+
+/** Sent as the desk sends one: an image made small, a PDF as it is. */
+export async function sendIdPhoto(code: string, stayId: string, chosen: ChosenPhotos, whose = "") {
+  const small = (f: File) => (f.type === "application/pdf" ? f : shrinkPhoto(f));
+  return addIdPhotoAtDesk(code, stayId, {
+    front: await small(chosen.front!),
+    back: chosen.back ? await small(chosen.back) : null,
+  }, whose);
+}
+
+export default function AddIdPhotoAtDesk({ stayId }: { stayId: string }) {
+  const code = useParams().code ?? "";
+  const qc = useQueryClient();
+  const idPhotos = useIdPhotos();
+  const [chosen, setChosen] = useState<ChosenId>(NO_ID_CHOSEN);
   const [whose, setWhose] = useState("");
   const [round, setRound] = useState(0);
   const add = useMutation({
-    mutationFn: async () => addIdPhotoAtDesk(code, stayId, {
-      front: await shrinkPhoto(chosen.front!),
-      back: chosen.back ? await shrinkPhoto(chosen.back) : null,
-    }, whose),
-    onSuccess: () => { setChosen({ front: null, back: null }); setAgreed(false); setWhose(""); },
+    mutationFn: () => sendIdPhoto(code, stayId, chosen, whose),
+    onSuccess: () => {
+      setChosen(NO_ID_CHOSEN); setWhose("");
+      /* The booker's may now stand in for the number (lane V). */
+      void qc.invalidateQueries({ queryKey: ["express-check-in"] });
+    },
   });
 
-  /* An answer kept on the device from before this release has no `idPhotos`
-     (MEMORY 201): draw nothing rather than fall over inside the check-in. */
-  if (!desk || !q.data?.idPhotos) return null;
-  const { on, off } = q.data.idPhotos;
+  if (!idPhotos) return null;
+  const { on, off } = idPhotos;
 
   return (
     <div className="flex flex-col gap-3" data-add-id-photo>
-      <p className="text-base font-medium text-ink-900">A photo of the ID</p>
+      <p className="text-base font-medium text-ink-900">A photo or scan of the ID</p>
       {!on ? (
         <p className="text-sm text-grey-600">{off}</p>
       ) : add.isSuccess ? (
@@ -77,7 +126,6 @@ export default function AddIdPhotoAtDesk({ stayId }: { stayId: string }) {
         </>
       ) : (
         <>
-          <p className="text-sm text-grey-600">{AADHAAR_MASKED}</p>
           <Field label="Whose ID is this?" hint="Leave it empty for the guest the booking is in the name of.">
             {(f) => (
               <Input {...fieldProps(f)} maxLength={80} value={whose} disabled={add.isPending}
@@ -85,16 +133,9 @@ export default function AddIdPhotoAtDesk({ stayId }: { stayId: string }) {
             )}
           </Field>
           {/* A new key empties the file buttons after a send or a replace. */}
-          <IdPhotoInputs key={round} value={chosen} onChange={setChosen} camera disabled={add.isPending} />
-          <label className="flex items-start gap-2.5 text-sm text-ink-900 pointer-coarse:min-h-11 cursor-pointer">
-            <input
-              type="checkbox" className="mt-0.5 size-4 accent-brand-orange cursor-pointer"
-              checked={agreed} onChange={(e) => setAgreed(e.target.checked)}
-            />
-            The guest agreed to the hotel keeping this photo
-          </label>
+          <ChooseIdPhoto key={round} value={chosen} onChange={setChosen} disabled={add.isPending} />
           <div>
-            <Button type="button" variant="secondary" disabled={add.isPending || !chosen.front || !agreed}
+            <Button type="button" variant="secondary" disabled={add.isPending || !chosen.front || !chosen.agreed}
               onClick={() => add.mutate()}>
               {add.isPending ? "Adding…" : "Add the photo"}
             </Button>

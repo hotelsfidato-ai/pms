@@ -16,6 +16,11 @@ export { default as WaitingDetailsLink } from "./WaitingDetailsLink";
    `<AddIdPhotoAtDesk stayId={reservationId} />`, inside a `/h/:code/...`
    screen. It shows itself only to the desk's roles. */
 export { default as AddIdPhotoAtDesk } from "./AddIdPhotoAtDesk";
+/* Lane V (2 December): the check-in's "Photo or scan" - whether the hotel
+   keeps them, and the walk-in's chooser, sent once its booking is made. */
+export {
+  useIdPhotos, ChooseIdPhoto, NO_ID_CHOSEN, sendIdPhoto, type ChosenId,
+} from "./AddIdPhotoAtDesk";
 
 /* A phone's photo redrawn small before it is sent; Settings' hotel photos use it too (D27-243). */
 export { shrinkPhoto } from "./shrinkPhoto";

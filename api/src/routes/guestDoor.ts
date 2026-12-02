@@ -1048,7 +1048,8 @@ guestLinks.post("/:code/stays/:id/id-photo", async (c) => {
   if (form.get("agreed") !== "yes") {
     return c.json({ error: "Tick that the guest agreed to the hotel keeping this photo." }, 400);
   }
-  const photos = await photosFrom(form);
+  /* The desk takes a PDF scan too (lane V, 2 December); the guest's door does not. */
+  const photos = await photosFrom(form, true);
   if (typeof photos === "string") return c.json({ error: photos }, 400);
   const typed = personFrom(form);
   if (typed === false) return c.json({ error: NAME_TOO_LONG }, 400);

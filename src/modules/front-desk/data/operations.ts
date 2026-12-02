@@ -473,6 +473,8 @@ export async function expressCheckIn(
   bookingSite?: boolean; prepaidOnSite?: boolean;
   /** The day the guest's phone or email agreed to offers; null: not agreed (UXF-34). */
   offersAgreedOn?: string | null;
+  /** The booker's ID photo or scan is kept on the stay (lane V): the number is then optional. */
+  idPhoto?: boolean;
 }> {
   try {
     return await api(`/api/hotels/${hotelId}/stays/${stayId}/express-check-in`
