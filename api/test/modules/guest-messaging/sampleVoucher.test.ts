@@ -37,16 +37,21 @@ afterAll(async () => {
   await closePool();
 });
 
+/* Every message on record: the same before and after the request (release 29:
+   "sent in the last minute" counted another file's desk sends). */
+const sentCount = async () =>
+  (await sql<{ n: number }>("select count(*)::int as n from messages_sent"))[0]!.n;
+
 describe("the sample voucher", () => {
   it("is one A4 PDF, marked as a sample, for the settings' people", async () => {
+    const before = await sentCount();
     const res = await get(owner);
     expect(res.status, await res.clone().text()).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
     const pdf = Buffer.from(await res.arrayBuffer());
     expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect((pdf.toString("latin1").match(/\/Type \/Page\b(?!s)/g) ?? []).length).toBe(1);
-    const sent = await sql<{ n: number }>("select count(*)::int as n from messages_sent where sent_at > now() - interval '1 minute'");
-    expect(sent[0]!.n, "nothing is sent").toBe(0);
+    expect(await sentCount(), "nothing is sent").toBe(before);
   });
 
   it("is refused to reception", async () => {
@@ -60,6 +65,7 @@ describe("the sample confirmation email", () => {
     { headers: { "x-dev-staff-id": who } });
 
   it("is the email's HTML for the sample booking, scripts forbidden, nothing sent", async () => {
+    const before = await sentCount();
     const res = await email(owner);
     expect(res.status, await res.clone().text()).toBe(200);
     expect(res.headers.get("content-type")).toMatch(/^text\/html/);
@@ -68,8 +74,7 @@ describe("the sample confirmation email", () => {
     expect(html).toContain("SAMPLE · NOT VALID");
     expect(html).toContain("A. Sample Guest");
     expect(html).toContain("g***@***.com");
-    const sent = await sql<{ n: number }>("select count(*)::int as n from messages_sent where sent_at > now() - interval '1 minute'");
-    expect(sent[0]!.n, "nothing is sent").toBe(0);
+    expect(await sentCount(), "nothing is sent").toBe(before);
   });
 
   it("is refused to reception", async () => {

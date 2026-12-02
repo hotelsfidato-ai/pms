@@ -1373,6 +1373,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Choose the <span class="ui">Booking source</span>: how the booking reached us.</li>
     <li>For a company guest, switch on <span class="ui">Company guest (GST registered)</span> and type the GSTIN and company name (as below).</li>
     <li>To only record the booking, switch on <span class="ui">Send nothing to the guest (record only)</span> (below).</li>
+    <li>The arrival is the business date or later, never before it. At a hotel started on a past day (A16.3) that is a day before today: its past bookings are entered as normal bookings, record only, and a stay already over is never sent its voucher by itself.</li>
     <li>Under <span class="ui">Payment</span>, leave <span class="ui">None</span>, or choose <span class="ui">Advance</span> or <span class="ui">Full payment</span> (the total, tax in, is filled in) and how it was paid; <span class="ui">Add another way</span> splits it (Cash and UPI).</li>
     <li>Read <span class="ui">Total, tax in</span> to the guest, then press <span class="ui">Book</span>. Until it can go, the line above the buttons says what is missing.</li>
   </ol>
@@ -4943,7 +4944,7 @@ figure.shot.phone img { max-width: 72mm; }
   <ul>
     <li><b>A day closes only once it has begun.</b> If the hotel's business date is ahead of the hotel's own calendar, the card says, for example, <span class="msg">“3 November has not begun at the hotel: it is 2 November there. A day closes only once it has begun.”</span> and nobody can run it, the owner included.</li>
     <li><b>Today's date, under 16 hours after the last audit:</b> the window adds <span class="msg">“The last audit finished at 23:36 on 1 Nov, 0.1 hours ago - less than 16. Say why this day closes so soon. The reason is kept with the audit.”</span> and a box, <span class="ui">Why now</span>. The owner and an Admin type the reason and go on. The GM sees it as a <b>Warning</b> and must type a reason too. Everybody else is stopped: the card says <span class="msg">“The last night audit finished at …, … hours ago. Another day closes only 16 hours after the last one - or sooner by the GM, the owner or an administrator, with a reason.”</span></li>
-    <li>Catching up on days already over is never held by the 16 hours: a hotel days behind closes them one after another.</li>
+    <li>Catching up on days already over is never held by the 16 hours: a hotel days behind closes them one after another. A hotel started on a past day (A16.3) closes every day from its first day up to today this way, entering each day's bookings, check-ins and check-outs before it closes that day.</li>
   </ul>
 
   <div class="box watch">
@@ -7669,7 +7670,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>The desk's buttons</h3>
   <p>After a booking is made, its <span class="ui">Booked</span> card (chapter A2) has:</p>
   <ul>
-    <li><span class="ui">Send voucher</span>: sends the voucher now, instead of waiting for it to go by itself. Once the voucher has gone by email, the button is replaced by <span class="msg">“Voucher sent 9 Oct 2026, 14:05 by …”</span>. It goes once: <span class="msg">“The voucher for this booking has gone already, or three tries to send it failed. It is sent once, and not again from here.”</span></li>
+    <li><span class="ui">Send voucher</span>: sends the voucher now, instead of waiting for it to go by itself. Once the voucher has gone by email, the button is replaced by <span class="msg">“Voucher sent 9 Oct 2026, 14:05 by …”</span>. It goes once: <span class="msg">“The voucher for this booking has gone already, three tries to send it failed, or the stay is over. It is sent once, and not again from here.”</span></li>
     <li><span class="ui">View voucher</span>: opens the PDF to look at, print or save. It sends nothing. It is also under <span class="ui">More options</span> on a booking's panel, for a confirmed booking still to arrive.</li>
     <li><span class="ui">Send check-in link</span>: sends the voucher again, with the guest's check-in link, every way the guest can be reached: <span class="msg">“Voucher sent again, with the check-in link”</span>. Hidden unless the hotel has switched online check-in on; the server refuses it then too: <span class="msg">“Online check-in is off at this hotel, so there is no check-in link. The owner or the GM switches it on in Settings > Property > Online check-in.”</span></li>
   </ul>
@@ -10678,6 +10679,15 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
   <p>If Google Drive does not answer, the hotel is still cleared, and the window says how many photos are left: <span class="msg">“1 ID photo could not be deleted from Google Drive now: written down, and tried again every hour until Drive deletes them.”</span> The window never shows a guest's name or where a photo is kept, only how many.</p>
   <p>It is refused, and nothing is deleted, while a guest is checked in at the hotel. The card names them: <span class="msg">“A guest is still checked in at Hotel Amrapali: Ravi Kumar. Check them out before the hotel is cleared.”</span> It is refused too when the backup fails, on a test hotel, which keeps its own <span class="ui">Reset</span>, and when the hotel has ID photos in Google Drive but the server's settings have no way to reach them, since the photos would stay.</p>
+
+  <h3>A hotel started on a past day</h3>
+  <p>The button always starts the hotel today. To start it on its real opening day, in the past, the same clear is run on the server by the owner, with the first day typed (release 29, <span class="d">3 December</span>): the business date becomes that day, everything else as above. The first day is today or a day before it, up to 400 days back: a day after today is refused with <span class="msg">“The first day, …, is after today (…). It is today or a day before it.”</span>, and nothing is cleared.</p>
+  <ol class="steps">
+    <li>Enter the past bookings as normal bookings (A2.2), arriving on the business date or later. Switch on <span class="ui">Send nothing to the guest (record only)</span> on each, so nothing goes to a guest who has already left. A stay already over is never sent its voucher by itself anyway.</li>
+    <li>Check each guest in on their arrival day and out on their departure day, and issue the tax invoice at check-out as usual. The invoice is dated the day it is issued, which is the date of issue the law asks for; the stay's dates print as they were. An invoice is never backdated.</li>
+    <li>Close each day with Night audit (A7.4), one at a time, up to today. Until then the line at the top of every screen says how many days the business date is behind.</li>
+  </ol>
+  <p>Check-in and check-out still read the clock for an early arrival or a late departure: a past stay checked in before the hotel's check-in time asks why the room is given early, and one checked out after its check-out time asks why it leaves late. Give the reason (for example <b>Entered afterwards</b>); where the hotel charges for either, the GM or the owner waives it.</p>
 
   <h3>Everyone else</h3>
   <figure class="shot" id="fig-A16-06">

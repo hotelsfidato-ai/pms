@@ -97,7 +97,16 @@ describe("a tax invoice and its credit note", () => {
 });
 
 describe("keeping a copy", () => {
-  const SUBJECT = { table: "reservations" as const, id: "00000000-0000-4000-8000-0000000000aa" };
+  /* A real booking of this hotel's (app.keep_copy, release 29, refuses any
+     other): a departed demo stay, which no sweep or desk sends a voucher. */
+  const SUBJECT = { table: "reservations" as const, id: "" };
+  beforeAll(async () => {
+    SUBJECT.id = (await sql(
+      `select r.id::text as id from reservations r
+        where r.hotel_id = $1 and r.status = 'checked_out'
+          and not exists (select 1 from attachments a where a.subject_id = r.id)
+        order by r.check_in, r.id limit 1`, [hotelId])).rows[0].id;
+  });
   const pdf = (text: string) => ({ name: "Voucher-TEST.pdf", contentType: "application/pdf", bytes: Buffer.from(`%PDF-1.7 ${text}`) });
 
   it("keeps the same bytes once, and something new as a new file", async () => {

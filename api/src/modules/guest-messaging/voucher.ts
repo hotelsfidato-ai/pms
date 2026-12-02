@@ -79,10 +79,11 @@ voucher.post("/:code/stays/:id/confirmation", async (c) => {
         && d.reservationId === booking.lead);
     if (owed.length === 0) {
       /* Not owed: sent already (by anybody), three tries failed, or the stay
-         has begun - app.guest_messages_due's three reasons (131). */
+         has begun - app.guest_messages_due's three reasons (131) - or is over
+         (release 29: a past stay entered afterwards). */
       return refuse(
-        "The voucher for this booking has gone already, or three tries to send "
-        + "it failed. It is sent once, and not again from here.");
+        "The voucher for this booking has gone already, three tries to send "
+        + "it failed, or the stay is over. It is sent once, and not again from here.");
     }
     if (owed.every((d) => !d.channel)) {
       return refuse(

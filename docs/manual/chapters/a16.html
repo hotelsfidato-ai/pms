@@ -151,6 +151,15 @@
   <p>If Google Drive does not answer, the hotel is still cleared, and the window says how many photos are left: <span class="msg">“1 ID photo could not be deleted from Google Drive now: written down, and tried again every hour until Drive deletes them.”</span> The window never shows a guest's name or where a photo is kept, only how many.</p>
   <p>It is refused, and nothing is deleted, while a guest is checked in at the hotel. The card names them: <span class="msg">“A guest is still checked in at Hotel Amrapali: Ravi Kumar. Check them out before the hotel is cleared.”</span> It is refused too when the backup fails, on a test hotel, which keeps its own <span class="ui">Reset</span>, and when the hotel has ID photos in Google Drive but the server's settings have no way to reach them, since the photos would stay.</p>
 
+  <h3>A hotel started on a past day</h3>
+  <p>The button always starts the hotel today. To start it on its real opening day, in the past, the same clear is run on the server by the owner, with the first day typed (release 29, <span class="d">3 December</span>): the business date becomes that day, everything else as above. The first day is today or a day before it, up to 400 days back: a day after today is refused with <span class="msg">“The first day, …, is after today (…). It is today or a day before it.”</span>, and nothing is cleared.</p>
+  <ol class="steps">
+    <li>Enter the past bookings as normal bookings (A2.2), arriving on the business date or later. Switch on <span class="ui">Send nothing to the guest (record only)</span> on each, so nothing goes to a guest who has already left. A stay already over is never sent its voucher by itself anyway.</li>
+    <li>Check each guest in on their arrival day and out on their departure day, and issue the tax invoice at check-out as usual. The invoice is dated the day it is issued, which is the date of issue the law asks for; the stay's dates print as they were. An invoice is never backdated.</li>
+    <li>Close each day with Night audit (A7.4), one at a time, up to today. Until then the line at the top of every screen says how many days the business date is behind.</li>
+  </ol>
+  <p>Check-in and check-out still read the clock for an early arrival or a late departure: a past stay checked in before the hotel's check-in time asks why the room is given early, and one checked out after its check-out time asks why it leaves late. Give the reason (for example <b>Entered afterwards</b>); where the hotel charges for either, the GM or the owner waives it.</p>
+
   <h3>Everyone else</h3>
   <figure class="shot" id="fig-A16-06">
     <img src="img/A16-06.png" alt="Properties as the GM sees them: The properties you can reach, a card with Check in / out, the GST lines and Open the Calendar">

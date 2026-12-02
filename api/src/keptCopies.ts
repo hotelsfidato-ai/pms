@@ -50,18 +50,18 @@ export async function keepCopy(
     const bytes = Buffer.from(file.bytes);
     const stored = await storage.put(hotelId, file.contentType, bytes, "kept");
     key = stored.key;
-    const { rowCount } = await client.query(
-      `insert into attachments
-         (hotel_id, subject_table, subject_id, filename, content_type,
-          byte_size, sha256, storage_backend, storage_key, uploaded_by)
-       values ($1, $2, $3::uuid, $4, $5, $6, $7, $8, $9, $10)
-       on conflict do nothing`,
+    /* Through app.keep_copy (release 29): the sweep has nobody signed in,
+       and row security refused its insert into `attachments`. The function
+       writes only for an invoice or booking of this hotel. */
+    const { rows } = await client.query<{ kept: boolean }>(
+      `select app.keep_copy($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8, $9, $10::uuid) as kept`,
       [hotelId, subject.table, subject.id, file.name, file.contentType,
        stored.byteSize, stored.sha256, stored.backend, stored.key, by]);
+    const kept = rows[0]?.kept === true;
     /* The same bytes already kept: that copy stands, this file goes. */
-    if (!rowCount) await storage.remove(stored.key);
+    if (!kept) await storage.remove(stored.key);
     await client.query("release savepoint kept_copy");
-    return rowCount === 1;
+    return kept;
   } catch (error) {
     await client.query("rollback to savepoint kept_copy").catch(() => {});
     if (key) await storage.remove(key);
