@@ -8,6 +8,10 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
+
+**Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Night audit is the Front office's last group, its own. Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.
+
 ## 2026-12-02 · What the close is doing, while it runs (UXF-30's checklist; lane L)
 
 **Shipped.** `pages/NightAudit.tsx`: while the run is pending, under the button: Tonight's room charges, Arrivals who did not come, Allotment rooms back on sale, The restaurant's day, each with the kit's Spinner (static words; the green card says what each did).

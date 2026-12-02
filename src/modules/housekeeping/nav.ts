@@ -3,9 +3,10 @@ import { canAccess } from "@/lib/permissions";
 import type { ServiceNavEntry } from "@/components/app/navigation";
 
 /* Housekeeping's menu entries — assembled into the one menu by
-   `navigation.ts`. They sit in the Front desk section, beside the desk. */
+   `navigation.ts`. The Front office's Housekeeping group (the five places, 2
+   December), in the owner's order: the board, work orders, checklists, minibar. */
 export const nav: ServiceNavEntry[] = [
-  { section: "front-desk", order: 40, workingMenus: ["housekeeping"],
+  { section: "housekeeping", order: 10, workingMenus: ["housekeeping"],
     label: "Housekeeping", to: "/h/:code/housekeeping", icon: ClipboardList, resource: "inventory",
     keywords: ["clean", "dirty", "needs cleaning", "rooms to clean"],
     /* The board shows who is in each room and who leaves today, which the
@@ -16,17 +17,17 @@ export const nav: ServiceNavEntry[] = [
      are unchanged - so a search away for housekeeping and reception; the
      board's room card opens the minibar and the checklists itself. The
      minibar names the guest, so it asks what the board asks, or a bill. */
-  { section: "front-desk", order: 42,
+  { section: "housekeeping", order: 40,
     label: "Minibar", to: "/h/:code/minibar", icon: GlassWater, resource: "inventory",
     keywords: ["minibar", "mini bar", "taken from the room", "found after check-out"],
     canSee: (role) => canAccess(role, "reservation") || canAccess(role, "invoice") },
-  { section: "front-desk", order: 44,
+  { section: "housekeeping", order: 30,
     label: "Checklists", to: "/h/:code/checklists", icon: ListChecks, resource: "inventory",
     keywords: ["checklist", "inspection", "deep clean", "stay-over", "housekeeping checklist"] },
   /* Beside housekeeping, because that is who finds most of it — and
      separate from a room block, because most work orders take no room
      out of service. */
-  { section: "front-desk", order: 50, workingMenus: ["housekeeping"],
+  { section: "housekeeping", order: 20, workingMenus: ["housekeeping"],
     label: "Work orders", to: "/h/:code/work-orders", icon: Wrench, resource: "room_config",
     keywords: ["repair", "maintenance", "broken", "out of order"],
     /* Housekeeping held no room_config grant, so the people this entry

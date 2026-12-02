@@ -24,12 +24,15 @@ const MANUAL = join(__dirname, "..", "..", "docs", "manual");
 
 /** The menu's sections (navigation.ts keys) and the chapter that covers each. */
 const COVERS: Record<string, string> = {
-  "home": "a1",
-  /* A1.10 names all nine and says which chapter holds each (A3, Check-in, now holds
-     the Check in window and Online check-in's express check-in; Walk-ins and the
-     Online check-in screen are described in A1.10 itself). */
-  "front-desk": "a1",
+  /* The Front office's seven groups (the five places, 2 December). A1.10 names
+     the desk's screens and says which chapter holds each. */
+  "home": "a12",
+  "rooms": "a1",
   "bookings": "a2",
+  "guests": "a10",
+  "cashiering": "a4",
+  "housekeeping": "a1",
+  "night-audit": "a1",
   "guests-crm": "a10",
   "sales-marketing": "a14",
   "across-properties": "a16",
@@ -43,6 +46,12 @@ const COVERS: Record<string, string> = {
   "laundry": "a13",
   "spa": "a13",
   "reports": "a11",
+  "reports-front-office": "a11",
+  "reports-statistics": "a11",
+  "reports-money": "a11",
+  "reports-tax": "a11",
+  "reports-restaurant": "a11",
+  "reports-store": "a11",
   "system": "a12",
   "settings-property": "a17",
   "settings-rooms": "a17",

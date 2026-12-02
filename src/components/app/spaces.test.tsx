@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { AGRA_HOTEL, go, signedIn, startSignedIn } from "@/test/app";
 import App from "@/App";
-import { flatNavigationFor, mayReach, sidebarFor, spaceOf, spacesFor } from "./navigation";
+import { flatNavigationFor, mayReach, sidebarFor, spaceOf, spacesFor, type Space } from "./navigation";
 import type { Role } from "@/lib/permissions";
 
 /* ══════════════════════════════════════════════════════════════════
-   THREE SPACES, ONE SIGN-IN (D27-249, D27-256)
+   THE PLACES, ONE SIGN-IN (D27-249, D27-256; five since 2 December,
+   navigation.test.ts pins the Reports and Back office places)
 
    Front office, Restaurant (/pos/:code/...) and the Settings console
    (/settings/<group>/<slug>), each with its own menu. The owner, an Admin
@@ -17,35 +18,35 @@ import type { Role } from "@/lib/permissions";
    ══════════════════════════════════════════════════════════════════ */
 
 const ALL_ON = { pos: true, banquet: true, reception_pos: true, laundry: true };
-const labels = (role: Role, space: "front" | "pos" | "settings") =>
+const labels = (role: Role, space: Space) =>
   sidebarFor(role, "5EL", ALL_ON, space).flatMap((s) => s.items.map((i) => i.label));
 
 describe("who has which space", () => {
   it.each([
-    ["owner", ["front", "pos", "settings"]],
-    ["admin", ["front", "pos", "settings"]],
-    ["gm", ["front", "pos", "settings"]],
-    ["hotel_manager", ["front", "pos"]],
-    ["front_desk", ["front", "pos"]],
-    ["finance", ["front", "pos"]],
-    ["read_only", ["front", "pos"]],
+    ["owner", ["front", "pos", "reports", "back", "settings"]],
+    ["admin", ["front", "pos", "reports", "back", "settings"]],
+    ["gm", ["front", "pos", "reports", "back", "settings"]],
+    ["hotel_manager", ["front", "pos", "reports", "back", "settings"]],
+    ["front_desk", ["front", "pos", "back"]],
+    ["finance", ["front", "pos", "reports", "back", "settings"]],
+    ["read_only", ["front", "pos", "reports", "back", "settings"]],
     ["pos", ["pos"]],
     ["bar", ["pos"]],
     ["chef", ["pos"]],
     ["kitchen_manager", ["pos"]],
-    ["housekeeping", ["front"]],
-    ["stores", ["front"]],
-    ["revenue_manager", ["front"]],
+    ["housekeeping", ["front", "back"]],
+    ["stores", ["front", "back"]],
+    ["revenue_manager", ["front", "reports", "back", "settings"]],
   ] as const)("%s: %j", (role, spaces) => {
     expect(spacesFor(role, "5EL", ALL_ON)).toEqual(spaces);
   });
 
   it("gives reception the Restaurant only where the hotel lets reception use the POS", () => {
-    expect(spacesFor("front_desk", "5EL", { ...ALL_ON, reception_pos: false })).toEqual(["front"]);
+    expect(spacesFor("front_desk", "5EL", { ...ALL_ON, reception_pos: false })).toEqual(["front", "back"]);
   });
 
   it("gives nobody a Restaurant at a hotel without one", () => {
-    expect(spacesFor("owner", "5EL", { ...ALL_ON, pos: false })).toEqual(["front", "settings"]);
+    expect(spacesFor("owner", "5EL", { ...ALL_ON, pos: false })).toEqual(["front", "reports", "back", "settings"]);
   });
 
   it("tells the space from the address", () => {
@@ -54,6 +55,9 @@ describe("who has which space", () => {
     expect(spaceOf("/pos/5EL/tables")).toBe("pos");
     expect(spaceOf("/h/5EL/stay")).toBe("front");
     expect(spaceOf("/")).toBe("front");
+    expect(spaceOf("/reports/manager")).toBe("reports");
+    expect(spaceOf("/h/5EL/stores")).toBe("back");
+    expect(spaceOf("/h/5EL/rates")).toBe("settings");
   });
 });
 
@@ -73,8 +77,9 @@ describe("each space's menu", () => {
 
   it("keeps the waiter's, chef's and kitchen manager's whole menu in their one space (Q3)", () => {
     expect(labels("pos", "pos")).toEqual(["Guest requests", "Tables", "Till", "Terminal", "Close restaurant day"]);
+    /* Notifications first (Home) and the Store last (the Back office's), 2 December. */
     expect(labels("kitchen_manager", "pos")).toEqual(
-      ["Guest requests", "Store", "Kitchen", "Kitchen stock", "Menu", "Close restaurant day", "Notifications"]);
+      ["Notifications", "Guest requests", "Kitchen", "Kitchen stock", "Menu", "Close restaurant day", "Store"]);
   });
 
   it("groups the console as the plan does, and draws a group only when it holds something", () => {
@@ -82,11 +87,19 @@ describe("each space's menu", () => {
     expect(owner.map((s) => s.label)).toEqual([
       "Property", "Rooms", "Rates and tax", "Money", "Lists", "Front desk", "Messages",
       "People and security", "Modules and connections",
+      /* Setup's screens no console page links (2 December). */
+      "System",
     ]);
+    expect(owner.at(-1)!.items.map((i) => i.label)).toEqual(["Design system", "Room systems"]);
     const people = owner.find((s) => s.label === "People and security")!.items;
     expect(people.map((i) => i.label)).toEqual(
       ["People", "Roles and permissions", "Audit log", "Activity", "Sign-ins and devices", "Signing in"]);
-    /* A link to a Front office screen is marked and keeps its address. */
+    /* A link to another place's screen is marked with it and keeps its address;
+       Rates is Setup's own since 2 December, so it does not leave. */
+    const all = owner.flatMap((s) => s.items);
+    expect(all.find((i) => i.label === "Rates")).toMatchObject({ to: "/h/5EL/rates" });
+    expect(all.find((i) => i.label === "Rates")!.leaves).toBeUndefined();
+    expect(all.find((i) => i.label === "Guest messages")!.leaves).toBe("front");
     const roomTypes = owner.find((s) => s.label === "Rooms")!.items[0]!;
     expect(roomTypes).toMatchObject({ to: "/settings/rooms/room-types" });   // P3 took it over (D27-258)
     expect(owner.flatMap((s) => s.items).find((i) => i.label === "Taxes"))
@@ -179,20 +192,33 @@ describe("the addresses", () => {
     await lands("/settings/connections/modules", "/settings/property/profile");
   });
 
-  it("offers the switcher to whoever has two spaces, and not to the waiter", async () => {
+  it("offers the switcher to whoever has two places, and not to the waiter; the phone bar likewise", async () => {
     as("group-admin");
     go("/settings/rates/taxes");
     render(<App />);
-    const spaces = await screen.findByRole("navigation", { name: "Spaces" }, { timeout: 10000 });
-    expect(within(spaces).getAllByRole("link").map((a) => a.textContent))
-      .toEqual(["Front office", "Restaurant", "Settings"]);
-    expect(within(spaces).getByRole("link", { name: "Settings" }).getAttribute("aria-current")).toBe("page");
+    const places = await screen.findByRole("navigation", { name: "Places" }, { timeout: 10000 });
+    expect(within(places).getAllByRole("link").map((a) => a.textContent))
+      .toEqual(["Front office", "Restaurant", "Reports", "Back office", "Setup"]);
+    expect(within(places).getByRole("link", { name: "Setup" }).getAttribute("aria-current")).toBe("page");
+    /* Below 1536px: one button naming the place, opening the list. */
+    expect(screen.getByRole("button", { name: "Place: Setup. Change place" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Phone bar" })).toBeTruthy();
+    /* The top bar's + New booking only on a Front office screen; the phone bar's everywhere. */
+    expect(screen.getAllByRole("button", { name: "New booking" })).toHaveLength(1);
+    cleanup();
+
+    as("group-admin");
+    go("/h/5EL/stay");
+    render(<App />);
+    /* The top bar's and the phone bar's: CSS shows one at a time. */
+    expect(await screen.findAllByRole("button", { name: "New booking" }, { timeout: 10000 })).toHaveLength(2);
     cleanup();
 
     as("pos");
     go("/pos/5EL/tables");
     render(<App />);
     await screen.findAllByRole("link", { name: /Tables/ });
-    expect(screen.queryByRole("navigation", { name: "Spaces" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Places" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Phone bar" })).toBeNull();
   });
 });

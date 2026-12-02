@@ -11,6 +11,10 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
+
+**Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Accounting export in the Reports place's Money group, listed there. Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.
+
 ## 2026-11-02 · The days a cancelled night audit reopened, to export again (the owner's D27-390)
 
 **Asked for:** the owner, through the main chat: warn on the cancel window and on the Accountant's export card which days must be deleted in Tally and exported again - only the days closed before the cancel; "if these days were already imported into Tally" where the PMS does not know.

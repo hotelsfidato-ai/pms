@@ -1,12 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, useLocation } from "react-router";
 import { ArrowLeft, ArrowUpRight, ChevronDown, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/lib/ui";
 import { useRole } from "@/lib/session";
-import { navigationFor, sidebarFor, spaceOf, spacesFor, type NavItem } from "./navigation";
-import { SpaceSwitcher } from "./SpaceSwitcher";
+import { flatNavigationFor, sidebarFor, spaceOf, spacesFor, PLACE_NAMES, type NavItem } from "./navigation";
 import { Tooltip } from "@/components/ui";
 import { getModules } from "@/data/repositories";
 import { decidesSomething, listApprovals } from "@/data/repositories/approvals";
@@ -22,12 +21,9 @@ import { decidesSomething, listApprovals } from "@/data/repositories/approvals";
    WHICH SECTIONS OPEN BY THEMSELVES — the owner's call, 19 September
 
    Their words: keep the main things as default and let the rest be a
-   toggle. So the work of running a hotel stays open and everything a
-   property may not even have folds away: the spa, the laundry, the
-   banquet, the point of sale, reports and system. So do the two
-   sections that hold only services not built yet, Sales and marketing
-   and Distribution (D27-87, 28 September): take a key out of this list
-   the day its section holds a built screen.
+   toggle. Since the five places (2 December) each menu is one place's
+   work and short, so only what a property may not even have comes folded:
+   the banquet, the laundry and the spa, in the Back office.
 
    ⚠ NOT A PERMISSION, AND NOT A HIDING PLACE. A folded section is
    still in the menu, still found by "Find a screen", and still reached
@@ -41,10 +37,7 @@ import { decidesSomething, listApprovals } from "@/data/repositories/approvals";
    A section not named here opens. That is deliberate: a service built
    next month appears where somebody can see it, rather than folded
    away by a default nobody wrote. */
-const FOLDED_AS_IT_COMES = new Set([
-  "point-of-sale", "banquet", "laundry", "spa", "reports", "system",
-  "sales-marketing", "distribution",
-]);
+const FOLDED_AS_IT_COMES = new Set(["banquet", "laundry", "spa"]);
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const role = useRole();
@@ -72,12 +65,17 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const spaces = spacesFor(role, hotelId, modules.data);
   const here = spaceOf(location.pathname);
   const space = spaces.includes(here) ? here : spaces[0]!;
-  const sections = sidebarFor(role, hotelId, modules.data, space);
-  const hidden =
-    navigationFor(role, hotelId, modules.data).reduce(
-      (n, s) => n + s.items.reduce((m, i) => m + 1 + (i.children?.length ?? 0), 0), 0)
-    - sections.reduce(
-      (n, s) => n + s.items.reduce((m, i) => m + 1 + (i.children?.length ?? 0), 0), 0);
+  /* The Reports place's own search over its reports' names (2 December). */
+  const [find, setFind] = useState("");
+  const q = space === "reports" ? find.trim().toLowerCase() : "";
+  const sections = sidebarFor(role, hotelId, modules.data, space)
+    .map((s) => q ? { ...s, items: s.items.filter((i) =>
+      [i.label, ...(i.keywords ?? [])].some((w) => w.toLowerCase().includes(q))) } : s)
+    .filter((s) => s.items.length > 0);
+  /* What no place of this person's lists: Find a screen's button says so. */
+  const listed = new Set(spaces.flatMap((place) => sidebarFor(role, hotelId, modules.data, place))
+    .flatMap((s) => s.items.flatMap((i) => [i.to, ...(i.children ?? []).map((c) => c.to)])));
+  const hidden = flatNavigationFor(role, hotelId, modules.data).filter((i) => !listed.has(i.to)).length;
   const setCommandOpen = useUi((s) => s.setCommandOpen);
   /* WHAT WAITS ON YOU, ON APPROVALS' ENTRY (UXO-31): the page's own query,
      kept fresh by the bell's half-minute read (NotificationBell) and by every
@@ -164,8 +162,16 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           belong to this scroll box. Without it they hung from <body> at their
           place in the long console menu and made the WINDOW 2,108px tall. */}
       <nav ref={navRef} className="relative flex-1 min-h-0 overflow-y-auto scrollbar-quiet py-3 px-2.5">
-        {/* On a phone the switcher is here, at the top of the drawer (Q5). */}
-        {onNavigate && <SpaceSwitcher dark className="sm:hidden mb-4" onNavigate={onNavigate} />}
+        {space === "reports" && !collapsed && (
+          <input type="search" value={find} onChange={(e) => setFind(e.currentTarget.value)}
+            placeholder="Find a report" aria-label="Find a report"
+            className="w-full h-9 mb-4 px-2.5 rounded-md bg-white/8 text-base text-white
+                       placeholder:text-on-navy-faint outline-none focus-visible:ring-1
+                       focus-visible:ring-white/40" />
+        )}
+        {q && sections.length === 0 && (
+          <p className="px-2.5 text-sm text-on-navy-faint">No report called that.</p>
+        )}
         {space === "settings" && (
           <ul className="mb-4">
             <SidebarItem
@@ -179,10 +185,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           const holdsCurrent = section.items.some((it) =>
             location.pathname === it.to ||
             (it.matchPrefix && location.pathname.startsWith(it.to.split(":")[0]!)));
-          /* Only the Front office folds: the Restaurant and the console are
-             short menus that are all the work of their space. */
-          const asItComes = space === "front" && FOLDED_AS_IT_COMES.has(key);
-          const isFolded = !collapsed && !holdsCurrent && section.label
+          /* A search shows what it found, folded or not. */
+          const asItComes = FOLDED_AS_IT_COMES.has(key);
+          const isFolded = !collapsed && !holdsCurrent && !q && section.label
             ? (folded[key] ?? asItComes)
             : false;
 
@@ -342,11 +347,11 @@ function SidebarItem({
           {count > 9 ? "9+" : count}
         </span>
       )}
-      {/* A console link to a Front office screen: it leaves the console. */}
+      {/* A Setup link to another place's screen: it leaves Setup. */}
       {item.leaves && !collapsed && (
         <>
           <ArrowUpRight className="size-3.5 shrink-0 ml-auto text-on-navy-faint" aria-hidden />
-          <span className="sr-only">(opens in Front office)</span>
+          <span className="sr-only">(opens in {PLACE_NAMES[item.leaves]})</span>
         </>
       )}
     </NavLink>

@@ -3,7 +3,7 @@ import type { ServiceNavEntry } from "@/components/app/navigation";
 import type { Role } from "@/lib/permissions";
 
 /* Online check-in's desk screen — BUILT 21 September, and out of Coming soon
-   the same day (the owner's D21-89): under Front desk, and in reception's own
+   the same day (the owner's D21-89): under Guests (Front desk until 2 December), and in reception's own
    menu, because reception is who confirms a guest's details against the ID
    and reprints a lost room card.
 
@@ -16,7 +16,7 @@ import type { Role } from "@/lib/permissions";
 export const DESK_ROLES: readonly Role[] = ["owner", "admin", "gm", "hotel_manager", "front_desk"];
 
 export const nav: ServiceNavEntry[] = [
-  { section: "front-desk", order: 35, workingMenus: ["front_desk"],
+  { section: "guests", order: 40, workingMenus: ["front_desk"],
     label: "Online check-in", to: "/h/:code/online-checkin", icon: Smartphone, resource: "customer",
     canSee: (role) => DESK_ROLES.includes(role),
     keywords: ["web check-in", "pre check-in", "guest details", "room card", "qr", "guest requests"] },

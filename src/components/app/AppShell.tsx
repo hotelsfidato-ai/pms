@@ -3,11 +3,14 @@ import { Outlet, useLocation } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useUi } from "@/lib/ui";
-import { useSession } from "@/lib/session";
+import { useRole, useSession } from "@/lib/session";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { OfflineBar } from "./OfflineBar";
 import { CommandPalette } from "./CommandPalette";
+import { PhoneBar } from "./PhoneBar";
+import { hasFrontOffice } from "./navigation";
+import { cn } from "@/lib/cn";
 import { ScreenError } from "./ScreenError";
 import { TestHotelStripe, TestPrintWatermark } from "./TestHotel";
 import { PasswordDue } from "@/modules/admin";
@@ -23,6 +26,12 @@ export function AppShell() {
   const mobileNavOpen = useUi((s) => s.mobileNavOpen);
   const setMobileNavOpen = useUi((s) => s.setMobileNavOpen);
   const { pathname } = useLocation();
+  const role = useRole();
+  /* The Terminal and the Kitchen's wall screen: worked fast all day, full screen. */
+  const fast = /^\/pos\/[^/]+\/(terminal|kitchen)/.test(pathname);
+  /* The phone's bottom bar (2 December): not there, and not for somebody with
+     the Restaurant alone, whose four screens are none of its. */
+  const phoneBar = !fast && hasFrontOffice(role);
 
   /* Safety net for a known Radix behaviour: a modal that unmounts while
      still open can leave `pointer-events: none` on <body>, which makes
@@ -49,7 +58,6 @@ export function AppShell() {
   const mainRef = useRef<HTMLElement>(null);
   const firstScreen = useRef(true);
   useLayoutEffect(() => {
-    const fast = /^\/pos\/[^/]+\/(terminal|kitchen)/.test(pathname);
     if (fast) document.documentElement.dataset.motion = "off";
     else delete document.documentElement.dataset.motion;
     const main = mainRef.current;
@@ -58,7 +66,7 @@ export function AppShell() {
     main.scrollTop = 0;
     if (fast || typeof main.animate !== "function") return;
     main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-  }, [pathname]);
+  }, [pathname, fast]);
 
   /* THE BUSINESS DATE, re-read each time a screen opens (the owner, 28
      September). A device learned it at sign-in, so after the night audit
@@ -145,7 +153,9 @@ export function AppShell() {
               Housekeeping bug rather than a shell one.
 
               Anchoring them here fixes the class of fault, not the instance. */}
-          <main ref={mainRef} className="relative flex-1 overflow-y-auto scrollbar-quiet print:overflow-visible">
+          {/* Below 768px the page ends above the phone's bar (h-14), so nothing hides behind it. */}
+          <main ref={mainRef} className={cn("relative flex-1 overflow-y-auto scrollbar-quiet print:overflow-visible",
+            phoneBar && "max-md:pb-[calc(3.5rem+env(safe-area-inset-bottom))] print:pb-0")}>
             {/* INSIDE the scroll region and sticky, so it rides the top
                 of whatever screen is open rather than pushing the whole
                 shell down. Held work belongs to the person, not to the
@@ -157,6 +167,7 @@ export function AppShell() {
           </main>
         </div>
 
+        {phoneBar && <PhoneBar />}
         <Toaster />
       </div>
       </div>

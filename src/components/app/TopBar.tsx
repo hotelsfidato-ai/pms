@@ -1,17 +1,22 @@
-import { Menu, Search } from "lucide-react";
+import { useLocation } from "react-router";
+import { Menu, Plus, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/lib/ui";
 import { NotificationBell } from "./NotificationBell";
 import { AccountMenu } from "./AccountMenu";
 import { BusinessDateBehind } from "./BusinessDateBehind";
 import { SpaceSwitcher } from "./SpaceSwitcher";
+import { spaceOf } from "./navigation";
+import { useNewBooking } from "./newBooking";
+import { Button } from "@/components/ui";
 import { SetupBar } from "@/modules/admin";
 
 /* ══════════════════════════════════════════════════════════════════
    TOP BAR
-   Search, notifications, the role switcher. Nothing else earns a
-   place up here — create actions belong to the page header, where
-   they sit beside the other actions for that screen.
+   Find a screen, the five places, + New booking on the Front office
+   (the owner's plan of 2 December, as eZee keeps "+ Add reservation"
+   on every screen), notifications, the account. Other create actions
+   belong to the page header, beside that screen's other actions.
    ══════════════════════════════════════════════════════════════════ */
 
 /* The desk runs Windows; the badge said ⌘K, a key those keyboards do not
@@ -22,7 +27,8 @@ const SHORTCUT =
 export function TopBar() {
   const setCommandOpen = useUi((s) => s.setCommandOpen);
   const setMobileNavOpen = useUi((s) => s.setMobileNavOpen);
-
+  const { pathname } = useLocation();
+  const newBooking = useNewBooking();
 
   return (
     <>
@@ -52,23 +58,21 @@ export function TopBar() {
           /* 44 where a finger uses it, 36 on the desktop console where a
              mouse does and the header should stay compact. */
           "flex items-center gap-2.5 h-11 lg:h-9 px-3 rounded-md min-w-0",
-          "sm:border sm:border-grey-300 bg-white text-grey-500",
+          "xl:border xl:border-grey-300 bg-white text-grey-500",
           "hover:border-grey-400 transition-colors duration-150",
-          "w-11 sm:w-64 lg:w-80 justify-center sm:justify-start",
+          /* A box from 1280px; an icon below, where the five places and New
+             booking need the room (2 December). */
+          "w-11 xl:w-64 2xl:w-80 justify-center xl:justify-start",
         )}
       >
         <Search className="size-4 shrink-0" />
-        <span className="hidden sm:block text-base truncate">Find a screen…</span>
-        <kbd className="hidden lg:inline-flex items-center h-5 px-1.5 ml-auto rounded-sm bg-grey-100 text-2xs font-medium text-grey-600">
+        <span className="hidden xl:block text-base truncate">Find a screen…</span>
+        <kbd className="hidden xl:inline-flex items-center h-5 px-1.5 ml-auto rounded-sm bg-grey-100 text-2xs font-medium text-grey-600">
           {SHORTCUT}
         </kbd>
       </button>
 
       <div className="flex items-center gap-1.5 ml-auto">
-        {/* No create action here. Every screen where raising a booking is
-            the natural next step already offers it in its page header, at
-            every width — putting one here too would place two primary
-            buttons on the same view. ⌘K covers the global path. */}
         {/* THE AI BUTTON IS GONE. It was labelled "Open AI assistant" and
             called setMobileNavOpen — its own comment said the panel had
             been dropped — so it opened the navigation drawer instead. A
@@ -77,8 +81,17 @@ export function TopBar() {
             not to trust the header. It comes back when there is a panel
             behind it. */}
 
-        {/* D27-249: from 640px; on a phone it is in the menu drawer. */}
-        <SpaceSwitcher className="hidden sm:flex mr-1.5" />
+        <SpaceSwitcher className="mr-1.5" />
+
+        {/* On every Front office screen, for whoever may book; from 768px -
+            the phone has the orange + in its bottom bar. Secondary, not
+            orange: the page keeps its one primary action. */}
+        {newBooking && spaceOf(pathname) === "front" && (
+          <Button variant="secondary" onClick={newBooking} leadingIcon={<Plus className="size-4" />}
+            className="hidden md:inline-flex mr-1.5">
+            New booking
+          </Button>
+        )}
 
         <NotificationBell />
 

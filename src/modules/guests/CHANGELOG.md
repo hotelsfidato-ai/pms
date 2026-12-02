@@ -8,6 +8,10 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
+
+**Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Guests in the Front office's Guests group, Form III in its Cashiering group; Companies and agents stay in Guests & CRM, now the Back office's CRM. Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.
+
 ## 2026-12-02 · Guest 360 from the Guests list; the overlapping-stays box's Show only these (UXF-28's rest; lane L)
 
 **Asked for.** The owner, 2 December: "fix all pending stuff"; lane L items 3 and 7 (wave 3 left both open).
