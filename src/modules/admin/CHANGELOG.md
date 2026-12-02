@@ -11,6 +11,25 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · A user ID instead of an email login; People by property (lane U2)
+
+**Asked for:** the owner, 2 December: "give them a user ID instead of an email login", and People to show
+the people with a login at this property, separately. **Shipped:** migration 287 (`staff.user_id`, unique,
+3-32 lowercase letters/digits/dots; `staff.email` nullable, real addresses only; `password_temporary`;
+`app.user_id_taken`, `app.give_user_id`, `app.last_sign_in`, 3-argument `app.note_password_set` with
+an audit row; 088's `may_claim_address` also answers a user ID's internal address). A user ID is the
+Firebase account `<id>@users.fidatohotels.internal` (`api/src/identity.ts`), never adopted, never mailed
+(`sending.ts` refuses the domain). Add somebody / Add somebody here: User ID with Suggest, Email
+(optional). Edit gives a user ID later. The sign-in box reads "Email or user ID", one refusal sentence for
+all. A GM's reset of a user-ID login is temporary: "Set your own password" at the next sign-in
+(PasswordDue). People: "Can sign in here", "No property yet", folded "Without a login" and "Switched
+off"; the owner and an Admin also get "Every property". **Proved:** `api/test/modules/admin/userIds.test.ts`,
+`src/pages/signInUserId.test.tsx`, `admin.test.tsx` (People). **Left open:** a real Firebase sign-in at the
+`.internal` address is untried here (no live project from a helper) - try one user ID on staging first.
+**Commits:** branch dec02/user-ids.
+
+---
+
 ## 2026-12-02 · Print through the Fidato Printer app (lane W)
 
 **Shipped:** Settings › Documents' sample print calls `src/lib/printPage.ts`: silent on the A4 printer in the Fidato Printer app 1.2.0, the browser's print screen elsewhere, as before. **Proved:** `src/lib/printPage.test.tsx`. **Commits:** branch dec02/print-a4.

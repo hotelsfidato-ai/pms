@@ -186,7 +186,7 @@ export function AccountMenu() {
       <DropdownMenuContent className="w-[290px] max-h-[calc(100dvh-5rem)] overflow-y-auto" align="end">
         <div className="px-2.5 py-2">
           <p className="text-base font-medium text-ink-900">{scope.fullName}</p>
-          <p className="text-2xs text-grey-500 mt-0.5">{scope.email}</p>
+          <p className="text-2xs text-grey-500 mt-0.5">{scope.userId ?? scope.email}</p>
           {scope.isGroupAdmin && (
             <p className="flex items-center gap-1.5 text-2xs text-success mt-1.5">
               <ShieldCheck className="size-3" />

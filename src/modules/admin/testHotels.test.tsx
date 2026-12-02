@@ -290,7 +290,7 @@ const ROSTER = [place(HOTEL, "5 Elements Akkalkot"), place("AGR", "Fidato Agra")
 
 const fillIn = (dialog: HTMLElement) => {
   fireEvent.change(within(dialog).getByLabelText(/Their name/), { target: { value: "Tara Tester" } });
-  fireEvent.change(within(dialog).getByLabelText(/The email they will sign in with/),
+  fireEvent.change(within(dialog).getByLabelText(/Email \(optional\)/),
     { target: { value: "tara@fidato.in" } });
   fireEvent.change(within(dialog).getByLabelText(/A password for them/),
     { target: { value: "a-long-password-1" } });
@@ -351,6 +351,8 @@ describe("People, for a group administrator", () => {
   it("offers somebody who works only in test hotels no real hotel", async () => {
     peopleServer([person({ access: [{ code: TEST_HOTEL, role: "front_desk" }] })], ROSTER);
     renderAt("/people", <PeoplePage />);
+    /* Not at the property in view: the owner finds them on Every property (2 December). */
+    fireEvent.click(await screen.findByRole("tab", { name: "Every property" }));
     fireEvent.click(await screen.findByRole("button", { name: /Give a property/ }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Nothing left to give")).toBeTruthy();

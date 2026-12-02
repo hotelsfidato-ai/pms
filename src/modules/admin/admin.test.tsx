@@ -535,7 +535,7 @@ describe("D22-3 and D22-2 - People, for a GM", () => {
       .toBeDefined();
 
     fireEvent.change(within(dialog).getByLabelText(/Their name/), { target: { value: "Sunita K" } });
-    fireEvent.change(within(dialog).getByLabelText(/The email they will sign in with/),
+    fireEvent.change(within(dialog).getByLabelText(/Email \(optional\)/),
       { target: { value: "sunita@fidato.in" } });
     fireEvent.change(within(dialog).getByLabelText(/A password for them/),
       { target: { value: "a-real-password" } });
@@ -549,20 +549,74 @@ describe("D22-3 and D22-2 - People, for a GM", () => {
     });
   });
 
-  it("lists only the people switched off when asked (D27-243, 5.2)", async () => {
+  it("lists who can sign in HERE, and apart, folded, those without a login and those switched off (2 December)", async () => {
     as("gm");
     peopleServer([
-      person({ id: "p-1", name: "Asha" }),
+      person({ id: "p-1", name: "Asha", userId: "asha.5el", email: null, lastSignIn: "2026-12-01T09:14:00+05:30" }),
       person({ id: "p-2", name: "Ravi", email: "ravi@fidato.in", isActive: false }),
+      person({ id: "p-3", name: "Mohan", email: "mohan@fidato.in", canSignIn: false }),
+      /* Works only at another property: never on this one's list. */
+      person({ id: "p-4", name: "Priya", email: "priya@fidato.in", access: [{ code: "PUN", role: "front_desk" }] }),
     ]);
     renderAt("/people", <PeoplePage />);
 
+    const asha = within((await screen.findByText("Asha")).closest("li")!);
+    expect(asha.getByText("asha.5el")).toBeDefined();
+    expect(asha.getByText(/^Last signed in 1 Dec 2026/)).toBeDefined();
+    expect(screen.getByRole("heading", { name: /Can sign in here/ }).textContent).toMatch(/1$/);
+    const noLogin = screen.getByText("Without a login (1)").closest("details")!;
+    expect(noLogin.open).toBe(false);
+    expect(within(noLogin).getByText("Mohan")).toBeDefined();
+    expect(within(screen.getByText("Switched off (1)").closest("details")!).getByText("Ravi")).toBeDefined();
+    expect(screen.queryByText("Priya")).toBeNull();
+    /* The whole group is the owner's and an Admin's, not a GM's. */
+    expect(screen.queryByRole("tab", { name: "Every property" })).toBeNull();
+  });
+
+  it("gives the owner the whole group's list as well, labelled (2 December)", async () => {
+    as("group-admin");
+    peopleServer([
+      person({ id: "p-1", name: "Asha" }),
+      person({ id: "p-4", name: "Priya", email: "priya@fidato.in", access: [{ code: "PUN", role: "front_desk" }] }),
+      person({ id: "p-2", name: "Ravi", email: "ravi@fidato.in", isActive: false }),
+    ]);
+    renderAt("/people", <PeoplePage />);
     await screen.findByText("Asha");
+    expect(screen.queryByText("Priya")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Every property" }));
+    expect(screen.getByRole("heading", { name: "Everybody in the group" })).toBeDefined();
+    expect(screen.getByText("Priya")).toBeDefined();
+    /* D27-243 (5.2): the people switched off, on their own. */
     fireEvent.click(screen.getByRole("tab", { name: /Switched off/ }));
     expect(screen.queryByText("Asha")).toBeNull();
     expect(screen.getByText("Ravi")).toBeDefined();
-    fireEvent.click(screen.getByRole("tab", { name: /Everybody/ }));
-    expect(screen.getByText("Asha")).toBeDefined();
+  });
+
+  it("adds somebody with a user ID, suggested from the name and the hotel, and no email (2 December)", async () => {
+    as("gm");
+    const sent: unknown[] = [];
+    peopleServer([person({})], sent);
+    renderAt("/people", <PeoplePage />);
+    await screen.findByText("Asha");
+    fireEvent.click(await screen.findByRole("button", { name: /Add somebody/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/Their name/), { target: { value: "Ravi Kumar" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Suggest" }));
+    const id = within(dialog).getByLabelText(/^User ID/) as HTMLInputElement;
+    expect(id.value).toBe("ravi.5el");
+    fireEvent.change(within(dialog).getByLabelText(/A password for them/),
+      { target: { value: "a-real-password" } });
+    /* A user ID of the wrong shape is said at once, and Add waits. */
+    fireEvent.change(id, { target: { value: "Ravi Kumar" } });
+    expect(within(dialog).getByText(/3 to 32 lowercase letters/)).toBeDefined();
+    expect((within(dialog).getByRole("button", { name: "Add" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(id, { target: { value: "ravi.5el" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add" }));
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({
+      userId: "ravi.5el", name: "Ravi Kumar", password: "a-real-password", hotelCode: "5EL", role: "front_desk",
+    });
   });
 
   it("offers on each person only what the server said this GM may do to them", async () => {

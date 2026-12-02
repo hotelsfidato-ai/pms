@@ -202,6 +202,7 @@ async function scopeFor(
   return {
     staffId: session.staffId,
     email: session.email,
+    userId: session.userId,
     fullName: session.fullName,
     isGroupAdmin: session.isGroupAdmin,
     testOnly: me[0]?.test_only ?? false,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserPlus, X, ShieldCheck, Building2, Info } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -11,7 +11,9 @@ import {
   StatusPill, toast, Segmented, Switch,
 } from "@/components/ui";
 import { listPeople, createStaff, grantAccess, revokeAccess, deactivateStaff, amendStaff, reactivateStaff, setStaffPassword, setHomeScreen, minPasswordFor, type AdminStaff, type HomeScreen, type RosterPlace } from "@/modules/admin/data/admin";
-import { useSession } from "@/lib/session";
+import { useSession, useRole } from "@/lib/session";
+import { useUi } from "@/lib/ui";
+import { dateTime } from "@/lib/format";
 import type { ApiHotel } from "@/lib/api";
 import { hotelLabel, isTestHotel, useTestCodes } from "@/lib/testHotel";
 import { TestTag } from "@/components/app/TestHotel";
@@ -118,6 +120,7 @@ function testPlacesOf(rosterAt: RosterPlace[], hotels: ApiHotel[]): RosterPlace[
 /* The people listed, in a file (D27-383 item 1): each with where they work and as what. */
 const PERSON_EXPORT: ExportColumn<AdminStaff>[] = [
   { label: "Name", value: (s) => s.name },
+  { label: "User ID", value: (s) => s.userId ?? null },
   { label: "Email", value: (s) => s.email },
   { label: "Phone", value: (s) => s.phone },
   { label: "Every property", value: (s) => (s.isGroupAdmin ? "Yes" : "No") },
@@ -133,6 +136,14 @@ export default function PeoplePage() {
   /* D27-243 (5.2): the people switched off, on their own. */
   const [showing, setShowing] = useState<"all" | "off">("all");
   const groupAdmin = useSession((s) => s.scope?.isGroupAdmin ?? false);
+  /* THE PROPERTY IN VIEW (the owner, 2 December): who can sign in HERE, and
+     nobody from another property. The owner and an Admin may also see the
+     whole group's list, labelled as such. */
+  const here = useUi((s) => s.hotelId);
+  const role = useRole();
+  const mayGroup = role === "owner" || role === "admin";
+  const [view, setView] = useState<"here" | "group">("here");
+  const group = mayGroup && view === "group";
 
   const staff = useQuery({
     queryKey: ["people"],
@@ -155,6 +166,16 @@ export default function PeoplePage() {
   const active = rows.filter((s) => s.isActive);
   const switchedOff = rows.length - active.length;
   const listed = showing === "off" ? rows.filter((s) => !s.isActive) : rows;
+  /* At this property: rostered here, or a group administrator (who reaches
+     every property, this one with them). */
+  const atHere = rows.filter((s) => s.isGroupAdmin || s.access.some((a) => a.code === here));
+  const canSignInHere = atHere.filter((s) => s.isActive && s.canSignIn);
+  const noLoginHere = atHere.filter((s) => s.isActive && !s.canSignIn);
+  const offHere = atHere.filter((s) => !s.isActive);
+  const card = (s: AdminStaff) => (
+    <PersonCard key={s.id} person={s} places={places} testCodes={testCodes}
+                onGrant={() => setGranting(s)} onChanged={refresh} />
+  );
   /* A group administrator may add somebody with no property yet; anybody
      else adds them AT a property they run, or not at all. */
   const mayAdd = groupAdmin || places.length > 0;
@@ -179,8 +200,9 @@ export default function PeoplePage() {
             : "")
         }
         actions={<>
-          <ExportButtons screen="people" rows={staff.data ? listed : undefined} columns={PERSON_EXPORT}
-            facts={[["Showing", showing === "off" ? "switched off" : "everybody"]]} />
+          <ExportButtons screen="people" rows={staff.data ? (group ? listed : atHere) : undefined}
+            columns={PERSON_EXPORT}
+            facts={[["Showing", group ? (showing === "off" ? "switched off" : "every property") : here]]} />
           <Button variant="primary" disabled={!mayAdd}
                   onClick={() => setAdding(true)}>
             <UserPlus className="size-4" /> Add somebody
@@ -223,18 +245,49 @@ export default function PeoplePage() {
         />
       ) : (
         <>
-        {switchedOff > 0 && (
-          <Segmented className="mb-3" value={showing} onChange={setShowing}
-                     options={[{ value: "all", label: "Everybody" },
-                               { value: "off", label: `Switched off (${switchedOff})` }]} />
+        {mayGroup && (
+          <Segmented className="mb-3" value={view} onChange={setView}
+                     options={[{ value: "here", label: `At ${here}` },
+                               { value: "group", label: "Every property" }]} />
         )}
-        <ul className="space-y-3">
-          {listed.map((s) => (
-            <PersonCard key={s.id} person={s} places={places} testCodes={testCodes}
-                        onGrant={() => setGranting(s)}
-                        onChanged={refresh} />
-          ))}
-        </ul>
+        {group ? (
+          <>
+          <h2 className="text-md font-semibold text-ink-900 mb-2">Everybody in the group</h2>
+          {switchedOff > 0 && (
+            <Segmented className="mb-3" value={showing} onChange={setShowing}
+                       options={[{ value: "all", label: "Everybody" },
+                                 { value: "off", label: `Switched off (${switchedOff})` }]} />
+          )}
+          <ul className="space-y-3">{listed.map(card)}</ul>
+          </>
+        ) : (
+          <>
+          <h2 className="text-md font-semibold text-ink-900 mb-2">
+            Can sign in here <span className="text-grey-500 font-normal tabular">{canSignInHere.length}</span>
+          </h2>
+          {canSignInHere.length === 0
+            ? <p className="text-sm text-grey-500">- nobody can sign in at {here} yet</p>
+            : <ul className="space-y-3">{canSignInHere.map(card)}</ul>}
+          {/* At no property at all: not from another one, and waiting for
+              this one (the warning above names them). */}
+          {stranded.length > 0 && (
+            <>
+            <h2 className="text-md font-semibold text-ink-900 mt-5 mb-2">No property yet</h2>
+            <ul className="space-y-3">{stranded.map(card)}</ul>
+            </>
+          )}
+          {noLoginHere.length > 0 && (
+            <Fold title={`Without a login (${noLoginHere.length})`}>
+              <ul className="space-y-3">{noLoginHere.map(card)}</ul>
+            </Fold>
+          )}
+          {offHere.length > 0 && (
+            <Fold title={`Switched off (${offHere.length})`}>
+              <ul className="space-y-3">{offHere.map(card)}</ul>
+            </Fold>
+          )}
+          </>
+        )}
         </>
       )}
 
@@ -249,14 +302,13 @@ export default function PeoplePage() {
               opening the screen. Two places said one thing, which is
               this project's most expensive shape. */}
           Adding somebody creates their sign-in account and sets the password
-          you give. Tell it to them - nothing is emailed. The address has to be
-          the one they actually use: it is what they sign in with, and a typo
-          means a person who cannot get in.
+          you give. Tell them their user ID and the password - nothing is
+          emailed. Somebody added with only an email signs in with that email.
         </span>
       </p>
 
       {adding && (
-        <AddPersonDialog open places={realPlaces} placeRequired={!groupAdmin}
+        <AddPersonDialog open places={realPlaces} placeRequired={!groupAdmin} here={here}
                          testPlaces={groupAdmin ? testPlaces : null}
                          onOpenChange={(o) => { if (!o) setAdding(false); }}
                          onAdded={() => { setAdding(false); refresh(); }} />
@@ -368,7 +420,16 @@ function PersonCard({ person, places, testCodes, onGrant, onChanged }: {
                 )}
                 {person.twoStepOn && <StatusPill tone="success">Two-step on</StatusPill>}
               </div>
-              <p className="text-sm text-grey-500 truncate">{person.email}</p>
+              <p className="text-sm text-grey-500 truncate">
+                {person.userId
+                  ? <><span className="text-ink-900">{person.userId}</span>{person.email ? ` · ${person.email}` : ""}</>
+                  : person.email}
+              </p>
+              {person.isActive && person.canSignIn && person.lastSignIn !== undefined && (
+                <p className="text-sm text-grey-500">
+                  {person.lastSignIn ? `Last signed in ${dateTime(person.lastSignIn)}` : "Not signed in yet"}
+                </p>
+              )}
             </div>
 
             {person.isActive ? (
@@ -494,6 +555,7 @@ function PersonCard({ person, places, testCodes, onGrant, onChanged }: {
 function PasswordDialog({ person, onClose, onSaved }: {
   person: AdminStaff; onClose: () => void; onSaved: () => void;
 }) {
+  const me = useSession((s) => s.scope?.staffId);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -511,7 +573,9 @@ function PasswordDialog({ person, onClose, onSaved }: {
     if (!res.ok) return toast.error("Not set", res.reason);
     toast.success(
       `${person.name} can sign in`,
-      `Tell them the password and the address ${person.email}.`);
+      res.temporary
+        ? `Tell them the password and their user ID ${person.userId}. They choose their own when they sign in.`
+        : `Tell them the password and ${signsInWith(person)}.`);
     onSaved();
     onClose();
   };
@@ -554,8 +618,11 @@ function PasswordDialog({ person, onClose, onSaved }: {
           </Field>
           <p className="text-sm text-grey-600">
             They sign in with{" "}
-            <span className="text-ink-900">{person.email}</span> and this
+            <span className="text-ink-900">{person.userId ?? person.email}</span> and this
             password. Nothing is emailed - tell them yourself.
+            {/* 287: a reset for somebody else's user ID is temporary. */}
+            {person.userId && person.id !== me
+              && " They are asked to choose their own the next time they sign in."}
           </p>
         </div>
       </DialogContent>
@@ -582,12 +649,16 @@ function EditPersonDialog({ person, onClose, onSaved }: {
      theirs to set from their account menu; the server refuses anyone
      else setting it, so the field is not offered for one. */
   const [home, setHome] = useState<HomeScreen>(person.homeScreen);
+  /* A user ID (287), given later: whoever may set their password may. */
+  const [userId, setUserId] = useState(person.userId ?? "");
+  const newId = userId.trim().toLowerCase();
+  const givingId = person.maySetPassword && newId !== "" && newId !== (person.userId ?? "");
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     setBusy(true);
     const res = await amendStaff(person.id,
-      { fullName: name.trim(), phone: phone.trim() });
+      { fullName: name.trim(), phone: phone.trim(), ...(givingId ? { userId: newId } : {}) });
     if (!res.ok) { setBusy(false); return toast.error("Not saved", res.reason); }
     if (!person.isGroupAdmin && home !== person.homeScreen) {
       const screen = await setHomeScreen(person.id, home);
@@ -603,14 +674,15 @@ function EditPersonDialog({ person, onClose, onSaved }: {
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         title={`Edit ${person.name}`}
-        description="Their name is on everything they have done. The email is how they sign in and cannot be changed here."
+        description="Their name is on everything they have done."
         size="sm"
         footer={
           <>
             <Button variant="secondary" size="lg" onClick={onClose}>
               Cancel
             </Button>
-            <Button variant="primary" size="lg" loading={busy} disabled={!name.trim()}
+            <Button variant="primary" size="lg" loading={busy}
+                    disabled={!name.trim() || (givingId && userIdProblem(newId) !== null)}
                     onClick={() => void submit()}>
               Save
             </Button>
@@ -642,9 +714,22 @@ function EditPersonDialog({ person, onClose, onSaved }: {
               )}
             </Field>
           )}
-          <p className="text-sm text-grey-500">
-            Signs in as <span className="text-ink-900">{person.email}</span>.
-          </p>
+          {person.maySetPassword ? (
+            <Field label="User ID"
+                   hint={givingId && !person.userId && person.email
+                     ? `From now on they sign in with this, not with ${person.email}.`
+                     : "What they sign in with: lowercase letters, digits and dots."}
+                   error={newId && userIdProblem(newId) ? userIdProblem(newId)! : undefined}>
+              {(f) => (
+                <UserIdBox {...fieldProps(f)} value={userId} onChange={setUserId}
+                           onSuggest={() => setUserId(suggestUserId(name, person.access[0]?.code))} />
+              )}
+            </Field>
+          ) : (
+            <p className="text-sm text-grey-500">
+              Signs in as <span className="text-ink-900">{person.userId ?? person.email}</span>.
+            </p>
+          )}
         </div>
       </DialogContent>
     </Dialog>
@@ -653,8 +738,10 @@ function EditPersonDialog({ person, onClose, onSaved }: {
 
 /* ── Adding somebody ──────────────────────────────────────────────── */
 
-function AddPersonDialog({ open, places: realPlaces, placeRequired, testPlaces, onOpenChange, onAdded }: {
+function AddPersonDialog({ open, places: realPlaces, placeRequired, here, testPlaces, onOpenChange, onAdded }: {
   open: boolean;
+  /** The property in view: the place offered first. */
+  here: string;
   /** Where the signed-in person may roster, and as what: real hotels. */
   places: RosterPlace[];
   /** A GM adds somebody AT their property, in one act (D22-3). A group
@@ -667,6 +754,7 @@ function AddPersonDialog({ open, places: realPlaces, placeRequired, testPlaces, 
   onOpenChange: (o: boolean) => void; onAdded: () => void;
 }) {
   const [name, setName] = useState("");
+  const [userId, setUserId] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [test, setTest] = useState(false);
@@ -674,7 +762,8 @@ function AddPersonDialog({ open, places: realPlaces, placeRequired, testPlaces, 
   /* With Test on, the place is asked whoever adds: a test-only person is
      made AT their test hotel, in one act. */
   const needsPlace = placeRequired || test;
-  const [code, setCode] = useState(places.length === 1 ? places[0]!.code : "");
+  const [code, setCode] = useState(places.length === 1 ? places[0]!.code
+    : places.some((p) => p.code === here) ? here : "");
   const [role, setRole] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -696,7 +785,7 @@ function AddPersonDialog({ open, places: realPlaces, placeRequired, testPlaces, 
     if (busy) return;
     setBusy(true);
     const res = await createStaff({
-      email: email.trim().toLowerCase(), name: name.trim(), password,
+      ...signInName(userId, email), name: name.trim(), password,
       ...(needsPlace ? { hotelCode: code, role: chosenRole } : {}),
     });
     setBusy(false);
@@ -709,11 +798,11 @@ function AddPersonDialog({ open, places: realPlaces, placeRequired, testPlaces, 
         ? `They can sign in now, and they work at ${code} as ${roleLabel(chosenRole).toLowerCase()}.`
         : "They can sign in now. Give them a property next - until then the "
           + "app opens empty for them.");
-    setName(""); setEmail(""); setPassword("");
+    setName(""); setUserId(""); setEmail(""); setPassword("");
     onAdded();
   };
 
-  const ready = name.trim() && email.trim().includes("@")
+  const ready = name.trim() && signInNameReady(userId, email)
     && password.length >= min
     && (!needsPlace || (place && chosenRole));
 
@@ -749,16 +838,9 @@ function AddPersonDialog({ open, places: realPlaces, placeRequired, testPlaces, 
                      onChange={(e) => setName(e.target.value)} />
             )}
           </Field>
-          <Field
-            label="The email they will sign in with" required
-            hint="This is the link between the person and the account. A typo here means they cannot sign in at all."
-          >
-            {(f) => (
-              <Input {...fieldProps(f)} type="email" value={email}
-                     placeholder="sunita@fidatohotels.com"
-                     onChange={(e) => setEmail(e.target.value)} />
-            )}
-          </Field>
+          <SignInNameFields name={name} code={needsPlace ? code : undefined}
+                            userId={userId} onUserId={setUserId}
+                            email={email} onEmail={setEmail} />
           <Field
             label="A password for them" required
             hint={`At least ${min} characters. Tell it to them - nothing is emailed.`}
@@ -940,6 +1022,97 @@ function GrantDialog({ person, open, places, testCodes, onOpenChange, onGranted 
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/* ── A user ID (the owner, 2 December; migration 287) ─────────────────
+   Both Add dialogs (here and a property's page) ask the same two things:
+   a User ID, with Suggest, and an Email that is optional. With a user ID
+   they sign in with it; with only an email, with the email, as before. ⚠
+   The shape is a COPY of api/src/identity.ts userIdProblem (287's check). */
+export function userIdProblem(id: string): string | null {
+  return /^[a-z][a-z0-9]*(\.[a-z0-9]+)*$/.test(id) && id.length >= 3 && id.length <= 32 ? null
+    : "3 to 32 lowercase letters, digits and dots, starting with a letter - like ravi.amr.";
+}
+
+/** Their first name and the hotel's code, e.g. "Ravi Kumar" at AMR is
+    ravi.amr; the surname instead when there is no hotel. The server says
+    when it is taken. */
+export function suggestUserId(name: string, code?: string): string {
+  const words = name.toLowerCase().split(/\s+/).map((w) => w.replace(/[^a-z0-9]/g, "")).filter(Boolean);
+  const first = (words[0] ?? "").replace(/^[0-9]+/, "");
+  const second = code ? code.toLowerCase() : words[1] ?? "";
+  return [first, second].filter(Boolean).join(".").slice(0, 32);
+}
+
+/** What createStaff is sent: the user ID when there is one, the email too when typed. */
+export function signInName(userId: string, email: string): { userId?: string; email?: string } {
+  const id = userId.trim().toLowerCase();
+  const mail = email.trim().toLowerCase();
+  return { ...(id ? { userId: id } : {}), ...(mail ? { email: mail } : {}) };
+}
+
+export const signInNameReady = (userId: string, email: string): boolean => {
+  const id = userId.trim().toLowerCase();
+  const mail = email.trim();
+  return id ? userIdProblem(id) === null && (!mail || mail.includes("@")) : mail.includes("@");
+};
+
+const signsInWith = (p: { userId?: string | null; email: string | null }) =>
+  p.userId ? `their user ID ${p.userId}` : `the address ${p.email}`;
+
+function UserIdBox({ value, onChange, onSuggest, ...props }: Omit<React.ComponentProps<typeof Input>, "onChange"> & {
+  value: string; onChange: (v: string) => void; onSuggest: () => void;
+}) {
+  return (
+    <div className="flex gap-2">
+      <Input {...props} value={value} autoCapitalize="none" spellCheck={false}
+             placeholder="ravi.amr" onChange={(e) => onChange(e.target.value)} />
+      <Button type="button" variant="secondary" className="shrink-0" onClick={onSuggest}>
+        Suggest
+      </Button>
+    </div>
+  );
+}
+
+export function SignInNameFields({ name, code, userId, onUserId, email, onEmail }: {
+  name: string; code?: string | undefined;
+  userId: string; onUserId: (v: string) => void;
+  email: string; onEmail: (v: string) => void;
+}) {
+  const id = userId.trim().toLowerCase();
+  return (
+    <>
+      <Field label="User ID"
+             hint="What they type to sign in. Unique across the group."
+             error={id && userIdProblem(id) ? userIdProblem(id)! : undefined}>
+        {(f) => (
+          <UserIdBox {...fieldProps(f)} value={userId} onChange={onUserId}
+                     onSuggest={() => onUserId(suggestUserId(name, code))} />
+        )}
+      </Field>
+      <Field label="Email (optional)"
+             hint={id ? "Kept on their record. They sign in with the user ID."
+               : "With no user ID, they sign in with this email instead."}>
+        {(f) => (
+          <Input {...fieldProps(f)} type="email" value={email}
+                 placeholder="sunita@fidatohotels.com"
+                 onChange={(e) => onEmail(e.target.value)} />
+        )}
+      </Field>
+    </>
+  );
+}
+
+/* The browser's own <details>, closed: what is not the point of the list. */
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="mt-4 bg-white border border-grey-200 rounded-lg">
+      <summary className="px-4 py-3.5 min-h-12 cursor-pointer text-md font-semibold text-ink-900">
+        {title}
+      </summary>
+      <div className="px-4 pb-4">{children}</div>
+    </details>
   );
 }
 

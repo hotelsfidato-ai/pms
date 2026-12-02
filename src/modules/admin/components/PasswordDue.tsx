@@ -44,8 +44,11 @@ export function PasswordDue() {
   return (
     <Dialog open onOpenChange={() => {}}>
       <DialogContent
-        title="Set a longer password"
-        description={`Your role now reaches more, so your password is at least ${min} characters. Set one to go on.`}
+        /* 287: a temporary one, set for them from People, is changed here too. */
+        title={due.data.temporary ? "Set your own password" : "Set a longer password"}
+        description={due.data.temporary
+          ? `Your password was set for you by your manager. Choose your own, at least ${min} characters, to go on.`
+          : `Your role now reaches more, so your password is at least ${min} characters. Set one to go on.`}
         size="sm"
         closable={false}
         footer={

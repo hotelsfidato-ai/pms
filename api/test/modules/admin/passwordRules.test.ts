@@ -93,16 +93,16 @@ describe("given a manager's role with a short password (D27-245)", () => {
       headers: { "x-dev-staff-id": desk },
     })).json()) as { due: boolean; min: number };
 
-    expect(await due()).toEqual({ due: false, min: 8 });
+    expect(await due()).toEqual({ due: false, temporary: false, min: 8 });
     /* Their 9-character password is fine for the desk... */
     expect((await post(owner, `/admin/staff/${desk}/password`, { password: NINE })).status).toBe(200);
     /* ...and not for the GM they are made. */
     expect((await post(owner, `/admin/staff/${desk}/access`, { code: "AGR", role: "gm" })).status)
       .toBe(200);
-    expect(await due()).toEqual({ due: true, min: 10 });
+    expect(await due()).toEqual({ due: true, temporary: false, min: 10 });
 
     /* They set their own, long enough: nothing is due. */
     expect((await post(desk, `/admin/staff/${desk}/password`, { password: TEN })).status).toBe(200);
-    expect(await due()).toEqual({ due: false, min: 10 });
+    expect(await due()).toEqual({ due: false, temporary: false, min: 10 });
   });
 });

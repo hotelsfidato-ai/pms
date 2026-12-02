@@ -122,6 +122,35 @@ export async function ensureAccount(
   }
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   A USER ID INSTEAD OF AN EMAIL (the owner, 2 December; migration 287)
+
+   Firebase signs in by email, so a user ID `ravi.amr` is the account
+   `ravi.amr@users.fidatohotels.internal`. Nobody receives mail there and
+   the person never sees it: the sign-in box turns a value without "@" into
+   it (`src/lib/session.ts`, ⚠ A COPY of the domain). sending.ts refuses the
+   domain, the one door out.
+   ══════════════════════════════════════════════════════════════════ */
+export const USER_ID_DOMAIN = "users.fidatohotels.internal";
+
+export const addressForUserId = (userId: string): string => `${userId}@${USER_ID_DOMAIN}`;
+
+export const isInternalAddress = (email: string | null | undefined): boolean =>
+  (email ?? "").trim().toLowerCase().endsWith(`@${USER_ID_DOMAIN}`);
+
+/** The same shape as 287's check, in a sentence. */
+export function userIdProblem(userId: string): string | null {
+  return /^[a-z][a-z0-9]*(\.[a-z0-9]+)*$/.test(userId) && userId.length >= 3 && userId.length <= 32
+    ? null
+    : "A user ID is 3 to 32 lowercase letters, digits and dots, starting with a letter "
+      + "(a dot never first, last or twice in a row) - like ravi.amr.";
+}
+
+/** Moves an account to another sign-in address: a person given a user ID. */
+export async function setAccountEmail(uid: string, email: string): Promise<void> {
+  await getAuth(firebaseApp()).updateUser(uid, { email });
+}
+
 /** Sets the password on an account that already exists. */
 export async function setAccountPassword(
   uid: string, password: string,

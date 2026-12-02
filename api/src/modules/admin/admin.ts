@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { withSession } from "../../auth.ts";
 import {
   ensureAccount, setAccountPassword, setSignIn, passwordProblem, minPasswordFor, MIN_MANAGER_PASSWORD,
-  AccountExists,
+  AccountExists, addressForUserId, isInternalAddress, userIdProblem, setAccountEmail,
 } from "../../identity.ts";
 import { TEST_PEOPLE } from "./testHotelRoutes.ts";
 import { isTestHotelCodeIn } from "../../testHotels.ts";
@@ -46,6 +46,17 @@ const NO_SIGN_IN =
 export const admin = new Hono<{ Variables: { subject: string } }>();
 
 const refuse = (reason: string) => ({ ok: false as const, reason });
+
+/* A user ID (287): one sentence for a taken one, whoever holds it - the same
+   for a person the caller cannot see, so it tells them nothing more. */
+const takenUserId = (userId: string) =>
+  `The user ID ${userId} is taken. Choose another - add a letter of their surname, like ${userId.replace(".", "k.")}.`;
+const INTERNAL_ADDRESS =
+  "That is not an email address anybody reads. Type their real email, or leave it empty and give a user ID.";
+
+/** Thrown inside a session so its transaction rolls back, and answered as
+    this refusal outside it. */
+class Refused extends Error {}
 
 /** D27-296 (8): what a test hotel's profile says to a GSTIN, a PAN or an FSSAI number. */
 const TEST_TAX_IDS =
@@ -399,11 +410,11 @@ admin.get("/admin/hotels/:code", async (c) => {
        property screen is about this hotel's team, so somebody who also
        works at Pune appears once, with the role they hold at this one. */
     const { rows: staff } = await client.query<{
-      id: string; name: string; email: string; role: string;
+      id: string; name: string; email: string | null; user_id: string | null; role: string;
       is_active: boolean; can_sign_in: boolean; is_group_admin: boolean;
       home_screen: string;
     }>(
-      `select s.id::text, s.full_name as name, s.email::text, sh.role,
+      `select s.id::text, s.full_name as name, s.email::text, s.user_id, sh.role,
               s.is_active, (s.firebase_uid is not null) as can_sign_in,
               s.is_group_admin,
               /* NULL is the Dashboard - what everybody had before 087. */
@@ -440,7 +451,7 @@ admin.get("/admin/hotels/:code", async (c) => {
         reservationsContact: h.reservations_contact, housePolicies: h.house_policies,
       },
       staff: staff.map((r) => ({
-        id: r.id, name: r.name, email: r.email, role: r.role,
+        id: r.id, name: r.name, email: r.email, userId: r.user_id, role: r.role,
         isActive: r.is_active, canSignIn: r.can_sign_in,
         isGroupAdmin: r.is_group_admin, homeScreen: r.home_screen,
       })),
@@ -757,7 +768,7 @@ admin.post("/admin/hotels/:code/:state", async (c) => {
    empty-database failure the deploy README warns about at length.
    ═══════════════════════════════════════════════════════════════════ */
 admin.patch("/admin/staff/:id", async (c) => {
-  type Body = { fullName?: string; phone?: string };
+  type Body = { fullName?: string; phone?: string; userId?: string };
   const input = await c.req.json<Body>().catch(() => ({}) as Body);
 
   const fullName = input.fullName?.trim();
@@ -767,25 +778,68 @@ admin.patch("/admin/staff/:id", async (c) => {
   /* X-2, AD-3 (round D): a phone "abc" was saved. */
   const badPhone = phoneProblem(input.phone);
   if (badPhone) return c.json(refuse(badPhone), 409);
+  /* A user ID given later (287): from then on they sign in with it. */
+  const userId = input.userId?.trim().toLowerCase() || undefined;
+  const badId = userId === undefined ? null : userIdProblem(userId);
+  if (badId) return c.json(refuse(badId), 409);
 
-  const result = await withSession(c.get("subject"), async (client) => {
-    /* A GM too, for somebody at their hotel (D22-3). */
-    const denied = await mayEditPerson(client, c.req.param("id"));
-    if (denied) return denied;
+  try {
+    const result = await withSession(c.get("subject"), async (client) => {
+      /* A GM too, for somebody at their hotel (D22-3). */
+      const denied = await mayEditPerson(client, c.req.param("id"));
+      if (denied) return denied;
 
-    const { rowCount } = await client.query(
-      `update staff set
-         full_name = coalesce($2, full_name),
-         phone     = coalesce($3, phone)
-       where id = $1`,
-      [c.req.param("id"), fullName ?? null, input.phone?.trim() || null],
-    );
-    if (!rowCount) return refuse("No such person.");
-    return { ok: true as const };
-  });
-
-  return c.json(result!, "ok" in result! && result!.ok ? 200 : 409);
+      const { rowCount } = await client.query(
+        `update staff set
+           full_name = coalesce($2, full_name),
+           phone     = coalesce($3, phone)
+         where id = $1`,
+        [c.req.param("id"), fullName ?? null, input.phone?.trim() || null],
+      );
+      if (!rowCount) return refuse("No such person.");
+      if (userId) {
+        const no = await giveUserId(client, c.req.param("id"), userId);
+        /* Thrown, not returned: the name and phone above roll back with it. */
+        if (no) throw new Refused(no);
+      }
+      return { ok: true as const };
+    });
+    return c.json(result!, "ok" in result! && result!.ok ? 200 : 409);
+  } catch (e) {
+    if (e instanceof Refused) return c.json(refuse(e.message), 409);
+    throw e;
+  }
 });
+
+/* Giving somebody a user ID, or another one (287). Their sign-in changes, so
+   it is asked as setting their password is: app.may_set_password, which never
+   lets a manager aim at a group administrator. The row first, then Firebase,
+   in the same transaction: a refusal is thrown, so the row goes back. */
+async function giveUserId(client: Client, staffId: string, userId: string): Promise<string | null> {
+  const { rows } = await client.query<{ uid: string | null; user_id: string | null; allowed: boolean }>(
+    `select firebase_uid as uid, user_id, app.may_set_password(id) as allowed
+       from staff where id = $1`, [staffId]);
+  if (!rows[0]?.allowed) {
+    return "You can give a user ID to somebody who works only at properties you manage, "
+      + "in a role you could give. Not to a group administrator.";
+  }
+  if (rows[0].user_id === userId) return null;
+  const { rows: taken } = await client.query<{ t: boolean }>(
+    "select app.user_id_taken($1) as t", [userId]);
+  if (taken[0]!.t) return takenUserId(userId);
+  await client.query("select app.give_user_id($1, $2)", [staffId, userId]);
+  /* No account yet: the next password set makes it, at this address. */
+  if (rows[0].uid) {
+    try {
+      await setAccountEmail(rows[0].uid, addressForUserId(userId));
+    } catch (e) {
+      if (!env.firebaseServiceAccount) return NO_SIGN_IN;
+      if ((e as { code?: string }).code === "auth/email-already-exists") return takenUserId(userId);
+      throw e;
+    }
+  }
+  return null;
+}
 
 /* ── The first screen after sign-in ─────────────────────────────────
    Owner's decision, 14 September: the GM sets it for each person, and
@@ -873,11 +927,17 @@ admin.post("/admin/sign-ins/:id/sign-out", async (c) => {
    and how long. The screen asks this once after signing in. */
 admin.get("/me/password", async (c) => {
   const body = await withSession(c.get("subject"), async (client, session) => {
-    const { rows } = await client.query<{ due: boolean; is_group_admin: boolean; roles: string[] }>(
-      `select s.must_change_password as due, s.is_group_admin,
+    const { rows } = await client.query<{
+      due: boolean; temporary: boolean; is_group_admin: boolean; roles: string[];
+    }>(
+      `select s.must_change_password as due, s.password_temporary as temporary, s.is_group_admin,
               array(select sh.role from staff_hotels sh where sh.staff_id = s.id) as roles
          from staff s where s.id = $1`, [session.staffId]);
-    return { due: rows[0]!.due, min: minPasswordFor(rows[0]!.roles, rows[0]!.is_group_admin) };
+    /* Or a temporary one, set for them from People (287). */
+    return {
+      due: rows[0]!.due || rows[0]!.temporary, temporary: rows[0]!.temporary,
+      min: minPasswordFor(rows[0]!.roles, rows[0]!.is_group_admin),
+    };
   });
   return c.json(body);
 });
@@ -954,9 +1014,9 @@ admin.post("/admin/staff/:id/reactivate", async (c) => {
 admin.get("/admin/staff", async (c) => {
   const body = await withSession(c.get("subject"), async (client) => {
     const { rows } = await client.query<{
-      id: string; email: string; full_name: string; phone: string | null;
-      is_group_admin: boolean; is_active: boolean; hotels: string | null;
-      can_sign_in: boolean; home_screen: string; test_only: boolean;
+      id: string; email: string | null; user_id: string | null; full_name: string;
+      phone: string | null; is_group_admin: boolean; is_active: boolean; hotels: string | null;
+      can_sign_in: boolean; home_screen: string; test_only: boolean; last_sign_in: string | null;
       may_edit: boolean; may_switch: boolean; may_password: boolean;
       two_step: boolean | null; may_two_step_off: boolean;
     }>(
@@ -967,8 +1027,10 @@ admin.get("/admin/staff", async (c) => {
          one and this query never returned it, so an edit form would
          open with the box empty and save that emptiness over whatever
          was there. Half a round trip is worse than none. */
-      `select s.id::text, s.email::text, s.full_name, s.phone,
+      `select s.id::text, s.email::text, s.user_id, s.full_name, s.phone,
               s.is_group_admin, s.is_active,
+              /* 287: the time only, for whoever may manage them or see their sign-ins. */
+              app.last_sign_in(s.id)::text as last_sign_in,
               /* D27-296 (6): added with Test on - test hotels only. */
               s.test_only,
               /* ⚠ THE THING NOBODY COULD SEE. A staff row with no
@@ -1018,8 +1080,10 @@ admin.get("/admin/staff", async (c) => {
       staff: rows.map((r) => ({
         id: r.id,
         email: r.email,
+        userId: r.user_id,
         name: r.full_name,
         phone: r.phone,
+        lastSignIn: r.last_sign_in,
         canSignIn: r.can_sign_in,
         isGroupAdmin: r.is_group_admin,
         isActive: r.is_active,
@@ -1060,17 +1124,31 @@ admin.get("/admin/staff", async (c) => {
    ═══════════════════════════════════════════════════════════════════ */
 admin.post("/admin/staff", async (c) => {
   type Body = {
-    email?: string; name?: string; isGroupAdmin?: boolean;
+    email?: string; userId?: string; name?: string; isGroupAdmin?: boolean;
     password?: string; hotelCode?: string; role?: string;
   };
   const input = await c.req.json<Body>().catch(() => ({}) as Body);
 
-  const email = input.email?.trim().toLowerCase();
+  /* A USER ID, OR AN EMAIL (the owner, 2 December; 287). With a user ID the
+     email is optional and only kept on their record; without one, the email
+     is how they sign in, as before. */
+  const userId = input.userId?.trim().toLowerCase() || undefined;
+  const email = input.email?.trim().toLowerCase() || undefined;
   const name = input.name?.trim();
-  if (!email || !email.includes("@")) {
-    return c.json(refuse("A working email address is required - it is how " +
-      "they sign in."), 409);
+  if (!userId && !email) {
+    return c.json(refuse("Give them a user ID, or the email they will sign in with."), 409);
   }
+  const badId = userId ? userIdProblem(userId) : null;
+  if (badId) return c.json(refuse(badId), 409);
+  if (email && !email.includes("@")) {
+    return c.json(refuse("That email address is not a working one - it needs an @."), 409);
+  }
+  /* ⚠ A user ID's sign-in address typed as an email would adopt THAT person's
+     account and set its password - 088's takeover by another door. Refused
+     here by its shape; 287's may_claim_address refuses it in the database too. */
+  if (isInternalAddress(email)) return c.json(refuse(INTERNAL_ADDRESS), 409);
+  /* What Firebase knows them by. */
+  const signInAddress = userId ? addressForUserId(userId) : email!;
   if (!name) return c.json(refuse("What is their name?"), 409);
 
   const password = input.password ?? "";
@@ -1132,7 +1210,7 @@ admin.post("/admin/staff", async (c) => {
 
       /* D24-28's other door: "adding" your own address with a property
          would set your own role there. Asked before Firebase is touched. */
-      if (hotelId) {
+      if (hotelId && email) {
         const { rows: self } = await client.query<{ me: boolean }>(
           "select email = $2::citext as me from staff where id = $1",
           [session.staffId, email]);
@@ -1151,7 +1229,25 @@ admin.post("/admin/staff", async (c) => {
          below came too late to undo it. Live 9–15 September; found by the
          security review. The database answers, because under the caller's
          own row policies a manager cannot even see the owner's row. */
-      await client.query("select app.require_claimable_address($1)", [email]);
+      if (email) await client.query("select app.require_claimable_address($1)", [email]);
+
+      /* A USER ID IS NEW OR REFUSED (287) - never adopted, never brought back.
+         Asked of every person in the group (security definer), before Firebase
+         is touched. An email given with it must be nobody's yet: that person
+         is given a user ID from Edit on their card, not added again. */
+      if (userId) {
+        const { rows: taken } = await client.query<{ t: boolean }>(
+          "select app.user_id_taken($1) as t", [userId]);
+        if (taken[0]!.t) return refuse(takenUserId(userId));
+        if (email) {
+          const { rows: had } = await client.query(
+            "select 1 from staff where email = $1::citext", [email]);
+          if (had[0]) {
+            return refuse(`${email} is already somebody here. To give them a user ID, `
+              + "use Edit on their card.");
+          }
+        }
+      }
 
       /* ⚠ D27-296: A TESTER IS NEVER MADE OUT OF SOMEBODY ELSE'S SIGN-IN.
          `ensureAccount` adopts an account and SETS ITS PASSWORD; a person
@@ -1159,8 +1255,8 @@ admin.post("/admin/staff", async (c) => {
          which touches no account at all. Asked before Firebase is touched. */
       if (testHotel) {
         if (wantsAdmin) return refuse("A tester is never a group administrator.");
-        const { rows: had } = await client.query(
-          "select 1 from staff where email = $1::citext", [email]);
+        const { rows: had } = email ? await client.query(
+          "select 1 from staff where email = $1::citext", [email]) : { rows: [] };
         if (had[0]) {
           return refuse(
             `${email} already has a sign-in. To give them this test hotel as a second place, `
@@ -1181,9 +1277,12 @@ admin.post("/admin/staff", async (c) => {
          who cannot sign in. */
       let account;
       try {
-        /* A tester's account is made new, never adopted (D27-296). */
-        account = await ensureAccount(email, name, password, { adopt: !testHotel });
+        /* A tester's account is made new, never adopted (D27-296), and so is a
+           user ID's: an account already at its address belongs to nobody we
+           know, and is not handed over with a new password (287). */
+        account = await ensureAccount(signInAddress, name, password, { adopt: !testHotel && !userId });
       } catch (e) {
+        if (e instanceof AccountExists && userId) return refuse(takenUserId(userId));
         if (e instanceof AccountExists) {
           return refuse(
             `${email} already has a sign-in account, and a tester is never made by changing `
@@ -1206,7 +1305,9 @@ admin.post("/admin/staff", async (c) => {
          made. The address check above means an existing person is one
          the caller may manage, so the update sees them; the insert asks
          only the insert policy, with an id made here. */
-      const { rows: known } = await client.query<{ id: string }>(
+      /* A user ID is always somebody new (asked above), so only an email
+         brings somebody back. */
+      const { rows: known } = userId ? { rows: [] as { id: string }[] } : await client.query<{ id: string }>(
         `update staff set full_name = $2, is_active = true, firebase_uid = $3,
                           long_password = $4, must_change_password = false
           where email = $1 returning id::text`,
@@ -1214,11 +1315,11 @@ admin.post("/admin/staff", async (c) => {
       const id = known[0]?.id ?? randomUUID();
       if (!known[0]) {
         await client.query(
-          `insert into staff (id, email, full_name, is_group_admin, firebase_uid, long_password,
-                              test_only)
-           values ($1, $2, $3, $4, $5, $6, $7)`,
-          [id, email, name, wantsAdmin, account.uid, password.length >= MIN_MANAGER_PASSWORD,
-           testHotel]);
+          `insert into staff (id, email, user_id, full_name, is_group_admin, firebase_uid,
+                              long_password, test_only)
+           values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [id, email ?? null, userId ?? null, name, wantsAdmin, account.uid,
+           password.length >= MIN_MANAGER_PASSWORD, testHotel]);
       }
 
       if (hotelId) {
@@ -1232,7 +1333,7 @@ admin.post("/admin/staff", async (c) => {
       return {
         ok: true as const,
         id,
-        email, name,
+        email: email ?? null, userId: userId ?? null, name,
         existed: known.length > 0,
         /* Said plainly, because it changes what the manager tells them.
            An adopted account keeps whatever password it already had
@@ -1277,12 +1378,12 @@ admin.post("/admin/staff/:id/password", async (c) => {
   const password = input.password ?? "";
   if (!password) return c.json(refuse("What should it be?"), 409);
 
-  const result = await withSession(c.get("subject"), async (client) => {
+  const result = await withSession(c.get("subject"), async (client, session) => {
     const { rows } = await client.query<{
-      email: string; full_name: string; uid: string | null; allowed: boolean;
-      is_group_admin: boolean; roles: string[];
+      email: string | null; user_id: string | null; full_name: string; uid: string | null;
+      allowed: boolean; is_group_admin: boolean; roles: string[];
     }>(
-      `select s.email::text, s.full_name, s.firebase_uid as uid,
+      `select s.email::text, s.user_id, s.full_name, s.firebase_uid as uid,
               app.may_set_password(s.id) as allowed, s.is_group_admin,
               array(select sh.role from staff_hotels sh where sh.staff_id = s.id) as roles
          from staff s where s.id = $1`,
@@ -1292,8 +1393,11 @@ admin.post("/admin/staff/:id/password", async (c) => {
     const bad = passwordProblem(password, minPasswordFor(rows[0].roles, rows[0].is_group_admin));
     if (bad) return refuse(bad);
     /* Whether it is long enough for a manager's role, and nothing more (D27-245). */
-    const noteSet = (cl: typeof client) => cl.query("select app.note_password_set($1, $2)",
-      [c.req.param("id"), password.length >= MIN_MANAGER_PASSWORD]);
+    /* 287: set by somebody else for a user-ID login, it is temporary - they
+       set their own at their next sign-in (there is no email to send to). */
+    const temporary = rows[0].user_id !== null && c.req.param("id") !== session.staffId;
+    const noteSet = (cl: typeof client) => cl.query("select app.note_password_set($1, $2, $3)",
+      [c.req.param("id"), password.length >= MIN_MANAGER_PASSWORD, temporary]);
     if (!rows[0].allowed) {
       return refuse(
         "You can set a password for yourself, and for somebody who works only "
@@ -1310,16 +1414,17 @@ admin.post("/admin/staff/:id/password", async (c) => {
     try {
       if (!rows[0].uid) {
         const account = await ensureAccount(
-          rows[0].email, rows[0].full_name, password);
+          rows[0].user_id ? addressForUserId(rows[0].user_id) : rows[0].email!,
+          rows[0].full_name, password);
         await client.query("update staff set firebase_uid = $2 where id = $1",
           [c.req.param("id"), account.uid]);
         await noteSet(client);
-        return { ok: true as const, linked: true };
+        return { ok: true as const, linked: true, temporary };
       }
 
       await setAccountPassword(rows[0].uid, password);
       await noteSet(client);
-      return { ok: true as const, linked: false };
+      return { ok: true as const, linked: false, temporary };
     } catch (e) {
       if (!env.firebaseServiceAccount) return refuse(NO_SIGN_IN);
       throw e;

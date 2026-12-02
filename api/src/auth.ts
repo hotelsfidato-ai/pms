@@ -39,7 +39,9 @@ export interface Session {
   /** Whatever `app.user_id` was set to — a Firebase uid, or a staff uuid in dev. */
   subject: string;
   staffId: string;
-  email: string;
+  /** Null for somebody who signs in with a user ID and gave no email (287). */
+  email: string | null;
+  userId: string | null;
   fullName: string;
   isGroupAdmin: boolean;
 }
@@ -146,11 +148,12 @@ export async function withSession<T>(
   return withUser(subject, async (client) => {
     const { rows } = await client.query<{
       id: string;
-      email: string;
+      email: string | null;
+      user_id: string | null;
       full_name: string;
       is_group_admin: boolean;
     }>(
-      `select id, email, full_name, is_group_admin
+      `select id, email, user_id, full_name, is_group_admin
          from staff
         where id = app.current_user_id()`,
     );
@@ -164,6 +167,7 @@ export async function withSession<T>(
       subject,
       staffId: row.id,
       email: row.email,
+      userId: row.user_id,
       fullName: row.full_name,
       isGroupAdmin: row.is_group_admin,
     });
