@@ -145,6 +145,8 @@ const toFolio = (r: FolioRow) => {
   };
 };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** One folio. Returns null rather than an empty one for an unknown stay. */
 folios.get("/:code/stays/:id/folio", async (c) => {
   const body = await withSession(c.get("subject"), async (client) => {
@@ -183,6 +185,19 @@ folios.get("/:code/folios", async (c) => {
   const body = await withSession(c.get("subject"), async (client) => {
     const hotelId = await hotelIdFor(client, c.req.param("code"));
     if (!hotelId) return null;
+
+    /* THESE STAYS' BILLS, IN ONE READ (UXF-23, D27-400): In house and Due
+       out asked one bill per guest - a 40-room house was 40 requests before
+       the list settled. With `?stays=` the bills of those stays come back,
+       settled ones (0) included; a stay with no bill is simply absent, the
+       list's dash (FIN-2). ponytail: 300 at most, a house's worth. */
+    const asked = c.req.query("stays");
+    if (asked !== undefined) {
+      const ids = asked.split(",").filter((id) => UUID.test(id)).slice(0, 300);
+      const { rows } = await client.query<FolioRow>(
+        `${FOLIO_SELECT} having l.bill_stay = any($2::uuid[])`, [hotelId, ids]);
+      return rows.map(toFolio);
+    }
 
     const { rows } = await client.query<FolioRow>(FOLIO_SELECT, [hotelId]);
 

@@ -99,6 +99,29 @@ describe("the kitchen has two buttons (D27-222, Q2)", () => {
   });
 });
 
+describe("a mistaken Ready is undone (UXO-07, D27-400)", () => {
+  it("puts a ready dish back on the fire and the board, and not one the waiter has taken", async () => {
+    const { id, dishes } = await sentOrder("UNDO-READY");
+    const dish = dishes[0]!;
+    const onBoard = async () => {
+      const res = await call(owner, "GET", "/kitchen");
+      return ((await res.json()) as { lines: { id: string; status: string }[] }).lines.find((l) => l.id === dish.id);
+    };
+    expect((await post(owner, `/kitchen/lines/${dish.id}/ready`)).status).toBe(200);
+    expect(await onBoard(), "a ready dish left the board").toBeUndefined();
+
+    const undo = await post(owner, `/kitchen/lines/${dish.id}/preparing`);
+    expect(undo.status, await undo.clone().text()).toBe(200);
+    expect((await onBoard())?.status, "Undo put it back on the fire").toBe("preparing");
+
+    await post(owner, `/kitchen/lines/${dish.id}/ready`);
+    expect((await post(waiter, `/till/orders/${id}/taken`, { lineIds: [dish.id] })).status).toBe(200);
+    const late = await post(owner, `/kitchen/lines/${dish.id}/preparing`);
+    expect(late.status, "a dish the waiter took went back to the kitchen").toBe(409);
+    expect(await reason(late)).toMatch(/not with the kitchen/);
+  });
+});
+
 describe("Ready, on Tables and Taken by the waiter (D27-221, D27-222)", () => {
   it("Tables counts the ready dishes on the table, not their sides", async () => {
     const { dishes } = await sentOrder("AC9");
@@ -128,5 +151,32 @@ describe("Ready, on Tables and Taken by the waiter (D27-221, D27-222)", () => {
     const again = await post(waiter, `/till/orders/${id}/taken`, { lineIds: [rotiLine.id] });
     expect(again.status).toBe(409);
     expect(await reason(again)).toMatch(/already taken/);
+  });
+});
+
+describe("a mistaken Taken is undone (D27-400, wave 3)", () => {
+  it("puts a taken dish back to Ready, only once taken and only on an open bill", async () => {
+    const { id, dishes } = await sentOrder("UNDO-TAKEN");
+    const dish = dishes[0]!;
+    const status = async () => (await sql<{ kot_status: string }>(
+      "select kot_status from pos_order_lines where id = $1", [dish.id]))[0]!.kot_status;
+    await post(owner, `/kitchen/lines/${dish.id}/ready`);
+
+    const early = await post(waiter, `/till/orders/${id}/taken`, { lineIds: [dish.id], undo: true });
+    expect(early.status, "a dish not yet taken was un-taken").toBe(409);
+    expect(await reason(early)).toMatch(/not taken, so there is nothing to undo/);
+    expect(await status()).toBe("ready");
+
+    expect((await post(waiter, `/till/orders/${id}/taken`, { lineIds: [dish.id] })).status).toBe(200);
+    const undo = await post(waiter, `/till/orders/${id}/taken`, { lineIds: [dish.id], undo: true });
+    expect(undo.status, await undo.clone().text()).toBe(200);
+    expect(await status(), "Undo put it back at the pass").toBe("ready");
+
+    expect((await post(waiter, `/till/orders/${id}/taken`, { lineIds: [dish.id] })).status).toBe(200);
+    await post(owner, `/till/orders/${id}/abandon`, { reason: "kitchen two test" });
+    const closed = await post(waiter, `/till/orders/${id}/taken`, { lineIds: [dish.id], undo: true });
+    expect(closed.status, "a closed bill's dish went back to Ready").toBe(409);
+    expect(await reason(closed)).toMatch(/bill is closed/);
+    expect(await status()).toBe("served");
   });
 });

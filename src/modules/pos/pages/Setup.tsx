@@ -8,12 +8,12 @@ import { useRole } from "@/lib/session";
 import { mayReach } from "@/components/app/navigation";
 import {
   Page, PageHeader, Section, Card, CardBody, Button, Skeleton, toast,
-  Dialog, DialogContent, Field, fieldProps, Input, Segmented, ReadFailed, Switch,
+  Dialog, DialogContent, Field, fieldProps, Input, Segmented, ReadFailed, Switch, Textarea,
 } from "@/components/ui";
 import { getModules, setModule } from "@/data/repositories";
 import { TaxRulesCard } from "@/modules/finance";
 import {
-  getTillSetup, getMenu, nameRestaurant, setPackingCharge, setServiceChargeRate, addSection, renameSection, takeSectionAway,
+  getTillSetup, getMenu, nameRestaurant, setPackingCharge, setServiceChargeRate, setRestaurantReasons, addSection, renameSection, takeSectionAway,
   addTables, changeTable, takeTableAway, getOwnerAllowance, setOwnerAllowance,
   type TillSetup, type SetupTable, type MenuCategory,
 } from "@/modules/pos/data/till";
@@ -112,6 +112,7 @@ export default function SetupPage() {
           <Restaurant hotelId={hotelId} setup={setup.data} run={run} />
           {setup.data.restaurant && <Packing hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <ServiceCharge hotelId={hotelId} setup={setup.data} run={run} />}
+          {setup.data.restaurant && <Reasons hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <OwnerAllowanceCard hotelId={hotelId} run={run} />}
           {setup.data.restaurant && <Taxes hotelId={hotelId} />}
           <Sections hotelId={hotelId} setup={setup.data} run={run} />
@@ -345,6 +346,40 @@ function ServiceCharge({ hotelId, setup, run }: { hotelId: string; setup: TillSe
             </Field>
             <Button type="submit" variant="secondary" loading={busy}
                     disabled={(pct.trim() === "" ? null : Number(pct.trim())) === saved}>
+              Save
+            </Button>
+          </form>
+        </CardBody>
+      </Card>
+    </Section>
+  );
+}
+
+/* ── Ready-made reasons (278, UXO-09) ─────────────────────────────
+   The restaurant's own words for taking off a dish the kitchen has, NC,
+   Close unpaid and a void: offered as one tap in those boxes, so the day's
+   report reads the same reason the same way. None ship with the system. */
+function Reasons({ hotelId, setup, run }: { hotelId: string; setup: TillSetup; run: Run }) {
+  const saved = (setup.restaurant?.reasons ?? []).join("\n");
+  const [text, setText] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  const list = text.split("\n").map((r) => r.trim()).filter(Boolean);
+  const save = async () => {
+    setBusy(true);
+    await run(setRestaurantReasons(hotelId, list), list.length ? "Reasons saved" : "No ready-made reasons");
+    setBusy(false);
+  };
+  return (
+    <Section title="Reasons"
+      description="Offered as one tap when a dish the kitchen has comes off, a bill is NC, closed unpaid or voided. Free text always stays. Blank: none.">
+      <Card>
+        <CardBody>
+          <form className="space-y-3 max-w-md" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+            <Field label="One reason per line" hint="At most 20, each up to 60 letters.">
+              {(f) => <Textarea {...fieldProps(f)} rows={5} value={text}
+                                onChange={(e) => setText(e.target.value)} />}
+            </Field>
+            <Button type="submit" variant="secondary" loading={busy} disabled={list.join("\n") === saved}>
               Save
             </Button>
           </form>

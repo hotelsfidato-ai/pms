@@ -96,8 +96,8 @@ describe("New booking's Phase 1 fields", () => {
     expect(screen.queryByLabelText("Room", { selector: "select" })).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: "Up to 10%" }));
-    fireEvent.change(screen.getByLabelText("Discount percent"), { target: { value: "10" } });
-    fireEvent.change(screen.getByLabelText("Why"), { target: { value: "Returning family" } });
+    fireEvent.change(screen.getByLabelText("Percent"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Reason for the discount"), { target: { value: "Returning family" } });
 
     /* ₹3,000 less 10% is ₹2,700; 5% of it is ₹135 - the tax card's rate. */
     expect(await screen.findByText(/₹2,700.00 a night \+ ₹135.00 tax \(5%\)/)).toBeTruthy();

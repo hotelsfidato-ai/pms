@@ -48,6 +48,45 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **29 November, 20:30: RELEASE 26 READY AT 6b4a2adf (`release/r26`, copy `.claude/worktrees/release-r26`).** It holds
+> all of release 25 (never installed; its copy release-r25 is now unneeded) plus Amrapali's asks of 29 November (the
+> Manager report for any day; cigarettes on the liquor bill by a per-section tick, migration 279), SEC-40 and SEC-24
+> (C1, one n8n line), and ~40 retaken pictures. Gates green on the first run (`.local/gates-release-r26.log`): web
+> 266/1,762, API 265/3,339, db 2,119, replay 279, PG16, restore, to minute. Website `index-BBdEJGK1.js`. Steps:
+> `.local/release-26-steps.md`. Training guide for Amrapali: `.local/guide/Fidato-PMS-Amrapali-training-29-Nov.pdf`.
+> Mobile push to the owner is OFF in /config (the owner asked for confirmations by phone).
+
+> **25 November, 22:15: RELEASE 25 READY AT fac7eb37 (`release/r25`, copy `.claude/worktrees/release-r25`).**
+> Waves 1 to 3 of the council's plan (D27-400), all nine helper lanes merged; migrations 277 and 278; nginx limits
+> (SEC-21). Full gates green on the FIRST run in the clean copy (`.local/gates-release-r25.log`, 48 min): web 265 /
+> 1,759, API 264 / 3,335, db 2,119, replay 278, PG16, restore 42, to minute. Screens opened on the copy (8790/5180).
+> Website built once: `index-DjlDnMlJ.js`. Steps sent: `.local/release-25-steps.md` (A1-A8, A5b the printer folder,
+> B1 Firebase sign-up, B2 two-step). Five decisions for the owner to confirm are in the steps.
+
+> **25 November: RELEASE 24 IS LIVE, checked read-only.** Site `index-BnT3BvtQ.js`; health ok; server at
+> 68e5eb02; `pos_orders.separate_bills` in; API on 127.0.0.1:8787, active, no errors since the restart. Copy
+> release-r24 recycled. **Wave 1 and the security code fixes (D27-400) started** on three helper copies: security
+> (migration 277), front desk and shared UI, restaurant and stores; briefs `.local/wave1-{sec,front,pos}.md`. The
+> master merges all three, then one full gates run with nothing else heavy on the machine.
+
+> **25 November, 06:10: RELEASE 24 READY AT 68e5eb02 (`release/r24`, copy `.claude/worktrees/release-r24`).** Food
+> and liquor on separate bills (migration 276), merged into cp6 (a78f2915). Gates run 4 green in the clean copy
+> (web 247/1,629, API 261/3,311, db 2,119, replay 276, PG16, restore 42, to minute). Website built once:
+> `index-BnT3BvtQ.js`. Steps sent: `.local/release-24-steps.md`. Copy separate-bills recycled.
+
+> **25 November: D27-401, THE HP LAPTOP AS THE SERVER'S MONITOR SCREEN, STEPS READY, NOT RUN.** The owner: "my HP is
+> the monitor for the server", and the machine they deploy from. `deploy/MONITOR-SCREEN.md` A1-A8 (Netdata on the
+> server at 127.0.0.1 only, seen through an SSH tunnel whose key reaches that port alone; HP full screen at sign-in;
+> its own deploy key). Owner's to type, at any time; independent of release 24 and Wave 1. Docs only, no gates.
+
+> **25 November: D27-400, THE OWNER: "go with the council, start wave 1 after release 24".** The council (5 read-only
+> auditors, 3 seats weighing, a chair; workflow wf_a168604f-f44) audited the owner's pasted UX, design, motion and
+> security lists against the code: 192 findings, 49 already good, 143 weighed. The plan and the full weighted table:
+> `.local/ux-security-plan.md` (data: `.local/ux-security-council.json`). All 15 questions answered as the council
+> recommended (plan section 4). **Release 24** = 68e5eb02 (food and liquor on separate bills, migration 276): gates run
+> 4 under way after runs 1 and 3 timed out under load (MEMORY 483) and run 2 was killed from outside.
+> Code map (not the PMS): `.local/codemap/`.
+
 > **21 November, later: BOOK RETAKES 2 DONE, VIDEOS REDONE AFTER THEM (D27-399).** The book faults found by the video
 > round are retaken (CHANGELOG 21 Nov, later); A1, A4, A5, A8, A9, A11, A12, A16, A17, Film 2 and Film 3 are re-made
 > and in `D:\fidato\final videos`. Nothing pushed or deployed; release 23 is live (below).
@@ -872,6 +911,46 @@ npx vitest run          197 passed, 13 files
 ---
 
 ## 3 · What to do next, in order
+
+> **29 November, Amrapali's asks (via the owner):** (1) day-wise Manager report to download - NOT built: the page is
+> fixed to today; a helper adds the day picker; (2) cigarettes on the liquor bill - NOT built: the split is by tax
+> scheme; a helper adds "Prints on the liquor bill" per menu section (alcohol always; the GM ticks Cigarettes), with
+> per-part figures from the server (migration 279 or next free) - the master's recommendation under D27-396;
+> (3) the itemised sale report - DONE (Item sales, release 23); (4) a cashier-only account - possible today with the
+> Waiter role (orders, KOTs, bills, payment, day end; nothing else). Then a training guide for the hotel (PDF) covering
+> all four. Release 25 still not done by the owner (live: release 24); release 26 will hold 25 + these + the retakes.
+
+> **25 November, 22:15:** (1) the owner's release 25; then the read-only check (bundle, fac7eb37, DB 278, nginx
+> limits, no errors) and recycle release-r25, junctions out; (2) retake the stale manual pictures the lanes listed
+> (CHANGELOG 25 Nov, Waves 1-3, "Left open"); (3) SEC-24 in deploy/n8n/pms-send-crs.json (linkify only the PMS's own
+> link) for the next release, with SEC-40 (committed after fac7eb37); (4) the small items left open by the lanes.
+
+> **25 November, PAUSED ON THE USAGE LIMIT. Resume here.** Merged into cp6: Wave 1 (all three lanes, migration 277,
+> plus 9d3a16cc logo/nginx follow-ups), Wave 2 restaurant (278) and Wave 2 shared parts (ed54528e). The local demo
+> `fidato` is migrated to 278 (backups in `.local/backups/`). **Stopped mid-work:** Wave 2 front desk (brief
+> `.local/w2-front.md`), its copy `.claude/worktrees/agent-a2136de3ffb6f6b00` (branch worktree-agent-a2136de3ffb6f6b00) with whatever it committed or left uncommitted - read its
+> git log and status, finish or restart it on top of cp6. **Not started:** Wave 3 (`.local/w3-front.md`,
+> `w3-shared.md`, `w3-pos.md`); add to w3-pos: wire the toast Undo to the Till's strike, Taken and Clear; to
+> w3-front: Undo for "Open bill" after payment and Housekeeping back to dirty; Out of order and Repair in
+> Housekeeping still refetch everything. **Then:** rebuild docs/manual/manual.html (src/test/manual.test.ts fails
+> until then), retake the stale pictures the lanes listed, open the changed screens, ONE full gates run with nothing
+> else running, release steps. **Decisions to report to the owner:** Close early is now owner/Admin/GM only (the
+> hotel manager lost it); the kitchen may move only sent/preparing/ready dishes; the bell does not chime (tab count
+> only). **MEMORY to write:** a helper ran `npx eslint`, which downloaded eslint@10.15.0 into the npx cache.
+
+> **25 November, the owner: "start everything. Don't ask for permission. Don't stop in waves ... I will be off ...
+> just build everything."** Three chains of helper copies, each starting the moment the one before it is merged:
+> front (wave1-front -> w2-front -> w3-front), shared/restaurant (wave1-pos -> w2-pos -> w3-pos; w2-shared and
+> w3-shared after wave1-front), security (wave1-sec). Briefs: `.local/wave1-*.md`, `.local/w2-*.md`,
+> `.local/w3-*.md`; the owner's answers and the master's building notes: `.local/wave-decisions.md`. After each
+> merge: migrate the demo `fidato` if a migration came (MEMORY 473), open the changed screens. ONE full gates run at
+> the end, with no helper running (MEMORY 483), then the release steps. Not built (they need paid outside accounts or
+> the owner): payment links, payroll; every push and deploy stays the owner's.
+
+> **25 November:** (1) release 24 steps to the owner once gates pass on 68e5eb02; merge pos/separate-bills into cp6;
+> (2) then, D27-400: the security code fixes (SEC-38, 06, 12, 37, 21, 13, 25; the owner's steps for SEC-44, 05, 24,
+> 40, 39, 21 go in the next release's steps), then Wave 1 of `.local/ux-security-plan.md`, each in its own copy, gates
+> run with nothing else heavy on the machine; (3) Wave 2 after Wave 1 is released.
 
 > **21 November, later: retakes 2 DONE.** What is left is small and listed in CHANGELOG 21 Nov, later, "Left open"
 > (real-clock dates in retaken pictures, A8-34 arrows 1-2, A11-41/42 button lines). Then the owner's next ask.

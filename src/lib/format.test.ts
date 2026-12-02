@@ -1,5 +1,34 @@
 import { describe, it, expect } from "vitest";
-import { amountInWords, money, dateReport, dateTimeReport } from "./format";
+import { amountInWords, money, dateReport, dateTimeReport, parseAmount, amountError } from "./format";
+
+/* UXF-25 (D27-400): an amount as the desk types it. "1,500" was NaN, read
+   as 0, and the money box's button greyed with no word. */
+describe("parseAmount", () => {
+  it("reads Indian and western commas, spaces and the rupee sign", () => {
+    expect(parseAmount("1500")).toBe(1500);
+    expect(parseAmount("1,500")).toBe(1500);
+    expect(parseAmount("1,50,000")).toBe(150000);
+    expect(parseAmount("150,000")).toBe(150000);
+    expect(parseAmount("₹ 1,500.50")).toBe(1500.5);
+    expect(parseAmount(" 2 000 ")).toBe(2000);
+    expect(parseAmount("0")).toBe(0);
+  });
+
+  it("is null, never a zero, for an empty box or words", () => {
+    expect(parseAmount("")).toBeNull();
+    expect(parseAmount("   ")).toBeNull();
+    expect(parseAmount("₹")).toBeNull();
+    expect(parseAmount("abc")).toBeNull();
+    expect(parseAmount("1.500.00")).toBeNull();
+    expect(parseAmount("Infinity")).toBeNull();
+  });
+
+  it("says what to type only once something unreadable is typed", () => {
+    expect(amountError("")).toBeUndefined();
+    expect(amountError("1,50,000")).toBeUndefined();
+    expect(amountError("fifteen hundred")).toBe("Type the amount, like 1500");
+  });
+});
 
 describe("dates on reports (D17-77)", () => {
   it("prints a calendar date as eZee does, and nothing else as a date", () => {

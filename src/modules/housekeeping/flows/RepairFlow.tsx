@@ -8,7 +8,7 @@ import {
 } from "@/components/ui";
 import { BLOCK_REASONS, BUSINESS_DATE } from "@/data/repositories";
 import {
-  blockRoomForRepair, listRepairableEquipment, raiseWorkOrder,
+  blockRoomForRepair, listRepairableEquipment, raiseWorkOrder, refreshBoard,
 } from "@/modules/housekeeping/data/housekeeping";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -148,7 +148,8 @@ export function RepairFlow({
         toast.success("Repair raised", said || what.trim());
       }
 
-      await qc.invalidateQueries();
+      /* The board's reads now, the rest when next opened (UXF-23, D27-400). */
+      await refreshBoard(qc);
       onOpenChange(false);
       onDone?.();
     } finally {

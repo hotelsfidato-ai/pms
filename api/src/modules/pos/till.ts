@@ -211,7 +211,7 @@ till.get("/:code/till/menu", async (c) => {
     if (!hotelId) return null;
 
     const { rows } = await client.query<{
-      category_id: string; category: string; tax_kind: string | null;
+      category_id: string; category: string; tax_kind: string | null; on_liquor_bill: boolean;
       id: string | null;
       name: string | null; price: string | null; mrp: string | null; tax_rate: string | null;
       is_active: boolean | null; sort_order: number;
@@ -228,7 +228,7 @@ till.get("/:code/till/menu", async (c) => {
       /* Left join, so a category with nothing in it still appears.
          A kitchen that has created "Desserts" and not filled it needs
          to see the empty shelf, not wonder where it went. */
-      `select c.id::text as category_id, c.name as category, c.tax_kind,
+      `select c.id::text as category_id, c.name as category, c.tax_kind, c.on_liquor_bill,
               i.id::text, i.name, i.price::text, i.mrp::text,
               ${DISH_TAX_RATE}::text as tax_rate,
               i.is_active, coalesce(i.sort_order, 0) as sort_order,
@@ -261,6 +261,8 @@ till.get("/:code/till/menu", async (c) => {
       /** The tax heading it sells under (D22-4). Null is not set: a dish
           in it with no rate of its own cannot be rung. */
       taxKind: string | null;
+      /** Prints on the Liquor bill when billed apart (279); alcohol always does. */
+      onLiquorBill: boolean;
       /** The default for everything in it. Null means nobody has said. */
       prepMinutes: number | null;
       /** Which course everything in here belongs to. Null is not part of
@@ -302,6 +304,7 @@ till.get("/:code/till/menu", async (c) => {
       if (!cat) {
         cat = {
           id: r.category_id, name: r.category, taxKind: r.tax_kind,
+          onLiquorBill: r.on_liquor_bill,
           prepMinutes: r.category_prep_minutes,
           course: r.category_course, items: [],
         };
@@ -987,6 +990,30 @@ till.post("/:code/till/menu/categories/:id/tax-kind", async (c) => {
     );
     if (!rows[0]) return refuse("No such category.");
     return { ok: true as const, name: rows[0].name, kind };
+  });
+
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
+});
+
+/* PRINTS ON THE LIQUOR BILL (Amrapali, 29 November; migration 279): a section
+   whose dishes go on the Liquor bill when food and liquor are billed apart -
+   cigarettes, say. Alcohol always does, whatever this says. */
+till.post("/:code/till/menu/categories/:id/liquor-bill", async (c) => {
+  const input = await c.req.json<{ on?: unknown }>().catch(() => ({} as { on?: unknown }));
+  if (typeof input.on !== "boolean") return c.json(refuse("On or off?"), 409);
+
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const { rows } = await client.query<{ name: string }>(
+      `update pos_menu_categories set on_liquor_bill = $3, updated_at = now()
+        where id = $1 and hotel_id = $2
+        returning name`,
+      [c.req.param("id"), hotelId, input.on],
+    );
+    if (!rows[0]) return refuse("No such category.");
+    return { ok: true as const, name: rows[0].name, onLiquorBill: input.on };
   });
 
   if (!result) return c.json({ error: "No such property." }, 404);
@@ -1771,6 +1798,7 @@ export async function readOrder(client: Client, orderId: string) {
     tip: string | null; tip_method: string | null;
     promotion_code: string | null; is_coupon: boolean | null;
     upi: { id: string; payee: string } | null;
+    auto_round: boolean; reasons: string[] | null;
   }>(
     /* The hotel's details travel WITH the order, the way the invoice
        carries its own. A bill printed today should still read the same
@@ -1821,7 +1849,13 @@ export async function readOrder(client: Client, orderId: string) {
             o.tip::text, o.tip_method, pr.code as promotion_code, pr.is_coupon,
             /* The UPI QR on an open bill (migration 275): the hotel's UPI ID
                and payee, to its own staff; null with none set. */
-            app.hotel_upi(o.hotel_id) as upi
+            app.hotel_upi(o.hotel_id) as upi,
+            /* Automatic round-off (192): card and UPI settle to the rupee too,
+               so the pay buttons say what will be taken (D27-400). */
+            h.pos_round_off = 'automatic' as auto_round,
+            /* The restaurant's ready-made reasons (278, UXO-09). */
+            (select r.reasons from pos_outlets r
+              where r.hotel_id = o.hotel_id and r.code = 'REST') as reasons
        from pos_orders o
        join pos_outlets ou on ou.id = o.outlet_id
        join hotels h on h.id = o.hotel_id
@@ -1852,7 +1886,7 @@ export async function readOrder(client: Client, orderId: string) {
     numbered_addons: LineAddons | null;
     extra_kind: "custom" | "numbered" | null;
     kot_no: number | null; kot_kind_id: string | null; kot_kind_name: string | null;
-    packing: boolean;
+    packing: boolean; on_liquor_bill: boolean;
   }>(
     `select l.id::text, l.name, l.qty::text, l.unit_price::text,
             l.tax_rate::text, l.tax_scheme, l.note, l.voided, l.kot_status,
@@ -1860,7 +1894,8 @@ export async function readOrder(client: Client, orderId: string) {
             l.parent_line_id::text, l.variation_id::text, l.addon_id::text,
             l.item_id::text, l.extra_choice_ids::text[] as extra_choice_ids,
             l.numbered_addons, l.extra_kind,
-            l.kot_no, k.id::text as kot_kind_id, k.name as kot_kind_name, l.packing
+            l.kot_no, k.id::text as kot_kind_id, k.name as kot_kind_name, l.packing,
+            app.pos_line_on_liquor_bill(l.id) as on_liquor_bill
        from pos_order_lines l
        left join staff s on s.id = l.added_by
        /* A sent line's kind; one sent before kinds were stamped (211) by its
@@ -1895,17 +1930,28 @@ export async function readOrder(client: Client, orderId: string) {
     [orderId]);
 
   /* Food and liquor on separate bills (the owner, 25 November): each
-     scheme's own figures, from the same split, so the two papers add up. */
-  const { rows: schemes } = await client.query<{
-    tax_scheme: "gst" | "vat"; net: string; discount: string; service: string; taxable: string; tax: string;
+     paper's share of the same split, so the two add up (279: a ticked
+     section such as Cigarettes goes on the Liquor bill with the alcohol). */
+  const { rows: partRows } = await client.query<{
+    part: "food" | "liquor"; tax_scheme: "gst" | "vat"; tax_rate: string;
+    net: string; discount: string; service: string; taxable: string; tax: string;
   }>(
-    `select t.tax_scheme, sum(t.rate_net)::text as net, sum(t.discount)::text as discount,
-            sum(t.taxable - t.rate_net + t.discount)::text as service,
-            sum(t.taxable)::text as taxable, sum(t.tax)::text as tax
-       from app.pos_order_by_tax($1) t
-      group by t.tax_scheme
-      order by t.tax_scheme`,
+    `select p.part, p.tax_scheme, p.tax_rate::text, p.net::text, p.discount::text,
+            p.service::text, p.taxable::text, p.tax::text
+       from app.pos_order_parts($1) p`,
     [orderId]);
+  const partOf = (part: "food" | "liquor") => {
+    const mine = partRows.filter((r) => r.part === part);
+    /* In paise, so the sum is not a float accident. */
+    const sum = (k: "net" | "discount" | "service" | "taxable" | "tax") =>
+      mine.reduce((t, r) => t + Math.round(Number(r[k]) * 100), 0) / 100;
+    return {
+      net: sum("net"), discount: sum("discount"), service: sum("service"),
+      taxable: sum("taxable"), tax: sum("tax"),
+      taxes: mine.filter((r) => Number(r.tax) !== 0)
+        .map((r) => ({ scheme: r.tax_scheme, rate: Number(r.tax_rate), tax: Number(r.tax) })),
+    };
+  };
 
   /* What was actually taken, and how. One row for an ordinary bill,
      several when the guest paid part cash and part card. Empty while the
@@ -1979,6 +2025,11 @@ export async function readOrder(client: Client, orderId: string) {
     couponCode: h.is_coupon ? h.promotion_code : null,
     /* The UPI QR on an open bill (migration 275); null: no QR. */
     upi: h.upi,
+    /* The hotel rounds every bill paid at the restaurant (not a room's or a
+       function's) to the rupee (192): what Card and UPI will take. */
+    autoRoundOff: h.auto_round,
+    /* The restaurant's ready-made reasons, offered as one tap (278); [] none. */
+    reasons: h.reasons ?? [],
     /* What was sent to the GM about it, and the answer (D27-363). */
     requests: (await client.query<{ id: string; kind: string; line_id: string | null; summary: string; status: string;
       decision_note: string | null; by: string | null }>(
@@ -2054,6 +2105,8 @@ export async function readOrder(client: Client, orderId: string) {
          (typed) or numbered (on a dish already sent). Null on a dish or a
          side. Its own quantity; the bill reads "+ Extra papad". */
       extra: l.extra_kind,
+      /* Prints on the Liquor bill when billed apart (279). */
+      onLiquorBill: l.on_liquor_bill,
     })),
     net: Number(total[0]!.net),
     /* The discount as APPLIED, which is what the arithmetic used. type and
@@ -2072,10 +2125,8 @@ export async function readOrder(client: Client, orderId: string) {
     tax: Number(total[0]!.tax),
     taxes: taxes.map((t) => ({ scheme: t.tax_scheme, rate: Number(t.tax_rate), tax: Number(t.tax) })),
     separateBills: h.separate_bills,
-    schemes: schemes.map((t) => ({
-      scheme: t.tax_scheme, net: Number(t.net), discount: Number(t.discount),
-      service: Number(t.service), taxable: Number(t.taxable), tax: Number(t.tax),
-    })),
+    /* The Food and Liquor bills' own figures and tax lines (279). */
+    parts: { food: partOf("food"), liquor: partOf("liquor") },
     gross: Number(total[0]!.gross),
     roundOff: Number(total[0]!.round_off),
     payable: Number(total[0]!.payable),
@@ -4609,6 +4660,15 @@ till.get("/:code/till/day-end", async (c) => {
       `select id, reason, detail from app.pos_day_end_blockers($1, $2::date)`,
       [outlet[0].id, businessDate],
     );
+    /* The open bills by id, so each blocker's bill number opens it on the
+       Till (UXO-24): at midnight nobody should hunt the floor for it. */
+    const { rows: openBills } = blockers.some((b) => b.id === "open_orders")
+      ? await client.query<{ id: string; order_no: string }>(
+        `select id::text, order_no from pos_orders
+          where outlet_id = $1 and business_date = $2::date and status = 'open'
+          order by order_no`,
+        [outlet[0].id, businessDate])
+      : { rows: [] };
 
     const { rows: movements } = await client.query<{
       id: string; kind: string; amount: string; reason: string;
@@ -4683,7 +4743,8 @@ till.get("/:code/till/day-end", async (c) => {
             .map(([k, v]) => [k, Number(v)])),
       },
       /* What a PERSON must decide before this can close. */
-      blockers,
+      blockers: blockers.map((b) => b.id === "open_orders"
+        ? { ...b, orders: openBills.map((o) => ({ id: o.id, orderNo: o.order_no })) } : b),
       /* Food struck after the kitchen had it, and why (D27-119). */
       struck,
       /* Paid bills voided (D27-324): left out of `summary`; their cash is
@@ -6810,10 +6871,13 @@ till.post("/:code/kitchen/lines/:lineId/:to", async (c) => {
     const hotelId = await hotelFor(client, c.req.param("code"));
     if (!hotelId) return null;
 
+    /* Ready back to the fire is the board's Undo (UXO-07, D27-400). Only
+       while the dish is the kitchen's or waiting at the pass: once the
+       waiter has taken it (served) it is not the kitchen's to move. */
     const { rowCount } = await client.query(
       `update pos_order_lines set kot_status = $1
         where id = $2 and hotel_id = $3 and not voided
-          and kot_status <> 'pending'`,
+          and kot_status in ('sent', 'preparing', 'ready')`,
       [to, c.req.param("lineId"), hotelId],
     );
     if (!rowCount) {
@@ -6830,25 +6894,44 @@ till.post("/:code/kitchen/lines/:lineId/:to", async (c) => {
    A dish the kitchen made Ready is the waiter's; "Taken" says they carried
    it, and it is served. Only a ready dish: one still cooking is not the
    waiter's to take, and one already taken is said so. The whole list is
-   checked before anything is written (MEMORY 243). */
+   checked before anything is written (MEMORY 243).
+
+   `undo: true` is the message's Undo (D27-400, wave 3): the same dishes back
+   to Ready, the exact reverse, by the same people - only while each is still
+   served, on a bill still open. Nothing else moves with it: served is no
+   money and takes no stock (the kitchen's issue is on Send). */
 till.post("/:code/till/orders/:id/taken", async (c) => {
-  const input = await c.req.json<{ lineIds?: unknown }>()
-    .catch(() => ({}) as { lineIds?: unknown });
+  const input = await c.req.json<{ lineIds?: unknown; undo?: unknown }>()
+    .catch(() => ({}) as { lineIds?: unknown; undo?: unknown });
   const lineIds = Array.isArray(input.lineIds)
     ? [...new Set(input.lineIds.filter((x): x is string => typeof x === "string"))] : [];
   if (lineIds.length === 0) return c.json(refuse("Which dishes?"), 409);
+  const undo = input.undo === true;
 
   const result = await withSession(c.get("subject"), async (client) => {
     const hotelId = await hotelFor(client, c.req.param("code"));
     if (!hotelId) return null;
     const orderId = c.req.param("id");
 
-    const { rows } = await client.query<{ id: string; name: string; kot_status: string; voided: boolean }>(
-      `select l.id::text, l.name, l.kot_status, l.voided
+    const { rows } = await client.query<{ id: string; name: string; kot_status: string; voided: boolean; open: boolean }>(
+      `select l.id::text, l.name, l.kot_status, l.voided, o.status = 'open' as open
          from pos_order_lines l join pos_orders o on o.id = l.order_id
         where l.id::text = any($3::text[]) and l.order_id = $1 and o.hotel_id = $2`,
       [orderId, hotelId, lineIds]);
     if (rows.length !== lineIds.length) return refuse("That dish is not on this order.");
+    if (undo) {
+      const notServed = rows.find((r) => r.voided || r.kot_status !== "served" || !r.open);
+      if (notServed) {
+        return refuse(!notServed.open
+          ? "This bill is closed: its dishes stay served."
+          : `${notServed.name} is not taken, so there is nothing to undo.`);
+      }
+      await client.query(
+        `update pos_order_lines set kot_status = 'ready'
+          where id::text = any($1::text[]) and order_id = $2`,
+        [lineIds, orderId]);
+      return { ok: true as const, ...(await readOrder(client, orderId))! };
+    }
     const notReady = rows.find((r) => r.voided || r.kot_status !== "ready");
     if (notReady) {
       return refuse(notReady.kot_status === "served"
@@ -6892,8 +6975,9 @@ const LONGEST_RUN = 100;
 async function restaurantFor(client: Client, hotelId: string) {
   const { rows } = await client.query<{
     id: string; name: string; packing_charge: string | null; service_charge_pct: string | null;
+    reasons: string[];
   }>(
-    `select id::text, name, packing_charge::text, service_charge_pct::text from pos_outlets
+    `select id::text, name, packing_charge::text, service_charge_pct::text, reasons from pos_outlets
       where hotel_id = $1 and code = $2 and is_active`,
     [hotelId, RESTAURANT],
   );
@@ -6963,7 +7047,9 @@ till.get("/:code/till/setup", async (c) => {
       restaurant: restaurant ? { name: restaurant.name, packingCharge: restaurant.packing_charge === null
         ? null : Number(restaurant.packing_charge),
         /* 264: the voluntary service charge, %; null is none (the default). */
-        serviceChargePct: restaurant.service_charge_pct === null ? null : Number(restaurant.service_charge_pct) } : null,
+        serviceChargePct: restaurant.service_charge_pct === null ? null : Number(restaurant.service_charge_pct),
+        /* 278: the ready-made reasons; [] none (the default). */
+        reasons: restaurant.reasons } : null,
       sections,
       waiters: w[0]!.n,
     };
@@ -7017,6 +7103,30 @@ till.post("/:code/till/setup/packing", async (c) => {
       "update pos_outlets set packing_charge = $3 where hotel_id = $1 and code = $2",
       [hotelId, RESTAURANT, amount === null ? null : Math.round(amount * 100) / 100]);
     return rowCount ? { ok: true as const } : refuse("Name the restaurant first.");
+  });
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
+});
+
+/* READY-MADE REASONS (278, UXO-09): the GM's own words for taking off a sent
+   dish, an NC, Close unpaid and a void, offered as one tap; none by default. */
+till.post("/:code/till/setup/reasons", async (c) => {
+  const input = await c.req.json<{ reasons?: unknown }>().catch(() => ({} as { reasons?: unknown }));
+  const typed = Array.isArray(input.reasons) ? input.reasons : null;
+  if (!typed || typed.some((r) => typeof r !== "string")) {
+    return c.json(refuse("The reasons are a list of words, one per line."), 409);
+  }
+  const reasons = [...new Set(typed.map((r) => (r as string).trim()).filter(Boolean))];
+  if (reasons.length > 20) return c.json(refuse("At most 20 reasons."), 409);
+  const long = reasons.find((r) => r.length > 60);
+  if (long) return c.json(refuse(`"${long.slice(0, 20)}..." is too long: 60 letters at most.`), 409);
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const { rowCount } = await client.query(
+      "update pos_outlets set reasons = $3 where hotel_id = $1 and code = $2",
+      [hotelId, RESTAURANT, reasons]);
+    return rowCount ? { ok: true as const, reasons } : refuse("Name the restaurant first.");
   });
   if (!result) return c.json({ error: "No such property." }, 404);
   return c.json(result, result.ok ? 200 : 409);

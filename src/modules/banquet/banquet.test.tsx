@@ -345,6 +345,33 @@ describe("one function", () => {
     expect(screen.queryByText("Change the hall price")).toBeNull();
   });
 
+  it("takes 43,000 typed with a comma as 43000, and a greyed Take payment says why (UXF-25)", async () => {
+    signedIn({ scope: {
+      staffId: "33333333-3333-3333-3333-333333333333", email: "owner@fidato.in",
+      fullName: "Group Owner", isGroupAdmin: true, hotels: [],
+    } });
+    const paid: unknown[] = [];
+    vi.spyOn(apiModule, "api").mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST" && url.endsWith("/payments")) {
+        paid.push(JSON.parse(String(init.body)));
+        return { ok: true } as never;
+      }
+      return aFunction({
+        status: "completed", bill: { charges: 60000, tax: 3000, paid: 20000, balance: 43000 },
+      }) as never;
+    });
+    eventPage();
+    fireEvent.click(await screen.findByText("Settle"));
+    const amount = await screen.findByLabelText("Amount");
+    fireEvent.change(amount, { target: { value: "" } });
+    expect(screen.getByText("Type the amount.")).toBeTruthy();
+    fireEvent.change(amount, { target: { value: "43,000" } });
+    expect(screen.queryByText("Type the amount.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Take payment" }));
+    await vi.waitFor(() => expect(paid).toHaveLength(1));
+    expect(paid[0]).toMatchObject({ amount: 43000 });
+  });
+
   it("says plainly when no restaurant order is charged to it", async () => {
     server({ [EVENT]: () => aFunction() });
     eventPage();

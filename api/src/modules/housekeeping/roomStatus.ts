@@ -3,6 +3,7 @@ import { withSession } from "../../auth.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import type { Client } from "../../db.ts";
 import { needsChecklist } from "./checklists.ts";
+import { may, roleAt } from "./repairRoles.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    A ROOM'S HOUSEKEEPING STATE, AND TAKING A ROOM OUT OF INVENTORY
@@ -46,6 +47,13 @@ async function resolve(client: Client, code: string) {
   return rows[0] ?? null;
 }
 
+/* Who may put a cleaned room back to dirty (UXF-22). There is no
+   housekeeping-supervisor role: the hotel manager stands for the supervisor. */
+export const BACK_TO_DIRTY = ["owner", "admin", "gm", "hotel_manager"] as const;
+export const BACK_TO_DIRTY_REFUSED =
+  "Putting a cleaned room back to dirty is for the owner, an administrator, the general "
+  + "manager or the hotel manager. Ask one of them.";
+
 const HOUSEKEEPING_IN: Record<string, string> = {
   clean: "clean",
   dirty: "dirty",
@@ -81,6 +89,15 @@ property.put("/:code/rooms/:number/housekeeping", async (c) => {
         allowed: false,
         reason: "This room is held out of service. Release it before cleaning it.",
       };
+    }
+    /* BACK TO DIRTY (UXF-22, the owner's D27-400 (8): "yes, for the
+       supervisor and GM"): a mis-tapped Clean or Inspected made a room
+       sellable, and the board could not take it back. Taking a cleaned room
+       back is a manager's, here and not only on the screen; a room already
+       dirty stays as it is for anybody. */
+    if (state === "dirty" && (room.housekeeping_status === "clean" || room.housekeeping_status === "inspected")
+        && !may(await roleAt(client, hotel.id), BACK_TO_DIRTY)) {
+      return { allowed: false, reason: BACK_TO_DIRTY_REFUSED };
     }
     if (state === "inspected" && room.housekeeping_status === "dirty") {
       return {

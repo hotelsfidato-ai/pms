@@ -13,7 +13,7 @@ export type ButtonVariant =
   | "danger"
   | "link";
 
-export type ButtonSize = "sm" | "md" | "lg" | "icon";
+export type ButtonSize = "sm" | "md" | "lg" | "xl" | "icon";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   /* Solid brand orange — one primary action per view.
@@ -57,6 +57,9 @@ const SIZES: Record<ButtonSize, string> = {
   sm: `h-8 px-3 text-sm gap-1.5 rounded-full ${TOUCH}`,
   md: `h-9 px-3.5 text-base gap-2 rounded-full ${TOUCH}`,
   lg: "h-11 px-5 text-md gap-2 rounded-full",
+  /* A fixed terminal's thumb (VIS-07): 64px tall, the Terminal's own height,
+     with a 20px label read at arm's length; the kit's disabled grey. */
+  xl: "h-16 px-6 text-xl font-semibold gap-2 rounded-full",
   icon: `h-9 w-9 rounded-full ${TOUCH} pointer-coarse:min-w-11`,
 };
 

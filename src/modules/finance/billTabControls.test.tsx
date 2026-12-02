@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import * as apiModule from "@/lib/api";
@@ -55,11 +55,15 @@ async function offered(role: Role) {
   await screen.findByText("Two coffees");
   await screen.findAllByText("Acme");
   const has = (name: string) => !!screen.queryByRole("button", { name });
-  const seen = {
-    charge: has("Add charge"), settle: has("Settle"), interim: has("Proforma bill"),
-    split: has("Split the bill"), checkOut: has("Check out"),
+  const buttons = {
+    charge: has("Add charge"), settle: has("Settle"), checkOut: has("Check out"),
     reverse: has("Reverse Two coffees"), move: has("Move Two coffees to another bill"),
   };
+  /* Proforma and Split are under More (2 December). */
+  const more = screen.queryByRole("button", { name: "More" });
+  if (more) { fireEvent.keyDown(more, { key: "Enter" }); await screen.findByRole("menu"); }
+  const inMore = (name: string) => !!screen.queryByRole("menuitem", { name });
+  const seen = { ...buttons, interim: inMore("Proforma bill"), split: inMore("Split the bill") };
   cleanup();
   return seen;
 }

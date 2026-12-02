@@ -3,14 +3,15 @@ import { useQuery, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "react-router";
 import { Plus, Trash2, AlertTriangle, ListPlus, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { money, moneyPrecise, dateShort } from "@/lib/format";
+import { LeaveGuard } from "@/components/app/LeaveGuard";
+import { money, moneyPrecise, dateShort, parseAmount } from "@/lib/format";
 import { useUi } from "@/lib/ui";
 import { useCurrentHotel, useRole, useSession } from "@/lib/session";
 import { payingWays } from "@/lib/rules";
 import { emailProblem, gstinProblem, phoneProblem } from "../../../../api/src/validate.ts";
 import {
   Page, PageHeader, Card, CardBody, CardHeader, Button, Field, fieldProps,
-  Input, NativeSelect, Skeleton, toast, Checkbox, Segmented, Switch, Textarea,
+  Input, NativeSelect, Skeleton, toast, Checkbox, Segmented, Switch, Textarea, Combobox,
 } from "@/components/ui";
 import { listAllRooms, getModules } from "@/data/repositories";
 import { getInventory, getTariff, type Tariff } from "@/modules/inventory";
@@ -39,7 +40,8 @@ import { assignRoom, assignableRooms, checkIn, earlyArrival } from "@/modules/fr
 
    The owner, 29 September: guest, dates, room type, rate, room number
    (optional), ID and advance on one page, and three buttons at the bottom
-   - "Save booking", "Save and assign room", "Check in now". A walk-in is
+   - "Save booking", "Save and assign room", "Check in now" (two since
+   D27-400 UXF-08: Save booking gives a picked room and says so). A walk-in is
    this page opened from an empty room: that room, today, one night, the
    Walk-in source. Company (with its GSTIN) and Notes fold open, each
    switched on or off per hotel in Settings (159, on until turned off).
@@ -141,6 +143,8 @@ export default function BookingPage() {
   const [search] = useSearchParams();
   const walkRoom = search.get("room");
   const walkDate = search.get("date");
+  /* ?walkin=1: a walk-in with no room picked yet, tonight (UXF-16). */
+  const walkInAsked = !walkRoom && !walkDate && search.get("walkin") === "1";
   /* "Book this lead" (D27-170): the leads view opens this page with a token. */
   const leadToken = search.get("lead");
   const [campaign, setCampaign] = useState("");
@@ -327,12 +331,16 @@ export default function BookingPage() {
       const walkIn = channels.data.find((s) => s.kind === "walk_in" && s.isActive);
       if (walkIn && walkDate === today) setBookingSourceId(walkIn.id);
     } else {
+      /* Walk-ins' New walk-in (UXF-16): tonight, the Walk-in source, no room yet. */
+      if (walkInAsked && !channels.data) return;
       setLines([newLine(types[0]!.id, 0)]);
+      const walkIn = channels.data?.find((s) => s.kind === "walk_in" && s.isActive);
+      if (walkInAsked && walkIn) setBookingSourceId(walkIn.id);
     }
     setSeeded(true);
-  }, [seeded, types, today, walkRoom, walkDate, rooms.data, channels.data]);
+  }, [seeded, types, today, walkRoom, walkDate, walkInAsked, rooms.data, channels.data]);
 
-  const isWalkIn = !!walkRoom && walkDate === today;
+  const isWalkIn = (!!walkRoom && walkDate === today) || walkInAsked;
 
   /* FROM AN ALLOTMENT OR THE WAITLIST (D27-383 item 8): the page opened
      with ?allotment= (an allotment's Book button) or ?waitlist= (an entry's
@@ -534,10 +542,12 @@ export default function BookingPage() {
   const isEarly = oneToday && (early.data?.isEarly ?? false);
   const picked = checkRooms.data?.find((r) => r.number === first?.room);
 
-  const advanceAmount = advance.trim() === "" ? null : Number(advance);
+  /* "1,500" is 1500 (D27-400 wave 2, the money boxes' one reader). */
+  const advanceRead = parseAmount(advance);
+  const advanceAmount = advance.trim() === "" ? null : advanceRead;
   /* No hold on cash (D27-200): the taker's drawer opens by itself on the
      first cash after the night audit, so the payment door never refuses it. */
-  const advanceProblem = advanceAmount !== null && !(Number.isFinite(advanceAmount) && advanceAmount > 0)
+  const advanceProblem = advance.trim() !== "" && !(advanceRead !== null && advanceRead > 0)
     ? "An advance is an amount above 0." : null;
 
   /* RULE 6: a button that cannot be used says why, under it. */
@@ -550,32 +560,75 @@ export default function BookingPage() {
     businessSource: ["The business source", sourceChosen], salesPerson: ["The sales person", salesPerson],
   };
   /* D27-392: a normal guest is never asked a business source. */
-  const missing = (rules?.requiredBookingFields ?? [])
-    .find((k) => !required[k]?.[1]?.trim() && (k !== "businessSource" || companyGuest));
+  const isRequired = (k: string) => (rules?.requiredBookingFields ?? []).includes(k);
+  const need = (k: string) => isRequired(k) && (k !== "businessSource" || companyGuest)
+    && !required[k]?.[1]?.trim() ? `${required[k]![0]} is needed for a booking at this hotel.` : null;
 
-  const saveReason =
-    !guestName.trim() ? "Type the guest's name."
-      /* X-2 (round D): the server's own phone and email rules, said first. */
-      : (missing ? `${required[missing]![0]} is needed for a booking at this hotel.` : null)
-      ?? phoneProblem(phone) ?? emailProblem(email)
-      ?? (show.company && companyGuest
-        ? (!companyName.trim() ? "Type the company's name."
-          : !companyGstin.trim() ? "Type the company's GSTIN." : gstinProblem(companyGstin))
-        : null)
-      ?? (!bookingSourceId ? "Choose the booking source."
-        : lines.length === 0 ? "Add a room."
-          : (dayUse && lines.some((l) => !l.comp && !(Number(l.rate) > 0)) ? "Type the day-use price." : null)
-            ?? discountProblem
-            ?? (show.company && billTo === "company" && !companyId ? "Choose the company." : null)
-            ?? (salesPick === OTHER && !salesOther.trim() ? "Type the sales person's name." : null)
-            ?? lines.map((l, i) => {
-              const s = splits[i]?.data;
-              return inclusive(l, i) && !l.comp && s && !s.ok ? s.reason : null;
-            }).find((r) => r !== null)
-            ?? advanceProblem);
-  const assignReason =
-    waiting ? "A booking waiting for the hotel gets its room once it is confirmed."
-      : !lines.some((l) => l.rooms === 1 && l.room) ? "Pick a room." : null;
+  /* BESIDE THE FIELD, ONCE TOUCHED (UXF-06, PAT-22): each box's own problem
+     under it once the clerk has left it, or once they press the reason
+     under the buttons - never while the first digits are still being typed.
+     The reason under the buttons stays, the first of them. */
+  const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set());
+  const [tried, setTried] = useState(false);
+  const leave = (k: string) => () => setTouched((t) => (t.has(k) ? t : new Set(t).add(k)));
+  const problem = {
+    name: !guestName.trim() ? "Type the guest's name." : null,
+    phone: need("phone") ?? phoneProblem(phone),
+    email: need("email") ?? emailProblem(email),
+    gstin: !companyGstin.trim() ? "Type the company's GSTIN." : gstinProblem(companyGstin),
+    companyName: !companyName.trim() ? "Type the company's name." : null,
+    source: !bookingSourceId ? "Choose the booking source." : null,
+    billCompany: show.company && billTo === "company" && !companyId ? "Choose the company." : null,
+    salesOther: salesPick === OTHER && !salesOther.trim() ? "Type the sales person's name." : null,
+    address: need("address"), expectedArrival: need("expectedArrival"),
+    marketSegment: need("marketSegment"), businessSource: need("businessSource"), salesPerson: need("salesPerson"),
+    advance: advanceProblem,
+  };
+  const said = (k: keyof typeof problem) =>
+    (tried || touched.has(k)) && problem[k] ? problem[k]! : undefined;
+  /* SECTIONS OPEN THEMSELVES (UXF-07) for a field the hotel requires, or
+     one whose problem is showing. */
+  const openMore = isRequired("address") || !!said("address");
+  const openDetails = ["expectedArrival", "marketSegment", "salesPerson"].some(isRequired)
+    || (companyGuest && isRequired("businessSource"))
+    || !!(said("salesOther") ?? said("marketSegment") ?? said("expectedArrival") ?? said("salesPerson") ?? discountProblem);
+  const showProblems = () => {
+    setTried(true);
+    /* After the folds have opened: the first box in trouble, in view. */
+    requestAnimationFrame(() => {
+      const first = document.querySelector<HTMLElement>("[data-booking-form] [aria-invalid='true']");
+      first?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      first?.focus({ preventScroll: true });
+    });
+  };
+
+  /* Every problem, in the order the line under the buttons names them: the
+     first is said, and the count when there are more ("3 things to fix",
+     UXF-06's summary). */
+  const fixes = [
+    !guestName.trim() ? "Type the guest's name." : null,
+    /* X-2 (round D): the server's own phone and email rules, said first. */
+    ...(rules?.requiredBookingFields ?? []).map(need),
+    phoneProblem(phone), emailProblem(email),
+    ...(show.company && companyGuest
+      ? [!companyName.trim() ? "Type the company's name."
+        : !companyGstin.trim() ? "Type the company's GSTIN." : gstinProblem(companyGstin)]
+      : []),
+    !bookingSourceId ? "Choose the booking source." : null,
+    lines.length === 0 ? "Add a room." : null,
+    dayUse && lines.some((l) => !l.comp && !(Number(l.rate) > 0)) ? "Type the day-use price." : null,
+    discountProblem,
+    show.company && billTo === "company" && !companyId ? "Choose the company." : null,
+    salesPick === OTHER && !salesOther.trim() ? "Type the sales person's name." : null,
+    ...lines.map((l, i) => {
+      const s = splits[i]?.data;
+      return inclusive(l, i) && !l.comp && s && !s.ok ? s.reason : null;
+    }),
+    advanceProblem,
+  ].filter((r): r is string => !!r);
+  const saveReason = fixes[0] ?? null;
+  /* The rooms a save gives (D27-163): none while waiting for the hotel. */
+  const givenRooms = waiting ? [] : lines.filter((l) => l.rooms === 1 && l.room).map((l) => l.room);
   const checkInReason =
     waiting ? "A booking waiting for the hotel is checked in once it is confirmed."
       : !arrivesToday ? "Check in now is for an arrival today."
@@ -601,6 +654,7 @@ export default function BookingPage() {
     setLines([]); setSeeded(false); setDiscountMode("none"); setDiscountPct(""); setDiscountReason("");
     setPromotionId(""); setNotes(""); setAdvance(""); setAdvanceBy(rules?.defaultPaymentMethod ?? "Cash"); setPrepaid(true);
     setEarlyReason(""); setWaiveEarly(false); setCampaign("");
+    setTouched(new Set()); setTried(false);
     /* Not from the allotment or the entry any more, and not filled from them again. */
     setMadeFrom({});
     if (today) { setFrom(today); setTo(addDays(today, 1)); }
@@ -729,7 +783,8 @@ export default function BookingPage() {
       <Page>
         <PageHeader title="New booking"
           description="One guest, one set of nights. Save it, give it a room, or check them in." />
-        <BookedCard hotelId={hotelId} booked={booked} today={today ?? ""} onAnother={reset} />
+        <BookedCard hotelId={hotelId} booked={booked} today={today ?? ""} onAnother={reset}
+          {...(booked.arrivesToday ? { guestId } : {})} />
       </Page>
     );
   }
@@ -737,13 +792,19 @@ export default function BookingPage() {
   const company = (billable.data ?? []).find((c) => c.id === companyId) ?? null;
   const setLine = (key: number, next: Line) =>
     setLines((ls) => ls.map((l) => (l.key === key ? next : l)));
+  /* Half-typed: leaving asks first (PAT-15). The rooms and dates alone
+     are not, since a link from the Calendar fills them in. */
+  const typed = [guestName, phone, email, companyName, groupName, notes, specialRequest, advance]
+    .some((v) => v.trim() !== "");
 
   return (
     <Page>
+      <LeaveGuard when={typed && !saving} />
       <PageHeader
         title="New booking"
         description={isWalkIn
-          ? `A walk-in into room ${walkRoom}. Check them in, or save the booking.`
+          ? walkRoom ? `A walk-in into room ${walkRoom}. Check them in, or save the booking.`
+            : "A walk-in, tonight. Pick their room, then check them in, or save the booking."
           : "One guest, one set of nights. Save it, give it a room, or check them in."}
       />
       {lead.error && (
@@ -768,7 +829,7 @@ export default function BookingPage() {
         </p>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]" data-booking-form>
         <div className="space-y-3">
           <Card>
             <CardHeader title="Guest" />
@@ -785,25 +846,26 @@ export default function BookingPage() {
                     </NativeSelect>
                   )}
                 </Field>
-                <Field label="Full name" required>
+                <Field label="Full name" required error={said("name")}>
                   {(f) => (
-                    <Input {...fieldProps(f)} value={guestName} autoFocus={!!walkRoom}
-                      onChange={(e) => setGuestName(e.target.value)}
+                    <Input {...fieldProps(f)} value={guestName} autoFocus={!!walkRoom || walkInAsked} maxLength={120}
+                      onChange={(e) => setGuestName(e.target.value)} onBlur={leave("name")}
                       placeholder="Anil Sharma" className="h-12 text-base" />
                   )}
                 </Field>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Phone" hint="Needed for online check-in and WhatsApp.">
+                <Field label="Phone" hint="Needed for online check-in and WhatsApp."
+                  required={isRequired("phone")} error={said("phone")}>
                   {(f) => (
                     <Input {...fieldProps(f)} value={phone} type="tel"
-                      onChange={(e) => { setPhone(e.target.value); setReturning(null); }}
+                      onChange={(e) => { setPhone(e.target.value); setReturning(null); }} onBlur={leave("phone")}
                       className="h-12 text-base" />
                   )}
                 </Field>
-                <Field label="Email">
+                <Field label="Email" required={isRequired("email")} error={said("email")}>
                   {(f) => (
-                    <Input {...fieldProps(f)} value={email} type="email"
+                    <Input {...fieldProps(f)} value={email} type="email" onBlur={leave("email")}
                       onChange={(e) => { setEmail(e.target.value); setReturning(null); }}
                       className="h-12 text-base" />
                   )}
@@ -836,9 +898,9 @@ export default function BookingPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="GSTIN" required
                   hint="The tax invoice is made out to the company. The guest still pays."
-                  error={companyGstin.trim().length === 15 ? gstinProblem(companyGstin) ?? undefined : undefined}>
+                  error={companyGstin.trim().length === 15 ? gstinProblem(companyGstin) ?? undefined : said("gstin")}>
                   {(f) => (
-                    <Input {...fieldProps(f)} value={companyGstin} maxLength={15}
+                    <Input {...fieldProps(f)} value={companyGstin} maxLength={15} onBlur={leave("gstin")}
                       onChange={(e) => {
                         const v = e.target.value.toUpperCase();
                         setCompanyGstin(v);
@@ -851,9 +913,9 @@ export default function BookingPage() {
                       className="h-12 text-base tabular uppercase" data-guest-gstin />
                   )}
                 </Field>
-                <Field label="Company name" required>
+                <Field label="Company name" required error={said("companyName")}>
                   {(f) => (
-                    <Input {...fieldProps(f)} value={companyName} maxLength={120}
+                    <Input {...fieldProps(f)} value={companyName} maxLength={120} onBlur={leave("companyName")}
                       onChange={(e) => setCompanyName(e.target.value)} className="h-12 text-base" />
                   )}
                 </Field>
@@ -919,10 +981,10 @@ export default function BookingPage() {
                   )}
                 </Field>
               </div>
-              <Field label="Booking source" required
+              <Field label="Booking source" required error={said("source")}
                 hint="How it reached us. It cannot be filled in later.">
                 {(f) => (
-                  <NativeSelect {...fieldProps(f)} value={bookingSourceId}
+                  <NativeSelect {...fieldProps(f)} value={bookingSourceId} onBlur={leave("source")}
                     onChange={(e) => setBookingSourceId(e.target.value)} className="h-12 text-base">
                     {/* The blank is not an answer: a list that opens on Agoda
                         gets Agoda on bookings from anywhere. */}
@@ -989,7 +1051,7 @@ export default function BookingPage() {
           <Card>
             <CardHeader title="ID"
               description={arrivesToday
-                ? "Recorded by Check in now. Save booking keeps only the nationality."
+                ? "Recorded by Check in now, or by Check in after Save booking. Save booking keeps only the nationality."
                 : "The document is taken when they check in."} />
             <CardBody className="space-y-4">
               <GuestIdFields value={guestId} onChange={setGuestId} today={today ?? ""}
@@ -1025,9 +1087,9 @@ export default function BookingPage() {
               description="Held as the guest's credit until the nights are charged." />
             <CardBody>
               <div className="grid gap-3 grid-cols-2">
-                <Field label="Amount">
+                <Field label="Amount" error={said("advance")}>
                   {(f) => (
-                    <Input {...fieldProps(f)} type="number" inputMode="decimal" min={0}
+                    <Input {...fieldProps(f)} numeric inputMode="decimal" onBlur={leave("advance")}
                       value={advance} placeholder="-" onChange={(e) => setAdvance(e.target.value)}
                       className="h-12 text-base tabular" />
                   )}
@@ -1046,16 +1108,16 @@ export default function BookingPage() {
             </CardBody>
           </Card>
 
-          <Fold title="More about the guest">
+          <Fold title="More about the guest" open={openMore}>
             <Switch checked={offersAgreed} onCheckedChange={setOffersAgreed}
               label="Guest agreed to offers"
               description="Ask them. Unticked, no offers are sent. Kept against this phone and email at every hotel of the group." />
             <Switch checked={singleLady} onCheckedChange={setSingleLady}
               label="Woman travelling alone"
               description="Placed away from stairwells and service corridors. Not announced at the desk." />
-            <Field label="Address">
+            <Field label="Address" required={isRequired("address")} error={said("address")}>
               {(f) => (
-                <Input {...fieldProps(f)} value={addressLine}
+                <Input {...fieldProps(f)} value={addressLine} onBlur={leave("address")}
                   onChange={(e) => setAddressLine(e.target.value)} className="h-12 text-base" />
               )}
             </Field>
@@ -1087,7 +1149,7 @@ export default function BookingPage() {
             </div>
           </Fold>
 
-          <Fold title="Booking details">
+          <Fold title="Booking details" open={openDetails}>
             <Field label="The booking"
               hint={waiting
                 ? "Waiting holds the room and sends the guest nothing until it is confirmed."
@@ -1102,10 +1164,10 @@ export default function BookingPage() {
               )}
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Expected check-in"
+              <Field label="Expected check-in" required={isRequired("expectedArrival")} error={said("expectedArrival")}
                 hint={`If they said. The hotel's check-in is ${hotel?.checkInTime ?? "-"}.`}>
                 {(f) => (
-                  <Input {...fieldProps(f)} type="time" value={expected}
+                  <Input {...fieldProps(f)} type="time" value={expected} onBlur={leave("expectedArrival")}
                     onChange={(e) => setExpected(e.target.value)} className="h-12 text-base" />
                 )}
               </Field>
@@ -1121,9 +1183,10 @@ export default function BookingPage() {
               {/* D27-392: a company guest's only, starting on that company; the
                   list is Companies and agents, then the names on past bookings. */}
               {companyGuest && (
-              <Field label="Business source" hint="The company or agent behind the booking. It starts on the guest's company.">
+              <Field label="Business source" hint="The company or agent behind the booking. It starts on the guest's company."
+                required={isRequired("businessSource")} error={said("businessSource")}>
                 {(f) => (
-                  <NativeSelect {...fieldProps(f)} value={sourceChosen}
+                  <NativeSelect {...fieldProps(f)} value={sourceChosen} onBlur={leave("businessSource")}
                     onChange={(e) => setBusinessSource(e.target.value)} className="h-12 text-base">
                     <option value="">None</option>
                     {/* Keyed by the name: the accounts report's id is a slug of
@@ -1137,9 +1200,9 @@ export default function BookingPage() {
               </Field>
               )}
               {/* Blank is "unknown", never "Other" - the walk-in's rule. */}
-              <Field label="Market segment">
+              <Field label="Market segment" required={isRequired("marketSegment")} error={said("marketSegment")}>
                 {(f) => (
-                  <NativeSelect {...fieldProps(f)} value={marketSegment}
+                  <NativeSelect {...fieldProps(f)} value={marketSegment} onBlur={leave("marketSegment")}
                     onChange={(e) => setMarketSegment(e.target.value)} className="h-12 text-base">
                     <option value="">-</option>
                     {/* The hotel's own list (192, D27-260); the five built in until it loads. */}
@@ -1149,10 +1212,10 @@ export default function BookingPage() {
                 )}
               </Field>
             </div>
-            <Field label="Sales person">
+            <Field label="Sales person" required={isRequired("salesPerson")} error={said("salesPerson")}>
               {(f) => (
                 <div className="flex gap-2">
-                  <NativeSelect {...fieldProps(f)} value={salesPick}
+                  <NativeSelect {...fieldProps(f)} value={salesPick} onBlur={leave("salesPerson")}
                     onChange={(e) => setSalesPick(e.target.value)}
                     className="h-12 text-base flex-1 min-w-0">
                     <option value="">None</option>
@@ -1171,9 +1234,9 @@ export default function BookingPage() {
               )}
             </Field>
             {salesPick === OTHER && (
-              <Field label="Sales person's name" required>
+              <Field label="Sales person's name" required error={said("salesOther")}>
                 {(f) => (
-                  <Input {...fieldProps(f)} value={salesOther}
+                  <Input {...fieldProps(f)} value={salesOther} onBlur={leave("salesOther")}
                     onChange={(e) => setSalesOther(e.target.value)} className="h-12 text-base" />
                 )}
               </Field>
@@ -1189,7 +1252,7 @@ export default function BookingPage() {
           </Fold>
 
           {show.company && (
-            <Fold title="Company">
+            <Fold title="Company" open={!!said("billCompany")}>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Bill to">
                   {() => (
@@ -1201,15 +1264,15 @@ export default function BookingPage() {
                   )}
                 </Field>
                 {billTo === "company" && (
-                  <Field label="Company" required>
+                  <Field label="Company" required error={said("billCompany")}>
+                    {/* Searchable (PAT-05, D27-400): the GSTIN under each
+                        name, so the bill goes to the right company. */}
                     {(f) => (
-                      <NativeSelect {...fieldProps(f)} value={companyId}
-                        onChange={(e) => setCompanyId(e.target.value)} className="h-12 text-base">
-                        <option value="">Choose one…</option>
-                        {(billable.data ?? []).map((cmp) => (
-                          <option key={cmp.id} value={cmp.id}>{cmp.name}</option>
-                        ))}
-                      </NativeSelect>
+                      <Combobox id={f.id} invalid={f.invalid} value={companyId}
+                        onChange={(v) => { setCompanyId(v); leave("billCompany")(); }}
+                        placeholder="Choose one…" searchPlaceholder="Search companies" className="h-12"
+                        loading={billable.isLoading} error={billable.error}
+                        options={(billable.data ?? []).map((cmp) => ({ value: cmp.id, label: cmp.name, description: cmp.gstin ?? undefined }))} />
                     )}
                   </Field>
                 )}
@@ -1253,19 +1316,17 @@ export default function BookingPage() {
           advance={advanceProblem ? null : advanceAmount} />
       </div>
 
-      {/* THE THREE BUTTONS, at the bottom (D27-158). The one filled button is
-          the job the page was opened for: a walk-in's check-in, else saving. */}
+      {/* THE TWO BUTTONS, at the bottom (D27-158). The one filled button is
+          the job the page was opened for: a walk-in's check-in, else saving.
+          "Save and assign room" did what Save booking does - a picked room is
+          given on every save - so it went (UXF-08); Save booking names it. */}
       <div className="mt-3 space-y-2" data-booking-actions>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2">
           <Button variant={isWalkIn ? "secondary" : "primary"} className="h-12 text-base"
             loading={saving} disabled={saving || saveReason !== null}
             onClick={() => void submit(false)}>
-            Save booking
-          </Button>
-          <Button variant="secondary" className="h-12 text-base"
-            loading={saving} disabled={saving || saveReason !== null || assignReason !== null}
-            onClick={() => void submit(false)}>
-            Save and assign room
+            {givenRooms.length === 0 ? "Save booking"
+              : `Save booking and give room${givenRooms.length > 1 ? "s" : ""} ${givenRooms.join(", ")}`}
           </Button>
           <Button variant={isWalkIn ? "primary" : "secondary"} className="h-12 text-base"
             loading={saving} disabled={saving || saveReason !== null || checkInReason !== null}
@@ -1274,12 +1335,15 @@ export default function BookingPage() {
           </Button>
         </div>
         <div className="text-sm text-grey-600 space-y-0.5" data-booking-reasons>
-          {saveReason ? <p>{saveReason}</p> : (
-            <>
-              {assignReason && <p>Save and assign room: {assignReason}</p>}
-              {checkInReason && <p>Check in now: {checkInReason}</p>}
-            </>
-          )}
+          {/* The first problem; pressed, every box in trouble says its own,
+              and the first comes into view (UXF-06). */}
+          {saveReason ? (
+            <button type="button" onClick={showProblems}
+              className="text-left underline underline-offset-4 hover:text-ink-900 cursor-pointer
+                         rounded-sm focus-visible:outline-2 focus-visible:outline-brand-orange">
+              {fixes.length > 1 && `${fixes.length} things to fix · `}{saveReason}
+            </button>
+          ) : checkInReason && <p>Check in now: {checkInReason}</p>}
         </div>
         {overLimit && (
           <OverLimit reason={overLimit.reason} mayAllow={keeper} allowReason={allowReason}
@@ -1315,9 +1379,11 @@ function OverLimit({ reason, mayAllow, allowReason, onReason, saving, onAllow }:
     <div className="rounded-lg border border-grey-200 bg-grey-50 p-3 space-y-2" data-over-limit>
       <p className="text-base text-ink-900">{reason}</p>
       {mayAllow ? (
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Input aria-label="Why it is allowed" placeholder="Why it is allowed"
-            value={allowReason} onChange={(e) => onReason(e.target.value)} />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          {/* A visible label (UXF-33): it is an audit field. */}
+          <Field label="Why it is allowed" className="flex-1">
+            {(f) => <Input {...fieldProps(f)} value={allowReason} onChange={(e) => onReason(e.target.value)} />}
+          </Field>
           <Button variant="secondary" loading={saving} disabled={saving || !allowReason.trim()}
             onClick={onAllow}>
             Allow, with reason
@@ -1335,9 +1401,17 @@ function OverLimit({ reason, mayAllow, allowReason, onReason, saving, onAllow }:
 /* ── A fold-open section (D27-158) ────────────────────────────────
    The browser's own <details>: keyboard, screen reader and the open state
    come with it. Closed until the clerk needs it. */
-function Fold({ title, children }: { title: string; children: ReactNode }) {
+function Fold({ title, children, open: must = false }: {
+  title: string; children: ReactNode;
+  /** Opens it, when it holds a required field or a problem (UXF-07); the
+      clerk may still close it, and it never snaps shut by itself. */
+  open?: boolean;
+}) {
+  const [open, setOpen] = useState(must);
+  useEffect(() => { if (must) setOpen(true); }, [must]);
   return (
-    <details className="group bg-white border border-grey-200 rounded-lg">
+    <details className="group bg-white border border-grey-200 rounded-lg" open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="flex items-center gap-2 px-4 py-3.5 min-h-12 cursor-pointer list-none
         [&::-webkit-details-marker]:hidden">
         <span className="text-md font-semibold text-ink-900">{title}</span>
@@ -1569,12 +1643,20 @@ function Discount({
       </Field>
       {(mode === "hand" || mode === "rupees") && (
         <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2">
-          <Input type="number" inputMode="decimal" min={0} max={mode === "hand" ? FREEHAND_CAP : undefined}
-            aria-label={mode === "hand" ? "Discount percent" : "Rupees off each night"}
-            placeholder={mode === "hand" ? "%" : "₹ a night"}
-            value={pct} onChange={(e) => onPct(e.target.value)} className="h-11 text-base tabular" />
-          <Input aria-label="Why" placeholder="Why"
-            value={reason} onChange={(e) => onReason(e.target.value)} className="h-11 text-base" />
+          {/* Visible labels (UXF-33): a placeholder went as typing began. */}
+          <Field label={mode === "hand" ? "Percent" : "₹ a night"}>
+            {(f) => (
+              <Input {...fieldProps(f)} type="number" inputMode="decimal" min={0}
+                max={mode === "hand" ? FREEHAND_CAP : undefined}
+                value={pct} onChange={(e) => onPct(e.target.value)} className="h-11 text-base tabular" />
+            )}
+          </Field>
+          <Field label="Reason for the discount">
+            {(f) => (
+              <Input {...fieldProps(f)} value={reason} onChange={(e) => onReason(e.target.value)}
+                className="h-11 text-base" />
+            )}
+          </Field>
         </div>
       )}
       {mode === "promotion" && (

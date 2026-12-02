@@ -21,6 +21,8 @@ export { getStayView } from "./data/stayview";
 export type { ChartRoom } from "./data/stayview";
 export { LateCheckOutFlow } from "./flows/LateCheckOutFlow";
 export { LeavingEarlyStep } from "./flows/LeavingEarlyStep";
+/* UXF-09: New booking's Booked card checks in in place, with the ID typed. */
+export { CheckInFlow } from "./flows/CheckInFlow";
 /* D27-163: the one page (reservations' New booking) checks a guest in and
    adds the stay's extras through front desk's own doors, not copies. */
 export { checkIn, assignableRooms } from "./data/operations";

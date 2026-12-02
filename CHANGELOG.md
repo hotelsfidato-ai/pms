@@ -50,6 +50,33 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-11-25 · The HP laptop as the server's monitor screen (the owner, D27-401)
+
+**Asked for:** "my HP is the monitor for the server": a password sign-in, then the
+server's requests, storage, usage, error rate and crash reports; and the machine the
+owner deploys from. "Yes, prepare them."
+
+**Shipped**
+- `deploy/MONITOR-SCREEN.md`: the owner's steps A1-A8, each labelled with where it
+  runs. Netdata on the server bound to `127.0.0.1`, telemetry off, never connected
+  to its cloud. The HP reaches it through an SSH tunnel whose key is limited to
+  `permitopen="127.0.0.1:19999"` with no shell, and opens the page full screen at
+  sign-in. Optional read-only `pg_monitor` login for the database's charts. A
+  separate passphrase key for deploying. Undo steps.
+- `deploy/README.md` "Watching it" names it.
+- Chosen over Tailscale on the server (offered first in chat): the tunnel needs no
+  new port, no firewall change and nothing more installed on the server.
+
+**Proved**
+- Nothing run: no server step was typed, and gates were not run. It is a docs-only
+  change, and release 24's gate run was under way on this PC (MEMORY 483).
+
+**Left open**
+- Every step is the owner's to type. A3 (nginx log readable by `netdata`) and the
+  Netdata page's cloud sign-in prompt are not yet seen on the real server.
+
+---
+
 ## 2026-11-21, later · Book retakes 2 and the videos after them (the owner, D27-399)
 
 **Asked for:** "Do the recommended thing and do all the changes and finish the videos."
@@ -111,6 +138,106 @@ changed chapter's contact sheets before copying it to final.
 **Left open:** the book faults above (retakes); nothing pushed, nothing deployed.
 
 **Commits:** PMS `1a96a72c … 845bccd1` and this one; videos `f28c3c66 … 1eb5f340`.
+
+---
+
+## 2026-11-29 · Amrapali's four asks, the training guide, release 26 (the owner, 29 November)
+
+**Asked for:** the hotel's WhatsApp: a day-wise Manager report to download; cigarettes on the liquor bill; an
+itemised sale report; a cashier login for orders and billing only. "Check if this is completed and make me a guide
+... to be sent to the client for training"; then the release 26 steps.
+
+**Shipped**
+- Manager report: an As on day box; every download uses that day (no server change needed; a past-day API test).
+- Cigarettes: `pos_menu_categories.on_liquor_bill` (migration 279), `app.pos_line_on_liquor_bill` and
+  `app.pos_order_parts` (food and liquor parts to the paisa), the Menu's tick, the slips with GST beside VAT.
+- Item sales (release 23) and the Waiter role already answered the other two.
+- The training guide PDF (7 pages, `.local/guide/`), with pictures from practice copies.
+- Pictures: ~35 retaken after Waves 1-3 (a84d29 lane) and A11-04, A11-05, A8-34 (long, arrow 8).
+- Release 26 = 6b4a2adf, website `index-BBdEJGK1.js`, steps `.local/release-26-steps.md`.
+
+**Found**
+- The local Postgres stopped twice when a session ended (MEMORY 485).
+- A section added straight in the database does not show on the Menu until the browser's offline copy refreshes;
+  through the screen it shows at once (not a fault for the hotel).
+
+**Proved**
+- Gates on 6b4a2adf, first run: all exit 0 (see HANDOVER).
+
+**Left open**
+- The owner's release 26 (A1-A8, B1, B2, C1); Amrapali's GM ticks Cigarettes; A4 Bill-tab pictures, A3-T11, A5-T6,
+  A7's card and A11-39 need a fresh demo stay or a night audit.
+
+**Commits:** `98bb1865 5ad97288 6b4a2adf 40b09dbb 2bb35687`
+
+---
+
+## 2026-11-25 · Waves 1 to 3 of the council's plan, built while the owner was away (D27-400)
+
+**Asked for:** "go with the council, start wave 1 after release 24"; then "start everything. Don't ask for permission.
+Don't stop in waves ... just build everything"; "send me the release steps when everything is done".
+
+**Shipped** (nine helper copies, merged one by one; details in each module's CHANGELOG, 25 November)
+- Wave 1: security code (SEC-38, 06 with migration 277, 12, 37, 13, 25, 21) plus the logo and nginx follow-ups
+  (9d3a16cc); the front desk and shared UI (error screen, dialogs keep work and stop jumping, Leave without saving,
+  parseAmount, room move asks, Ctrl+K by room, 44px/16px boxes); the restaurant and stores (Terminal prints, amounts
+  and Cash given, one trip a dish, live channel, the strike gap, day-end count kept, Close the day asks, counts ask).
+- Wave 2: the restaurant (More menu, settle from Tables, Close early owner/Admin/GM on the server too, the GM's
+  reasons with migration 278, the bill tab on iPads, split on the Terminal, round-off on card and UPI); the shared
+  parts (Toast actions, kitchen board optimistic with Undo on Ready and a server rule, Housekeeping and In house
+  faster, chime and tab count, Page not found, Ctrl+K by any room, the data router so Back asks); the front desk
+  (Take payment and check out, quick check-out, form problems by the field, Check in in place, room tiles, one Save,
+  Back to dirty on the server, Add charge with no category, the advance reads 1,500).
+- Wave 3: the restaurant (labels, Enter, large Terminal buttons, search and chips, the phone pad, Change outlet asks,
+  Approvals, day-end links, Receive remembers this tab's supplier, Undo on Taken); the shared parts (plain errors,
+  tabular figures, menus from their button, / and actions in Ctrl+K, empty lists with a next step, confirm before
+  deleting in Settings, searchable company picker, sidebar contrast, tap-to-see why greyed); the front desk (calm
+  in-house card, consent shown, New booking and New walk-in buttons, Calendar date, sortable lists, guests by phone,
+  labels, filters kept on Back, a dash at night audit, only the balance bold, names capped on screen, Move before
+  arrival, a dash for a missing price).
+- Manual words in A0-A17 and manual.html rebuilt (fac7eb37). Pictures NOT retaken: each lane listed its stale ones.
+
+**Found**
+- Any waiter could close the restaurant early on the server (fixed, Wave 2); the kitchen could pull back a dish the
+  waiter had taken (fixed); a helper ran `npx eslint`, which downloaded a package (MEMORY 484).
+
+**Proved**
+- Each lane's tests as run (reported in each module's CHANGELOG); both type checks clean after every merge; the
+  changed screens opened on the release copy (Till with More and the pay amounts, Restaurant/Bar chips, the Bill tab's
+  Take payment and check out with a stray click not closing it, Page not found, the Till at 375 px with 16 px boxes).
+  Full gates on release/r25: see HANDOVER.
+
+**Left open**
+- Retake the stale manual pictures (the lanes' lists); MOT-05's pulse; Undo on a strike and on Clear (new rules);
+  the Approvals badge; the "2 things to fix" count; Guest 360 from the Guests list.
+
+---
+
+## 2026-11-25 · Food and liquor on separate bills, release 24 ready; the council's UX and security plan (the owner)
+
+**Asked for:** "Few guests want separate bill for liquor & food ... start this in locals"; "send me the release 24
+steps when checks pass"; a code map of every file; then a council of agents to weigh the owner's pasted UX, design,
+motion and security lists into a plan ("go with the council, start wave 1 after release 24", D27-400).
+
+**Shipped**
+- Separate bills: migration 276, the Till's and Terminal's button, Bill · Food and Bill · Liquor adding up to one
+  payment (details: `src/modules/pos/CHANGELOG.md`, 25 November). Merged a78f2915; release 24 = 68e5eb02,
+  `index-BnT3BvtQ.js`, steps `.local/release-24-steps.md`.
+- Code map (not the PMS, not committed): `.local/codemap/` (build.mjs, page.html, README.md): 1,671 files, 5,160
+  imports, three.js 0.160.0.
+- The council (wf_a168604f-f44): 192 findings, 49 already good, 143 weighed; `.local/ux-security-plan.md`.
+
+**Found**
+- MEMORY 483: a heavy job during the gates spoiled a run. Gates runs 1 and 3 timed out under load (the code map, the
+  council), run 2 was killed from outside; run 4 clean.
+
+**Proved**
+- Gates run 4 on 68e5eb02 (`.local/gates-separate-bills.log`, 56 min): all exit 0.
+
+**Left open**
+- The owner's release 24 A1-A8; then the security code fixes and Wave 1 (D27-400).
+
+**Commits:** `68e5eb02 a78f2915 74b54857 cf0fdcd6`
 
 ---
 

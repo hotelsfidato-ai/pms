@@ -67,3 +67,31 @@ describe("a stay's bill", () => {
     expect(typeof ((await res.json()) as { balance: number }).balance).toBe("number");
   });
 });
+
+/* UXF-23 (D27-400): In house reads its guests' bills in one request. */
+describe("several stays' bills in one read (?stays=)", () => {
+  it("answers each billed stay's balance as its own read does, leaves a stay with no bill out, and ignores junk", async () => {
+    const billed = (await sql(
+      `select r.id::text from reservations r join hotels h on h.id = r.hotel_id
+        where h.code = '5EL'
+          and exists (select 1 from folio_postings fp join folios f on f.id = fp.folio_id
+                       where f.reservation_id = r.id and fp.reverses_id is null
+                         and not exists (select 1 from folio_postings rev where rev.reverses_id = fp.id))
+        order by r.id limit 2`)).rows.map((r: { id: string }) => r.id);
+    const unbilled = (await sql(
+      `select r.id::text from reservations r join hotels h on h.id = r.hotel_id
+        where h.code = '5EL'
+          and not exists (select 1 from folio_postings fp where fp.reservation_id = r.id)
+        limit 1`)).rows[0].id as string;
+    expect(billed).toHaveLength(2);
+
+    const res = await asOwner(`/5EL/folios?stays=${[...billed, unbilled, "not-a-uuid"].join(",")}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    const list = (await res.json()) as { stayId: string; balance: number }[];
+    expect(list.map((f) => f.stayId).sort()).toEqual([...billed].sort());
+    for (const id of billed) {
+      const one = (await (await asOwner(`/5EL/stays/${id}/folio`)).json()) as { balance: number };
+      expect(list.find((f) => f.stayId === id)!.balance, "the same figure as the stay's own read").toBe(one.balance);
+    }
+  });
+});

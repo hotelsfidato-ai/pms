@@ -602,6 +602,60 @@ describe("the six digits that prove it is that guest", () => {
       "select verified_at is null as unverified from guest_links where token_hash = encode(digest($1,'sha256'),'hex')", [link]);
     expect(rows[0].unverified).toBe(true);
   });
+
+  /* SEC-06: eight guesses at the same moment. Without 277's `for update`
+     each read "attempts 0", each was compared, and the code counted eight.
+     The code's row is held here until all eight are waiting on it, so they
+     truly arrive together; then they are let go. */
+  it("counts guesses sent at the same moment one at a time, and five is still five", async () => {
+    await sql("update guest_links set verified_at = null where reservation_id = $1", [stayId]);
+    await sql("delete from guest_link_codes where link_id in (select id from guest_links where reservation_id = $1)", [stayId]);
+    await sql(
+      `insert into guest_link_codes (link_id, reservation_id, code_hash, sent_to, expires_at)
+       select id, reservation_id, encode(digest('123456','sha256'),'hex'), '…9999', now() + interval '10 minutes'
+         from guest_links where reservation_id = $1`, [stayId]);
+
+    const holder = new (await import("pg")).default.Client({ connectionString: SUPER });
+    await holder.connect();
+    let answers: Response[];
+    try {
+      await holder.query("begin");
+      await holder.query(
+        `select 1 from guest_link_codes where link_id in
+           (select id from guest_links where reservation_id = $1) for update`, [stayId]);
+      const guesses = Array.from({ length: 8 }, () => asGuest(`/${link}/verify`, "POST", { code: "000000" }));
+      for (let waiting = 0, i = 0; waiting < 8; i += 1) {
+        expect(i, "all eight guesses reach the code's row").toBeLessThan(200);
+        await new Promise((r) => setTimeout(r, 25));
+        /* Asked outside the holder's transaction: inside one, Postgres keeps
+           the first reading of pg_stat_activity for the whole transaction. */
+        waiting = Number((await sql(
+          `select count(*) as n from pg_stat_activity
+            where wait_event_type = 'Lock' and query like 'select app.guest_code_answer%'`)).rows[0].n);
+      }
+      await holder.query("commit");
+      answers = await Promise.all(guesses);
+    } finally {
+      await holder.end();
+    }
+    expect(answers.map((a) => a.status)).toEqual(Array(8).fill(401));
+
+    const { rows } = await sql(
+      `select c.attempts from guest_link_codes c join guest_links l on l.id = c.link_id
+        where l.token_hash = encode(digest($1,'sha256'),'hex')`, [link]);
+    expect(rows.map((r) => r.attempts), "five tries counted, the other three refused unread").toEqual([5]);
+    expect((await asGuest(`/${link}/verify`, "POST", { code: "123456" })).status,
+      "and the right code is dead").toBe(401);
+  });
+
+  it("stops a burst of guesses before the database: thirty a minute per link (SEC-06)", async () => {
+    for (let i = 0; i < 30; i += 1) {
+      expect((await asGuest(`/${link}/verify`, "POST", { code: "000000" })).status).toBe(401);
+    }
+    expect((await asGuest(`/${link}/verify`, "POST", { code: "000000" })).status).toBe(429);
+    /* The guest's own five codes an hour are a different count. */
+    expect(await (await asGuest(`/${link}/code`, "POST", { by: "email" })).text()).not.toContain("Five codes");
+  });
 });
 
 /* ══════════════════════════════════════════════════════════════════

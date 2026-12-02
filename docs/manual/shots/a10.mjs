@@ -32,7 +32,7 @@ export const SHOTS = [
     steps: [{ clickIf: "text:Got it" }, { waitFor: "text:Repeat guests rise to the top", ms: 30000 }, { settle: true }],
     marks: [
       { n: 1, at: "css:a[href='/guests']", side: "right" },
-      { n: 2, at: "css:input[aria-label='Find a guest by name']", side: "top" },
+      { n: 2, at: "css:input[placeholder='Name or phone']", side: "top" },
       { n: 3, at: "text:have stays that overlap", side: "top" },
       { n: 4, at: "text:overlapping stays", side: "right" },
       { n: 5, at: "text:PDF", side: "top" },

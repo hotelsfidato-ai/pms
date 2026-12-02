@@ -287,14 +287,16 @@ export function DishDialog({
               Quantity
             </h4>
             <div className="flex items-center gap-2 ml-auto">
-              <Button variant="secondary" size="lg"
+              {/* Named for a screen reader (UXO-34): "−" alone is read as
+                  "minus" or nothing. */}
+              <Button variant="secondary" size="lg" aria-label="One fewer"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}>
                 −
               </Button>
               <span className="tabular text-md font-semibold text-ink-900 w-10 text-center">
                 {qty}
               </span>
-              <Button variant="secondary" size="lg"
+              <Button variant="secondary" size="lg" aria-label="One more"
                 onClick={() => setQty((q) => q + 1)}>
                 +
               </Button>

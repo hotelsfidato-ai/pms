@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, within, fireEvent, act, waitFor } from "@testing-library/react";
+import { render, screen, within, fireEvent, act, waitFor, cleanup } from "@testing-library/react";
 import App from "@/App";
+import { useToastStore } from "@/components/ui";
 import { HOTEL, go, startSignedIn, withDemoHotel } from "@/test/app";
+import { useSession } from "@/lib/session";
 import {
   COST_RECORDERS, COST_VIEWERS, REPAIR_REPORTERS, recordsCosts, seesCosts,
 } from "@/modules/housekeeping/repairRoles";
@@ -33,6 +35,7 @@ const board = vi.hoisted(() => ({
   lists: null as null | unknown,
   minibar: null as null | unknown,
   marks: 0,
+  lastMark: null as string | null,
   ticks: [] as unknown[],
   records: 0,
   reads: 0,
@@ -54,7 +57,9 @@ vi.mock("@/modules/housekeeping/data/housekeeping", async (importOriginal) => {
     },
     /* The stub answers no room write; the server's half of marking a room
        is api/test. Here a mark lands, so the board can say it did. */
-    markRoom: async () => { board.marks += 1; return { ok: true }; },
+    markRoom: async (_h: string, _n: string, state: string) => {
+      board.marks += 1; board.lastMark = state; return { ok: true };
+    },
     getChecklists: async (...args: Parameters<typeof real.getChecklists>) => {
       board.reads += 1;
       return (board.lists ?? real.getChecklists(...args)) as Awaited<ReturnType<typeof real.getChecklists>>;
@@ -147,6 +152,21 @@ describe("the room card (D17-8)", () => {
     expect(await screen.findByText("Room 202 is inspected.")).toBeDefined();
   });
 
+  /* UXO-22, PAT-14 (D27-400): a mark asked every read on the phone again. */
+  it("asks again only the board's own reads after a mark, not the checklists or the minibar", async () => {
+    go(`/h/${HOTEL}/housekeeping`);
+    render(<App />);
+    const before = board.reads;
+    const room = within(await card("202"));
+    await waitFor(() => expect(board.reads - before).toBe(2));
+    const rooms = board.calls;
+    fireEvent.click(room.getByRole("button", { name: "Mark room 202 inspected" }));
+    await screen.findByText("Room 202 is inspected.");
+    await waitFor(() => expect(board.calls, "the board read its rooms again").toBeGreaterThan(rooms));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(board.reads - before, "the checklists and minibar were asked again").toBe(2);
+  });
+
   it("moves the room the moment it is marked, not when the rooms come back", async () => {
     let answer!: () => void;
     try {
@@ -190,6 +210,54 @@ describe("the room card (D17-8)", () => {
     const out = await screen.findByText("Put back");
     expect(out.closest("button")?.getAttribute("data-hk-put-back")).toBe("308");
     expect(screen.queryByText("Take out of service")).toBeNull();
+  });
+});
+
+/* UXF-22 (the owner's D27-400 (8)): a mis-tapped Clean or Inspected taken
+   back to dirty - the GM's, the hotel manager's, an administrator's or the
+   owner's. The server refuses anybody else (api/test/modules/housekeeping/
+   backToDirty.test.ts); the board offers it to nobody else. */
+describe("back to dirty (UXF-22)", () => {
+  const as = (role: string) => useSession.setState((s) => ({
+    scope: { ...s.scope!, hotels: s.scope!.hotels.map((h) => ({ ...h, role })) } }));
+
+  it("is not on the board for the desk", async () => {
+    go(`/h/${HOTEL}/housekeeping`);
+    render(<App />);
+    await card("201");
+    expect(document.querySelector("[data-hk-back-to-dirty]")).toBeNull();
+  });
+
+  it("takes a clean room back to dirty for the GM", async () => {
+    as("gm");
+    board.lastMark = null;
+    go(`/h/${HOTEL}/housekeeping`);
+    render(<App />);
+    fireEvent.click(within(await card("201")).getByRole("button", { name: "Back to dirty" }));
+    await waitFor(() => expect(board.lastMark).toBe("dirty"));
+    expect(await screen.findByText("Room 201 is dirty.")).toBeDefined();
+  });
+
+  /* Wave 3 (D27-400): a mis-tapped Inspected taken back from its message,
+     for the same four - the desk's message has no such button. */
+  it("offers Back to dirty on the Inspected message, for the GM only", async () => {
+    as("gm");
+    go(`/h/${HOTEL}/housekeeping`);
+    render(<App />);
+    fireEvent.click(within(await card("201")).getByRole("button", { name: "Mark room 201 inspected" }));
+    const said = within(screen.getByRole("region", { name: "Notifications" }));
+    await said.findByText("Room 201 is inspected.");
+    fireEvent.click(said.getByRole("button", { name: "Back to dirty" }));
+    await waitFor(() => expect(board.lastMark).toBe("dirty"));
+
+    cleanup();
+    useToastStore.setState({ toasts: [] });
+    as("front_desk");
+    render(<App />);
+    fireEvent.click(within(await card("201")).getByRole("button", { name: "Mark room 201 inspected" }));
+    const desk = within(screen.getByRole("region", { name: "Notifications" }));
+    await desk.findByText("Room 201 is inspected.");
+    expect(desk.queryByRole("button", { name: "Back to dirty" })).toBeNull();
   });
 });
 
@@ -345,9 +413,14 @@ describe("checklists and the minibar on the room card (D27-383 item 10, D27-396)
       const save = within(dialog).getByRole("button", { name: "Room 202 is inspected" });
       fireEvent.click(save);
       expect(within(dialog).getByRole("status").textContent).toBe("Answer every item first: Linen, Bathroom.");
+      /* UXO-23: how far through, in the words; no "All OK" (D27-400 Q13). */
+      expect(dialog.textContent).toContain("0 of 2 answered.");
+      expect(within(dialog).queryByRole("button", { name: /All OK/i })).toBeNull();
 
       fireEvent.click(within(dialog).getByRole("button", { name: "Linen: OK" }));
+      expect(dialog.textContent).toContain("1 of 2 answered.");
       fireEvent.click(within(dialog).getByRole("button", { name: "Bathroom: failed" }));
+      expect(within(dialog).getByText("What is wrong with Bathroom").tagName, "the note's label is in sight").toBe("LABEL");
       const sendBack = within(dialog).getByRole("button", { name: "Send room 202 back for cleaning" });
       fireEvent.click(sendBack);
       expect(within(dialog).getByRole("status").textContent).toBe("Say what is wrong with: Bathroom.");

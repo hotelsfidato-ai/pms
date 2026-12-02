@@ -91,13 +91,12 @@
       <li>Total charges: everything posted, with tax</li>
       <li>Add charge (A4.3)</li>
       <li>Settle: take a payment (A4.7). Orange while money is owed</li>
-      <li>Proforma bill: print the bill as it stands (A4.9)</li>
-      <li>Split the bill: a second bill, for a company (A4.8)</li>
+      <li>More: Proforma bill, print the bill as it stands (A4.9); Split the bill, a second bill for a company (A4.8); Change rate (A4.6)</li>
       <li>Why Check out is not open yet: <span class="msg">“₹3,884 is still owed on this bill.”</span></li>
     </ol>
   </figure>
 
-  <p>The bill's one orange button is the next step: <span class="ui">Settle</span> while money is owed, then <span class="ui">Check out</span> once nothing is (chapter A5). A button you may not use is not offered; one that cannot be used yet is greyed, and says why when you point at it.</p>
+  <p>The bill's one orange button is the next step, at the top under the balance, full size: <span class="ui">Settle</span> while money is owed, then <span class="ui">Check out</span> once nothing is (chapter A5). Check out sits beside Settle, greyed with its reason under it while money is owed. Under them: <span class="ui">Add charge</span>, and <span class="ui">More</span>, which holds the rarer acts: <span class="ui">Proforma bill</span>, <span class="ui">Split the bill</span> and <span class="ui">Change rate</span>. A button you may not use is not offered; one that cannot be used yet is greyed, and says why when you point at it.</p>
 
   <div class="box why">
     <h4>Why it works this way</h4>
@@ -110,7 +109,7 @@
   <ol class="steps">
     <li>On the Bill tab, click <span class="ui">Add charge</span>. The window <span class="ui">Post a charge</span> names the room and the guest.</li>
     <li>If the hotel keeps a priced list of extra charges, <span class="ui">From the hotel's list</span> comes first: choosing one fills the words, the price and the category. Each can still be changed.</li>
-    <li>Choose the <span class="ui">Category</span>: Room posting, Food, Beverages, Late check-out fee, Early check-in fee, Extra person fee, Laundry or Miscellaneous.</li>
+    <li>Choose the <span class="ui">Category</span>: Room posting, Food, Beverages, Late check-out fee, Early check-in fee, Extra person fee, Laundry or Miscellaneous. It opens on a dash, never on a category: <span class="ui">Post charge</span> stays grey with <span class="msg">“Choose the category.”</span> until one is chosen, so a charge is never billed as food by being left as it opened.</li>
     <li>Type the <span class="ui">Description</span>: the words the guest reads on the bill (“Laundry, 3 shirts”).</li>
     <li>Type the <span class="ui">Amount</span>, before tax.</li>
     <li>Leave <span class="ui">Taxable</span> ticked. It shows the GST rate this amount carries, and the box under it the tax, split CGST and SGST, and the total. Untick it only for a charge that bears no GST.</li>
@@ -160,9 +159,10 @@
     <h4>Watch out</h4>
     <ul>
       <li><b>No GST rule, no charge.</b> If the hotel has not set the GST rule, Taxable shows <span class="msg">“GST -”</span> and the charge is refused with the reason. A missing rate is not zero; somebody sets it first (Finance, Invoices, or Settings).</li>
-      <li><span class="ui">Post charge</span> stays off until there is a description and an amount above zero. To take money off a bill, reverse the charge it corrects (A4.4); a charge is never a minus figure.</li>
+      <li><span class="ui">Post charge</span> stays off until there is a description and an amount above zero, and the line above it says which is missing: <span class="msg">“Type what the charge is for.”</span> or <span class="msg">“Type the amount.”</span> To take money off a bill, reverse the charge it corrects (A4.4); a charge is never a minus figure.</li>
+      <li>Amounts may be typed with commas, as <span class="msg">1,500</span> or <span class="msg">1,50,000</span>, and with ₹. An empty Amount shows a dash, not 0. Anything that is not a number says <span class="msg">“Type the amount, like 1500”</span>.</li>
       <li>One press is one charge: the button waits while the charge is sent.</li>
-      <li><b>A company over its credit limit:</b> the window says so in a sentence. The owner, an administrator or the GM can post it anyway with a reason (<span class="ui">Allow, with reason</span>); anybody else asks one of them.</li>
+      <li><b>A company over its credit limit:</b> the window says so in a sentence. The owner, an administrator or the GM can post it anyway with a reason, typed in the box <span class="ui">Why it is allowed</span> (<span class="ui">Allow, with reason</span>); anybody else asks one of them. Settle asks the same way. A charge on the hotel's list with no price set is never offered at ₹0.</li>
       <li>The bill has no discount button. A lower room price is a manager's <span class="ui">Change rate</span> (A4.6).</li>
     </ul>
   </div>
@@ -273,7 +273,7 @@
 
   <!-- A4.6 -->
   <h2 id="a4-6"><span class="n">A4.6</span>Changing the rate</h2>
-  <p>Also for the owner, an administrator and the GM: <span class="ui">Change rate</span>, after the other buttons, gives the whole stay a new rate a night.</p>
+  <p>Also for the owner, an administrator and the GM: <span class="ui">More</span>, <span class="ui">Change rate</span>, under the bill's buttons, gives the whole stay a new rate a night.</p>
 
   <figure class="shot" id="fig-A4-09b">
     <img src="img/A4-09b.png" alt="Change rate, under Add charge, Settle, Proforma bill and Split the bill">
@@ -283,7 +283,7 @@
 
   <h3>To change the rate</h3>
   <ol class="steps">
-    <li>Click <span class="ui">Change rate</span>. The window <span class="ui">Change the rate</span> names the guest and the rate now.</li>
+    <li>Click <span class="ui">More</span>, then <span class="ui">Change rate</span>. The window <span class="ui">Change the rate</span> names the guest and the rate now.</li>
     <li>Type the <span class="ui">New rate a night</span>, before tax. The room's GST slab follows it.</li>
     <li>If the figure you typed already includes GST, tick <span class="ui">Includes GST</span>. The window then shows how it splits, for example <span class="msg">“₹… a night + ₹… GST (5%).”</span></li>
     <li>Type <span class="ui">Why</span>. It is kept with every night it corrects.</li>
@@ -324,8 +324,9 @@
     <li>On a stay with two bills, choose <span class="ui">Which bill</span> (A4.8). One bill is settled at a time.</li>
     <li>Choose the <span class="ui">Method</span>. The list is the hotel's own ways of paying (Settings); the hotel's default is chosen first. Every hotel started with Cash, UPI, Credit Card, Debit Card and Bill to company.</li>
     <li>The <span class="ui">Amount</span> is filled in with what is owed. Change it for a part payment.</li>
-    <li>Check <span class="ui">Outstanding</span>, <span class="ui">Paying</span> and <span class="ui">Remaining</span>, and click <span class="ui">Take payment</span>. The message names the amount received and the method.</li>
+    <li>Check <span class="ui">Outstanding</span>, <span class="ui">Paying</span> and <span class="ui">Remaining</span>, and click <span class="ui">Take payment</span>. The message names the amount received and the method, with <span class="ui">Open bill</span> for those who may print bills: it opens the printed bill in a new tab, for the guest's receipt (UXF-21, <span class="d">D27-400</span>).</li>
   </ol>
+  <p>For a guest in the house paying the whole bill, the window also offers <span class="ui">Take payment and check out</span>, the orange one then: the payment, then the check-out, in one step (A5.2).</p>
   <p>The payment shows under <span class="ui">Payments received</span>: <span class="msg">“Received - Cash”</span>, or for Bill to company <span class="msg">“Transferred to city ledger”</span>. Cash goes into <b>your</b> drawer, which opens by itself with your first cash (A4.10). When nothing is owed, <span class="ui">Check out</span> opens (chapter A5).</p>
 
   <figure class="shot" id="fig-A4-16">
@@ -343,7 +344,7 @@
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
-      <li><b>More than the bill:</b> the window says <span class="msg">“This is ₹… more than the bill; it will be held as the guest's credit.”</span> <span class="ui">Take payment</span> stays off until you tick <span class="ui">Hold it as the guest's credit</span>.</li>
+      <li><b>More than the bill:</b> the window says <span class="msg">“This is ₹… more than the bill; it will be held as the guest's credit.”</span> <span class="ui">Take payment</span> stays off until you tick <span class="ui">Hold it as the guest's credit</span>, and the line above it says so. With no amount it says <span class="msg">“Type the amount.”</span> Commas are fine: <span class="msg">1,50,000</span>.</li>
       <li><b>Before arrival</b>, Settle opens for an advance the hotel asks before check-in, filled in with what is still owed and held as the guest's credit without a tick (A3.6). With no advance asked and nothing posted, it opens for a deposit: <span class="msg">“A deposit before arrival”</span>, the <span class="ui">Amount</span> empty for you to type, held as the guest's credit the same way.</li>
       <li><b>Cash above ₹1,00,000 at once</b> asks for the <span class="ui">Guest's PAN</span>, or the tick <span class="ui">No PAN: Form 97 taken</span>. Cash of ₹2,00,000 or more from one guest is refused; take the rest another way.</li>
       <li><b>A company's bill</b> (A4.8) goes <span class="ui">Bill to company</span> only if the company is allowed credit. Otherwise the message says it is not: take the payment another way, or ask the owner, an administrator or the GM to allow credit on its record.</li>
@@ -385,13 +386,13 @@
   <p>A company pays the room; the guest pays their own extras. Split the bill: the stay gets a second bill in the company's name, and each line goes on the bill that pays it.</p>
   <h3>To split the bill</h3>
   <ol class="steps">
-    <li>On the Bill tab, click <span class="ui">Split the bill</span>.</li>
-    <li>Under <span class="ui">Who is paying the second bill?</span> choose the company, and click <span class="ui">Open the second bill</span>. The message: <span class="msg">“Second bill opened - Move charges onto it from the ledger above.”</span></li>
+    <li>On the Bill tab, click <span class="ui">More</span>, then <span class="ui">Split the bill</span>.</li>
+    <li>Under <span class="ui">Who is paying the second bill?</span> choose the company: click the box, type part of its name (each company shows its GSTIN under the name), then <kbd>↓</kbd> and <kbd>Enter</kbd> or a click. Then click <span class="ui">Open the second bill</span>. The message: <span class="msg">“Second bill opened - Move charges onto it from the ledger above.”</span></li>
     <li>Above the lines, the bills now show side by side: <span class="ui">Everything</span>, <span class="ui">Guest</span>, and the company, each with what it owes. Click one to see only its lines.</li>
     <li>To move a line, click the two-arrow button at its end, then under <span class="ui">Move to</span> the bill it belongs on. The message: <span class="msg">“Moved - Reversed on one bill and posted on the other - nothing was edited.”</span></li>
     <li>Settle each bill on its own (A4.7). For the company's, choose it under <span class="ui">Which bill</span> and the Method <span class="ui">Bill to company</span>: <span class="msg">“Transfers to the city ledger”</span>. The amount goes to the company's account.</li>
   </ol>
-  <p>When the company pays, record it on <b>Company accounts</b>: <span class="ui">Record payment</span>, then <span class="ui">Who paid</span>, <span class="ui">Amount received</span>, <span class="ui">Received on</span>, <span class="ui">How</span> (bank transfer, cheque, UPI or card, never cash), <span class="ui">Reference</span> (the bank's UTR or the cheque's number), and an optional <span class="ui">Note</span>.</p>
+  <p>When the company pays, record it on <b>Company accounts</b>: <span class="ui">Record payment</span>, then <span class="ui">Who paid</span> (type part of the name to find it), <span class="ui">Amount received</span>, <span class="ui">Received on</span>, <span class="ui">How</span> (bank transfer, cheque, UPI or card, never cash), <span class="ui">Reference</span> (the bank's UTR or the cheque's number), and an optional <span class="ui">Note</span>.</p>
   <p>Beside each account on Company accounts, <span class="ui">Statement</span> opens its statement of account - the bills sent, the payments and the balance for the days chosen, to print or send as a PDF or Excel file. Under the table, <span class="ui">Money owed by age</span> shows how old each account's balance is (A11.6).</p>
 
   <figure class="shot" id="fig-A4-24">
@@ -446,7 +447,7 @@
   <h2 id="a4-9"><span class="n">A4.9</span>The proforma bill</h2>
   <p>The guest asks to see the bill before paying, or a company wants a copy.</p>
   <ol class="steps">
-    <li>On the Bill tab, click <span class="ui">Proforma bill</span>. The window <span class="ui">Proforma bill</span> is the print preview.</li>
+    <li>On the Bill tab, click <span class="ui">More</span>, then <span class="ui">Proforma bill</span>. The window <span class="ui">Proforma bill</span> is the print preview.</li>
     <li>Click <span class="ui">Print</span>. The bill opens on a page of its own; print it from there.</li>
   </ol>
   <p>It is laid out as the tax invoice is (Figure A4-21): the hotel, the stay in two columns, every line with its HSN/SAC, its taxable value and each tax, the payments, the tax by rate and the totals. Under the <span class="ui">Total</span> come <span class="ui">Paid</span>, any night still to be posted tonight, and <span class="ui">Balance due</span> (or <span class="ui">Overpaid</span>). <span class="ui">Bill to</span> is who the tax invoice will be made out to: for a company guest (A2.2, Edit guest in A10.3), the company, its GSTIN and its address. A reversed line and its reversal are left off it. It says <span class="msg">“Proforma Bill”</span> and that it is not a tax invoice, and carries the booking's reference, never an invoice number: the numbered tax invoice is issued at check-out (A5.9).</p>
@@ -542,7 +543,7 @@
   <h3>To issue a tax invoice</h3>
   <ol class="steps">
     <li>Open <span class="ui">Invoices</span>. Its list is the departed stays ready to bill.</li>
-    <li>Click <span class="ui">Issue</span> on the stay. It is greyed while the bill still owes or is overpaid; point at it to read why.</li>
+    <li>Click <span class="ui">Issue</span> on the stay. It is greyed while the bill still owes or is overpaid, and the reason is written under it.</li>
     <li>The window <span class="ui">Issue this tax invoice?</span> says who it is billed to and the next number in the GST series. Click <span class="ui">Issue the invoice</span>.</li>
   </ol>
   <ul>
@@ -621,9 +622,9 @@
       <tr><td>The minibar</td><td>Housekeeping records it on the room's card; it reaches the bill by itself. What waits: Minibar, Charge to the bill or Not charged.</td><td>A4.3, A6.12</td></tr>
       <tr><td>A charge is wrong</td><td>The curved arrow on its line, Why, Reverse.</td><td>A4.4</td></tr>
       <tr><td>A price or words need correcting (managers)</td><td>The pencil, Why, Correct the charge.</td><td>A4.5</td></tr>
-      <tr><td>A new rate for the stay (managers)</td><td>Change rate, Why, Change the rate.</td><td>A4.6</td></tr>
-      <tr><td>The guest asks for the bill</td><td>Proforma bill, Print.</td><td>A4.9</td></tr>
-      <tr><td>A company pays part</td><td>Split the bill, move the lines, settle each bill.</td><td>A4.8</td></tr>
+      <tr><td>A new rate for the stay (managers)</td><td>More, Change rate, Why, Change the rate.</td><td>A4.6</td></tr>
+      <tr><td>The guest asks for the bill</td><td>More, Proforma bill, Print.</td><td>A4.9</td></tr>
+      <tr><td>A company pays part</td><td>More, Split the bill, move the lines, settle each bill.</td><td>A4.8</td></tr>
       <tr><td>The guest pays</td><td>Settle, the method, Take payment. Then Check out.</td><td>A4.7</td></tr>
       <tr><td>Money not a payment</td><td>Cashiering, In and out of the drawer, Record.</td><td>A4.10</td></tr>
       <tr><td>End of your shift</td><td>Cashiering: count, Save the count, Close and hand over.</td><td>A4.10</td></tr>

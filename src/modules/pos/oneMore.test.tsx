@@ -127,7 +127,7 @@ describe("+ on a dish", () => {
       <OrderPad hotelId={HOTEL} outlet="REST" tableId="t-4" tableLabel="Table 4" orderId="o-5"
                 open onOpenChange={() => {}} onSent={sent} />
     ));
-    await screen.findByText("Already sent");
+    await screen.findByText(/already sent$/);
     fireEvent.click(await screen.findByRole("button", { name: "One more Veg Thali with Kebab" }));
     fireEvent.click(await screen.findByRole("button", { name: "Send" }));
     await vi.waitFor(() => expect(sent).toHaveBeenCalled());

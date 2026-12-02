@@ -6,6 +6,8 @@ import { cn } from "@/lib/cn";
 import { useUi } from "@/lib/ui";
 import { useLiveOrders } from "@/lib/useLiveOrders";
 import { useDocumentTitle } from "@/lib/documentTitle";
+import { useNewCount } from "@/lib/chime";
+import { ChimeSwitch } from "@/components/app/ChimeSwitch";
 import { toast } from "@/components/ui";
 import { StartHere } from "@/components/app/StartHere";
 import { TestHotelStripe } from "@/components/app/TestHotel";
@@ -170,14 +172,37 @@ export default function KitchenPage() {
     return () => clearInterval(t);
   }, []);
 
+  /* THE DISH MOVES AT ONCE (PAT-13, UXO-07, D27-400). It waited for the
+     server and a whole re-read of the board, and on a hill-station link
+     that wait is what made a chef tap twice. It moves on the tap, as a
+     Housekeeping card does; a refusal re-reads the board, which puts it
+     back, and says why.
+
+     A READY TAPPED BY MISTAKE COMES BACK: the message carries Undo for
+     ten seconds, which puts the dish back on the fire (the server takes
+     it back unless the waiter has already taken it). */
   const move = async (
     line: KitchenLine, to: "preparing" | "ready",
   ) => {
     setBusy(line.id);
+    const key = ["kitchen", hotelId];
+    void qc.cancelQueries({ queryKey: key });
+    /* Ready leaves the board; Start (or Undo) puts it on the fire, in its
+       place by age - the board is oldest first. */
+    qc.setQueryData<KitchenLine[]>(key, (ls) => {
+      const rest = ls?.filter((l) => l.id !== line.id);
+      return to === "ready" ? rest : rest && [...rest, { ...line, status: to }]
+        .sort((a, b) => b.waitedSeconds - a.waitedSeconds);
+    });
     const res = await moveKitchenLine(hotelId, line.id, to);
     setBusy(null);
-    if (!res.ok) return toast.error("Not moved", res.reason ?? "Refused.");
     void qc.invalidateQueries({ queryKey: ["kitchen"] });
+    if (!res.ok) return toast.error("Not moved", res.reason ?? "Refused.");
+    if (to === "ready") {
+      toast.success(`Ready: ${line.qty} × ${line.name}`,
+        `${line.table ?? line.orderType.replace(/_/g, " ")} · ${line.orderNo}`,
+        { duration: 10_000, action: { label: "Undo", onClick: () => void move(line, "preparing") } });
+    }
   };
 
   /* ALL / KITCHEN / BAR (the owner's D27-292): the bar's screen shows the
@@ -195,6 +220,9 @@ export default function KitchenPage() {
   };
   const lines = (board.data ?? []).filter((l) => !kind || l.kindId === kind);
   const working = board.data ? lines.filter((l) => !l.cancelled).length : null;
+  /* A NEW TICKET CHIMES (UXO-20, D27-400), and the dishes nobody has
+     started are counted in the tab's title. */
+  useNewCount("kitchen", board.data ? lines.filter((l) => l.status === "sent" && !l.cancelled).length : undefined);
 
   /* POS-3. The one screen of 89 with no heading and no tab of its own:
      the board drew "The pass" in a paragraph, so a screen reader found no
@@ -267,6 +295,7 @@ export default function KitchenPage() {
             ))}
         </div>
         <KindFilter kinds={kinds} value={kind} onChange={chooseKind} />
+        <ChimeSwitch />
         </div>
         {toTill && (
           <Link

@@ -90,7 +90,9 @@ export function EditGuestFlow({ hotelId, guestId, open, onOpenChange, stay: from
 
   const text = (k: keyof Form, label: string, type = "text") => (
     <Field label={label}>
-      {(f) => <Input {...fieldProps(f)} type={type} value={form[k]} onChange={(e) => set(k)(e.target.value)} />}
+      {/* A name over 120 is the server's refusal (SEC-38): stopped at the box. */}
+      {(f) => <Input {...fieldProps(f)} type={type} value={form[k]} onChange={(e) => set(k)(e.target.value)}
+        {...(k === "fullName" ? { maxLength: 120 } : {})} />}
     </Field>
   );
 

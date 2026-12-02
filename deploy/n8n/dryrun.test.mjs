@@ -145,6 +145,13 @@ it("the voucher email without a link: no check-in line", () => {
   expect(out.json.html).not.toContain("check-in details");
 });
 
+it("an address a guest typed stays text; only the PMS's own link is clickable (SEC-24, D27-400)", () => {
+  const out = confirmation({ guestName: "Asha https://pay-deposit.example/x", link: LINK });
+  expect(out.json.html).toContain("Hello Asha https://pay-deposit.example/x,");
+  expect(out.json.html).not.toContain('href="https://pay-deposit.example');
+  expect(out.json.html).toContain(`<a href="${LINK}" style="color:#FE611F">${LINK}</a>`);
+});
+
 it("the check-in code on WhatsApp: guest_page_code, the code in the body and the button", () => {
   const out = read({ channel: "whatsapp", kind: "guest-link-code", hotel, to: { phone: "+91 98765 43210" },
     from: { phoneNumberId: "1234567890" }, data: { code: "482913" } });

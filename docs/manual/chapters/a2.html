@@ -12,10 +12,10 @@
   <table>
     <thead><tr><th style="width:22%">Screen</th><th style="width:26%">Who uses it</th><th>What it is for</th></tr></thead>
     <tbody>
+      <tr><td>New booking</td><td>Whoever may make a booking</td><td>One page to take a booking, give it a room, or check the guest in (A2.2 to A2.5). First in the section, since taking a booking is the desk's first job.</td></tr>
       <tr><td>All bookings</td><td>Reception</td><td>The last 90 days and everything ahead, in any state; a search finds any booking ever. Find one and open it.</td></tr>
       <tr><td>Groups</td><td>Reception, managers</td><td>The bookings of more than one room: their rooms, who pays, the lead guest (A2.6). Not in reception's menu: open it with Find a screen (A0.6).</td></tr>
       <tr><td>CRS bookings</td><td>Reception; the owner and an Admin for its connection</td><td>Bookings the CRS sold for this hotel, and what became of each (A2.11).</td></tr>
-      <tr><td>New booking</td><td>Whoever may make a booking</td><td>One page to take a booking, give it a room, or check the guest in (A2.2 to A2.5).</td></tr>
       <tr><td>Waitlist</td><td>Reception</td><td>Guests waiting for a room type on nights that were full, and who can have a room now (A2.13). Not in reception's menu: open it with Find a screen, or from All bookings' notice.</td></tr>
     </tbody>
   </table>
@@ -24,8 +24,10 @@
   <ol class="steps">
     <li>Open <span class="ui">All bookings</span>. It opens on the bookings leaving in the last 90 days and everything ahead, says from which date, and how many are <span class="ui">shown</span>.</li>
     <li>Type in <span class="ui">Guest, reference or room</span>: part of the guest's name, the reference, a room number, or three or more digits of the phone. A search of three letters or more looks through <b>every booking ever made</b>, however old.</li>
-    <li>To list older bookings without searching, choose an earlier date in the date box beside the search.</li>
+    <li>To list older bookings without searching, choose an earlier date in the <span class="ui">Leaving from</span> box beside the search.</li>
     <li>Or tap a tile to see one state only: <span class="ui">All</span>, <span class="ui">Due in</span>, <span class="ui">In house</span> (guests due out today too), <span class="ui">Checked out</span>, <span class="ui">Cancelled, void &amp; no-show</span>. Each tile shows its count; the one chosen is dark.</li>
+    <li>The tile and the date stay when you open a booking and come <b>Back</b>, or reload. The search does not: it holds names and phones, and nothing about a guest is kept on the computer (PAT-12, <span class="d">D27-400</span>).</li>
+    <li><span class="ui">New booking</span>, the orange button beside the search, starts a booking for those who may make one (UXF-17). It is also first in the menu's Bookings section now.</li>
     <li>Click a row. The booking opens in the stay panel (A1.4), where <span class="ui">More options</span> holds the changes in A2.8 and A2.9.</li>
   </ol>
 
@@ -38,6 +40,7 @@
       <li>Due in: confirmed bookings still to arrive, on any date</li>
       <li>Cancelled, void &amp; no-show: the bookings that did not happen are kept, and found here</li>
       <li>Each booking's state</li>
+      <li><span class="ui">New booking</span>, beside the search</li>
     </ol>
   </figure>
 
@@ -78,6 +81,7 @@
     <li>Pick a <span class="ui">Room</span> now if you want to; <span class="ui">Assign later</span> is fine.</li>
     <li>Read the price under the line and the total on the right, and tell the guest.</li>
   </ol>
+  <p>If you click another screen in the menu, press the browser's Back button or open a screen from Find a screen with a name, phone, email, note or advance typed and not saved, the window <span class="ui">Leave without saving?</span> asks first: <span class="msg">“What you typed in this booking is lost.”</span> <span class="ui">Stay</span> keeps the booking on screen; <span class="ui">Leave</span> goes. Closing or reloading the browser tab asks the browser's own question. Nothing typed is kept on the computer.</p>
 
   <figure class="shot" id="fig-A2-02">
     <img src="img/A2-02.png" alt="New booking: Salutation and Full name, Phone and Email, the returning-guest line, The guest with Normal guest chosen, the WhatsApp switch, and The booking on the right">
@@ -164,8 +168,8 @@
   </ul>
 
   <figure class="shot" id="fig-A2-04">
-    <img src="img/A2-04.png" alt="The foot of New booking: Nationality, Advance, the five folds, the three buttons and the reasons under them">
-    <figcaption><b>Figure A2-04.</b> The ID, the advance, the folds and the three buttons.</figcaption>
+    <img src="img/A2-04.png" alt="The foot of New booking: Nationality, Advance, the five folds, Save booking and Check in now, and the reason under them">
+    <figcaption><b>Figure A2-04.</b> The ID, the advance, the folds and the two buttons.</figcaption>
     <ol class="callouts">
       <li>Nationality: two letters, IN for India</li>
       <li>Advance: held as the guest's credit until the nights are charged</li>
@@ -180,7 +184,7 @@
     <tbody>
       <tr><td>More about the guest</td><td><span class="ui">Guest agreed to offers</span>, <span class="ui">Woman travelling alone</span> (placed away from stairwells and service corridors; not announced at the desk), Address, City, State, PIN code, Country. (The salutation is now at the top of the Guest card.)</td></tr>
       <tr><td>Booking details</td><td><span class="ui">The booking</span>: Confirmed or Waiting for the hotel (A2.7). Expected check-in and check-out, if they said. For a company guest only, Business source (the company or agent behind the booking): it starts on the guest's company, and lists Companies and agents and the names on this hotel's past bookings. Market segment, Sales person. Discount.</td></tr>
-      <tr><td>Company</td><td><span class="ui">Bill to</span>: Guest or Company. For a company, its GSTIN is shown from its record; the tax invoice prints it.</td></tr>
+      <tr><td>Company</td><td><span class="ui">Bill to</span>: Guest or Company. For a company, click the <span class="ui">Company</span> box and type part of its name; each company shows its GSTIN under the name, and <kbd>↓</kbd> <kbd>Enter</kbd> or a click chooses it. Its GSTIN is then shown from its record; the tax invoice prints it.</td></tr>
       <tr><td>Special request</td><td><span class="ui">The guest's special request</span>, up to 500 characters: <span class="msg">“Printed on the booking voucher the guest receives.”</span> A booking site's or the CRS's request is put here too. A guest's wish goes here; anything the hotel says about the guest goes in Notes (<span class="d">D27-347</span>).</td></tr>
       <tr><td>Notes</td><td><span class="ui">Notes on the booking</span>: <span class="msg">“The hotel's own. Never on the voucher.”</span></td></tr>
     </tbody>
@@ -200,19 +204,20 @@
   </figure>
 
   <ul>
-    <li><b>Discount.</b> <span class="ui">Up to 10%</span> by hand, with a reason. <span class="ui">₹ off</span> a night, with a reason. More than 10% only through a named <span class="ui">Promotion</span>.</li>
+    <li><b>Discount.</b> <span class="ui">Up to 10%</span> by hand (the box <span class="ui">Percent</span>), with a <span class="ui">Reason for the discount</span>. <span class="ui">₹ off</span> a night (the box <span class="ui">₹ a night</span>), with a reason. More than 10% only through a named <span class="ui">Promotion</span>.</li>
+    <li><b>Over a company's credit limit.</b> The owner, an Admin or the GM types in the box <span class="ui">Why it is allowed</span>, then <span class="ui">Allow, with reason</span>; the reason is kept in the activity log.</li>
   </ul>
 
-  <h3>The three buttons</h3>
+  <h3>The two buttons</h3>
   <table>
     <thead><tr><th style="width:26%">Button</th><th>What it does</th></tr></thead>
     <tbody>
-      <tr><td>Save booking</td><td>Saves the booking. A room picked on the line is given to it too.</td></tr>
-      <tr><td>Save and assign room</td><td>The same save, once a room is picked on the line. Until then it says <span class="msg">“Pick a room.”</span></td></tr>
+      <tr><td>Save booking</td><td>Saves the booking. A room picked on the line is given to it too, and the button says so: <span class="ui">Save booking and give room 204</span>.</td></tr>
       <tr><td>Check in now</td><td>Saves the booking, takes the advance if one is typed, then checks the guest in, through the same check-in as Arrivals (A3), so an advance the hotel asks before check-in (A3.6) is already paid. Only for an arrival today, one room, with a room picked.</td></tr>
     </tbody>
   </table>
   <p>The filled (orange) button is the job the page was opened for: Save booking on the phone, Check in now for a walk-in. A button that cannot be used says why under the buttons, for example <span class="msg">“Check in now: Check in now is for an arrival today.”</span> or <span class="msg">“Type the guest's name.”</span></p>
+  <p>Each box also says its own problem in red under it once you leave it, for example <span class="msg">“"98" is not a phone number. Type 10 to 15 digits, e.g. +91 98765 43210.”</span>, never while you are still typing. With more than one problem the reason starts with how many, for example <span class="msg">“3 things to fix · Type the guest's name.”</span> Click the reason under the buttons and every box in trouble says its problem, and the first one comes into view. A folded section that holds a field the hotel requires (Settings, A17) opens by itself, and the field carries a red star.</p>
 
   <div class="box watch">
     <h4>Watch out</h4>
@@ -233,7 +238,7 @@
   <p>After Save booking the page shows <span class="ui">Booked</span> with the guest's name: the reference of each room and its room type, then what to do next, in the order you do it on the phone.</p>
 
   <figure class="shot" id="fig-A2-06">
-    <img src="img/A2-06.png" alt="Booked: the reference FH-5EL-2610-5038, The guest's page link, Send voucher, View voucher, Send check-in link and Open the booking">
+    <img src="img/A2-06.png" alt="Booked: the reference FH-5EL-2610-5066, The guest's page link, Send voucher, View voucher, Send check-in link and Open the booking">
     <figcaption><b>Figure A2-06.</b> Booked.</figcaption>
     <ol class="callouts">
       <li>The booking's reference: read it to the guest</li>
@@ -249,7 +254,7 @@
     <li><b>Send voucher</b> goes once. After that the button is replaced by <span class="msg">“Voucher sent”</span> with the day, the time and who sent it. It goes to the guest by WhatsApp or email, as the WhatsApp tick decides (A10.7).</li>
     <li><b>The guest's page link</b> and <b>Send check-in link</b> show only where the hotel has online check-in switched on (Settings, Property, <span class="ui">Online check-in</span>, A17.4). It is off unless it is switched on.</li>
     <li>Where nothing can be sent, the buttons are greyed and say why. On the demo hotel the sentence is <span class="msg">“Sending is not set up yet. Bills and vouchers print and download as usual; nothing goes by WhatsApp or email until …”</span>.</li>
-    <li><span class="ui">Check in now</span> shows here too for a guest arriving today, one room, not yet checked in.</li>
+    <li><span class="ui">Check in</span> shows here too for a guest arriving today, one room, not yet checked in. It opens the check-in window (A3) right here, with the ID typed on New booking already in it: the document is not typed twice, and nothing of it is kept before the check-in.</li>
     <li><span class="ui">Open the booking</span> opens it in All bookings (a group: the group's page, A2.6). <span class="ui">Another booking</span> clears the page for the next call.</li>
     <li>A room picked but not given says <span class="msg">“No room given: … Assign one from Arrivals.”</span> An advance that did not go through says <span class="msg">“Advance not taken: … Take it on the bill.”</span></li>
   </ul>
@@ -261,11 +266,11 @@
 
   <!-- A2.5 -->
   <h2 id="a2-5"><span class="n">A2.5</span>A walk-in: booked and checked in at once</h2>
-  <p>A guest at the desk with no booking. Start from the room, not from the menu.</p>
+  <p>A guest at the desk with no booking. Start from the room, or from <span class="ui">Walk-ins</span>: its orange <span class="ui">New walk-in</span> opens New booking for tonight with the source <span class="ui">Walk-in</span> chosen and <span class="msg">“A walk-in, tonight. Pick their room, then check them in, or save the booking.”</span>; pick the room in the <span class="ui">Room</span> box, then go on from step 2 (UXF-16, <span class="d">D27-400</span>). From a room:</p>
   <ol class="steps">
     <li>Open <span class="ui">Rooms</span> (A1.7) and tap a free room. New booking opens on that room: today, one night, source <span class="ui">Walk-in</span>. Its heading says <span class="msg">“A walk-in into room 301. Check them in, or save the booking.”</span></li>
     <li>Type the guest's name and phone, as in A2.2. Check the room type, meal plan, adults and the price.</li>
-    <li>Under <span class="ui">ID</span>, choose the <span class="ui">Document</span> and type its <span class="ui">Number</span>. Check in now records them; Save booking keeps only the nationality.</li>
+    <li>Under <span class="ui">ID</span>, choose the <span class="ui">Document</span> and type its <span class="ui">Number</span>. Check in now records them; Save booking keeps only the nationality, but the <span class="ui">Check in</span> on the card that follows starts from what was typed, so nothing is typed twice.</li>
     <li>If the room is being given before the hotel's check-in time, type <span class="ui">Why the room is being given early</span>.</li>
     <li>Take an advance if the guest pays now.</li>
     <li>Tap <span class="ui">Check in now</span>, the filled button. The card that follows has <span class="ui">Adults in the room</span>, to add the other adults (A3.3). They never hold up the check-in.</li>
@@ -518,7 +523,7 @@
     <ol class="callouts">
       <li>Change dates or guests</li>
       <li>View voucher</li>
-      <li>Move to another room: grey until the guest has arrived, and it says why</li>
+      <li>Move to another room: changes the room already given, before arrival too</li>
       <li>What this booking includes</li>
       <li>Cancel this booking: the guest cancelled (A2.9)</li>
       <li>Void this booking: it should never have existed (A2.9)</li>
@@ -532,7 +537,8 @@
       <tr><td>Change dates or guests</td><td>New arrival or departure, adults, children. Not on a stay that is over.</td></tr>
       <tr><td>View voucher</td><td>The voucher to look at, print or save. Sends nothing. Only for a confirmed booking still to arrive.</td></tr>
       <tr><td>Undo check-in</td><td>On a guest in the house: back to confirmed, arriving. The owner, an Admin, or the GM while Front desk rules allow it (A2.9). Reception sees <span class="ui">Ask the GM to undo the check-in</span>.</td></tr>
-      <tr><td>Move to another room</td><td>Once the guest is in the house. Before that, change the room with Assign room on the Calendar.</td></tr>
+      <tr><td>Assign room</td><td>A booking still to arrive with no room yet: the rooms as tiles, its own type first, each with its state (A3.1). No need to find the guest again on the Calendar.</td></tr>
+      <tr><td>Move to another room</td><td>A guest in the house, or a booking still to arrive that already has a room: before arrival the whole stay goes to the new room and nothing is charged (<span class="d">D27-400</span>). A booking with no room yet says <span class="msg">“They have no room yet - give them one with Assign room.”</span></td></tr>
       <tr><td>Change room type</td><td>On a guest in the house: a move to a room of another type, and the booking becomes that type (A2.8, below).</td></tr>
       <tr><td>Exchange with another guest</td><td>Two guests in the house swap rooms.</td></tr>
       <tr><td>What this booking includes</td><td>The extras on the booking.</td></tr>
@@ -575,7 +581,7 @@
   <h3>To move a guest in the house to another room</h3>
   <ol class="steps">
     <li>More options, <span class="ui">Move to another room</span>. The window says where they are now: <span class="msg">“Currently in 209.”</span></li>
-    <li>Type <span class="ui">To which room</span>.</li>
+    <li>Under <span class="ui">To which room</span>, tap a room tile: their own type first, each with its state (inspected, clean, dirty), a room that cannot take them greyed with why, another type marked <span class="msg">“(different type)”</span>. You can still type the number in the box under the tiles.</li>
     <li>Set <span class="ui">From which night</span>: the first night in the new room. It starts on the business date.</li>
     <li>Choose <span class="ui">Why</span>: Guest asked to move, Upgrade, Downgrade, Something wrong with the room, or Putting a group together.</li>
     <li>Type a <span class="ui">New rate per night</span> only if the price changes. Left empty, nothing about the money changes.</li>
@@ -583,14 +589,14 @@
   </ol>
 
   <figure class="shot" id="fig-A2-19">
-    <img src="img/A2-19.png" alt="Move A2 Test Kumar, currently in 209: To which room 302, From which night, Why, New rate per night, Cancel and Move">
+    <img src="img/A2-19.png" alt="Move Sneha Kulkarni, currently in 207: the room tiles, the box to type a room under them, From which night, Why, New rate per night, Take them out of the room, Cancel and Move">
     <figcaption><b>Figure A2-19.</b> Move to another room.</figcaption>
     <ol class="callouts">
-      <li>To which room</li>
+      <li>To which room: the tiles, or type the number in the box under them</li>
       <li>From which night</li>
       <li>Why</li>
       <li>New rate per night: optional</li>
-      <li>Take them out of the room without assigning another (further down the window, below what this picture shows)</li>
+      <li>Take them out of the room without assigning another</li>
       <li>Move</li>
     </ol>
   </figure>
@@ -610,7 +616,7 @@
 
   <ul>
     <li>Moving changes no charge on its own. Nights before tonight stay with the old room. A new rate applies from tonight; to change a night already billed, correct it on the bill, with its reason (A4).</li>
-    <li><span class="ui">Take them out of the room without assigning another</span> leaves the booking standing with no room: <span class="msg">“Out of the room”</span>.</li>
+    <li><span class="ui">Take them out of the room without assigning another</span> asks first, in the window: <span class="msg">“Take … out of room …? The booking stays; they will have no room.”</span> <span class="ui">Keep the room</span> changes nothing; <span class="ui">Take them out</span> leaves the booking standing with no room: <span class="msg">“Out of the room”</span>.</li>
   </ul>
 
   <div class="box why">
@@ -871,7 +877,7 @@
     <li>The window <span class="msg">“Put on the waitlist”</span> carries the name, phone, dates and room type already typed. Add a <span class="ui">Note</span>, such as “would take a smaller room”, and tap <span class="ui">Add to the waitlist</span>.</li>
     <li>When a room frees up for those nights (a cancellation, a shorter stay, an allotment released), the Waitlist shows the guest under <span class="ui">A room is free now</span> with the rooms free, oldest first, and All bookings says <span class="msg">“1 guest on the waitlist can have a room now. Open the waitlist”</span>.</li>
     <li>Call the guest. Tap <span class="ui">Book</span>: New booking opens filled in from the entry. Saving the booking takes them off the waitlist.</li>
-    <li>Tap <span class="ui">Remove</span> for a guest who no longer wants the room, with a word on why; the entry is kept in the record.</li>
+    <li>Tap <span class="ui">Remove</span> for a guest who no longer wants the room, with a word on why, and <span class="ui">Remove</span> again in the window (a plain button, not orange); the entry is kept in the record.</li>
   </ol>
 
   <figure class="shot" id="fig-A2-41">

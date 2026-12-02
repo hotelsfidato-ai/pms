@@ -241,6 +241,13 @@ vi.mock("@/lib/api", () => ({
     }
 
     if (path === `/api/hotels/${PROPERTY_CODE}/folios`) {
+      /* ?stays= (UXF-23): those stays' bills, settled ones included. */
+      const asked = new URL(url, "http://x").searchParams.get("stays");
+      if (asked !== null) {
+        const ids = asked.split(",");
+        return folios.filter((f) => ids.includes(f.stayId))
+          .map((f) => ({ ...f, status: f.balance === 0 ? "settled" : "open" }));
+      }
       return folios
         .filter((f) => f.balance !== 0)
         .map((f) => ({ ...f, status: "open" }))

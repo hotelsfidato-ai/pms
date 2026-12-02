@@ -131,7 +131,7 @@
   <h2 id="a6-4"><span class="n">A6.4</span>Clean, then inspected</h2>
   <p>A room is cleaned, then inspected, in that order.</p>
   <ol class="steps">
-    <li>When the room is clean, tap <span class="ui">Clean</span> on its card. The message <span class="msg">“Room 210 is clean.”</span> appears at once, and the room moves to the <span class="ui">Clean</span> group.</li>
+    <li>When the room is clean, tap <span class="ui">Clean</span> on its card. The message <span class="msg">“Room 210 is clean.”</span> appears at once, and the room moves to the <span class="ui">Clean</span> group. Only the board itself is read again after a tap, so the next tap is not slowed on a weak signal; other screens catch up when they are next opened.</li>
     <li>When the room has been checked, tap <span class="ui">Inspected</span>. The message says <span class="msg">“Room 210 is inspected.”</span>, and the room moves to <span class="ui">Inspected</span>.</li>
   </ol>
 
@@ -164,6 +164,9 @@
       <li>Why: “Room 210 needs cleaning first.”</li>
     </ol>
   </figure>
+
+  <h3>Back to dirty: a mis-tap taken back</h3>
+  <p>A room marked clean or inspected by mistake shows as ready at the desk. The owner, an administrator, the GM and the hotel manager see <span class="ui">Back to dirty</span> under the buttons of a clean or inspected room: tap it and the message says <span class="msg">“Room 210 is dirty.”</span> For the same four, the message after <span class="ui">Inspected</span> (<span class="msg">“Room 210 is inspected.”</span>) carries <span class="ui">Back to dirty</span> too, for a mis-tap noticed at once (<span class="d">D27-400</span>). Marking a room out of order or raising a repair now reads again only the board, not every screen. Nobody else sees it, and the server refuses anybody else: <span class="msg">“Putting a cleaned room back to dirty is for the owner, an administrator, the general manager or the hotel manager. Ask one of them.”</span></p>
 
   <p>A hotel that has switched its checklists on (A6.13) marks a room clean or inspected by ticking the room's list: <span class="ui">Clean</span> and <span class="ui">Inspected</span> open it instead of marking the room at once.</p>
 
@@ -799,7 +802,7 @@
   <h3>To clean a room by its checklist</h3>
   <ol class="steps">
     <li>On the room's card, tap <span class="ui">Clean</span>. The room's list opens: <span class="ui">Checkout clean</span> for an empty room, <span class="ui">Stay-over</span> for a room with a guest. Where the room has more than one list, choose the job at the top.</li>
-    <li>Tick each item as it is done.</li>
+    <li>Tick each item as it is done. The line under the title counts them, such as <span class="msg">“7 of 12 ticked.”</span></li>
     <li>Tap <span class="ui">Room 209 is clean</span>. It stays grey until every item is ticked, and says which are left when tapped.</li>
   </ol>
 
@@ -816,7 +819,7 @@
   <h3>To inspect a room by its checklist</h3>
   <ol class="steps">
     <li>On a clean room's card, tap <span class="ui">Inspected</span>.</li>
-    <li>For each item tap <span class="ui">OK</span> or <span class="ui">Failed</span>. A failed item asks what is wrong.</li>
+    <li>For each item tap <span class="ui">OK</span> or <span class="ui">Failed</span>; there is no "all OK", each item is answered by itself. The line under the title counts them, such as <span class="msg">“3 of 12 answered.”</span> A failed item asks <span class="ui">What is wrong with Bathroom</span>, its label above the box.</li>
     <li>Every item OK: tap <span class="ui">Room 209 is inspected</span>. Any failed: tap <span class="ui">Send room 209 back for cleaning</span>, and the room returns to <span class="ui">Needs cleaning</span>.</li>
   </ol>
 
@@ -831,7 +834,7 @@
   </figure>
 
   <h3>The lists, the switch, and each room's record</h3>
-  <p>The <span class="ui">Checklists</span> screen (Find a screen: “checklist”) shows the switch, every list, and each room's record: who ticked which list and when, and what an inspection failed. The owner, an administrator or the GM switch checklists on or off, and add, change or remove a list (<span class="ui">Add a checklist</span>: the job, the room type or every room type, then one item per line).</p>
+  <p>The <span class="ui">Checklists</span> screen (Find a screen: “checklist”) shows the switch, every list, and each room's record: who ticked which list and when, and what an inspection failed. The owner, an administrator or the GM switch checklists on or off, and add, change or remove a list (<span class="ui">Add a checklist</span>: the job, the room type or every room type, then one item per line). <span class="ui">Remove</span>, in a list's window, asks <span class="msg">“Remove it?”</span> first; <span class="ui">Yes, remove</span> does it.</p>
 
   <figure class="shot" id="fig-A6-39">
     <img src="img/A6-39.png" alt="The Checklists screen: the switch on, the Checkout clean and Inspection lists, and room 209's record with the failed inspection and the note">

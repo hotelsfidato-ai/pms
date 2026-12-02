@@ -53,6 +53,9 @@ const LIVE = `
 
 directory.get("/:code/guests", async (c) => {
   const asOnParam = c.req.query("asOn");
+  /* Three digits or more of a phone, nothing else (UXF-28). */
+  const phoneDigits = (c.req.query("phone") ?? "").replace(/\D/g, "");
+  const phone = phoneDigits.length >= 3 ? phoneDigits : null;
 
   const body = await withSession(c.get("subject"), async (client) => {
     const hotelId = await hotelIdFor(client, c.req.param("code"));
@@ -61,13 +64,13 @@ directory.get("/:code/guests", async (c) => {
     const asOn = asOnParam ?? bd;
 
     const { rows } = await client.query<{
-      id: string; name: string; stays: string; nights: string;
+      id: string; guest_id: string; name: string; stays: string; nights: string;
       last_stay: string | null; next_stay: string | null;
       total_spend: string; open_balance: string;
       sources: string[]; overlapping: boolean;
     }>(
       `with mine as (
-         select r.*, g.full_name, lower(trim(g.full_name)) as key,
+         select r.*, g.full_name, g.phone as guest_phone, lower(trim(g.full_name)) as key,
                 ${SOURCE_LABEL} as source_label
            from reservations r
            join guests g on g.id = r.guest_id
@@ -102,6 +105,8 @@ directory.get("/:code/guests", async (c) => {
             and b.check_in < greatest(a.check_out, a.check_in + 1)
        )
        select m.key                                             as id,
+              /* The latest stay's guest, whose Guest 360 a row opens (UXF-28). */
+              (array_agg(m.guest_id order by m.check_in desc))[1]::text as guest_id,
               min(m.full_name)                                  as name,
               /* Stays and Nights are live bookings, as the mark above (the
                  owner's D27-330 (5)): voided, cancelled or no-show is not a stay. */
@@ -124,15 +129,20 @@ directory.get("/:code/guests", async (c) => {
          left join spend   on spend.reservation_id   = m.id
          left join overlapping_names o on o.key = m.key
         group by m.key
+        /* ?phone= (UXF-28): only the guests one of whose stays has a phone
+           with these digits. The phone itself is never sent back. */
+       having $3::text is null
+           or bool_or(regexp_replace(coalesce(m.guest_phone, ''), '\\D', '', 'g') like '%' || $3 || '%')
         order by count(*) filter (where m.status not in ('cancelled','void','no_show')) desc,
                  min(m.full_name)`,
-      [hotelId, asOn],
+      [hotelId, asOn, phone],
     );
 
     const round = (n: number) => Math.round(n * 100) / 100;
 
     return rows.map((r) => ({
       id: r.id,
+      guestId: r.guest_id,
       name: r.name,
       stays: Number(r.stays),
       nights: Number(r.nights),
@@ -243,6 +253,7 @@ directory.patch("/:code/guests/:id", async (c) => {
      which every guest has. Refused in words, before anything is written. */
   const fullName = text(input.fullName);
   if (fullName === null) return c.json({ ok: false, reason: "A guest has a name." }, 409);
+  if (fullName && fullName.length > 120) return c.json({ ok: false, reason: "A name is at most 120 characters." }, 409);
   const title = text(input.title);
   if (title && !TITLES.includes(title)) {
     return c.json({ ok: false, reason: `A title is ${TITLES.join(", ")} or none.` }, 409);

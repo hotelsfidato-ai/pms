@@ -404,6 +404,21 @@ describe("what else New booking records", () => {
     expect(await res.text()).toContain("A special request is at most 500 characters.");
   });
 
+  it("refuses a name over 120 characters, and writes nothing (SEC-38)", async () => {
+    const long = "x".repeat(116);
+    const res = await call(ownerId, "POST", "/bookings", booking(long));
+    expect(res.status).toBe(409);
+    expect(await reasonOf(res)).toBe("A name is at most 120 characters.");
+    expect(await onFile(long)).toEqual({ guests: 0, reservations: 0 });
+  });
+
+  it("keeps the name trimmed (SEC-38)", async () => {
+    const res = await call(ownerId, "POST", "/bookings",
+      { ...booking("Trimmed"), guestName: `  ${TAG} Trimmed  ` });
+    expect(res.status).toBe(200);
+    expect(await onFile("Trimmed")).toEqual({ guests: 1, reservations: 1 });
+  });
+
   it("refuses a campaign over 200 characters in words, and writes nothing", async () => {
     const res = await call(ownerId, "POST", "/bookings", booking("Long campaign", { campaign: "x".repeat(201) }));
     expect(res.status).toBe(409);

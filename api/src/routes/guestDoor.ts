@@ -276,6 +276,12 @@ guestDoor.post("/:token/verify", async (c) => {
      sent for, in the same statement that accepts the code. The secret goes
      back in this answer once and lives in the guest's open tab. The link
      itself gains nothing: another phone holding it is asked for a code. */
+  /* SEC-06: the database counts each try one at a time (277); this keeps a
+     burst of guesses from queueing on that lock. The open's own budget, on
+     its own key, so it never spends the guest's five codes an hour. */
+  if (tooOften(`verify:${hash}`, "open")) {
+    return c.json({ verified: false, error: "Too many tries. Wait a minute and try again." }, 429);
+  }
   const unlock = randomBytes(32).toString("base64url");
   const rows = await ask<{ ok: boolean }>(
     "select app.guest_code_answer($1, $2, $3) as ok", [hash, digits, sha256(unlock)]);

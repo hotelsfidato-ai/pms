@@ -348,12 +348,13 @@ rate for a booking still to arrive (finance's `ChangeRateDialog`). Each room
 line has a "Rate includes GST" tick under its rate (off by default, D27-195,
 D27-199): the typed figure, or with none typed the list price, is split by
 finance's `roomRateBeforeGst` and `book.ts` keeps the rate before GST
-(`rateIncludesGst` on the line). Three
-buttons at the bottom, each greyed with its reason under it:
+(`rateIncludesGst` on the line). Two
+buttons at the bottom (three until D27-400 UXF-08), each greyed with its
+reason under it; each box also says its own problem once left (UXF-06):
 
 ```
-Save booking          the booking call; a room picked is kept (assign)
-Save and assign room  the same; live only with a room picked
+Save booking          the booking call; a room picked is kept (assign), and
+                      the label says so: "Save booking and give room 204"
 Check in now          the booking call, then front desk's check-in (room, ID,
                       Form III, early reason); refused, the booking stands and
                       its room is kept

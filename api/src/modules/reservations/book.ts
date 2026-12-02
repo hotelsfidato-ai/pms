@@ -440,6 +440,10 @@ export async function makeBooking(
      make a booking a person could not: no name, no nights, no rooms, no
      channel, or four hundred rooms from a typed quantity. */
   if (!request.guestName?.trim()) return refuse("Whose booking is it?");
+  /* SEC-38: the name prints on cards, bills and KOTs and goes to WhatsApp,
+     which refuses a long one; the rooming list's 120 rule. */
+  request = { ...request, guestName: request.guestName.trim() };
+  if (request.guestName.length > 120) return refuse("A name is at most 120 characters.");
   if (!request.checkIn || !request.checkOut) return refuse("Which nights?");
   const badDate = dateProblem(request.checkIn) ?? dateProblem(request.checkOut);
   if (badDate) return refuse(badDate);

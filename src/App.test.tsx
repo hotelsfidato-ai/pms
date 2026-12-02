@@ -6,6 +6,7 @@ import {
 } from "@testing-library/react";
 import App, { returnPath } from "./App";
 import { useSession } from "@/lib/session";
+import { useUi } from "@/lib/ui";
 import { navigationFor, flatNavigationFor, navItemFor, entryFor } from "@/components/app/navigation";
 import { HOTEL, go, AGRA_HOTEL, signedIn, startSignedIn, withDemoHotel } from "@/test/app";
 
@@ -441,6 +442,25 @@ describe("the module switches", () => {
        that are not built yet "Not built yet" (D27-87), and banquet is not
        one of them. */
     expect(within(screen.getByRole("main")).queryByText(/not built yet/i)).toBeNull();
+  });
+});
+
+describe("an address that is no screen (PAT-01, UXF-32)", () => {
+  it("says so inside the shell, names the address, and offers two ways on", async () => {
+    go(`/h/${HOTEL}/no-such-screen`);
+    render(<App />);
+    expect(await screen.findByText("Page not found")).toBeDefined();
+    expect(screen.getByText(`Nothing is at /h/${HOTEL}/no-such-screen. It may have moved, or the address was mistyped.`)).toBeDefined();
+    expect(window.location.pathname, "it was sent to the home screen").toBe(`/h/${HOTEL}/no-such-screen`);
+    expect(screen.getAllByRole("navigation").length, "the menu is still there").toBeGreaterThan(0);
+    const page = within(screen.getByText("Page not found").parentElement!);
+    expect(page.getByRole("link", { name: "Go to my first screen" })).toBeDefined();
+
+    fireEvent.click(page.getByRole("button", { name: "Find a screen" }));
+    expect(await screen.findByRole("combobox", { name: "Find a screen" })).toBeDefined();
+    /* The next tests start where this one found them. */
+    useUi.setState({ commandOpen: false });
+    go("/");
   });
 });
 

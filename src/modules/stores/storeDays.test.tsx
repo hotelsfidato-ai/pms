@@ -4,6 +4,7 @@ import App from "@/App";
 import { HOTEL, go, startSignedIn, signedIn, AGRA_HOTEL } from "@/test/app";
 import { ROLES } from "@/lib/permissions";
 import { mayReadStockReports } from "@/modules/reports";
+import { forgetLastDelivery } from "@/modules/stores/pages/Stores";
 
 /* ══════════════════════════════════════════════════════════════════
    THE STORE LIKE THE CALENDAR (D27-238; the owner's answers D27-242)
@@ -106,6 +107,7 @@ beforeEach(() => {
   go(`/h/${HOTEL}/stores`);
   control.recorded.splice(0);
   control.warned.splice(0);
+  forgetLastDelivery();
 });
 
 describe("the Store's tiles (D27-238, D27-242 Q3)", () => {
@@ -192,6 +194,35 @@ describe("a delivery's GST, an issue's department, a breakage's who (D27-238, Q6
       kind: "receipt", quantity: 10, unitCost: 100,
       gstRate: 5, gstAmount: 50, gstClaimable: false, expiresOn: "2027-01-31",
     });
+  });
+
+  it("starts the next delivery with the last one's store, supplier and bill, and says what is missing (UXO-29)", async () => {
+    forgetLastDelivery();
+    as("stores");
+    render(<App />);
+    await screen.findByText("Bath towel");
+
+    fireEvent.click(within(card("Bath towel")).getByRole("button", { name: /Receive/ }));
+    let dialog = await screen.findByRole("dialog");
+    expect(dialog.querySelector("[data-move-missing]")?.textContent, "a grey Receive says why")
+      .toBe("Type how many.");
+    expect((within(dialog).getByLabelText("Who from") as HTMLInputElement).value, "nothing guessed").toBe("");
+    fireEvent.change(within(dialog).getByLabelText(/How many/), { target: { value: "5" } });
+    expect(dialog.querySelector("[data-move-missing]")).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText(/Which store/), { target: { value: "kitchen" } });
+    fireEvent.change(within(dialog).getByLabelText("Who from"), { target: { value: "Kirana Bros" } });
+    fireEvent.change(within(dialog).getByLabelText(/bill number/), { target: { value: "KB-77" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Receive" }));
+    await waitFor(() => expect(control.recorded).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.click(within(card("Soap bar")).getByRole("button", { name: /Receive/ }));
+    dialog = await screen.findByRole("dialog");
+    expect((within(dialog).getByLabelText("Who from") as HTMLInputElement).value).toBe("Kirana Bros");
+    expect((within(dialog).getByLabelText(/bill number/) as HTMLInputElement).value).toBe("KB-77");
+    expect((within(dialog).getByLabelText(/Which store/) as HTMLSelectElement).value).toBe("kitchen");
+    expect(dialog.textContent).toContain("As on the delivery received before this one");
+    forgetLastDelivery();
   });
 
   it("sends an issue's department as typed", async () => {
