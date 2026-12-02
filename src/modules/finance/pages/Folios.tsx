@@ -123,7 +123,7 @@ export default function FoliosPage() {
 
       {(groups.data ?? []).length > 0 && (
         <section className="mt-5 rounded-lg border border-grey-200 overflow-hidden" data-group-bills>
-          <p className="bg-grey-50 border-b border-grey-200 px-4 py-2 text-2xs font-semibold uppercase tracking-wide text-grey-500">
+          <p className="bg-grey-50 border-b border-grey-200 px-4 py-2 text-xs font-semibold text-grey-600">
             Group bills
           </p>
           <ul className="divide-y divide-grey-100">

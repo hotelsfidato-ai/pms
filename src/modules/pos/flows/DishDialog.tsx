@@ -141,7 +141,7 @@ export function DishDialog({
         <div className="space-y-5">
           {types.map((t, i) => (
             <section key={t.typeNo}>
-              <h4 className="text-2xs font-semibold uppercase tracking-wide text-grey-500 mb-3">
+              <h4 className="text-xs font-semibold text-grey-600 mb-3">
                 {t.heading}
               </h4>
               <div className="flex gap-2 flex-wrap">
@@ -200,7 +200,7 @@ export function DishDialog({
                 if (!shown.length) return null;
                 return (
                   <div key={g.id} className="mb-4 last:mb-0">
-                    <h4 className="text-2xs font-semibold uppercase tracking-wide text-grey-500 mb-3">
+                    <h4 className="text-xs font-semibold text-grey-600 mb-3">
                       {g.label}
                       <span className={cn("ml-1 normal-case tracking-normal",
                         countIn(g) < g.minSelect ? "text-brand-red-700" : "text-grey-500")}>
@@ -252,7 +252,7 @@ export function DishDialog({
           )}
 
           {!guest && (<section>
-            <h4 className="text-2xs font-semibold uppercase tracking-wide text-grey-500 mb-3">
+            <h4 className="text-xs font-semibold text-grey-600 mb-3">
               {bar ? "Note for the bar" : "Note for the kitchen"}
             </h4>
             {/* The list first, because it is what gets used, and because a
@@ -283,7 +283,7 @@ export function DishDialog({
           </section>)}
 
           <section className="flex items-center gap-3">
-            <h4 className="text-2xs font-semibold uppercase tracking-wide text-grey-500">
+            <h4 className="text-xs font-semibold text-grey-600">
               Quantity
             </h4>
             <div className="flex items-center gap-2 ml-auto">

@@ -104,7 +104,10 @@ function runsOf(sections: ReportSection[]): ReportSection[][] {
   return runs;
 }
 
-const TH = cn(DOC_TH, "px-3 pt-2 align-bottom");
+/* On screen the column names read as words, darker (the owner, 2 December:
+   "the headings are not very clear"); on paper the small capitals stay. */
+export const SCREEN_TH = "normal-case tracking-normal text-grey-600 print:uppercase print:tracking-[0.08em] print:text-grey-500";
+const TH = cn(DOC_TH, SCREEN_TH, "px-3 pt-2 align-bottom");
 
 /** The table's first and last columns lose their outer padding, so the
     report lines up with the masthead and the footer's rule. */

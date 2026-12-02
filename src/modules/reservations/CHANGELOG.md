@@ -8,6 +8,22 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · Fits a small monitor: less bulk, clearer headings (lane U)
+
+**Asked for:** the owner, 2 December, on the hotel's 1280-1366 PC: "its size is big ... the menus are too big and the
+headings are not very clear" (lane U, the small-monitor step).
+
+**Shipped** (the step itself is in `src/styles/theme.css`, the shared core; the master's root entry has it whole)
+- The group panel's and the rooming list's column names: 12px, 600, grey-600, in their own case.
+
+**Proved** web `npx tsc --noEmit -p .` clean; `npx vitest run --maxWorkers=2` on the 88 test files that import a touched file (the ui kit, the app shell, this service's flows, manual.test.ts): 88 files, 566 tests passed. Measured in headless Chrome at 1280x720, 1366x768, 1440x900 and 1920x1080 (lane U report): at 1280 the top bar 56->49, nav rows 36->32, title 28->24, table rows 63-67->60; at 1920 unchanged.
+
+**Left open** pictures: every manual picture of this service's screens is stale (the master's one full retake).
+
+**Commits** on the lane U branch.
+
+---
+
 ## 2026-12-02 · Advance or Full payment at booking, in one or several ways (lane P, the owner's 2 December)
 
 **Shipped:** `pages/BookingPage.tsx`: the Advance card is now **Payment**, with **Advance** / **Full payment**. Full payment fills the Amount with the booking's total, tax in (`bookingBill`, the summary's own figures, now one function); not known (a room unpriced, no tax rule), nothing is filled in and the card says why. Finance's `MoreWays` adds Method 2 / Amount 2 (the rest of a full payment offered), sent as one payment through the bill's door. The summary's row reads "Full payment" or "Advance". `flows/BookedCard.tsx` says, from the amounts: "Paid in full: ₹… (Cash ₹…, UPI ₹…)" or "Advance of ₹… taken, held as the guest's credit. Balance ₹…" (no balance where the total is not known). No new column: derived.

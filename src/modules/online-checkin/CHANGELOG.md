@@ -12,6 +12,23 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Fits a small monitor: less bulk, clearer headings (lane U)
+
+**Asked for:** the owner, 2 December, on the hotel's 1280-1366 PC: "its size is big ... the menus are too big and the
+headings are not very clear" (lane U, the small-monitor step).
+
+**Shipped** (the step itself is in `src/styles/theme.css`, the shared core; the master's root entry has it whole)
+- The guest's four public pages (`/g/:token`, `/g/h/:hotel`, the DigiLocker and Google returns) carry `data-roomy`
+  on their `<main>`: the small-monitor step never changes the guest's layout.
+
+**Proved** web `npx tsc --noEmit -p .` clean; `npx vitest run --maxWorkers=2` on the 88 test files that import a touched file (the ui kit, the app shell, this service's flows, manual.test.ts): 88 files, 566 tests passed. Measured in headless Chrome at 1280x720, 1366x768, 1440x900 and 1920x1080 (lane U report): at 1280 the top bar 56->49, nav rows 36->32, title 28->24, table rows 63-67->60; at 1920 unchanged.
+
+**Left open** pictures: every manual picture of this service's screens is stale (the master's one full retake).
+
+**Commits** on the lane U branch.
+
+---
+
 ## 2026-12-02 · An ID for each person staying; the file store (lane S, the owner's 2 December)
 
 **Asked for:** "storage for the invoices and vouchers ... the online check-in ID section: they need to upload their ID ... and the guest can also do many."

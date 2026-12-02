@@ -108,11 +108,11 @@ const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
   },
   arrival: {
     key: "arrival", header: "Arrival", hideBelow: "sm", sortable: true,
-    cell: (s) => <span className="tabular">{dateShort(s.arrival)}</span>,
+    cell: (s) => <span className="tabular whitespace-nowrap">{dateShort(s.arrival)}</span>,
   },
   departure: {
     key: "departure", header: "Departure", hideBelow: "sm", sortable: true,
-    cell: (s) => <span className="tabular">{dateShort(s.departure)}</span>,
+    cell: (s) => <span className="tabular whitespace-nowrap">{dateShort(s.departure)}</span>,
   },
   nights: {
     key: "nights", header: "Nights", numeric: true, hideBelow: "md",

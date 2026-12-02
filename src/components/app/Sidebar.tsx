@@ -193,8 +193,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   type="button"
                   onClick={() => toggleSection(key, isFolded)}
                   aria-expanded={!isFolded}
-                  className="w-full flex items-center gap-1 px-2.5 mb-1.5 text-2xs
-                             font-semibold uppercase tracking-wider text-on-navy-faint
+                  className="w-full flex items-center gap-1 px-2.5 mb-1.5 text-xs
+                             font-semibold text-on-navy-faint
                              hover:text-on-navy-muted focus-visible:outline-none
                              focus-visible:ring-1 focus-visible:ring-white/40 rounded"
                 >

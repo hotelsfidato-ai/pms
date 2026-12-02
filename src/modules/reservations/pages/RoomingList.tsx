@@ -191,7 +191,7 @@ export default function RoomingListPage() {
           <div className="overflow-x-auto scrollbar-quiet">
             <table className="w-full text-base border-collapse">
               <thead className="bg-grey-50 border-b border-grey-200">
-                <tr className="[&>th]:px-4 [&>th]:h-10 [&>th]:whitespace-nowrap [&>th]:text-2xs [&>th]:font-semibold [&>th]:uppercase [&>th]:tracking-wide [&>th]:text-grey-500 [&>th]:text-left">
+                <tr className="[&>th]:px-4 [&>th]:h-10 [&>th]:whitespace-nowrap [&>th]:text-xs [&>th]:font-semibold [&>th]:text-grey-600 [&>th]:text-left">
                   <th>Booking</th>
                   <th>Room type</th>
                   <th>Dates</th>

@@ -9,6 +9,7 @@ import { downloadFile, ApiError } from "@/lib/api";
 import type { TermKey } from "@/lib/glossary";
 import { toCsv, downloadCsv, reportFilename } from "@/lib/csv";
 import { useDocumentIdentity } from "@/lib/documentIdentity";
+import { SCREEN_TH } from "./ReportView";
 import { useUi } from "@/lib/ui";
 import { useGroupSettings } from "@/modules/admin";
 import { useIsTestHotel } from "@/lib/testHotel";
@@ -250,7 +251,7 @@ export function ReportHead({ columns }: {
             scope="col"
             /* The printed documents' header: small capitals over a 2px ink rule. */
             className={cn(
-              DOC_TH,
+              DOC_TH, SCREEN_TH,
               "px-4 pt-2 align-bottom whitespace-nowrap",
               c.numeric ? "text-right" : "text-left",
               c.width,

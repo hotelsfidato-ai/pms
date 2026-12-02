@@ -1423,7 +1423,7 @@ export default function TerminalPage() {
 function Shell({ children }: { children: React.ReactNode }) {
   const hotelId = useHotel();
   return (
-    <div className="fixed inset-0 z-50 bg-grey-50 flex flex-col">
+    <div data-roomy className="fixed inset-0 z-50 bg-grey-50 flex flex-col">
       <TestHotelStripe code={hotelId} />
       {children}
     </div>

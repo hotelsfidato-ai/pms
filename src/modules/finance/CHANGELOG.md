@@ -8,6 +8,23 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · Fits a small monitor: less bulk, clearer headings (lane U)
+
+**Asked for:** the owner, 2 December, on the hotel's 1280-1366 PC: "its size is big ... the menus are too big and the
+headings are not very clear" (lane U, the small-monitor step).
+
+**Shipped** (the step itself is in `src/styles/theme.css`, the shared core; the master's root entry has it whole)
+- The folio panel's group headings (Room, Restaurant...) and the Folios list's group bar: 12px, 600, grey-600, in their
+  own case instead of spaced faint capitals. Printed bills and invoices untouched (`DOC_TH` unchanged).
+
+**Proved** web `npx tsc --noEmit -p .` clean; `npx vitest run --maxWorkers=2` on the 88 test files that import a touched file (the ui kit, the app shell, this service's flows, manual.test.ts): 88 files, 566 tests passed. Measured in headless Chrome at 1280x720, 1366x768, 1440x900 and 1920x1080 (lane U report): at 1280 the top bar 56->49, nav rows 36->32, title 28->24, table rows 63-67->60; at 1920 unchanged.
+
+**Left open** pictures: every manual picture of this service's screens is stale (the master's one full retake).
+
+**Commits** on the lane U branch.
+
+---
+
 ## 2026-12-02 · One payment in several ways (lane P, the owner's 2 December)
 
 **Asked for:** "if there is a full payment of 1000, it could be 500 cash and 500 online like UPI ... same when we are settling."

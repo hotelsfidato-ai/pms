@@ -31,7 +31,7 @@ export default function ByRoomPage() {
   });
 
   return (
-    <main className="min-h-dvh bg-grey-50 px-5 py-6 sm:py-10">
+    <main data-roomy className="min-h-dvh bg-grey-50 px-5 py-6 sm:py-10">
       <div className="mx-auto w-full max-w-md">
         <h1 className="page-title text-ink-900 mb-1">Your stay</h1>
         <p className="text-sm text-grey-600 mb-5">
