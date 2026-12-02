@@ -36,9 +36,12 @@ export async function keepCopy(
   client: Client, hotelId: string, subject: KeptFor,
   draw: () => Promise<SendableFile | null>, by: string | null = null,
 ): Promise<boolean> {
-  await client.query("savepoint kept_copy");
   let key: string | null = null;
   try {
+    /* Inside the try (release 27's gates, 2 December): outside a transaction
+       the savepoint itself is refused, and that must cost the copy only,
+       never the invoice it was for. */
+    await client.query("savepoint kept_copy");
     const file = await draw();
     if (!file) {
       await client.query("release savepoint kept_copy");

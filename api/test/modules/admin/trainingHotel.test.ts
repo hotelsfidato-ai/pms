@@ -133,7 +133,9 @@ describe("the training hotel", () => {
               (select count(*) from pos_orders where hotel_id = h.id and status = 'void')::int as void,
               (select count(*) from vat_bills where hotel_id = h.id and cancels_id is null)::int as vat
          from hotels h where h.code = 'DEMO'`);
-    expect(n["stays"]).toBe(Number(fiveEl.stays) - (await sql("select 1 from reservations r join hotels h on h.id = r.hotel_id where h.code = '5EL' and r.reference like 'DH-%'")).length);
+    /* The demo's own list, not 5EL's count: other files add bookings to 5EL in the full run (release 27's gates). */
+    /* 83: src/data/fixtures/reservations.ts's stays (2 Dec), held still by the demo's calibration (inventory.test.ts). */
+    expect(n["stays"]).toBe(83);
     expect(n["in_house"]).toBeGreaterThan(0);
     expect(n["arriving"]).toBeGreaterThan(0);
     expect(n["real_guests"]).toBe(0);
