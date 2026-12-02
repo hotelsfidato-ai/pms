@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button, Card, CardBody, Skeleton } from "@/components/ui";
+import { printPage } from "@/lib/printPage";
 
 /* ══════════════════════════════════════════════════════════════════
    THE HOTEL'S CARD (D27-235 2.4; the owner's answer to Q1.1, 2 October)
@@ -36,7 +37,7 @@ export function HotelCard({ code, hotel }: { code: string; hotel: string | null 
           <Skeleton className="w-[60mm] h-[60mm]" />
         )}
         <p className="text-sm text-grey-600">Scan, then type your room number and phone number.</p>
-        <Button variant="secondary" className="print:hidden" disabled={!qr.data} onClick={() => window.print()}>
+        <Button variant="secondary" className="print:hidden" disabled={!qr.data} onClick={() => void printPage()}>
           Print the hotel's card
         </Button>
       </CardBody>

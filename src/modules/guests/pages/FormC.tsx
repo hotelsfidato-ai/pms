@@ -24,6 +24,7 @@ import {
 import { peopleWords } from "@/modules/guests/components/StayCompanions";
 import { idNumberProblem } from "../../../../api/src/validate.ts";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
+import { printPage } from "@/lib/printPage";
 
 /* The register in a file (D27-383 item 1). The passport number is masked to
    its last four by the server: a file never carries an ID number whole. */
@@ -449,7 +450,7 @@ function FormIIICard({
       toolbar={
         <>
           <Button variant="secondary" onClick={onBack}><ArrowLeft className="size-4" />Back</Button>
-          <Button variant="primary" onClick={() => window.print()}><Printer className="size-4" />Print</Button>
+          <Button variant="primary" onClick={() => void printPage()}><Printer className="size-4" />Print</Button>
         </>
       }
     >

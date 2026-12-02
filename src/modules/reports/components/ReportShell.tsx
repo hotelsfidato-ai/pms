@@ -14,6 +14,7 @@ import { useUi } from "@/lib/ui";
 import { useGroupSettings } from "@/modules/admin";
 import { useIsTestHotel } from "@/lib/testHotel";
 import { TestDocumentMark } from "@/components/app/TestHotel";
+import { printPage } from "@/lib/printPage";
 
 /* ══════════════════════════════════════════════════════════════════
    REPORT SHELL
@@ -116,7 +117,7 @@ export function ReportShell({
         description={period}
         actions={
           <>
-            <Button variant="secondary" size="sm" onClick={() => window.print()}>
+            <Button variant="secondary" size="sm" onClick={() => void printPage()}>
               <Printer className="size-4" />
               Print
             </Button>

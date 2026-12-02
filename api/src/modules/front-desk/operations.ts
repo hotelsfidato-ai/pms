@@ -340,6 +340,7 @@ operations.get("/:code/stays/:id/registration-card", async (c) => {
               g.title, g.full_name, g.email, g.phone, g.nationality,
               d.id_type, d.id_number, d.address_line, d.city, d.state, d.pincode, d.country,
               co.name as company, co.kind as company_kind, co.email as company_email, co.phone as company_phone,
+              nullif(co.gstin, '') as company_gstin, r.guest_company_name, r.guest_company_gstin,
               bs.name as source_name, bs.kind as source_kind,
               f3.arrived_from, f3.next_destination,
               h.name as hotel, concat_ws(', ', h.address_line, h.address_line_2) as hotel_address,
@@ -393,8 +394,14 @@ operations.get("/:code/stays/:id/registration-card", async (c) => {
         name: o.name, nationality: o.nationality, idType: o.id_type,
         idNumber: maskedId(o.id_type, o.id_number),
       })),
+      /* The booking's company and its GSTIN (the owner, 2 December: always on
+         the card, blank when none): its corporate account, else the company
+         the guest typed on the booking (D27-371). */
       company: s("company_kind") === "corporate"
-        ? { name: s("company"), email: s("company_email"), phone: s("company_phone") } : null,
+        ? { name: s("company"), email: s("company_email"), phone: s("company_phone"), gstin: s("company_gstin") }
+        : s("guest_company_name") || s("guest_company_gstin")
+          ? { name: s("guest_company_name"), email: null, phone: null, gstin: s("guest_company_gstin") }
+          : null,
       agent,
       arrivedFrom: s("arrived_from"),
       nextDestination: s("next_destination"),

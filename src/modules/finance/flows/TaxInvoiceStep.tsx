@@ -87,7 +87,7 @@ export function TaxInvoiceStep({
       setRefused(why);
       setBusy(false);
       setPrinted(docs);
-      printer.print(docs);
+      void printer.print(docs);
       void refresh();
     })();
   }, [auto, mode, mayIssue, bills.data]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -140,7 +140,7 @@ export function TaxInvoiceStep({
         </div>
       ))}
       {printed && printed.length > 0 && (
-        <Button variant="primary" className="w-full" onClick={() => printer.print(printed)} data-tax-invoice-print-again>
+        <Button variant="primary" className="w-full" onClick={() => void printer.print(printed)} data-tax-invoice-print-again>
           <Printer className="size-4" />
           Print again
         </Button>

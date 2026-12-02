@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The registration card: Company and GSTIN always, room to sign, prints in the Fidato Printer app (lane W)
+
+**Asked for:** the owner, 2 December (A4, print in the app, signature space, company and GSTIN blank when none).
+**Shipped:** the card's route (`operations.ts`) sends the booking's company with its GSTIN: the corporate account, else the company the guest typed on the booking (D27-371). The card prints **Company** and **GSTIN** always, side by side (blank dotted lines when none; no GSTIN on a test hotel's card); the signature sits beside the box for no offers, so the card stays one page (273 mm before, 241 mm after, on 5EL's card with four house policies), and the guest's signature as an 18 mm space over a line labelled "Guest's signature". Print goes through `printPage` (silent in the Fidato Printer app 1.2.0).
+**Proved:** api `registrationCard.test.ts` (5, one new: none, the guest's own company, the corporate account); web `registrationCard.test.tsx`.
+**Left open:** pictures A3-P1 (the printed card) stale.
+**Commits:** branch dec02/print-a4.
+
+---
+
 ## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
 
 **Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Rooms and Calendar are the Front office's Rooms group; Arrivals, In house and Walk-ins its Bookings group; Due out also answers to "departures". Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.

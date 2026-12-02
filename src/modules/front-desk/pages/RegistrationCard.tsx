@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Printer } from "lucide-react";
-import { Button, DocLabel, DocMasthead, DocPage, DocFooter } from "@/components/ui";
+import { Button, DocBlank, DocLabel, DocMasthead, DocPage, DocFooter, DocSignature } from "@/components/ui";
 import { TestDocumentMark } from "@/components/app/TestHotel";
 import { useGroupSettings } from "@/modules/admin";
 import { placeLine } from "@/modules/finance";
@@ -11,6 +11,7 @@ import { useIsTestHotel } from "@/lib/testHotel";
 import { dateTime, moneyPrecise } from "@/lib/format";
 import { getRegistrationCard, type RegistrationCard } from "../data/stays";
 import { ID_WORDS } from "../flows/CheckInFlow";
+import { printPage } from "@/lib/printPage";
 
 /* ══════════════════════════════════════════════════════════════════
    THE GUEST REGISTRATION CARD (the owner's D27-344, D27-345, 19 October)
@@ -105,7 +106,13 @@ export function RegistrationCardSheet({ card, test, hotelCode, label }: {
         </Row>
         <Row>
           <div>
-            <Box label="Billing company">{card.company?.name}</Box>
+            {/* Always printed, blank when none (the owner, 2 December); side by
+                side, as the agent and its voucher, so the card stays one page.
+                Not on a test hotel's card: no GSTIN there at all (D27-296 (8)). */}
+            <div className="grid grid-cols-2 divide-x divide-grey-200">
+              <Box label="Company">{card.company?.name ?? <DocBlank />}</Box>
+              {!test && <Box label="GSTIN">{card.company?.gstin ? <span className="tabular">{card.company.gstin}</span> : <DocBlank />}</Box>}
+            </div>
             <Box label="E-mail">{card.company?.email}</Box>
             <Box label="Phone">{card.company?.phone}</Box>
           </div>
@@ -158,16 +165,17 @@ export function RegistrationCardSheet({ card, test, hotelCode, label }: {
       )}
 
       <div className="break-inside-avoid">
-        <div className="mt-6 flex items-end gap-4">
-          <p className="text-sm font-semibold">Guest signature</p>
-          <div className="h-12 w-64 border border-ink-700" />
-        </div>
-        <div className="mt-4 flex items-center justify-between gap-6 border border-grey-200 rounded-md px-3 py-2.5">
+        {/* Room to sign over the line, its label under it (the owner, 2 December),
+            beside the box for no offers so the card stays one page. */}
+        <div className="mt-2 grid grid-cols-2 items-end gap-6">
+        <DocSignature label="Guest's signature" />
+        <div className="flex items-center justify-between gap-4 border border-grey-200 rounded-md px-3 py-2.5">
           <p className="text-xs">
             {hotel.name} regularly has special offers and promotions. If you would prefer not to receive
             this information, please initial in this box.
           </p>
           <div className="size-9 shrink-0 border border-ink-700" />
+        </div>
         </div>
 
         <DocFooter
@@ -189,7 +197,7 @@ export default function RegistrationCardPage() {
   return (
     <DocPage
       toolbar={
-        <Button variant="primary" onClick={() => window.print()} disabled={!card.data} data-registration-print>
+        <Button variant="primary" onClick={() => void printPage()} disabled={!card.data} data-registration-print>
           <Printer className="size-4" />
           Print
         </Button>

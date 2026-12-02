@@ -139,6 +139,22 @@ describe("the registration card", () => {
     expect(card.housePolicies).toEqual(["Photo ID at check-in.", "No smoking in the rooms."]);
   });
 
+  /* The owner, 2 December: the company and its GSTIN on the card - the
+     booking's corporate account, else the company the guest typed (D27-371);
+     none, none. */
+  it("carries the booking's company and GSTIN, the guest's own company where no account", async () => {
+    const id = await booking(`${CODE}-8`);
+    const read = async () => (await (await call(`/stays/${id}/registration-card`)).json() as {
+      company: { name: string | null; gstin?: string | null } | null }).company;
+    expect(await read()).toBeNull();
+    await sql("update reservations set guest_company_name = 'Acme Traders', guest_company_gstin = '27AAPFU0939F1ZV' where id = $1", [id]);
+    expect(await read()).toMatchObject({ name: "Acme Traders", gstin: "27AAPFU0939F1ZV" });
+    const [co] = await sql<{ id: string }>(
+      "insert into companies (name, kind, gstin) values ('FGR Corp', 'corporate', '27AABCU9603R1ZM') returning id::text");
+    await sql("update reservations set company_id = $2 where id = $1", [id, co!.id]);
+    expect(await read()).toMatchObject({ name: "FGR Corp", gstin: "27AABCU9603R1ZM" });
+  });
+
   it("is refused to a role that may not read guests' IDs", async () => {
     const id = await booking(`${CODE}-7`);
     const [hk] = await sql<{ id: string }>(

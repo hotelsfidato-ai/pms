@@ -64,8 +64,21 @@ describe("the registration card", () => {
     expect(box("Travel agent")).toBe("go-MMT");
     expect(box("Voucher no")).toBe("NH7712");
     /* Missing is a dash, never a guess. */
-    expect(box("Billing company")).toBe("-");
     expect(box("Arriving from")).toBe("-");
+  });
+
+  /* The owner, 2 December: Company and GSTIN always printed; none, a blank
+     line to write on - not a dash. */
+  it("always prints Company and GSTIN: the booking's, else blank lines", () => {
+    const card = sheet(CARD);
+    const blank = (label: string) => [...card.querySelectorAll("p")].find((p) => p.textContent === label)!
+      .nextElementSibling!.querySelector("[data-doc-blank]");
+    expect(blank("Company")).not.toBeNull();
+    expect(blank("GSTIN")).not.toBeNull();
+    cleanup();
+    sheet({ ...CARD, company: { name: "Acme Traders", email: null, phone: null, gstin: "27AAPFU0939F1ZV" } });
+    expect(box("Company")).toBe("Acme Traders");
+    expect(box("GSTIN")).toBe("27AAPFU0939F1ZV");
   });
 
   /* D27-382: every adult in the room, their ID as the server masked it. */
@@ -92,7 +105,10 @@ describe("the registration card", () => {
     expect(card.querySelector("[data-registration-remark]")!.textContent).toBe("Remark");
     expect([...card.querySelectorAll("[data-registration-policies] li")].map((li) => li.textContent))
       .toEqual(["Photo ID at check-in.", "No smoking in the rooms."]);
-    expect(card.textContent).toContain("Guest signature");
+    /* Room to sign, the line labelled under it (the owner, 2 December). */
+    const sign = card.querySelector("[data-doc-signature]")!;
+    expect(sign.textContent).toBe("Guest's signature");
+    expect(sign.firstElementChild!.className).toContain("h-[18mm]");
     expect(card.textContent).toContain("please initial in this box");
   });
 

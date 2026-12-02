@@ -14,6 +14,7 @@ import { useDocumentTitle } from "@/lib/documentTitle";
 import { useGroupSettings } from "@/modules/admin";
 import { useIsTestHotel } from "@/lib/testHotel";
 import { TestDocumentMark } from "@/components/app/TestHotel";
+import { printPage } from "@/lib/printPage";
 
 /* ══════════════════════════════════════════════════════════════════
    THE PRINTED VAT BILL FOR ALCOHOL (the owner's D22-44)
@@ -79,7 +80,7 @@ export default function VatBillPage() {
               <CreditNoteFlow hotelId={hotelId} number={data.number}
                               total={moneyPrecise(data.total)} vat />
             )}
-            <Button onClick={() => window.print()}>
+            <Button onClick={() => void printPage()}>
               <Printer className="size-4" />
               Print
             </Button>

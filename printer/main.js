@@ -10,11 +10,19 @@
 //
 // The page asks for a print through `window.fidatoPrinter.print(heightMm)`
 // (preload.js); this answers once the printer has it.
+//
+// 1.2.0 (the owner, 2 December: "when the app is connected, it just needs to
+// work - if I click Print in the app, it just prints"): a desk document (the
+// registration card, a bill, an invoice) opens in a window of the app, not in
+// the computer's browser, and its Print goes through
+// `window.fidatoPrinter.printPage()` to the A4 printer, on A4, silently. Two
+// printers in the tray: the receipt printer and the A4 printer.
 // =============================================================================
 const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, nativeImage, powerSaveBlocker, shell } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const fs = require("node:fs");
 const path = require("node:path");
+const routing = require("./routing.js");
 
 const SITE = (process.env.FIDATO_SITE || "https://pms.fidatohotels.com").replace(/\/+$/, "");
 /* A test on a computer with no receipt printer: each slip saved here as a PDF
@@ -37,7 +45,7 @@ function writeSettings(next) {
 }
 
 /* Only the PMS itself may ask this app to print, or be shown in it. */
-const ours = (url) => typeof url === "string" && (url === SITE || url.startsWith(`${SITE}/`));
+const ours = (url) => routing.ours(SITE, url);
 
 function show() {
   if (!win) return;
@@ -65,14 +73,6 @@ function createWindow(hidden) {
   win.webContents.on("did-navigate", (_e, url) => remember(url));
   win.webContents.on("did-navigate-in-page", (_e, url) => remember(url));
 
-  /* Nowhere but the PMS; a link out opens in the computer's browser. */
-  win.webContents.on("will-navigate", (e, url) => {
-    if (!ours(url)) { e.preventDefault(); void shell.openExternal(url); }
-  });
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url)) void shell.openExternal(url);
-    return { action: "deny" };
-  });
 
   /* Closing the window hides it: the printing goes on. Quit is in the tray. */
   win.on("close", (e) => {
@@ -81,27 +81,59 @@ function createWindow(hidden) {
   if (!hidden) win.once("ready-to-show", show);
 }
 
+/* Every page in the app, the main window's and each document's: nowhere but
+   the PMS; a link out opens in the computer's browser. A new window for a PMS
+   page (a desk document's own tab) opens in the app, with the same bridge and
+   locks, so its Print prints here (1.2.0). */
+app.on("web-contents-created", (_e, contents) => {
+  contents.on("will-navigate", (e, url) => {
+    if (!ours(url)) { e.preventDefault(); void shell.openExternal(url); }
+  });
+  contents.setWindowOpenHandler(({ url }) => {
+    const where = routing.opens(SITE, url);
+    if (where === "browser") void shell.openExternal(url);
+    if (where !== "app") return { action: "deny" };
+    return {
+      action: "allow",
+      overrideBrowserWindowOptions: {
+        width: 1000, height: 900, icon: ICON, autoHideMenuBar: true,
+        webPreferences: {
+          preload: path.join(__dirname, "preload.js"),
+          contextIsolation: true, sandbox: true, nodeIntegration: false,
+        },
+      },
+    };
+  });
+});
+
+/* A printer submenu: the installed printers, else Windows' default. */
+function printerMenu(label, key, printers) {
+  const chosen = readSettings()[key] || null;
+  return {
+    label, submenu: [
+      { label: "Windows' default printer", type: "radio", checked: !chosen, click: () => writeSettings({ [key]: null }) },
+      ...printers.map((p) => ({
+        label: p.displayName || p.name, type: "radio", checked: chosen === p.name,
+        click: () => writeSettings({ [key]: p.name }),
+      })),
+    ],
+  };
+}
+
 function createTray() {
   tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
-  tray.setToolTip(`Fidato Printer ${app.getVersion()} - prints the KOTs and bills`);
+  tray.setToolTip(`Fidato Printer ${app.getVersion()} - prints the KOTs, bills and invoices`);
   /* Built each time it opens, so a printer plugged in since is listed. */
   const menu = async () => {
     const printers = win ? await win.webContents.getPrintersAsync() : [];
-    const chosen = readSettings().printer || null;
     return Menu.buildFromTemplate([
     { label: "Open Fidato Printer", click: show },
     { label: "Hide the window", click: () => win && win.hide() },
     { type: "separator" },
-    {
-      /* The receipt printer: picked here, else Windows' default printer. */
-      label: "Printer", submenu: [
-        { label: "Windows' default printer", type: "radio", checked: !chosen, click: () => writeSettings({ printer: null }) },
-        ...printers.map((p) => ({
-          label: p.displayName || p.name, type: "radio", checked: chosen === p.name,
-          click: () => writeSettings({ printer: p.name }),
-        })),
-      ],
-    },
+    /* Each picked here, else Windows' default printer. `printer` is the
+       receipt printer's setting since 1.0.0, kept so an update keeps it. */
+    printerMenu("Receipt printer (KOTs and restaurant bills)", "printer", printers),
+    printerMenu("A4 printer (bills, invoices, registration cards)", "a4Printer", printers),
     { type: "separator" },
     {
       label: "Start with Windows", type: "checkbox",
@@ -120,9 +152,9 @@ function createTray() {
 
 /* A slip the printer did not take is said on the screen, not lost quietly:
    it can be printed again from Restaurant setup, KOT section, Reprint. */
-function failed(reason) {
+function failed(reason, again = "Reprint it from Restaurant setup, KOT section.") {
   if (Notification.isSupported()) {
-    new Notification({ title: "Fidato Printer: not printed", body: `${reason} Reprint it from Restaurant setup, KOT section.`, icon: ICON }).show();
+    new Notification({ title: "Fidato Printer: not printed", body: `${reason} ${again}`, icon: ICON }).show();
   }
 }
 
@@ -156,6 +188,33 @@ function printSlip(event, input) {
 ipcMain.handle("fidato-print", async (event, input) => {
   printing += 1;
   try { return await printSlip(event, input); } finally { printing -= 1; }
+});
+
+/* THE A4 PRINT (1.2.0): a desk document - the registration card, a bill, an
+   invoice - silently to the A4 printer, on A4, as the page draws it for paper
+   (its own @page margins, its colours). */
+function printA4(event) {
+  if (!ours(event.senderFrame && event.senderFrame.url)) return { ok: false, reason: "Not the PMS." };
+  if (PDF_DIR) {
+    return event.sender.printToPDF({ printBackground: true, pageSize: "A4", preferCSSPageSize: true }).then((pdf) => {
+      fs.writeFileSync(path.join(PDF_DIR, `a4-${Date.now()}.pdf`), pdf);
+      return { ok: true, reason: null };
+    }, (error) => ({ ok: false, reason: String(error) }));
+  }
+  return new Promise((resolve) => {
+    event.sender.print({
+      silent: true, printBackground: true, pageSize: "A4",
+      deviceName: readSettings().a4Printer || undefined,
+    }, (ok, reason) => {
+      const why = ok ? null : String(reason || "The printer did not take it.");
+      if (why) failed(why, "Press Print on the document again.");
+      resolve({ ok, reason: why });
+    });
+  });
+}
+ipcMain.handle("fidato-print-page", async (event) => {
+  printing += 1;
+  try { return await printA4(event); } finally { printing -= 1; }
 });
 
 /* THE UPDATE (the owner's D27-365, D27-366): at start and once a day it asks

@@ -12,6 +12,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Print through the Fidato Printer app (lane W)
+
+**Shipped:** the hotel card's and the desk's QR Print calls `src/lib/printPage.ts`: silent on the A4 printer in the Fidato Printer app 1.2.0, the browser's print screen elsewhere, as before. **Proved:** `src/lib/printPage.test.tsx`. **Commits:** branch dec02/print-a4.
+
+---
+
 ## 2026-12-02 · The wake-up section only where wake-up calls are on (lane O, the owner's 2 December)
 
 - `GET /api/guest/:token/wake-up` answers `offered` (`app.guest_wake_up_offered`, 287); the POST refuses when off. `WakeUpSection` draws nothing when `offered` is false.

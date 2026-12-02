@@ -36,13 +36,9 @@ export const rollPage = (heightPx: number, minMm: number = DEFAULT_SLIP_MM, widt
 
 /* THE FIDATO PRINTER APP (the owner's D27-360): on a printing computer the
    PMS runs inside a small app that prints straight to the printer - no
-   window, no print screen. It hands this page `window.fidatoPrinter`; anywhere
+   window, no print screen. It hands this page `window.fidatoPrinter`
+   (declared in src/lib/printPage.ts, with the desk's A4 print); anywhere
    else the browser's own print is used, as before. */
-declare global {
-  interface Window {
-    fidatoPrinter?: { print: (heightMm: number, widthMm?: number) => Promise<{ ok: boolean; reason: string | null }> };
-  }
-}
 
 /** Prints the page with the paper set to the roll and the slip's length -
     through the Fidato Printer app when the page runs in it. */
