@@ -90,7 +90,7 @@ describe("the desk documents' Print", () => {
       print: vi.fn(),
       printPage: vi.fn(() => {
         drawn = document.querySelectorAll("[data-invoice-print] [data-invoice-sheet]").length;
-        return new Promise((resolve) => { done = resolve; });
+        return new Promise<{ ok: boolean; reason: string | null }>((resolve) => { done = resolve; });
       }),
     };
     let printer: ReturnType<typeof useInvoicePrinter> | null = null;
