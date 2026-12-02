@@ -20,6 +20,7 @@ import {
   Page, PageHeader, IconChip, DatePicker,
 } from "@/components/ui";
 import { StartHere } from "@/components/app/StartHere";
+import { NewBookingButton, useQuickBooking } from "@/modules/reservations";
 import { StayDrawer } from "@/modules/front-desk/flows/StayDrawer";
 import { getStayView, addDays, isWeekend, type ChartBar, type ChartRoom, type BarTone } from "@/modules/front-desk/data/stayview";
 import { getStay, fetchStays } from "@/modules/front-desk/data/stays";
@@ -298,6 +299,12 @@ export default function StayViewPage({ view }: {
      second form asking the same questions. */
   const bookRoom = (roomNumber: string, date: string) =>
     navigate(`/h/${hotelId}/book?room=${encodeURIComponent(roomNumber)}&date=${date}`);
+  /* THE CALENDAR'S EMPTY CELL OPENS QUICK BOOKING (lane Q, the owner's 2
+     December) on that room and night; More details carries it to the one
+     page. A free tile on Rooms stays the walk-in's one page (check-in, ID). */
+  const quick = useQuickBooking();
+  const bookCell = (roomNumber: string, date: string) =>
+    quick ? quick.open({ hotelId, room: roomNumber, date }) : bookRoom(roomNumber, date);
 
   const selected = useMemo(() => {
     if (!selectedId || !data) return null;
@@ -505,6 +512,8 @@ export default function StayViewPage({ view }: {
               assigns a room AT arrival, and nothing assigned one
               before it. */}
           {mayRoom && <AssignRoomFlow hotelId={hotelId} />}
+          {/* The page's one primary (lane Q): New booking, the N key. */}
+          <NewBookingButton hotelId={hotelId} />
         </div>
       }
     />
@@ -787,7 +796,7 @@ export default function StayViewPage({ view }: {
                         <button
                           key={d}
                           type="button"
-                          onClick={() => bookRoom(room.number, d)}
+                          onClick={() => bookCell(room.number, d)}
                           aria-label={`Book room ${room.number} on ${d}`}
                           className={cn(cell, "hover:bg-brand-orange-50")}
                           style={place}

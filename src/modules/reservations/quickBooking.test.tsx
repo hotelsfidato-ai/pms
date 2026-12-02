@@ -1,0 +1,239 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes } from "react-router";
+import * as apiModule from "@/lib/api";
+import { startSignedIn, withDemoHotel, signedIn, DEMO_HOTEL_ID } from "@/test/app";
+import { useSession } from "@/lib/session";
+import BookingPage from "@/modules/reservations/pages/BookingPage";
+import { NewBookingButton, QuickBookingProvider, useQuickBooking } from "@/modules/reservations";
+
+/* ══════════════════════════════════════════════════════════════════
+   QUICK BOOKING (lane Q; the owner, 2 December)
+
+     the button      the page's one primary, "New booking"; N opens it, not
+                     while typing; nothing for a role that may not book
+     the dialog      the full page's own start (two adults, one night, EP);
+                     opened from a Calendar cell, that room, type and night
+     the guest       the phone finds the returning guest; "Same person"
+                     fills the name and offers their company
+     the price       the same calculation as the full page; unpriced is
+                     "-", and Book cannot go (no default price)
+     Book            the full page's POST /bookings, then the advance, then
+                     the room; done: the number and "Add guest details"
+     More details    the full page, carrying everything typed
+   ══════════════════════════════════════════════════════════════════ */
+
+const calls: Array<{ method: string; path: string; body: Record<string, unknown> }> = [];
+let unpriced = false;
+
+beforeEach(() => {
+  startSignedIn();
+  withDemoHotel();
+  calls.length = 0;
+  unpriced = false;
+  vi.spyOn(apiModule, "api").mockImplementation(async (path: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    if (method !== "GET") {
+      calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : {} });
+      if (path.endsWith("/bookings")) {
+        return { ok: true, groupId: null, rooms: 1, guest: "Rohit Deshpande", status: "confirmed",
+          bookings: [{ id: "r-1", reference: "FH-5EL-2608-0042", roomType: "Deluxe", rate: 3000 }], nightly: 3000 } as never;
+      }
+      if (path.endsWith("/assign")) return { ok: true, room: "102", guest: "x", typeChanged: false, typeName: "Deluxe" } as never;
+      return { ok: true } as never;
+    }
+    if (path.includes("/booking-sources")) {
+      return [
+        { id: "src-1", name: "Phone", kind: "direct", channelCode: null, isActive: true, commissionPct: null, bookings: 0 },
+        { id: "src-w", name: "Walk-in", kind: "walk_in", channelCode: null, isActive: true, commissionPct: null, bookings: 0 },
+      ] as never;
+    }
+    if (path.includes("/inventory")) {
+      return { from: "2026-08-25", to: "2026-08-26", restrictions: [],
+               cells: [
+                 { roomTypeId: "rt-1", roomType: "Deluxe", date: "2026-08-25", sellable: 5, occupied: 0, sold: 0, available: 5 },
+                 { roomTypeId: "rt-2", roomType: "Suite", date: "2026-08-25", sellable: 2, occupied: 0, sold: 0, available: 2 },
+               ] } as never;
+    }
+    if (path.includes("/tariff")) {
+      return unpriced
+        ? { roomType: "Deluxe", total: null, unpriced: "2 adults", nights: [{ night: "2026-08-25", total: null, unpriced: "2 adults" }] } as never
+        : { roomType: "Deluxe", total: 3000, unpriced: null, nights: [{ night: "2026-08-25", total: 3000, unpriced: null }] } as never;
+    }
+    if (path.includes("/tax/room/rate")) return { kind: "room", rate: 5, scheme: "gst" } as never;
+    if (path.endsWith("/rooms")) {
+      return [
+        { number: "101", type: "Deluxe", floor: 1, status: "clean", maxOccupancy: 3, rackRate: 3000 },
+        { number: "102", type: "Deluxe", floor: 1, status: "clean", maxOccupancy: 3, rackRate: 3000 },
+        { number: "301", type: "Suite", floor: 3, status: "clean", maxOccupancy: 3, rackRate: 9000 },
+      ] as never;
+    }
+    if (path.endsWith("/modules")) return { modules: [] } as never;
+    if (path.includes("/guests/returning")) {
+      return { matches: [{ guestId: "g-rohit", visits: 2, name: "Rohit Deshpande", suggested: true,
+        blacklisted: false, blacklistReason: null,
+        lastCompany: { name: "Fidato Foods", gstin: "27AAPFU0939F1ZV", address: "Pune" } }] } as never;
+    }
+    if (path.includes("/known-gstin")) return { found: null } as never;
+    if (path.endsWith("/stays/r-1")) return { id: "r-1", guest: "Rohit Deshpande", guestId: "g-rohit" } as never;
+    if (path.includes("/guest-contact") || path.includes("/guests/g-rohit")) {
+      return { id: "g-rohit", title: null, fullName: "Rohit Deshpande", phone: "9822012345", email: null,
+        nationality: "IN", addressLine: null, city: null, state: null, pincode: null, country: null } as never;
+    }
+    return [] as never;
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+/** A cell opener, as the Calendar's empty cell is. */
+function Cell() {
+  const quick = useQuickBooking();
+  return <button type="button" onClick={() => quick?.open({ hotelId: "5EL", room: "102", date: "2026-08-27" })}>Book room 102</button>;
+}
+
+function show() {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/h/5EL/calendar"]}>
+        <QuickBookingProvider>
+          <Routes>
+            <Route path="/h/:code/calendar" element={<><header><NewBookingButton hotelId="5EL" /></header><Cell /><input aria-label="Search" /></>} />
+            <Route path="/h/:code/book" element={<BookingPage />} />
+          </Routes>
+        </QuickBookingProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const box = (label: string) => screen.getByLabelText((t) => t === label || t === `${label}*`, { selector: "input,select" });
+const set = (label: string, value: string) => fireEvent.change(box(label), { target: { value } });
+const dialog = () => screen.findByRole("dialog", { name: "Quick booking" });
+
+describe("the New booking button", () => {
+  it("is one primary button with N in its title, and N opens Quick booking - not while typing", async () => {
+    show();
+    const buttons = screen.getAllByRole("button", { name: /New booking/ });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]!.getAttribute("title")).toBe("New booking (N)");
+    expect(buttons[0]!.className).toMatch(/bg-brand-orange/);
+
+    fireEvent.keyDown(screen.getByLabelText("Search"), { key: "n" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.keyDown(document.body, { key: "n" });
+    expect(await dialog()).toBeTruthy();
+  });
+
+  it("is not drawn for a role that may not book", () => {
+    signedIn({ scope: { staffId: "x", email: "hk@fidato.in", fullName: "HK", isGroupAdmin: false,
+      hotels: [{ hotelId: DEMO_HOTEL_ID, role: "housekeeping" }] } });
+    withDemoHotel();
+    useSession.setState({ hotelId: DEMO_HOTEL_ID });
+    show();
+    expect(screen.queryByRole("button", { name: /New booking/ })).toBeNull();
+  });
+});
+
+describe("Quick booking", () => {
+  it("starts as the full page does, and from a Calendar cell on that room, type and night", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: /New booking/ }));
+    await dialog();
+    await waitFor(() => expect((box("Adults") as HTMLInputElement).value).toBe("2"));
+    expect((box("Nights") as HTMLInputElement).value).toBe("1");
+    expect((box("Arrival") as HTMLInputElement).value).toBe("2026-08-25");
+    expect((box("Rate plan") as HTMLSelectElement).value).toBe("EP");
+    expect((box("Room") as HTMLSelectElement).value).toBe("");
+    cleanup();
+
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Book room 102" }));
+    await dialog();
+    await waitFor(() => expect((box("Room") as HTMLSelectElement).value).toBe("102"));
+    expect((box("Arrival") as HTMLInputElement).value).toBe("2026-08-27");
+    expect((box("Room type") as HTMLSelectElement).selectedOptions[0]!.textContent).toBe("Deluxe");
+  });
+
+  it("finds the returning guest from the phone: Same person fills the name, and their company on a tap", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: /New booking/ }));
+    await dialog();
+    await waitFor(() => box("Phone"));
+    set("Phone", "9822012345");
+    fireEvent.click(await screen.findByRole("button", { name: "Same person" }));
+    expect((box("Full name") as HTMLInputElement).value).toBe("Rohit Deshpande");
+    fireEvent.click(await screen.findByRole("button", { name: "Use this company" }));
+    expect((box("GSTIN") as HTMLInputElement).value).toBe("27AAPFU0939F1ZV");
+    expect((box("Company name") as HTMLInputElement).value).toBe("Fidato Foods");
+    expect(document.querySelector("[data-gstin-facts]")?.textContent).toContain("Maharashtra · Firm/LLP · PAN AAPFU0939F");
+    expect(screen.getByRole("link", { name: /Check on the GST portal/ }).getAttribute("href"))
+      .toBe("https://services.gst.gov.in/services/searchtp");
+  });
+
+  it("shows no default price: unpriced is a dash and Book cannot go", async () => {
+    unpriced = true;
+    show();
+    fireEvent.click(screen.getByRole("button", { name: /New booking/ }));
+    await dialog();
+    await waitFor(() => expect(document.querySelector("[data-quick-price]")?.textContent).toContain("No price for 2 adults"));
+    set("Phone", "9822012345"); set("Full name", "Asha Rao"); set("Booking source", "src-1");
+    expect(document.querySelector("[data-quick-total]")?.textContent).toBe("-");
+    expect((document.querySelector("[data-quick-book]") as HTMLButtonElement).disabled).toBe(true);
+    expect(document.querySelector("[data-quick-reason]")?.textContent).toContain("No price for 2 adults");
+  });
+
+  it("books through the full page's door, takes the payment, gives the room, and offers Add guest details", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Book room 102" }));
+    await dialog();
+    await waitFor(() => expect((box("Room") as HTMLSelectElement).value).toBe("102"));
+    set("Phone", "9822012345"); set("Full name", "Rohit Deshpande"); set("Booking source", "src-1");
+    /* ₹3,000 a night + 5% = ₹3,150, the full page's own figure. */
+    await waitFor(() => expect(document.querySelector("[data-quick-total]")?.textContent).toBe("₹3,150.00"));
+    fireEvent.click(screen.getByRole("tab", { name: "Full payment" }));
+    await waitFor(() => expect((box("Amount") as HTMLInputElement).value).toBe("3150"));
+    fireEvent.click(document.querySelector("[data-quick-book]")!);
+
+    const done = await screen.findByRole("dialog", { name: "Booked" });
+    expect(within(done).getByText("FH-5EL-2608-0042")).toBeTruthy();
+    expect(done.textContent).toContain("Paid in full");
+    const booking = calls.find((c) => c.path.endsWith("/bookings"))!;
+    expect(booking.path).toBe("/api/hotels/5EL/bookings");
+    expect(booking.body).toMatchObject({
+      guestName: "Rohit Deshpande", phone: "9822012345", bookingSourceId: "src-1",
+      checkIn: "2026-08-27", checkOut: "2026-08-28",
+      lines: [{ roomTypeId: "rt-1", mealPlan: "EP", adults: 2, children: 0, rooms: 1 }],
+    });
+    /* No price is sent: the server prices it (app.tariff_for). */
+    expect((booking.body["lines"] as Array<Record<string, unknown>>)[0]).not.toHaveProperty("agreedRate");
+    const order = calls.map((c) => c.path.split("/").pop());
+    expect(order.indexOf("bookings")).toBeLessThan(order.indexOf("assign"));
+    expect(calls.some((c) => c.body["heldAsCredit"] === true)).toBe(true);
+    await waitFor(() => expect((within(done).getByRole("button", { name: "Add guest details" }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it("More details opens the full page with everything typed", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Book room 102" }));
+    await dialog();
+    await waitFor(() => expect((box("Room") as HTMLSelectElement).value).toBe("102"));
+    set("Phone", "9822012345"); set("Full name", "Asha Rao"); set("Email", "asha@example.com");
+    set("Booking source", "src-1"); set("Nights", "2"); set("Adults", "3");
+    fireEvent.click(screen.getByRole("button", { name: "More details" }));
+
+    await screen.findByRole("heading", { name: "New booking" });
+    await waitFor(() => expect((box("Full name") as HTMLInputElement).value).toBe("Asha Rao"));
+    expect((box("Phone") as HTMLInputElement).value).toBe("9822012345");
+    expect((box("Email") as HTMLInputElement).value).toBe("asha@example.com");
+    expect((box("Arrival") as HTMLInputElement).value).toBe("2026-08-27");
+    expect((box("Departure") as HTMLInputElement).value).toBe("2026-08-29");
+    expect((box("Adults") as HTMLInputElement).value).toBe("3");
+    expect((box("Booking source") as HTMLSelectElement).value).toBe("src-1");
+    expect((box("Room") as HTMLSelectElement).value).toBe("102");
+  });
+});

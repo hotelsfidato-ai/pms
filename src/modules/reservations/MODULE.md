@@ -407,6 +407,7 @@ typed rates stay as they are, the 10% rule binds the Discount box.
 |---|---|---|---|
 | GET / PUT | `/:code/sales-people` | `desk.ts` | the group's list; saved whole, a name left out is switched off |
 | GET / PUT | `/:code/room-promotions` | `desk.ts` | this hotel's list, name and percent |
+| GET | `/:code/known-gstin?gstin=` | `desk.ts` | lane Q: `{ found: { name, address, from } \| null }` - Companies and agents first, else the latest booking that carried that GSTIN as the guest's company (row security: the hotels this clerk works at). Nothing written. STAYS |
 | POST | `/:code/stays/:id/confirm` | `desk.ts` | waiting -> confirmed, every waiting room of its group |
 | POST | `/:code/stays/:id/cancel` | `desk.ts` | waiting -> cancelled with a reason, every waiting room of its group; no charge, nothing sent, the room free at once (D27-64); the gate's reservation-cancel grant |
 |  |  |  | and since 28 Sep a CONFIRMED booking, this room only, under its frozen terms: `dryRun` answers `{ preview: { terms, charge } }` (charge null = no terms, 0 = free window); the retention goes on its bill; `waive` for owner/admin/GM (BK-1) |
@@ -421,6 +422,48 @@ the `discount_*` columns with the rule as a CHECK, `room_promotions`,
 Tests: `api/test/modules/reservations/newBooking.test.ts` (13),
 `db/tests/modules/reservations.sql` (new-booking), and
 `newBookingFields.test.tsx`.
+
+## Quick booking and the New booking button (lane Q, 2 December)
+
+The owner: "a New booking button which is predominant - the main CTA" on the
+Dashboard, the Calendar and Rooms, and "make the booking as simple as
+possible: a quick booking, and the customer data".
+
+- `flows/QuickBooking.tsx` - **`QuickBookingProvider`** (mounted ONCE in the
+  app shell, `src/components/app/AppShell.tsx`) and **`useQuickBooking()`**,
+  whose `open(start?)` (`{ hotelId?, room?, date? }`) is the one opener: the
+  pages' button, the Calendar's empty cell, and lane N's phone bar and top
+  bar. `NewBookingButton` is the page header's one primary ("New booking",
+  the N key while it is on screen, not while typing), for `reservation:
+  create`. Quick booking: arrival, nights, adults; room type, room or Assign
+  later; rate plan with its price; phone first (`ReturningGuest`; Same person
+  fills the name); booking source; Company guest (the shared fields below);
+  None / Advance / Full payment with finance's `MoreWays`; the total. **Book**
+  is `createBooking` (POST /bookings, no second path), then `settle` (held as
+  credit), then `assignRoom`. Done: the number, the payment, **Add guest
+  details** (guests' `EditGuestFlow` on the stay's guest; the ID stays at
+  check-in), Open the booking. **More details** opens `/book` with
+  everything typed in router state (`QuickCarry`, never the address); the
+  page fills itself from it once.
+- `flows/bookingPrice.ts` - the price of a booking, ONE calculation for the
+  page and Quick booking (moved out of `BookingPage.tsx` unchanged):
+  `useQuotes` (tariff or contract, typed rate, GST-inclusive split, discount,
+  tax rate) and `bookingBill`.
+- `flows/GuestCompanyFields.tsx` - GSTIN, company name and address, both
+  forms'. Under a valid GSTIN, `gstinFacts` (`gstinFacts.ts`, offline: state
+  from the GST state code, PAN, holder from the PAN's 4th letter) and "Check
+  on the GST portal" (copies the GSTIN, opens services.gst.gov.in in a new
+  tab; the person solves the captcha). A GSTIN the group knows fills the name
+  and address (Companies and agents, else `known-gstin`).
+- No defaults added: two adults, one night, EP, the hotel's title, nationality,
+  payment method and guarantee, as the page. No price is never ₹0: unpriced
+  says "No price for …" and Book stays grey. A hotel's required field Quick
+  booking does not ask (address, market segment, sales person, expected
+  arrival) or a default Bill to company sends the clerk to More details.
+
+Tests: `quickBooking.test.tsx`, `gstinFacts.test.ts`; server
+`api/test/modules/reservations/guestCompany.test.ts` ("a GSTIN the group
+already knows").
 
 ## Requests from other services
 

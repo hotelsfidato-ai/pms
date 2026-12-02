@@ -945,6 +945,8 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/guests/blacklist-warnings`]: STAYS,
   [`GET ${H}/sales-people`]: STAYS,
   [`GET ${H}/room-promotions`]: STAYS,
+  /* Lane Q: a GSTIN's name and address, for whoever books (reservations/desk.ts). */
+  [`GET ${H}/known-gstin`]: STAYS,
   [`GET ${H}/banquet`]: STAYS,
   [`GET ${H}/banquet/events/:id`]: STAYS,
   [`GET ${H}/banquet/setup`]: see(["reservation", "room_config"], "the banquet halls"),

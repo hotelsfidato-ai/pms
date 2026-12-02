@@ -11,6 +11,7 @@ import { CommandPalette } from "./CommandPalette";
 import { ScreenError } from "./ScreenError";
 import { TestHotelStripe, TestPrintWatermark } from "./TestHotel";
 import { PasswordDue } from "@/modules/admin";
+import { QuickBookingProvider } from "@/modules/reservations";
 import { Toaster, TooltipProvider } from "@/components/ui";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -89,6 +90,8 @@ export function AppShell() {
 
   return (
     <TooltipProvider delayDuration={400}>
+      {/* Quick booking, opened from any screen (lane Q): one dialog, one opener. */}
+      <QuickBookingProvider>
       {/* A TEST HOTEL (the owner's D27-296 (9)): the orange stripe across
           the top of every screen, above the rail and the top bar, so it
           never scrolls away; nothing closes it. A real hotel draws none of
@@ -160,6 +163,7 @@ export function AppShell() {
         <Toaster />
       </div>
       </div>
+      </QuickBookingProvider>
     </TooltipProvider>
   );
 }

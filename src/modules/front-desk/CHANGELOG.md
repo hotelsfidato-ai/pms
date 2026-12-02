@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · New booking on Rooms and the Calendar; an empty Calendar night opens Quick booking (lane Q)
+
+**Asked for:** the owner, 2 December: a New booking button, the page's main action, on the Calendar and Rooms.
+
+**Shipped:** `pages/StayView.tsx`: reservations' `NewBookingButton` in the head (the one primary; Assign room stays secondary), and an empty Calendar cell calls `useQuickBooking().open({ room, date })` (falls back to the one page outside the shell). A free tile on Rooms still opens the one page (the walk-in, checked in at once).
+
+**Proved:** `refusedControls.test.tsx` and the board tests unchanged (lane Q's report).
+
+---
+
 ## 2026-12-02 · Fits a small monitor: less bulk, clearer headings (lane U)
 
 **Asked for:** the owner, 2 December, on the hotel's 1280-1366 PC: "its size is big ... the menus are too big and the

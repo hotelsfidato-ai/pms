@@ -8,6 +8,24 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · Booking first: New booking the main button, Quick booking, GSTIN facts (lane Q)
+
+**Asked for:** the owner, 2 December: "In the calendar view, the dashboard and the room view, add a New booking button which is predominant - the main CTA of the page." "Make the booking as simple as possible: there needs to be a quick booking, and there also needs to be the customer data." The master's change mid-lane: no phone round +; lane N builds the phone bar and a top-bar + on ONE opener exported from here.
+
+**Shipped**
+- `flows/QuickBooking.tsx`: `QuickBookingProvider` (mounted once in `AppShell.tsx`) and `useQuickBooking().open(start?)`, the one opener; `NewBookingButton`, the page's one primary with the N key; Quick booking (dialog; a sheet from the bottom on a phone) and its done state (number, payment, Add guest details, Open the booking). Book = `createBooking` (POST /bookings) + `settle` + `assignRoom`, as the page. More details = `/book` with `QuickCarry` in router state; `pages/BookingPage.tsx` fills itself from it once.
+- `flows/bookingPrice.ts`: the page's price calculation moved out unchanged (`useQuotes`, `bookingBill`), used by both forms.
+- `flows/GuestCompanyFields.tsx`: the page's company fields moved out, with `gstinFacts` under the GSTIN, "Check on the GST portal", and a fill from a GSTIN the group knows.
+- `gstinFacts.ts`: state (GST state codes 01-38, 97, 99), PAN, holder (the PAN's 4th letter); null for an invalid GSTIN, null parts for codes not on the list.
+- Server: `GET /:code/known-gstin` (`desk.ts`; roleGate STAYS): Companies and agents, else the latest booking with that guest GSTIN, under row security. Nothing written.
+- `flows/BookedCard.tsx`: `paidWords` exported for the done state.
+
+**Proved:** see the lane's report (web `quickBooking.test.tsx` 7, `gstinFacts.test.ts` 5, this service's other tests and the guards; server `guestCompany.test.ts`).
+
+**Left open:** pictures A2-02, A2-32 and the Dashboard, Rooms and Calendar ones (the master's retake).
+
+---
+
 ## 2026-12-02 · Fits a small monitor: less bulk, clearer headings (lane U)
 
 **Asked for:** the owner, 2 December, on the hotel's 1280-1366 PC: "its size is big ... the menus are too big and the
