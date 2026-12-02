@@ -50,7 +50,7 @@ export const REFUSED =
   "Guest requests are for the front desk, housekeeping, the kitchen and the restaurant. Ask one of them.";
 
 export const requests = new Hono<{ Variables: { subject: string } }>();
-/* Off at this hotel: guest requests refused (287). */
+/* Off at this hotel: guest requests refused (283). */
 requests.use("/:code/requests", moduleGate("guest_requests"));
 requests.use("/:code/requests/*", moduleGate("guest_requests"));
 

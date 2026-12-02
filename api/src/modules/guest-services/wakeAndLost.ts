@@ -23,7 +23,7 @@ import { DESK, placeAndRole } from "./requests.ts";
    ══════════════════════════════════════════════════════════════════ */
 
 export const wakeAndLost = new Hono<{ Variables: { subject: string } }>();
-/* Each off at this hotel: its routes refused (287). */
+/* Each off at this hotel: its routes refused (283). */
 wakeAndLost.use("/:code/wake-up-calls", moduleGate("wake_up_calls"));
 wakeAndLost.use("/:code/wake-up-calls/*", moduleGate("wake_up_calls"));
 wakeAndLost.use("/:code/lost-property", moduleGate("lost_property"));

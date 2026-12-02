@@ -7,7 +7,7 @@
 -- Properties screen's own Close. A hidden hotel keeps every booking, bill and
 -- invoice it ever had; it leaves every picker, menu and group figure, nobody
 -- lands in it, and no job works for it (no SU, CRS, guest message, invoice or
--- report email - migration 289). Undo: release-27-unhide-hotels.sql.
+-- report email - migration 285). Undo: release-27-unhide-hotels.sql.
 --
 -- Exactly these six, by code: AMRT (Amrapali's test hotel), HGLM, SHI, SHIT,
 -- TEWST, THGLM. AMR, FXVM and the training hotel DEMO are not touched.

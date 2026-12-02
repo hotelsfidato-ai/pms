@@ -481,7 +481,7 @@ export function IntegrationsPage() {
    Restaurant, Back office, Booking page - with one line of what it does
    (src/lib/moduleList.ts). A module the server offers that the list has no
    place for is not drawn; modulesPerHotel.test.ts fails first. Online
-   check-in is a guest message's switch (282) and saves through its own
+   check-in is a guest message's switch (281) and saves through its own
    route, which decides who may (the owner, an Admin, the GM). */
 export function ModulesList({ hotelId }: { hotelId: string }) {
   const queryClient = useQueryClient();

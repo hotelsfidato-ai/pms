@@ -45,7 +45,7 @@ import { readAmount } from "./repairs.ts";
    ══════════════════════════════════════════════════════════════════ */
 
 export const minibar = new Hono<{ Variables: { subject: string } }>();
-/* Off at this hotel: every minibar route refused (287). */
+/* Off at this hotel: every minibar route refused (283). */
 minibar.use("/:code/minibar", moduleGate("minibar"));
 minibar.use("/:code/minibar/*", moduleGate("minibar"));
 

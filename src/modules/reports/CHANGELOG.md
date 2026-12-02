@@ -30,7 +30,7 @@ Work that touches the core or several services still goes in the root
 
 See `src/modules/admin/CHANGELOG.md`, 2026-12-02.
 
-- The scheduled report emails (`emails.ts`, `runScheduledReports`) now acts only for an open hotel: each query asks `app.hotel_is_open(hotel_id)` (migration 289), so a hotel hidden with `is_active = false` sends and pushes nothing. Proved in `api/test/modules/admin/trainingHotel.test.ts`.
+- The scheduled report emails (`emails.ts`, `runScheduledReports`) now acts only for an open hotel: each query asks `app.hotel_is_open(hotel_id)` (migration 285), so a hotel hidden with `is_active = false` sends and pushes nothing. Proved in `api/test/modules/admin/trainingHotel.test.ts`.
 
 ## 2026-12-02 · NC bills' items, links to the bill, search and sort on the server, a better Excel, a queue for files (lane R)
 

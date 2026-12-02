@@ -46,7 +46,7 @@ export async function invoicesOwed(
     `select invoice_id::text, number, channel, issued_by::text, hotel_id::text, hotel_code,
             hotel_name, hotel_phone, reservation_id::text, reference, guest_name, guest_phone, guest_email
        from app.guest_invoices_owed($1, $2::uuid, $3::uuid)
-      where channel = 'email' and app.hotel_is_open(hotel_id) /* a hidden hotel (289) sends nothing */`,
+      where channel = 'email' and app.hotel_is_open(hotel_id) /* a hidden hotel (285) sends nothing */`,
     [MOST_ATTEMPTS, hotelId, invoiceId]);
   return rows.map((r) => ({
     invoiceId: r["invoice_id"]!, number: r["number"]!, channel: r["channel"] as "whatsapp" | "email",

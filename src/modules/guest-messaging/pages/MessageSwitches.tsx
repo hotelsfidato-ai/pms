@@ -21,7 +21,7 @@ export default function MessageSwitches() {
 }
 
 /* SETTINGS → PROPERTY → ONLINE CHECK-IN (the owner, 2 December): the same
-   switch, where the hotel is set up. Off unless switched on (migration 282). */
+   switch, where the hotel is set up. Off unless switched on (migration 281). */
 export function OnlineCheckIn() {
   return <Switches title="Online check-in" only="online-checkin"
     description="Whether this hotel offers online check-in. Off, guests get no check-in link and the desk shows none of it." />;

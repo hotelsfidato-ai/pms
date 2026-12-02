@@ -141,14 +141,14 @@ guestDoor.get("/:token", async (c) => {
     /* What this hotel offers behind the code (D21-63): only once unlocked. */
     offers: it.verified ? (it.offers ?? []) : [],
     /* Whether the hotel takes the guest's details here (the owner, 2 December;
-       migration 282). The same answer for every link of the hotel. Off, the
+       migration 281). The same answer for every link of the hotel. Off, the
        page says so where the details form would be; the rest of the page -
        the bill, requests, dining - is unchanged. */
     onlineCheckIn: checkin,
   });
 });
 
-/** Is online check-in switched on at this hotel? Off unless it is (282). */
+/** Is online check-in switched on at this hotel? Off unless it is (281). */
 const checkinOn = async (hotelId: string): Promise<boolean> =>
   (await ask<{ on: boolean }>("select app.online_checkin_on($1::uuid) as on", [hotelId]))[0]?.on === true;
 /* The page says the same where the form would be (GuestPage.tsx's NOT_OFFERED). */
@@ -410,7 +410,7 @@ guestDoor.get("/:token/details", async (c) => {
 guestDoor.post("/:token/details", async (c) => {
   const door = await openedHere(c);
   if (!door) return refused(c);
-  /* The owner, 2 December (migration 282): only where the hotel switched it on. */
+  /* The owner, 2 December (migration 281): only where the hotel switched it on. */
   if (!(await checkinOn(door.it.hotel_id))) return c.json({ error: CHECKIN_NOT_OFFERED }, 409);
   const b = await c.req.json<Record<string, unknown>>().catch(() => ({}) as Record<string, unknown>);
 
@@ -565,7 +565,7 @@ guestDoor.get("/:token/id-photo", async (c) => {
   }>("select * from app.guest_id_photo_state($1, $2)", [door.hash, door.unlock]);
   const it = rows[0];
   if (!it) return refused(c);
-  /* AN ID FOR EACH PERSON STAYING (2 December, migration 285): whose, and
+  /* AN ID FOR EACH PERSON STAYING (2 December, migration 282): whose, and
      whether each is there or was removed and why - up to the stay's adults. */
   const mine = await ask<{
     person_name: string | null; status: string | null; sides: string[] | null; stored_at: string | null;
@@ -622,7 +622,7 @@ guestDoor.post("/:token/id-photo", async (c) => {
   if (person === false) return c.json({ error: NAME_TOO_LONG }, 400);
 
   /* The row first (167), so a file that reaches the store always has one;
-     and the stay's cap, one ID per person up to its adults (285). */
+     and the stay's cap, one ID per person up to its adults (282). */
   const begun = await ask<{
     id: string | null; hotel_code: string; reference: string; guest_name: string;
     person_name: string; no_room: boolean;
@@ -791,7 +791,7 @@ guestLinks.get("/:code/online-checkin", async (c) => {
            select x.id, x.sides, x.stored_at from guest_id_photos x
             where x.submission_id = d.id and x.status = 'stored'
             order by x.created_at desc limit 1) p on true
-         -- And every one of them, each person's (285): "photo" above stays for
+         -- And every one of them, each person's (282): "photo" above stays for
          -- an answer a screen from before reads.
          cross join lateral (
            select coalesce(jsonb_agg(jsonb_build_object(
@@ -928,7 +928,7 @@ guestLinks.get("/:code/online-checkin/id-photos", async (c) => {
     return {
       photos: rows.map((p) => ({
         id: p.id, guest: p.guest, reference: p.reference, sides: p.sides, at: p.stored_at,
-        /* Whose ID it is (285): the booker's own, or another guest's. */
+        /* Whose ID it is (282): the booker's own, or another guest's. */
         person: p.person,
         /* Null: the guest sent it from their own page. */
         addedBy: p.by,
@@ -1054,7 +1054,7 @@ guestLinks.post("/:code/stays/:id/id-photo", async (c) => {
   if (typed === false) return c.json({ error: NAME_TOO_LONG }, 400);
   const person = typed ?? who.stay.guest;
 
-  /* One ID per person, up to the stay's adults (285), under the same lock
+  /* One ID per person, up to the stay's adults (282), under the same lock
      per stay as the guest's own upload. Null: no room. */
   const id = await withSession(c.get("subject"), async (client) => {
     await client.query("select pg_advisory_xact_lock(hashtext('guest-id-photo:' || $1::uuid::text))", [stayId]);

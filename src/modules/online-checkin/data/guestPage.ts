@@ -60,7 +60,7 @@ export interface GuestPageView {
   /** What the hotel offers behind the code (D21-63): "spa", "laundry". */
   offers: string[];
   /** Whether the hotel takes the guest's details here (the owner, 2 December;
-      migration 282). False: the page says it is not offered. Absent (an older
+      migration 281). False: the page says it is not offered. Absent (an older
       server): read as on. */
   onlineCheckIn?: boolean;
 }

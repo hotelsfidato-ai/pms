@@ -46,10 +46,10 @@ begin
 end $$;
 
 comment on column guest_id_photos.person_name is
-  'Whose ID this is, as the guest or the clerk typed it (285). Null on a row from '
+  'Whose ID this is, as the guest or the clerk typed it (282). Null on a row from '
   'before 285: the booker.';
 comment on column guest_id_photos.store is
-  'Where the encrypted bundle is (285): drive (Google Drive through n8n; '
+  'Where the encrypted bundle is (282): drive (Google Drive through n8n; '
   'drive_file_id is the Drive file) or disk (the file store; drive_file_id is its key).';
 
 -- -----------------------------------------------------------------------------
@@ -144,7 +144,7 @@ end
 $fn$;
 
 comment on function app.guest_id_photo_begin_named(text, text, text[], text, text) is
-  'The guest''s ID photo of one person, step one (285): a pending row, behind '
+  'The guest''s ID photo of one person, step one (282): a pending row, behind '
   'the code, while their details wait, and only with room under the stay''s adults.';
 
 revoke all on function app.guest_id_photo_begin_named(text, text, text[], text, text) from public;
@@ -238,7 +238,7 @@ as $fn$
 $fn$;
 
 comment on function app.guest_id_photos_mine(text, text) is
-  'Behind the code (285): each ID on the guest''s stay - whose, there or removed '
+  'Behind the code (282): each ID on the guest''s stay - whose, there or removed '
   'and why - with the booker''s name and the stay''s adults. Nothing of an image.';
 
 revoke all on function app.guest_id_photos_mine(text, text) from public;

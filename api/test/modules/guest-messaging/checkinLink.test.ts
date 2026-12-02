@@ -80,7 +80,7 @@ beforeAll(async () => {
   await sql("insert into staff_hotels (staff_id, hotel_id, role) values ($1, $2, 'front_desk')",
     [clerk, hotelId]);
   /* Online check-in switched ON for the link tests: off unless switched on
-     (the owner, 2 December; migration 282). */
+     (the owner, 2 December; migration 281). */
   await switchOn();
 
   server = createServer((req, res) => {
@@ -202,7 +202,7 @@ describe("Send check-in link (D27-105)", () => {
     expect(sent(), "nothing goes twice").toEqual([]);
   });
 
-  /* The owner, 2 December (migration 282): with NO switch saved, online
+  /* The owner, 2 December (migration 281): with NO switch saved, online
      check-in is off - the voucher goes with no link, no guest page is minted
      for it, and Send check-in link is refused in words, sending nothing. */
   it("is off with no switch saved: no link in the voucher, and Send check-in link refused", async () => {

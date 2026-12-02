@@ -176,7 +176,7 @@ async function scopeFor(
   session: Session,
 ) {
   const { rows } = await client.query<{ hotel_id: string; role: string }>(
-    /* Open hotels only (289): a person's hidden hotel is neither where they
+    /* Open hotels only (285): a person's hidden hotel is neither where they
        land nor a place they work, as it is in no picker. */
     `select sh.hotel_id, sh.role from staff_hotels sh
        join hotels h on h.id = sh.hotel_id and h.is_active

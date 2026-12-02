@@ -20,7 +20,7 @@ import * as storage from "./storage.ts";
 
    NO DELETION. No route deletes a kept copy: an invoice is kept at least 72
    months (CGST s.36(1), Rule 56). Only the owner's full reset takes them,
-   with the invoices and bookings themselves (migration 285, ownerReset.ts).
+   with the invoices and bookings themselves (migration 282, ownerReset.ts).
 
    NEVER IN THE WAY. Keeping is inside the issuing transaction, under a
    savepoint: a copy that could not be drawn or written is a line in the log

@@ -13,10 +13,10 @@ Work that touches the core or several services still goes in the root
 
 ## 2026-12-02 · Guest requests, Wake-up calls and Lost property each a per-hotel module (lane O, the owner's 2 December)
 
-- `requests.ts`, `wakeAndLost.ts`: `moduleGate` on `/requests(/*)`, `/wake-up-calls(/*)`, `/lost-property(/*)` (287).
+- `requests.ts`, `wakeAndLost.ts`: `moduleGate` on `/requests(/*)`, `/wake-up-calls(/*)`, `/lost-property(/*)` (283).
 - The bell counts guest requests and wake-up calls only where each is on (`notifications.ts`).
 - `nav.ts`: `module:` on the three entries.
-- Proved: wakeAndLost.test.ts "wake-up calls switched off (287)".
+- Proved: wakeAndLost.test.ts "wake-up calls switched off (283)".
 
 ---
 

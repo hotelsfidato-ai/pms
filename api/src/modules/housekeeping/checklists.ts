@@ -31,7 +31,7 @@ import { roleAt } from "./repairRoles.ts";
    ══════════════════════════════════════════════════════════════════ */
 
 export const checklists = new Hono<{ Variables: { subject: string } }>();
-/* Off at this hotel: the lists and their runs refused (287). */
+/* Off at this hotel: the lists and their runs refused (283). */
 checklists.use("/:code/checklists", moduleGate("checklists"));
 checklists.use("/:code/checklists/*", moduleGate("checklists"));
 checklists.use("/:code/housekeeping/checklist-runs", moduleGate("checklists"));

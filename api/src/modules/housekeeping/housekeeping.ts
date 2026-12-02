@@ -30,7 +30,7 @@ import {
    ══════════════════════════════════════════════════════════════════ */
 
 export const housekeeping = new Hono<{ Variables: { subject: string } }>();
-/* Off at this hotel: work orders refused (287). */
+/* Off at this hotel: work orders refused (283). */
 housekeeping.use("/:code/work-orders", moduleGate("work_orders"));
 housekeeping.use("/:code/work-orders/*", moduleGate("work_orders"));
 

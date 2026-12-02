@@ -16,7 +16,7 @@ Work that touches the core or several services still goes in the root
 **Asked for:** "All hotels don't have minibar - that's a configuration setting." Modules on/off per hotel; off, gone from every menu and refused by the server; one Modules page in Setup.
 
 **Shipped**
-- Migration 287: six more switchable modules - `minibar`, `wake_up_calls`, `lost_property`, `work_orders`, `checklists`, `guest_requests` - in `hotel_modules_known` and `SWITCHABLE`; an absent row reads ON, and 287 writes OFF for every hotel that never used one (rules in its header). A hotel added through Add a property starts with all six OFF, as Bar stock (`admin.ts`).
+- Migration 283: six more switchable modules - `minibar`, `wake_up_calls`, `lost_property`, `work_orders`, `checklists`, `guest_requests` - in `hotel_modules_known` and `SWITCHABLE`; an absent row reads ON, and 287 writes OFF for every hotel that never used one (rules in its header). A hotel added through Add a property starts with all six OFF, as Bar stock (`admin.ts`).
 - `api/src/moduleGate.ts`: one gate, mounted on each module's paths by its service; 403 `This hotel does not use <Module>. Switch it on in Setup → Modules.`
 - Setup → Modules (`ModulesList`, Admin.tsx; was two `ModulesCard`s): every module in one list in four groups - Front office, Restaurant, Back office, Booking page - from `src/lib/moduleList.ts`, one line each. Online check-in's switch is drawn there and saves through guest messages' own route.
 - `RequireAccess`: a page whose nav entry carries `module:` and whose module is off says the server's sentence.
@@ -38,7 +38,7 @@ Work that touches the core or several services still goes in the root
 **Asked for:** "remove all other hotels except Amrapali; leave only Amrapali and Fidato Xpress Viman Nagar. And there needs to be a test hotel with the demo data built in, for testing and training." The master: hide the six with `is_active = false`, nothing deleted.
 
 **Shipped**
-- Migration 289: a training hotel is a test hotel OF ITSELF (`test_of = id`) - every test-hotel guard asks `test_of is not null`, so it is kept out of the group's figures, sends nothing and prints TEST, without taking a real hotel's one test-hotel place. The not-itself check goes; `app.recopy_test_hotel` refuses it ("copies no hotel"). `app.hotel_is_open(hotel)` for the sweeps.
+- Migration 285: a training hotel is a test hotel OF ITSELF (`test_of = id`) - every test-hotel guard asks `test_of is not null`, so it is kept out of the group's figures, sends nothing and prints TEST, without taking a real hotel's one test-hotel place. The not-itself check goes; `app.recopy_test_hotel` refuses it ("copies no hotel"). `app.hotel_is_open(hotel)` for the sweeps.
 - `api/scripts/training-hotel.ts`: makes DEMO "Fidato Training Hotel" (no GSTIN, no address) through load-demo's `demoSetup` + `demoTrading` (split out of its main, 5EL unchanged) on today, its guests/companies/group on the test side (`app.hotel_code`), alcohol on with a 10% VAT rule, Soups, a Bar section (alcohol) and Cigarettes (ticked for the liquor bill), demo-history's `fillRestaurant` (now by code, tag and staff) for six open tables, then three paid bills (one split food/liquor with its VAT bill), an NC and a void. A DEMO it did not make: refused. Its own DEMO: "already there"; `--refresh`: `app.reset_test_hotel` as the first group administrator, then the trading half again.
 - `deploy/release-27-hide-hotels.sql` / `release-27-unhide-hotels.sql`: the six by code, one transaction, before/after listing; refuses a real hotel with a guest checked in, as Close does.
 - Hidden hotels: the SU, CRS, guest-message, invoice, daily-report and scheduled-report sweeps ask `app.hotel_is_open` (rivals' prices and health alerts already asked `is_active`); GET /api/hotels' scope lists open hotels only, so nobody lands in a hidden one.
@@ -54,7 +54,7 @@ Work that touches the core or several services still goes in the root
 
 See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.
 
-- `ownerReset.ts` and `api/scripts/reset-property.ts`: after the clear commits, the hotel's kept copies of invoices and vouchers go from the file store (`storage.removeKept`); their rows go in the clear (migration 285).
+- `ownerReset.ts` and `api/scripts/reset-property.ts`: after the clear commits, the hotel's kept copies of invoices and vouchers go from the file store (`storage.removeKept`); their rows go in the clear (migration 282).
 
 ## 2026-11-25 · Wave 3, shared parts (D27-400)
 

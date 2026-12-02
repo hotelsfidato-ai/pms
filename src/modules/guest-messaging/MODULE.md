@@ -75,7 +75,7 @@ the live-inventory app separate, and the PMS only shows its leads.)
 **D27-266 (3 Oct): WhatsApp goes only through the CRS's approved
 `reservation_confirmation`** (eight named fields, `voucherFields`); our own
 `booking_voucher` (D27-265) is on hold and was reverted. **Online check-in is a
-switch, OFF unless a hotel switches it on** (the owner, 2 December, migration 282;
+switch, OFF unless a hotel switches it on** (the owner, 2 December, migration 281;
 ON by default from D27-281, 5 Oct, migration 205; D27-266 had it
 off). Settings > Property > Online check-in shows the one switch too. Off, no guest page is minted (`linkFromDatabase` asks
 `app.online_checkin_on`), so the voucher prints no link or QR, the email has no

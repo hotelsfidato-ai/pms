@@ -67,7 +67,7 @@ import { BillPrint } from "@/modules/finance";
 const NO_WAY = "There is no email address on this booking, so no code can be "
   + "sent. Ask the desk.";
 
-/** Online check-in switched off at this hotel (migration 282): said where
+/** Online check-in switched off at this hotel (migration 281): said where
     the details would be. The door's CHECKIN_NOT_OFFERED says the same. */
 const NOT_OFFERED = "This hotel does not offer online check-in. "
   + "The desk takes your details when you arrive.";
@@ -360,7 +360,7 @@ function Behind(
       {/* D27-383 item 10: after check-out, where the hotel asks; once a stay. */}
       <SurveySection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
       {/* Online check-in only where the hotel switched it on (the owner,
-          2 December; migration 282): off, one line where the form would be. */}
+          2 December; migration 281): off, one line where the form would be. */}
       {view.onlineCheckIn === false ? (
         <section className={SECTION} data-checkin-not-offered>
           <h2 className={H2}>Online check-in</h2>

@@ -19,7 +19,7 @@ export const wakeUpDoor = new Hono();
 const NOT_THEN = "That time cannot be asked for here: choose a time during your stay, "
   + "later than now. Or ask the desk.";
 
-/* Wake-up calls switched off at the hotel (287): the page draws no section. */
+/* Wake-up calls switched off at the hotel (283): the page draws no section. */
 const NOT_OFFERED = "This hotel does not take wake-up calls from this page. Ask the desk.";
 const offered = async (door: { hash: string; unlock: string }) => (await ask<{ on: boolean }>(
   "select app.guest_wake_up_offered($1, $2) as on", [door.hash, door.unlock]))[0]?.on === true;

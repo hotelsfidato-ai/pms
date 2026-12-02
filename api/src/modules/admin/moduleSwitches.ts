@@ -43,7 +43,7 @@ export const SWITCHABLE = [
   "feedback_survey",
   /* The owner, 2 December: "All hotels don't have minibar - that's a
      configuration setting." Six modules, each ON where it was used and OFF
-     where it never was (287); a hotel added after starts with them OFF. */
+     where it never was (283); a hotel added after starts with them OFF. */
   "minibar", "wake_up_calls", "lost_property", "work_orders", "checklists", "guest_requests",
 ] as const;
 

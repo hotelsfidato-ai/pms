@@ -47,7 +47,7 @@ import { removeKept } from "../../storage.ts";
 
    AND THE KEPT COPIES (2 December): the hotel's kept invoices and vouchers
    go with the invoices and bookings they were kept for - their rows in the
-   clear (migration 285), their files (storage.removeKept) once it has
+   clear (migration 282), their files (storage.removeKept) once it has
    committed. The only way a kept copy is ever deleted.
 
    A refusal carries its sentence as `reason` and as `error`, as the test

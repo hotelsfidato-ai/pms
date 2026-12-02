@@ -27,7 +27,7 @@ Work that touches the core or several services still goes in the root
 
 See `src/modules/admin/CHANGELOG.md`, 2026-12-02.
 
-- The guest-message sweep (`jobs.ts`, `dueFromDatabase`), the invoice sweep (`invoices.ts`, `invoicesOwed`) and the daily report emails (`reportEmails.ts`, `reportsOwed`) now act only for an open hotel: each query asks `app.hotel_is_open(hotel_id)` (migration 289), so a hotel hidden with `is_active = false` sends and pushes nothing. Proved in `api/test/modules/admin/trainingHotel.test.ts`.
+- The guest-message sweep (`jobs.ts`, `dueFromDatabase`), the invoice sweep (`invoices.ts`, `invoicesOwed`) and the daily report emails (`reportEmails.ts`, `reportsOwed`) now act only for an open hotel: each query asks `app.hotel_is_open(hotel_id)` (migration 285), so a hotel hidden with `is_active = false` sends and pushes nothing. Proved in `api/test/modules/admin/trainingHotel.test.ts`.
 
 ## 2026-12-02 · Every voucher that goes is kept (lane S, the owner's 2 December)
 
@@ -42,7 +42,7 @@ See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-V
 **Asked for:** "Remove this online check-in and make this a toggle option ... set this online check-in only to selective hotels."
 
 **Shipped**
-- Migration **282** (`282_online_checkin_off_by_default.sql`): `app.online_checkin_on` answers OFF where a hotel saved no switch (205's function, one word back). `SWITCHES` says `on: false` and its words name the guest's page link and the "not offered" page.
+- Migration **282** (`281_online_checkin_off_by_default.sql`): `app.online_checkin_on` answers OFF where a hotel saved no switch (205's function, one word back). `SWITCHES` says `on: false` and its words name the guest's page link and the "not offered" page.
 - Send check-in link (`POST /stays/:id/checkin-link`) is refused where it is off: "Online check-in is off at this hotel, so there is no check-in link. The owner or the GM switches it on in Settings > Property > Online check-in." The button was already hidden (`onlineCheckIn` on the guest-messages read); the voucher already carried no link when off (`linkFromDatabase`).
 - Settings > Property > **Online check-in** (`messages.settings.ts`, order 55, before Documents): the one switch, `OnlineCheckIn` in `pages/MessageSwitches.tsx` (the same rows, filtered). Guest messages on/off keeps the row.
 

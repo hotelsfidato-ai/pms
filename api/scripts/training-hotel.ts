@@ -15,7 +15,7 @@ import { databaseForScript } from "./scriptDatabase.ts";
    nothing is sent from it (sending.ts and the 409 on every outside
    button), and its guests, companies and groups are its own side. It
    copies no real hotel, so it is a test hotel OF ITSELF, `test_of = id`
-   (migration 289 says why that is the clean way). Its Reset works as any
+   (migration 285 says why that is the clean way). Its Reset works as any
    test hotel's; Re-copy is refused.
 
    THE DEMO, ON TODAY. The 5 Elements demo's fixtures - rooms and rates,

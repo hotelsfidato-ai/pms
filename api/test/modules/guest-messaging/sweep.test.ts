@@ -168,7 +168,7 @@ beforeEach(async () => {
   await sql("delete from guest_messaging_began");
   await sql("insert into guest_messaging_began (began_at) values (now() - interval '1 day')");
   /* Online check-in switched on here: off unless it is (the owner, 2 December;
-     migration 282), and these tests follow the link. */
+     migration 281), and these tests follow the link. */
   await sql(`insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', true)
              on conflict (hotel_id, kind) do update set is_on = true`, [hotelId]);
 });
@@ -178,7 +178,7 @@ const recorded = async () => (await sql(
   [hotelId])).rows as Array<{ about_id: string; kind: string; status: string }>;
 
 describe("the sweep, as the server runs it", () => {
-  /* The owner, 2 December (migration 282): online check-in is off unless a
+  /* The owner, 2 December (migration 281): online check-in is off unless a
      hotel switches it on. With no switch saved, no guest page is minted for
      the voucher and none goes with it - so its PDF prints no link and no QR,
      and the email has no link line. */

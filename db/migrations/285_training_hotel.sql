@@ -34,7 +34,7 @@ alter table hotels drop constraint if exists hotels_test_of_not_itself;
 
 comment on column hotels.test_of is
   'The real hotel this test hotel copies (D27-296); null for a real hotel; its '
-  'own id for a training hotel, a test hotel that copies nothing (289). Set '
+  'own id for a training hotel, a test hotel that copies nothing (285). Set '
   'once, when the hotel is made, and never changed.';
 
 create or replace function app.recopy_test_hotel(p_hotel uuid)
@@ -48,7 +48,7 @@ declare
   v_removed bigint;
   v_copied  bigint;
 begin
-  -- (289) a training hotel copies nothing: emptied and copied from itself, it
+  -- (285) a training hotel copies nothing: emptied and copied from itself, it
   -- would end with no setup at all.
   if exists (select 1 from hotels where id = p_hotel and test_of = id) then
     raise exception 'This is the training hotel: it copies no hotel. Reset it, or load its demo again with training-hotel.ts --refresh.'

@@ -88,7 +88,7 @@ beforeAll(async () => {
      values ($1, $2, $3, 'desk', now() + interval '1 day')`,
     [hotelId, stay, createHash("sha256").update(TOKEN).digest("hex")]);
   /* DigiLocker's ID waits as online check-in details: offered only where online
-     check-in is switched on (the owner, 2 December; migration 282). */
+     check-in is switched on (the owner, 2 December; migration 281). */
   await db.query("insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', true)",
     [hotelId]);
   await db.end();

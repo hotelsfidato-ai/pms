@@ -35,7 +35,7 @@ the desk sees a toast "New booking · guest · dates · room type" with Open, th
 tile / calendar cell flashes once (orange to white, 600ms; reduced motion: colour only).
 
 **Shipped**
-- Migration 288 "a booking arriving is announced": an AFTER INSERT trigger on `reservations` sends
+- Migration 284 "a booking arriving is announced": an AFTER INSERT trigger on `reservations` sends
   `<hotel>:booking:<id>` on the existing `pos_changed` channel - every door (all end in makeBooking's one
   insert, and a bare insert too), sent on commit, nothing private in it.
 - `api/src/routes/live.ts` (core): on that topic, the desk's stream (whoever may create a booking) reads the
@@ -91,7 +91,7 @@ headings are not very clear" (lane U, the small-monitor step).
 
 ## 2026-12-02 · The Booked card's guest's page link only where online check-in is on (the owner, 2 December; lane F)
 
-**Shipped:** `BookedCard` reads the voucher's own guest-messages query (same key) and shows "The guest's page link" only where `onlineCheckIn` is true, beside Send check-in link, which already hid itself. Off by default since migration 282. The route behind it (`POST /stays/:id/guest-link`) is unchanged: the guest's page also carries the bill and the in-stay sections.
+**Shipped:** `BookedCard` reads the voucher's own guest-messages query (same key) and shows "The guest's page link" only where `onlineCheckIn` is true, beside Send check-in link, which already hid itself. Off by default since migration 281. The route behind it (`POST /stays/:id/guest-link`) is unchanged: the guest's page also carries the bill and the in-stay sections.
 
 **Proved:** `testHotel.test.tsx` - off: neither button; on: both.
 ---

@@ -114,7 +114,7 @@ describe("Properties: a real hotel's test hotel", () => {
     expect(screen.getAllByText("Akkalkot practice")).toHaveLength(1);
   });
 
-  it("shows the training hotel, a test hotel of itself (289), as its own card: Open and Reset, no Re-copy", async () => {
+  it("shows the training hotel, a test hotel of itself (285), as its own card: Open and Reset, no Re-copy", async () => {
     signedIn({
       scope: { staffId: "22222222-2222-2222-2222-222222222222", email: "owner@fidato.in",
                fullName: "Group Owner", isGroupAdmin: true, hotels: [] },

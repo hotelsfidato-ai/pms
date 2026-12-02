@@ -8,7 +8,7 @@ import { SWITCHABLE } from "../../../src/modules/admin/moduleSwitches.ts";
 import { MODULE_GROUPS, moduleName } from "../../../../src/lib/moduleList.ts";
 
 /* ══════════════════════════════════════════════════════════════════
-   MODULES ON OR OFF PER HOTEL (the owner, 2 December; migration 287)
+   MODULES ON OR OFF PER HOTEL (the owner, 2 December; migration 283)
 
    Six more modules a hotel switches: minibar, wake-up calls, lost
    property, work orders, checklists, guest requests. Off, the server
@@ -70,7 +70,7 @@ describe("the server's list and Setup → Modules' list", () => {
   });
 });
 
-describe("off, the server refuses the module's screens (287)", () => {
+describe("off, the server refuses the module's screens (283)", () => {
   it.each(SIX)("%s: on answers, off is refused in the one sentence", async (module) => {
     await setRow(module, true);
     const on = await get(READS[module]);
@@ -102,10 +102,10 @@ describe("off, the server refuses the module's screens (287)", () => {
   });
 });
 
-describe("the defaults follow use (287's header)", () => {
+describe("the defaults follow use (283's header)", () => {
   it("a hotel that used a module keeps it ON; one that never did is OFF; a switch made is kept", async () => {
     const migration = readFileSync(fileURLToPath(
-      new URL("../../../../db/migrations/287_modules_per_hotel.sql", import.meta.url)), "utf8");
+      new URL("../../../../db/migrations/283_modules_per_hotel.sql", import.meta.url)), "utf8");
     const db = await pool();
     const client = await db.connect();
     try {

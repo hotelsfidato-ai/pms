@@ -85,7 +85,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-/* The owner, 2 December (migration 282): online check-in only at the hotels
+/* The owner, 2 December (migration 281): online check-in only at the hotels
    switched on. Off, the page says so where the details would be, and asks the
    door for neither the details nor the ID photo; the rest of the page stays. */
 describe("online check-in switched off at the hotel", () => {

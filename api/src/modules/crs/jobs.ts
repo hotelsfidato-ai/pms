@@ -19,7 +19,7 @@ export const READ_EVERY_MS = 5 * 60_000;
 export async function dueHotels(): Promise<Array<{ hotelId: string; runAs: string }>> {
   return withUser("", async (client) => {
     const { rows } = await client.query<{ hotel_id: string; run_as: string }>(
-      /* A hidden hotel (289) is never read for. */
+      /* A hidden hotel (285) is never read for. */
       "select hotel_id::text, run_as::text from app.crs_due() where app.hotel_is_open(hotel_id)");
     return rows.map((r) => ({ hotelId: r.hotel_id, runAs: r.run_as }));
   });

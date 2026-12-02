@@ -230,7 +230,7 @@ beforeAll(async () => {
     return rows[0].id as string;
   };
   /* Online check-in switched on: off unless it is (the owner, 2 December;
-     migration 282). The scratch database is this run's own. */
+     migration 281). The scratch database is this run's own. */
   await sql(`insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', true)
              on conflict (hotel_id, kind) do update set is_on = true`, [hotelId]);
   deskId = await person("Desk", "front_desk");
@@ -337,7 +337,7 @@ describe("the photo is behind the code, like everything else", () => {
         await db.query("select app.guest_id_photo_abandon($1, $2, $3)", [hash, held, id]);
         await db.query("select app.guest_id_photo_delete_failed($1, $2, $3)", [hash, held, id]);
         expect((await db.query("select * from app.guest_id_photo_state($1, $2)", [hash, held])).rows).toEqual([]);
-        /* And 285's: one ID per person, the store it went to, the list. */
+        /* And 282's: one ID per person, the store it went to, the list. */
         expect((await db.query("select * from app.guest_id_photo_begin_named($1, $2, '{front}', 'test', 'X')", [hash, held])).rows).toEqual([]);
         expect((await db.query("select app.guest_id_photo_stored_in($1, $2, $3, 'x', $4, 10, 'disk') as done",
           [hash, held, id, "a".repeat(64)])).rows[0].done).toBeNull();
@@ -860,7 +860,7 @@ describe("the desk adds one at check-in (D27-210)", () => {
   });
 });
 
-/* ══ An ID for each person staying (the owner, 2 December; migration 285) ══ */
+/* ══ An ID for each person staying (the owner, 2 December; migration 282) ══ */
 
 const ALL_HAVE_ONE = "There is already an ID for each guest on this booking. "
   + "To send one again, send it under the same name.";

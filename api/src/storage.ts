@@ -148,7 +148,7 @@ export async function putAt(key: string, bytes: Buffer): Promise<void> {
 /** THE OWNER'S FULL RESET, AFTER ITS CLEAR HAS COMMITTED: the hotel's kept
     copies of its invoices and vouchers, all of them - the clear has removed
     every invoice and booking they were kept for, and their rows with them
-    (migration 285). The only deletion of a kept copy there is. */
+    (migration 282). The only deletion of a kept copy there is. */
 export async function removeKept(hotelId: string): Promise<void> {
   if (!/^[0-9a-f-]{36}$/.test(hotelId)) throw new StorageRefused("That is not a hotel.");
   await rm(safePath(`${hotelId}/kept`), { recursive: true, force: true });

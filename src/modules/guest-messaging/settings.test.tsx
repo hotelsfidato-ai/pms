@@ -53,7 +53,7 @@ describe("Guest messages on/off", () => {
 });
 
 /* The owner, 2 December: online check-in a switch per hotel, off unless
-   switched on (migration 282) - in the property's settings too. */
+   switched on (migration 281) - in the property's settings too. */
 describe("Settings > Property > Online check-in", () => {
   it("shows that one switch and saves it through its own route", async () => {
     const spy = serve({

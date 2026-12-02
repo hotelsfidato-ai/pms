@@ -20,7 +20,7 @@ hotel's own password and kept in Google Drive - never on this server.
 
 **2 December (the owner): online check-in only at the hotels switched on, and
 no WhatsApp code.** `app.online_checkin_on` answers OFF where a hotel saved no
-switch (migration 282; Settings > Property > Online check-in, or Guest messages
+switch (migration 281; Settings > Property > Online check-in, or Guest messages
 on/off). Off: the door's opening answer says `onlineCheckIn: false`, the page
 shows "This hotel does not offer online check-in..." where the details and the
 ID photo would be, and the door refuses `POST details` and the guest's

@@ -34,7 +34,7 @@ export const voucher = new Hono<{ Variables: { subject: string } }>();
 
 const refuse = (reason: string) => ({ ok: false as const, reason });
 
-/** Online check-in switched off at this hotel (migration 282): no link to send. */
+/** Online check-in switched off at this hotel (migration 281): no link to send. */
 export const CHECKIN_OFF = "Online check-in is off at this hotel, so there is no check-in link. "
   + "The owner or the GM switches it on in Settings > Property > Online check-in.";
 
@@ -138,7 +138,7 @@ voucher.post("/:code/stays/:id/checkin-link", async (c) => {
         ? "This booking is waiting for the hotel, so nothing is sent to the guest. Confirm it first."
         : `This booking is ${b.status.replace("_", " ")}, so no check-in link goes.`);
     }
-    /* The owner, 2 December (migration 282): off unless the hotel switched it
+    /* The owner, 2 December (migration 281): off unless the hotel switched it
        on. The desk hides the button; this is the guard. */
     const { rows: on } = await client.query<{ on: boolean }>(
       "select app.online_checkin_on($1::uuid) as on", [b.hotel_id]);

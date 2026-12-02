@@ -5,7 +5,7 @@ import type { ServiceNavEntry } from "@/components/app/navigation";
 /* Housekeeping's menu entries — assembled into the one menu by
    `navigation.ts`. The Front office's Housekeeping group (the five places, 2
    December), in the owner's order: the board, work orders, checklists, minibar. */
-/* Minibar, Checklists and Work orders are each a per-hotel module (287):
+/* Minibar, Checklists and Work orders are each a per-hotel module (283):
    `module:` takes the entry out of every menu where it is off. */
 export const nav: ServiceNavEntry[] = [
   { section: "housekeeping", order: 10, workingMenus: ["housekeeping"],

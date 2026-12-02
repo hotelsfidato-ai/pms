@@ -49,7 +49,7 @@ export function WakeUpSection({ token, checkIn, checkOut, onUnlockGone }: {
     onSuccess: async () => { setTime(""); await qc.invalidateQueries({ queryKey: key }); },
   });
   useUnlockGone(list.error ?? ask.error, onUnlockGone);
-  /* Wake-up calls switched off at this hotel (287): no section at all. */
+  /* Wake-up calls switched off at this hotel (283): no section at all. */
   if (list.data?.offered === false) return null;
 
   return (

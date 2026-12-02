@@ -10,7 +10,7 @@ project, still goes in the root `CHANGELOG.md`.
 
 ## 2026-12-02 · Minibar, Checklists and Work orders each a per-hotel module (lane O, the owner's 2 December)
 
-- `minibar.ts`, `checklists.ts`, `housekeeping.ts`: `moduleGate` on `/minibar(/*)`, `/checklists(/*)` and `/housekeeping/checklist-runs`, `/work-orders(/*)` - 403 in one sentence where the module is off (287).
+- `minibar.ts`, `checklists.ts`, `housekeeping.ts`: `moduleGate` on `/minibar(/*)`, `/checklists(/*)` and `/housekeeping/checklist-runs`, `/work-orders(/*)` - 403 in one sentence where the module is off (283).
 - `needsChecklist` asks `app.module_enabled(…, 'checklists')`: off, rooms are marked clean and inspected by a tap again.
 - `nav.ts`: `module:` on Minibar, Checklists, Work orders. The board's Minibar button goes with the minibar (its read is refused).
 

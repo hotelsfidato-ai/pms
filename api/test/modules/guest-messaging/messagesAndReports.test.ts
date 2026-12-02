@@ -148,7 +148,7 @@ describe("each guest message, switched per hotel (D27-261, D27-264)", () => {
     const res = await call(gmId, "GET", "/guest-message-settings");
     expect(res.status, await res.clone().text()).toBe(200);
     const body = (await res.json()) as { messages: Record<string, unknown>[]; catchUp: unknown };
-    /* The owner, 2 December (migration 282): online check-in only at the
+    /* The owner, 2 December (migration 281): online check-in only at the
        hotels switched on. D27-266: the review request comes later - off,
        like the invoice. */
     expect(body.messages.map((m) => [m["kind"], m["isOn"]])).toEqual([

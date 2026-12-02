@@ -65,7 +65,7 @@ export function BookedCard({ hotelId, booked: made, today, onAnother, guestId }:
      (D22-41, D22-52) - so every question here is asked about that one. */
   const lead = made.bookings[0]?.id ?? "";
   /* The guest's page link only where the hotel offers online check-in (the
-     owner, 2 December; migration 282) - the voucher's own read and key. */
+     owner, 2 December; migration 281) - the voucher's own read and key. */
   const messages = useQuery({
     queryKey: ["guest-messages", hotelId, lead],
     queryFn: () => getGuestMessages(hotelId, lead),

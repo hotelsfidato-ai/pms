@@ -172,7 +172,7 @@ beforeAll(async () => {
   /* The code goes by email only (the owner, 2 December): the guest has one. */
   emailWas = (await sql("select email::text from guests where id = $1", [guestId])).rows[0].email ?? null;
   await sql("update guests set email = $2 where id = $1", [guestId, EMAIL]);
-  /* Online check-in switched on: off unless it is (migration 282). */
+  /* Online check-in switched on: off unless it is (migration 281). */
   checkinWas = (await sql(
     "select is_on from guest_message_settings where hotel_id = $1 and kind = 'online-checkin'",
     [hotelId])).rows[0]?.is_on ?? null;
@@ -265,7 +265,7 @@ describe("the code reaches the booking's own email (OCI-2)", () => {
   });
 });
 
-/* ── Online check-in off (the owner, 2 December; migration 282) ───── */
+/* ── Online check-in off (the owner, 2 December; migration 281) ───── */
 
 describe("online check-in switched off at the hotel", () => {
   it("says so on opening, refuses the details in words, and leaves the rest of the page", async () => {

@@ -60,7 +60,7 @@ describe("Send voucher in a test hotel", () => {
   });
 });
 
-/* The owner, 2 December (migration 282): online check-in only at the hotels
+/* The owner, 2 December (migration 281): online check-in only at the hotels
    switched on. Off, the Booked card shows none of it - no guest's page link,
    no Send check-in link; on, both are back. */
 describe("online check-in on the Booked card", () => {

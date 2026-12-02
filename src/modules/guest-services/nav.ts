@@ -6,7 +6,7 @@ import { LOST_ROLES, REQUEST_ROLES, WAKE_UP_ROLES } from "@/modules/guest-servic
    Housekeeping (the five places, 2 December); in the working menus of reception, housekeeping,
    the kitchen and the restaurant (D27-181), the Bar's with the waiter's
    (D27-329 (3)). Assembled by `navigation.ts`. Each is a per-hotel module
-   (287): `module:` takes it out of every menu where it is off. */
+   (283): `module:` takes it out of every menu where it is off. */
 export const nav: ServiceNavEntry[] = [
   { section: "guests", order: 20,
     workingMenus: ["front_desk", "housekeeping", "kitchen_manager", "chef", "pos", "bar"],

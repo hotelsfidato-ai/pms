@@ -161,9 +161,9 @@ describe("lost property (D27-241)", () => {
   });
 });
 
-/* The owner, 2 December (287): wake-up calls switched off at a hotel - the
+/* The owner, 2 December (283): wake-up calls switched off at a hotel - the
    desk's screen refused, the guest's page offers none, the bell is quiet. */
-describe("wake-up calls switched off (287)", () => {
+describe("wake-up calls switched off (283)", () => {
   it("refuses the desk, takes no ask from the guest's page, and rings no bell", async () => {
     const guest = (method = "GET", body?: unknown) => app.request(`/api/guest/${TOKEN}/wake-up`, {
       method, headers: { "content-type": "application/json", authorization: `Guest ${UNLOCK}` },
