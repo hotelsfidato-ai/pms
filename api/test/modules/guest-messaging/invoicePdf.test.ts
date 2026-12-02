@@ -37,6 +37,27 @@ function pdfText(pdf: Buffer): string {
   return runs.join(" ");
 }
 
+/** Each text run with its baseline, in PDF points from the page's foot
+    (pdfkit writes "1 0 0 1 x y Tm" before each run). */
+function placed(pdf: Buffer): { y: number; text: string }[] {
+  const s = pdf.toString("latin1");
+  const out: { y: number; text: string }[] = [];
+  let at = 0;
+  while ((at = s.indexOf("stream", at)) >= 0) {
+    const start = s.indexOf("\n", at) + 1;
+    const end = s.indexOf("endstream", start);
+    if (end < 0) break;
+    try {
+      const body = zlib.inflateSync(Buffer.from(s.slice(start, end).replace(/\r?\n$/, ""), "latin1")).toString("latin1");
+      for (const m of body.matchAll(/1 0 0 1 [\d.-]+ ([\d.-]+) Tm[^[]*\[([^\]]*)\]\s*TJ/g)) {
+        out.push({ y: Number(m[1]), text: Buffer.from([...m[2]!.matchAll(/<([0-9a-fA-F]+)>/g)].map((x) => x[1]).join(""), "hex").toString("latin1") });
+      }
+    } catch { /* not a deflated stream */ }
+    at = end + "endstream".length;
+  }
+  return out;
+}
+
 /* A real 4 x 2 PNG, without transparency (a transparent one is two images). */
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAFElEQVR4nGP8lyjPAANMcBYDAwMAJP0BgnmrPW4AAAAASUVORK5CYII=";
 const BRAND: InvoiceBrand = {
@@ -152,6 +173,57 @@ describe("the e-mailed tax invoice, as printed (D27-343)", () => {
     expect(text.slice(secondHead, text.indexOf("TOTAL PAYABLE AMOUNT")), "the last line, between it and the totals")
       .toContain("Room 204 - Deluxe");
     expect(text).toContain("Page 2 of 2");
+  });
+
+  /* THE RELEASE-28 AUDIT (2 December). */
+  it("a credit note's tax columns add up to its stored totals, to the paisa (audit 1)", async () => {
+    const night = (date: string) => ({ ...room(date, 2801), taxAmount: 140.05 });
+    const note = { ...facts, number: "5EL/2026-27/00022", creditsInvoiceId: "i-1", creditsNumber: "5EL/2026-27/00021",
+      lines: [night("2026-10-11"), night("2026-10-12")], total: -5882.1, taxableValue: -5602,
+      cgst: { rate: 2.5, amount: -140.05 }, sgst: { rate: 2.5, amount: -140.05 } } as typeof facts;
+    const cells = [...pdfText(await invoicePdf(note, false, BRAND)).matchAll(/(-?[\d,]+\.\d\d) 2\.50 %/g)].map((m) => Number(m[1]));
+    expect(cells).toHaveLength(4);
+    expect(Math.round((cells[0]! + cells[2]!) * 100) / 100, "SGST").toBe(-140.05);
+    expect(Math.round((cells[1]! + cells[3]!) * 100) / 100, "CGST").toBe(-140.05);
+  });
+
+  it("a long wrapping last line and forty payments: nothing below the page's bottom margin, the signatures there (audit 3)", async () => {
+    const long = { ...room("2026-10-12", 3500), description: "Airport transfer - Pune airport to the hotel, late arrival, "
+      + "with a second stop at the railway station for the rest of the party and their luggage, waiting charges included" };
+    const payments = Array.from({ length: 40 }, (_, i) => ({ date: "2026-10-12", description: `Received - UPI part ${i + 1}`, amount: 100 }));
+    const pdf = await invoicePdf({ ...eight, lines: [...eight.lines, long], payments } as typeof facts, false, BRAND);
+    const runs = placed(pdf);
+    const low = runs.filter((r) => !/^Page \d+ of \d+$/.test(r.text) && r.y < 36);
+    expect(low, "drawn under the 37 pt margin").toEqual([]);
+    expect(runs.some((r) => r.text === "Guest's signature")).toBe(true);
+    expect(runs.filter((r) => /^Received - UPI part/.test(r.text))).toHaveLength(40);
+    expect(pages(pdf)).toBeGreaterThan(1);
+  });
+
+  it("the tax details add up to the stored CGST and SGST: the last rate takes the paisa (audit 4)", async () => {
+    const tiny = { ...facts, lines: [{ ...room("2026-10-11", 1), taxAmount: 0.05 },
+      { ...room("2026-10-11", 0.5), taxRate: 18, taxAmount: 0.09 }],
+      taxableValue: 1.5, cgst: { rate: null, amount: 0.07 }, sgst: { rate: null, amount: 0.07 }, total: 1.64 } as typeof facts;
+    const text = pdfText(await invoicePdf(tiny, false, BRAND));
+    expect(text).toContain("SGST @ 2.50% 1.00 0.02 CGST @ 2.50% 1.00 0.03 SGST @ 9.00% 0.50 0.05 CGST @ 9.00% 0.50 0.04");
+  });
+
+  it("no 0% tax row, as the printed sheet (audit 5)", async () => {
+    const free = { ...facts, lines: [...facts.lines, { ...room("2026-10-11", 0), description: "Welcome drink", taxRate: 0, taxAmount: 0 }] };
+    const text = pdfText(await invoicePdf(free as typeof facts, false, BRAND));
+    expect(text).toContain("SGST @ 2.50%");
+    expect(text).not.toContain("@ 0.00%");
+  });
+
+  it("a credit note names the date of the invoice it cancels (audit 6, Rule 53(1A)(g))", async () => {
+    const note = { ...facts, creditsInvoiceId: "i-1", creditsNumber: "5EL/2026-27/00021", creditsDate: "17 Oct 2026",
+      total: -4200, taxableValue: -4000, cgst: { rate: 2.5, amount: -100 }, sgst: { rate: 2.5, amount: -100 } } as typeof facts;
+    expect(pdfText(await invoicePdf(note, false, BRAND))).toContain("It cancels tax invoice 5EL/2026-27/00021 of 17 Oct 2026.");
+  });
+
+  it("the recipient's State with its GST state code (audit 7, Rule 46(e))", async () => {
+    const coded = { ...facts, recipient: { ...facts.recipient, stateCode: "27" } } as typeof facts;
+    expect(pdfText(await invoicePdf(coded, false, BRAND))).toContain("Maharashtra (27)");
   });
 
   it("without the group's settings: no logos, and the hotel's own name at the foot", async () => {

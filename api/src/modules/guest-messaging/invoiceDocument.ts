@@ -60,8 +60,12 @@ export function amountInWords(value: number): string {
   return `${value < 0 ? "Minus " : ""}${all} Only`;
 }
 
-/** The tax by rate, summed from what was posted - as the printed invoice's. */
-export function rateWise(lines: { taxRate: number; amount: number; taxAmount: number }[]) {
+/** The tax by rate, summed from what was posted - as the printed invoice's
+    (a copy of its rateWise): the last band takes the paisa that keeps the CGST
+    rows equal to the invoice's own CGST (audit 4, 2 December). */
+export function rateWise(
+  lines: { taxRate: number; amount: number; taxAmount: number }[], cgstTotal: number, sgstTotal: number,
+) {
   const bands = new Map<number, { rate: number; taxable: number; tax: number; half: number }>();
   for (const l of lines) {
     const b = bands.get(l.taxRate) ?? { rate: l.taxRate, taxable: 0, tax: 0, half: 0 };
@@ -74,7 +78,13 @@ export function rateWise(lines: { taxRate: number; amount: number; taxAmount: nu
     b.tax = Math.round(b.tax * 100) / 100;
     b.half = Math.ceil(Math.round(b.tax * 100) / 2) / 100;
   }
-  return [...bands.values()].sort((a, b) => a.rate - b.rate);
+  const out = [...bands.values()].sort((a, b) => a.rate - b.rate);
+  const p = (n: number) => Math.round(n * 100);
+  const last = out[out.length - 1];
+  if (last && out.reduce((n, b) => n + p(b.tax), 0) === p(cgstTotal) + p(sgstTotal)) {
+    last.half = (p(cgstTotal) - out.slice(0, -1).reduce((n, b) => n + p(b.half), 0)) / 100;
+  }
+  return out;
 }
 
 /** Each line's CGST and SGST, as the printed invoice splits them (a copy of
@@ -191,14 +201,21 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
   /** True while the foot is only measured (see `tail`): nothing is drawn. */
   let dry = false;
   let y = M;
-  /** A new page when `need` does not fit; true when one was begun. */
+  /** The page being drawn on, from 0. */
+  let page = 0;
+  /** A new page when `need` does not fit; true when one was begun. Never
+      while only measuring. */
   const room = (need: number) => {
-    if (y + need <= PH - M) return false;
+    if (dry || y + need <= PH - M) return false;
     pdf.addPage({ size: "A4", margin: 0 });
     pdf.page.margins.bottom = -100000;
     y = M;
+    page += 1;
     return true;
   };
+  /** A run's height, as `text` would draw it. */
+  const measure = (value: unknown, width: number, size: number, bold = false) =>
+    pdf.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(size).heightOfString(plain(value), { width });
 
   /* ── The masthead: both logos, the hotel, "by" the group; the document ── */
   let lx = M;
@@ -246,7 +263,8 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     y += h + 8;
   };
   /* Its reason is its Remark, below. */
-  if (isCreditNote) panel(`This is a credit note. It cancels tax invoice ${f.creditsNumber ?? "-"}.`);
+  /* With the date of the invoice it cancels (CGST Rule 53(1A)(g); audit 6). */
+  if (isCreditNote) panel(`This is a credit note. It cancels tax invoice ${f.creditsNumber ?? "-"}${f.creditsDate ? ` of ${f.creditsDate}` : ""}.`);
   if (!isCreditNote && f.creditedBy) panel(`Cancelled. Credit note ${f.creditedBy} was issued against this invoice.`);
 
   /* ── The facts in two columns, in the eZee invoice's order ── */
@@ -263,7 +281,8 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
        recipient when that is not the guest. No GSTIN on a test hotel's. */
     ["Company", (st ? f.recipient.name !== st.guest : f.recipient.gstin) ? f.recipient.name ?? "" : ""],
     ["Bill To Address", f.recipient.address ?? ""],
-    ["State", f.recipient.state ?? ""],
+    /* With its GST state code (Rule 46(e); audit 7). */
+    ["State", f.recipient.state ? `${f.recipient.state}${f.recipient.stateCode ? ` (${f.recipient.stateCode})` : ""}` : ""],
     ...(test ? [] : [["Bill To GSTIN No", f.recipient.gstin ?? ""]] as Row[]),
     ...(st ? [["Source", st.source ?? "-"]] as Row[] : []),
     /* With the hotel's GST state code, its GSTIN's first two digits. */
@@ -323,12 +342,15 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     y += 4;
   };
   const isDiscount = (c: string) => c === "discount";
-  const halves = splitByLine(f.lines, f.cgst.amount, f.sgst.amount);
+  /* The lines' tax as posted, a credit note's totals stored negated: both in
+     the lines' sign, or the paisa fix never applies (audit 1). */
+  const halves = splitByLine(f.lines, sign(f.cgst.amount), sign(f.sgst.amount));
   const charges = f.lines.filter((l) => !isDiscount(l.category)).reduce((n, l) => n + l.amount, 0);
   const discount = -f.lines.filter((l) => isDiscount(l.category)).reduce((n, l) => n + l.amount, 0) || 0;
   const payments = isCreditNote ? [] : f.payments ?? [];
   const received = Math.round(payments.reduce((n, p) => n + p.amount, 0) * 100) / 100;
-  const bands = rateWise(f.lines);
+  /* No 0% row, as the printed sheet (audit 5). */
+  const bands = rateWise(f.lines, sign(f.cgst.amount), sign(f.sgst.amount)).filter((b) => b.rate > 0);
   const LW = W - 230;
   const o = brand.office;
   const office = o ? [
@@ -354,22 +376,32 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     /* Left: the amount in words, the payments and the tax details; right:
        the ladder (the eZee invoice's places). */
     const sectionTop = y;
+    const sectionPage = page;
     label("Total payable amount", M, y);
     y += 8;
     y += text(amountInWords(f.total), M, y, { size: 8.4, width: LW }) + 4;
+    /* A table under the words: a row at a time, onto the next page with its
+       header again when the page is full (audit 3: forty payments ran off
+       the foot of the page). */
     const smallTable = (heads: [string, number, "left" | "right"][], rows: string[][], total?: string[]) => {
       let x = M;
       const at: number[] = heads.map(([, w]) => { const v = x; x += w; return v; });
-      heads.forEach(([t, w, a], i) => label(t, at[i]!, y, { width: w - 4, align: a }));
-      /* Its rules span the table alone, clear of the ladder beside it. */
-      y += 9; rule(y, INK, 1.2, M, x); y += 3;
-      for (const r of [...rows, ...(total ? [total] : [])]) {
+      const all = [...rows, ...(total ? [total] : [])];
+      const hs = all.map((r) => Math.max(...r.map((v, i) => measure(v, heads[i]![1] - 4, 7.6, r === total))));
+      const heading = () => {
+        heads.forEach(([t, w, a], i) => label(t, at[i]!, y, { width: w - 4, align: a }));
+        /* Its rules span the table alone, clear of the ladder beside it. */
+        y += 9; rule(y, INK, 1.2, M, x); y += 3;
+      };
+      room(12 + (hs[0] ?? 0) + 4);
+      heading();
+      all.forEach((r, n) => {
         const bold = r === total;
-        let h = 0;
-        r.forEach((v, i) => { h = Math.max(h, text(v, at[i]!, y, { size: 7.6, bold, width: heads[i]![1] - 4, align: heads[i]![2] })); });
-        y += h + 1.5;
+        if (room(hs[n]! + 1.5 + (bold ? 0 : 2.5))) heading();
+        r.forEach((v, i) => text(v, at[i]!, y, { size: 7.6, bold, width: heads[i]![1] - 4, align: heads[i]![2] }));
+        y += hs[n]! + 1.5;
         if (!bold) { rule(y, LINE, 0.6, M, x); y += 2.5; }
-      }
+      });
       y += 4;
     };
     if (payments.length) {
@@ -383,6 +415,9 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
         [`CGST @ ${fig(b.rate / 2)}%`, fig(sign(b.taxable)), fig(sign(b.half))],
       ]));
     const leftEnd = y;
+    /* The ladder beside the words, on the page they began on. */
+    const leftPage = page;
+    if (leftPage !== sectionPage) pdf.switchToPage(sectionPage);
     /* THE LADDER, the eZee invoice's, as the printed sheet's: a figure the
        system does not keep is a dash (no balance transferred onto an invoice,
        no flat discount apart from the discount lines); the invoice is never
@@ -413,8 +448,14 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
       total("Total payment", money(received), { quiet: true });
       total("Balance", money(Math.round((f.total - received) * 100) / 100 || 0), { quiet: true });
     }
-    y = Math.max(leftEnd, yy) + 4;
+    if (dry) ladderEnd = yy;
+    if (leftPage !== sectionPage) pdf.switchToPage(leftPage);
+    y = (leftPage === sectionPage ? Math.max(leftEnd, yy) : leftEnd) + 4;
 
+    /* The remark, the strip, the signatures and the office: together, on a
+       page of their own when this one cannot hold them. */
+    if (dry) footFrom = y;
+    room(FOOT);
     /* The remark. */
     text("Remark:", M, y, { size: 7.6, color: GREY, width: 40 });
     y += Math.max(text(isCreditNote ? f.reason ?? "" : "", M + 40, y, { size: 7.6, bold: true, width: W - 40 }), 9) + 4;
@@ -454,18 +495,31 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     y += text(`A computer-generated document, series ${f.finYear ?? "-"}. An issued tax invoice is not amended: `
       + "any correction is a credit note with its own number.", M, y, { size: 7, color: GREY, align: "center" });
   };
+  /* Measured by the dry run: where the ladder ends and where the foot begins. */
+  let ladderEnd = 0;
+  let footFrom = 0;
+  let FOOT = 0;
   dry = true;
   const from = y;
   tail();
   const TAIL = y - from;
+  FOOT = y - footFrom;
+  /* What must go with the last line: the whole block when a page can hold it;
+     else its head - the Total row, the words and the ladder - and the rest
+     (the payments, the tax details) breaks a row at a time (audit 3). */
+  const HEAD = ladderEnd - from;
+  const fresh = PH - 2 * M - 14;
+  const keep = (rowH: number) => (rowH + TAIL <= fresh ? TAIL : HEAD);
   y = from;
   dry = false;
 
   head();
   f.lines.forEach((l, i) => {
     /* A long bill's next page repeats the columns' names; the last line goes
-       over with the block under it when the two do not fit here. */
-    if (room(20 + (i === f.lines.length - 1 ? TAIL : 0))) head();
+       over with the block under it when the two do not fit here. Each row as
+       tall as its description wraps (audit 3), not a fixed 20 pt. */
+    const rowH = Math.max(measure(l.description, cols[1]![1] - 4, 7.4, true) + 7.6, 16.4) + 1 + 2.5;
+    if (room(rowH + (i === f.lines.length - 1 ? keep(rowH) : 0))) head();
     const off = isDiscount(l.category);
     const pct = `${fig(l.taxRate / 2)} %`;
     cell(0, String(i + 1), y, { color: GREY });
@@ -487,7 +541,7 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
   });
   if (f.lines.length === 0) {
     y += text("No chargeable lines.", M, y, { color: GREY }) + 4;
-    room(TAIL);
+    room(keep(0));
   }
   tail();
 

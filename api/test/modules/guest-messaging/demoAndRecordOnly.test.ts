@@ -5,7 +5,7 @@ import { app } from "../../../src/server.ts";
 import { withSession } from "../../../src/auth.ts";
 import { closePool, withUser, type Client } from "../../../src/db.ts";
 import {
-  send, ASK_FIRST, DEMO_LINE, DEMO_SUBJECT, DEMO_WHATSAPP, RECORD_ONLY, type Message,
+  send, ASK_FIRST, DEMO_LINE, DEMO_SUBJECT, DEMO_WHATSAPP, RECORD_ONLY, TRAINING_CODE_BY_EMAIL, type Message,
 } from "../../../src/sending.ts";
 import { NOTHING_SENT } from "../../../src/testHotels.ts";
 import { owedNow, LIMITS } from "../../../src/modules/guest-messaging/jobs.ts";
@@ -193,6 +193,21 @@ describe("the training hotel sends, marked DEMO (288)", () => {
       expect(m.file?.name).toBe("Voucher-X289.pdf");
       expect(JSON.stringify(m)).not.toContain("DEMO");
     }
+  });
+
+  it("the sign-in code goes by email, marked; on WhatsApp it is refused in a sentence (audit 12)", async () => {
+    /* WhatsApp's authentication template carries the code alone: no DEMO. */
+    const code = { data: { code: "482913", guestName: "Asha Rao" } };
+    const wa = await attempt((c) => send(c, message(H.training, { channel: "whatsapp", kind: "guest-link-code", ...code })));
+    expect(wa).toEqual({ ok: false, reason: TRAINING_CODE_BY_EMAIL });
+    expect(TRAINING_CODE_BY_EMAIL).toMatch(/by email/);
+    expect(received).toEqual([]);
+    const mail = await attempt((c) => send(c, message(H.training, { kind: "guest-link-code", ...code })));
+    expect(mail.ok, mail.ok ? "" : mail.reason).toBe(true);
+    expect(received[0]!.demo).toEqual({ subject: DEMO_SUBJECT, line: DEMO_LINE });
+    /* A real hotel's code on WhatsApp is unchanged. */
+    const real = await attempt((c) => send(c, message("5EL", { channel: "whatsapp", kind: "guest-link-code", ...code })));
+    expect(real.ok, real.ok ? "" : real.reason).toBe(true);
   });
 
   it("a user ID's internal address is still never mailed, from the training hotel either", async () => {

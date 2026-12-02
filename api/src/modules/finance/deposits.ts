@@ -261,7 +261,8 @@ deposits.post("/:code/cash-deposits", async (c) => {
   if (!input.businessDate || !ISO.test(input.businessDate)) {
     return c.json(refuse("Which day's cash does this bank?"), 409);
   }
-  if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+  /* In paise, as it is written: 0.004 is no deposit (audit 15), not a 500. */
+  if (typeof amount !== "number" || !Number.isFinite(amount) || cents(amount) <= 0) {
     return c.json(refuse("How much was deposited?"), 409);
   }
   if (!input.depositedOn || !ISO.test(input.depositedOn)) {
@@ -308,7 +309,7 @@ deposits.post("/:code/cash-deposits/slip", async (c) => {
     if (typeof d?.businessDate !== "string" || !ISO.test(d.businessDate)) {
       return c.json(refuse("Which days' cash does this slip bank?"), 409);
     }
-    if (typeof d.amount !== "number" || !Number.isFinite(d.amount) || d.amount <= 0) {
+    if (typeof d.amount !== "number" || !Number.isFinite(d.amount) || cents(d.amount) <= 0) {
       return c.json(refuse(`How much of ${d.businessDate}'s cash is on the slip?`), 409);
     }
   }
@@ -319,7 +320,7 @@ deposits.post("/:code/cash-deposits/slip", async (c) => {
     return c.json(refuse("A day is on the slip once."), 409);
   }
   const total = input.total;
-  if (typeof total !== "number" || !Number.isFinite(total) || total <= 0) {
+  if (typeof total !== "number" || !Number.isFinite(total) || cents(total) <= 0) {
     return c.json(refuse("The slip's total, as printed on it."), 409);
   }
   /* In paise, so 0.1 + 0.2 is 0.30. */

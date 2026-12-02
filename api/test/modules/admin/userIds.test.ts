@@ -13,19 +13,31 @@ const calls = vi.hoisted(() => ({
   password: [] as string[],
   moved: [] as { uid: string; email: string }[],
   made: 0,
+  /* Addresses Firebase already knows (audit 9): adopted, or AccountExists. */
+  existing: new Map<string, string>(),
+  deleted: [] as string[],
 }));
 
-vi.mock("../../../src/identity.ts", async (original) => ({
-  ...(await original<typeof import("../../../src/identity.ts")>()),
+vi.mock("../../../src/identity.ts", async (original) => {
+  const real = await original<typeof import("../../../src/identity.ts")>();
+  return {
+  ...real,
   /* 28 characters: what app.current_user_id() reads as a Firebase uid. */
   ensureAccount: async (email: string, _n: string, _p?: string, o: { adopt?: boolean } = {}) => {
     calls.ensure.push({ email, adopt: o.adopt });
+    const had = calls.existing.get(email);
+    if (had) {
+      if (o.adopt === false) throw new real.AccountExists(email);
+      return { uid: had, existed: true };
+    }
     calls.made += 1;
     return { uid: `u${calls.made}`.padEnd(28, "x"), existed: false };
   },
+  deleteAccount: async (uid: string) => { calls.deleted.push(uid); },
   setAccountPassword: async (uid: string) => { calls.password.push(uid); },
   setAccountEmail: async (uid: string, email: string) => { calls.moved.push({ uid, email }); },
-}));
+  };
+});
 
 const { app } = await import("../../../src/server.ts");
 const { closePool, withUser } = await import("../../../src/db.ts");
@@ -201,6 +213,72 @@ describe("giving somebody a user ID later (Edit)", () => {
     expect(res.status).toBe(409);
     expect(calls.moved).toEqual([]);
     expect((await sql("select user_id from staff where id = $1", [ownerId])).rows[0].user_id).toBeNull();
+  });
+});
+
+/* THE RELEASE-28 AUDIT (2 December). */
+describe("re-adding by email somebody who signs in with a user ID (audit 8)", () => {
+  it("is refused before Firebase is touched, and their sign-in stays theirs", async () => {
+    /* uid-clerk@fidato.in was given the user ID sunil.agr above. */
+    const before = (await sql("select firebase_uid from staff where id = $1", [mailId])).rows[0].firebase_uid;
+    calls.ensure.length = 0;
+    const res = await add(gmId, { email: "UID-Clerk@fidato.in" });
+    expect(res.status).toBe(409);
+    expect(await reason(res)).toBe("uid-clerk@fidato.in signs in with the user ID sunil.agr. Use their card.");
+    expect(calls.ensure).toEqual([]);
+    expect((await sql("select firebase_uid from staff where id = $1", [mailId])).rows[0].firebase_uid).toBe(before);
+  });
+});
+
+describe("a leftover account is never handed to somebody else (audit 9)", () => {
+  const roster = async (email: string | null, userId: string | null) => {
+    const id = (await sql(`insert into staff (email, user_id, full_name) values ($1, $2, 'Audit Nine') returning id::text`,
+      [email, userId])).rows[0].id as string;
+    await sql(`insert into staff_hotels (staff_id, hotel_id, role) select $1, id, 'front_desk' from hotels where code = 'AGR'`, [id]);
+    return id;
+  };
+
+  it("Edit > password for a user ID with no account: an account already at its address is refused, not adopted", async () => {
+    calls.existing.set("left.over@users.fidatohotels.internal", "leftover".padEnd(28, "x"));
+    const id = await roster(null, "left.over");
+    calls.ensure.length = 0;
+    const res = await as(gmId, `/admin/staff/${id}/password`, "POST", { password: "a-new-password" });
+    expect(res.status).toBe(409);
+    expect(await reason(res)).toMatch(/^The user ID left\.over is taken\./);
+    expect(calls.ensure).toEqual([{ email: "left.over@users.fidatohotels.internal", adopt: false }]);
+    expect((await sql("select firebase_uid from staff where id = $1", [id])).rows[0].firebase_uid).toBeNull();
+  });
+
+  it("Edit > password for an email login with no account adopts as before", async () => {
+    const id = await roster("audit-nine@fidato.in", null);
+    calls.ensure.length = 0;
+    const res = await as(gmId, `/admin/staff/${id}/password`, "POST", { password: "a-new-password" });
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(calls.ensure).toEqual([{ email: "audit-nine@fidato.in", adopt: true }]);
+  });
+
+  it("an add whose transaction fails deletes the account it made - never one it adopted", async () => {
+    /* The staff row's insert fails after Firebase answered (this run's own database). */
+    await sql(`create or replace function public.zz_audit_explode() returns trigger language plpgsql as
+               $$ begin raise exception 'audit 9: the insert fails'; end $$`);
+    await sql(`create trigger zz_audit_explode before insert on staff for each row
+               when (new.full_name = 'Explode Now') execute function public.zz_audit_explode()`);
+    try {
+      calls.deleted.length = 0;
+      const made = await add(gmId, { userId: "boom.agr", name: "Explode Now" });
+      expect(made.status).toBeGreaterThanOrEqual(400);
+      expect(calls.deleted, "the account it made").toEqual([`u${calls.made}`.padEnd(28, "x")]);
+      expect((await sql("select 1 from staff where user_id = 'boom.agr'")).rows).toEqual([]);
+
+      calls.deleted.length = 0;
+      calls.existing.set("someone-else@fidato.in", "someoneelse".padEnd(28, "x"));
+      const adopted = await add(gmId, { email: "someone-else@fidato.in", name: "Explode Now" });
+      expect(adopted.status).toBeGreaterThanOrEqual(400);
+      expect(calls.deleted, "an adopted account is somebody's: kept").toEqual([]);
+    } finally {
+      await sql("drop trigger if exists zz_audit_explode on staff");
+      await sql("drop function if exists public.zz_audit_explode()");
+    }
   });
 });
 

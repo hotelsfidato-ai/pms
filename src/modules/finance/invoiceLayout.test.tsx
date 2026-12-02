@@ -181,6 +181,64 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
     expect(lower.querySelector("footer [data-invoice-office]")!.textContent).toBe("1 Office Road, Punefidatohotels.com");
   });
 
+  /* THE RELEASE-28 AUDIT (2 December). */
+  const nights = [line("Room 204 · night 1", "room", 2801, 140.05), line("Room 204 · night 2", "room", 2801, 140.05)];
+  const column = (label: "SGST" | "CGST") => {
+    const at = [...document.querySelectorAll("[data-invoice-lines] thead th")].findIndex((th) => th.textContent === label);
+    const rows = [...document.querySelectorAll("[data-invoice-lines] tbody tr")];
+    const num = (tr: Element) => Number(tr.querySelectorAll("td")[at]!.childNodes[0]!.textContent!.replace(/,/g, ""));
+    const total = rows.find((tr) => tr.hasAttribute("data-invoice-line-total"))!;
+    /* The Total row's first cell spans five columns. */
+    const sum = rows.filter((tr) => tr.querySelector("[data-tax-cell]")).reduce((n, tr) => n + Math.round(num(tr) * 100), 0) / 100;
+    return { sum, total: Number(total.querySelectorAll("td")[at - 4]!.textContent!.replace(/,/g, "")) };
+  };
+
+  it("a credit note's tax columns add up to its Total row, to the paisa (audit 1)", () => {
+    const note: InvoiceDetail = {
+      ...INVOICE, number: "5EL/2026-27/00022", creditsInvoiceId: "i-1", creditsNumber: "5EL/2026-27/00021",
+      lines: nights, taxableValue: -5602, cgst: { rate: 2.5, amount: -140.05 }, sgst: { rate: 2.5, amount: -140.05 },
+      taxTotal: -280.1, total: -5882.1, payments: [],
+    };
+    render(<MemoryRouter><InvoiceSheet data={note} hotelId="5EL" test={false} group={{ name: null, logo: null }} /></MemoryRouter>);
+    expect(column("CGST")).toEqual({ sum: -140.05, total: -140.05 });
+    expect(column("SGST")).toEqual({ sum: -140.05, total: -140.05 });
+  });
+
+  it("the tax details add up to the invoice's CGST and SGST: the last rate takes the paisa (audit 4)", () => {
+    const tiny: InvoiceDetail = {
+      ...INVOICE, lines: [{ ...line("Tea", "food", 1, 0.05) }, { ...line("Laundry", "laundry", 0.5, 0.09), taxRate: 18 }],
+      taxableValue: 1.5, cgst: { rate: null, amount: 0.07 }, sgst: { rate: null, amount: 0.07 }, taxTotal: 0.14, total: 1.64,
+    };
+    render(<MemoryRouter><InvoiceSheet data={tiny} hotelId="5EL" test={false} group={{ name: null, logo: null }} /></MemoryRouter>);
+    const details = [...document.querySelector("[data-invoice-tax-details]")!.querySelectorAll("tbody tr")]
+      .map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent!));
+    const sum = (tax: string) => Math.round(details.filter((r) => r[0]!.startsWith(tax))
+      .reduce((n, r) => n + Number(r[2]) * 100, 0)) / 100;
+    expect([sum("CGST"), sum("SGST")]).toEqual([0.07, 0.07]);
+  });
+
+  it("a credit note names the date of the invoice it cancels (audit 6, CGST Rule 53(1A)(g))", () => {
+    const note: InvoiceDetail = {
+      ...INVOICE, number: "5EL/2026-27/00022", creditsInvoiceId: "i-1", creditsNumber: "5EL/2026-27/00021",
+      creditsDate: "17 Oct 2026", taxableValue: -3500, cgst: { rate: 2.5, amount: -87.5 },
+      sgst: { rate: 2.5, amount: -87.5 }, taxTotal: -175, total: -3675,
+    };
+    render(<MemoryRouter><InvoiceSheet data={note} hotelId="5EL" test={false} group={{ name: null, logo: null }} /></MemoryRouter>);
+    expect(screen.getByText(/It cancels tax invoice/).textContent)
+      .toBe("This is a credit note. It cancels tax invoice 5EL/2026-27/00021 of 17 Oct 2026.");
+  });
+
+  it("the recipient's State with its GST state code (audit 7, CGST Rule 46(e))", () => {
+    render(<MemoryRouter><InvoiceSheet data={{ ...INVOICE, recipient: { ...INVOICE.recipient, state: "Karnataka", stateCode: "29" } }}
+      hotelId="5EL" test={false} group={{ name: null, logo: null }} /></MemoryRouter>);
+    expect(value("State")).toBe("Karnataka (29)");
+  });
+
+  it("the test hotel's TEST · NOT VALID mark prints on the invoice's own page, never one of its own (audit 2)", () => {
+    render(<MemoryRouter><InvoiceSheet data={INVOICE} hotelId="5EL" test group={{ name: null, logo: null }} /></MemoryRouter>);
+    expect(document.querySelector("[data-invoice-sheet] > style")!.textContent).toContain("[data-test-document] { page: invoice; }");
+  });
+
   it("splits each line's tax so the columns add up to the invoice's totals", () => {
     /* Two lines of 5 paise: each alone is CGST 3 / SGST 2, which would print
        CGST 0.06 over a total of 0.05. The last line takes the difference. */

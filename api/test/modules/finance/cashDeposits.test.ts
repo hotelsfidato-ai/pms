@@ -462,6 +462,64 @@ describe("a collective slip after a bank holiday, and the cash reconciliation (2
       ["R-101", 1, 2350], ["C-4471", 3, 3600], ["Total", 4, 5950]]);
   });
 
+  /* LANE C'S REVIEW (2 December). */
+  it("shows a slip that straddles the window whole: its full amount, every day, those outside marked (audit 16)", async () => {
+    /* C-4471 banks W1, W2 and W3; the report from W2 holds part of it. */
+    const res = await as(people["finance"]!, "GET", `/reports/cash-reconciliation?from=${W[2]}&asOn=${W[4]}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    const doc = (await res.json()) as Doc;
+    const slips = doc.sections.find((s) => s.key === "slips")!.rows;
+    const c4471 = slips.find((r) => r.cells["slip"] === "C-4471")!;
+    expect([c4471.cells["count"], c4471.cells["amount"]]).toEqual([3, 3600]);
+    expect(String(c4471.cells["days"])).toMatch(/\(outside this report\).*,.*,/);
+    expect(slips.find((r) => r.kind === "total")!.cells["amount"]).toBe(3600);
+    /* Per day, Deposited is still the day's own. */
+    const byDay = doc.sections.find((s) => s.key === "by-day")!.rows;
+    expect(byDay.filter((r) => r.kind === "row").map((r) => r.cells["deposited"])).toEqual([1200, 1400, 0]);
+  });
+
+  it("starts Not yet banked on the first day whose whole cash is known, not stuck at a dash (audit 14)", async () => {
+    /* Long before anything else here: the desk closed with no float kept (a
+       dash), the restaurant kept one; the next day both did. */
+    const [d] = await sql<{ a: string; b: string }>(
+      "select (app.business_date($1) - 900)::text as a, (app.business_date($1) - 899)::text as b", [hotel]);
+    const [mixed, known] = [d!.a, d!.b];
+    const gm = people["gm"]!;
+    try {
+      await sql(`insert into cashier_shifts (hotel_id, staff_id, business_date, opening_cash, counted_cash, closed_by, closed_at)
+                 values ($1, $2, $3::date, 0, 1000, $2, now())`, [hotel, gm, mixed]);
+      await sql(`insert into cashier_shifts (hotel_id, staff_id, business_date, opening_cash, counted_cash, kept_cash, closed_by, closed_at)
+                 values ($1, $2, $3::date, 0, 1000, 0, $2, now())`, [hotel, gm, known]);
+      for (const x of [mixed, known]) {
+        await sql(`insert into pos_day_ends (hotel_id, outlet_id, business_date, opening_cash, counted_cash, kept_cash, closed_by, closed_at)
+                   values ($1, $2, $3::date, 0, 500, 0, $4, now())`, [hotel, outletId, x, gm]);
+      }
+      const res = await as(people["finance"]!, "GET", `/reports/cash-reconciliation?from=${mixed}&asOn=${known}`);
+      expect(res.status, await res.clone().text()).toBe(200);
+      const doc = (await res.json()) as Doc;
+      const open = doc.sections.find((s) => s.key === "by-day")!.rows.filter((r) => r.kind === "row")
+        .map((r) => [r.cells["date"], r.cells["open"]]);
+      expect(open).toEqual([[mixed, null], [known, 1500]]);
+      expect(doc.facts.find((f) => f.label === "Not yet banked at the end")!.value).toBe(1500);
+    } finally {
+      for (const x of [mixed, known]) {
+        await sql("delete from cashier_shifts where hotel_id = $1 and business_date = $2::date", [hotel, x]);
+        await sql("delete from pos_day_ends where hotel_id = $1 and business_date = $2::date", [hotel, x]);
+      }
+    }
+  });
+
+  it("refuses an amount that rounds to no paise in a sentence, not a 500 (audit 15)", async () => {
+    const one = await as(people["gm"]!, "POST", "/cash-deposits",
+      { businessDate: W[4], amount: 0.004, depositedOn: W[4], bank: "SBI Akkalkot", slipNo: "R-TINY" });
+    expect(one.status, await one.clone().text()).toBe(409);
+    expect(((await one.json()) as { reason: string }).reason).toBe("How much was deposited?");
+    const several = await slip({ slipNo: "C-TINY", bank: "SBI Akkalkot", depositedOn: W[4], total: 900.004,
+      days: [{ businessDate: W[4], amount: 900 }, { businessDate: W[0], amount: 0.004 }] });
+    expect(several.status, await several.clone().text()).toBe(409);
+    expect(((await several.json()) as { reason: string }).reason).toBe(`How much of ${W[0]}'s cash is on the slip?`);
+  });
+
   it("is read by who reads Cash deposits, and downloaded by those of them who download reports", async () => {
     const path = `/reports/cash-reconciliation?from=${W[0]}&asOn=${W[4]}`;
     for (const who of ["front_desk", "hotel_manager"]) {

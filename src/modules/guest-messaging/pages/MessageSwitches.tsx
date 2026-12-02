@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, Page, PageHeader, ReadFailed, Switch, toast } from "@/components/ui";
 import { useUi } from "@/lib/ui";
+import { getSession } from "@/lib/api";
+import { useSession } from "@/lib/session";
 import { getMessageSwitches, setMessageSwitch, type MessageSwitch } from "../data/settings";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -34,7 +36,13 @@ function Switches({ title, description, only }: { title: string; description: st
   const save = useMutation({
     mutationFn: ({ kind, ...body }: { kind: string; isOn: boolean }) =>
       setMessageSwitch(hotel, kind, body),
-    onSuccess: () => { toast.success("Saved"); void qc.invalidateQueries({ queryKey: ["message-switches", hotel] }); },
+    onSuccess: () => {
+      toast.success("Saved");
+      void qc.invalidateQueries({ queryKey: ["message-switches", hotel] });
+      /* The screens read the hotel's rules from the hotel list - New booking's
+         record-only switch among them: read it again (audit 10). */
+      void getSession().then(({ hotels }) => useSession.setState({ hotels }), () => undefined);
+    },
     onError: (e) => toast.error("Not saved", e instanceof Error ? e.message : undefined),
   });
 

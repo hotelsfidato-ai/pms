@@ -204,6 +204,9 @@ describe("issuing a tax invoice", () => {
     expect(got.stay!.taVoucher).toBe(`${tag}-VOUCHER`);
     /* A GSTIN's own State first; else the party's as recorded. */
     expect(got.recipient.state).toBe(got.recipient.gstin ? GST_STATES[got.recipient.gstin.slice(0, 2)] : "Goa");
+    /* With its GST state code (Rule 46(e); audit 7): Goa is 30. */
+    expect((got.recipient as { stateCode?: string | null }).stateCode)
+      .toBe(got.recipient.gstin ? got.recipient.gstin.slice(0, 2) : "30");
     expect(got.printedAt).toMatch(/^\d{2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}$/);
   });
 
@@ -401,6 +404,16 @@ describe("an issued invoice", () => {
     /* Every figure negated, so invoice and note sum to nothing — which
        is what "this invoice was wrong" means in a GST return. */
     expect(note.total).toBeCloseTo(-issued.total, 2);
+
+    /* The note names the invoice it cancels AND its date (CGST Rule
+       53(1A)(g); audit 6): the invoice's own day, as the hotel's clock read it. */
+    const read = async (n: string) => (await (await call(`/5EL/invoices/${encodeURIComponent(n)}`)).json()) as {
+      issuedAt: string; creditsNumber: string | null; creditsDate?: string | null };
+    const [original, credit] = [await read(issued.number), await read(note.number)];
+    expect(credit.creditsNumber).toBe(issued.number);
+    expect(credit.creditsDate).toMatch(/^\d{2} [A-Z][a-z]{2} \d{4}$/);
+    expect(original.issuedAt.startsWith(credit.creditsDate!)).toBe(true);
+    expect(original.creditsDate ?? null).toBeNull();
 
     const db = await admin();
     try {

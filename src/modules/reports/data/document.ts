@@ -32,6 +32,8 @@ export interface ReportColumn {
   label: string;
   kind: CellKind;
   group?: string;
+  /** false: a running figure, never added into a "Shown" total (audit 13). */
+  sum?: false;
 }
 
 export interface ReportRow {

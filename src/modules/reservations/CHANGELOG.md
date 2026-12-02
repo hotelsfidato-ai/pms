@@ -8,6 +8,15 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · New booking and Quick booking send record only only when the clerk moved it (lane F2, audit 10)
+
+**Found:** both forms always sent `messagesOff`, from the browser's copy of the hotel's rules, so a tab opened before Settings changed "New bookings send nothing" overrode the hotel's default on the server (`coalesce($37, app.new_bookings_send_nothing(hotel))`).
+**Shipped:** the switch shows the hotel's default until moved; untouched, `messagesOff` is not sent. Quick booking's More details carries an untouched switch as untouched.
+**Proved:** `newBookingFields.test.tsx`, `quickBooking.test.tsx` (untouched: not sent - failed before; moved: sent).
+**Commits:** branch dec02/audit-fixes.
+
+---
+
 ## 2026-12-02 · A walk-in's ID by photo or scan (lane V)
 
 **Shipped:** New booking's ID, for an arrival today where the hotel keeps ID photos, offers "Photo or scan": the photo or PDF scan is chosen with the guest's yes, and Check in now sends it as the booker's between the booking and the check-in, which then takes the document's type alone. Save booking sends nothing. **Proved:** `onePage.test.tsx` (29). **Commits:** branch dec02/id-scans.

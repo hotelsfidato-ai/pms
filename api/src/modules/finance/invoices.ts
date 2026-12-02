@@ -498,6 +498,10 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
             -- a guest nothing.
             (select o.number from invoices o where o.id = i.credits_id)
               as credits_number,
+            -- ITS DATE (CGST Rule 53(1A)(g); the audit of 2 December): the
+            -- day the cancelled invoice was issued, on the hotel's clock.
+            (select app.hotel_clock(o.hotel_id, o.issued_at, 'DD Mon YYYY') from invoices o where o.id = i.credits_id)
+              as credits_date,
             -- D22-44: the VAT bill issued with it, for the alcohol - or,
             -- on an invoice issued again after a credit note, the VAT bill
             -- still standing for the same bill, which was not issued twice
@@ -590,6 +594,9 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
   const gstin = i["gstin"];
   const extra = i["bill_extra"] as unknown as { billNo: number; taVoucher: string | null; state: string | null } | null;
   const recipientGstin = i["recipient_gstin"];
+  /* The State (CGST Rule 46(e)): a GSTIN's own, frozen with it; else the
+     party's as recorded; null - printed blank - when neither says. */
+  const state = (recipientGstin && GST_STATES[recipientGstin.slice(0, 2)]) || extra?.state || null;
 
   return {
     /* The kept copy is filed against it (2 December, keptCopies.ts). */
@@ -617,9 +624,13 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
     recipient: {
       name: i["recipient_name"], gstin: recipientGstin,
       address: i["recipient_address"],
-      /* The State (CGST Rule 46(e)): a GSTIN's own, frozen with it; else the
-         party's as recorded; null - printed blank - when neither says. */
-      state: (recipientGstin && GST_STATES[recipientGstin.slice(0, 2)]) || extra?.state || null,
+      state,
+      /* And its GST state code, printed beside it - "Karnataka (29)" (Rule
+         46(e); audit 7): the GSTIN's first two; else looked up by the State's
+         name; null where the name is none of the GST list's. */
+      stateCode: recipientGstin && GST_STATES[recipientGstin.slice(0, 2)] ? recipientGstin.slice(0, 2)
+        : state ? Object.keys(GST_STATES).find((k) => GST_STATES[k]!.toLowerCase() === state.trim().toLowerCase()) ?? null
+        : null,
     },
     printedAt: i["printed_at"],
     /* Printed on the document. It is the property's state, always. */
@@ -665,6 +676,7 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
     /* A credit note has these; a tax invoice does not. */
     creditsInvoiceId: i["credits_id"],
     creditsNumber: i["credits_number"],
+    creditsDate: i["credits_date"],
     reason: i["reason"],
     creditedBy: credit[0]?.number ?? null,
     vatBill: i["vat_bill"],

@@ -218,6 +218,19 @@ it("the training hotel's email (288): [DEMO] before the subject, the DEMO line a
   expect(mark({ demo: DEMO }, plain).binary, "the PDF still goes").toBe(plain.binary);
 });
 
+it("the PMS's own html (release 28): the DEMO line in its marker and before </body>, inside the document (audit 11)", () => {
+  const html = "<!doctype html><html><body><!--pms:banner--><table><tr><td>CONFIRMED BOOKING 5EL-1001</td></tr></table></body></html>";
+  const own = confirmation({ link: LINK, html, text: "CONFIRMED BOOKING" });
+  const out = mark({ demo: DEMO }, own).json;
+  expect(out.html.startsWith("<!doctype html><html><body><p")).toBe(true);
+  expect(out.html).not.toContain("<!--pms:banner-->");
+  expect(out.html.split(DEMO.line).length).toBe(3);
+  expect(out.html.endsWith(`${DEMO.line}</p>\n</body></html>`)).toBe(true);
+  expect(out.html).toContain("<table><tr><td>CONFIRMED BOOKING 5EL-1001</td></tr></table>");
+  expect(out.subject).toBe(`[DEMO] ${own.json.subject}`);
+  expect(out.text).toBe([DEMO.line, "CONFIRMED BOOKING", DEMO.line].join("\n\n"));
+});
+
 it("a message without demo, a WhatsApp or a refusal passes Mark DEMO untouched", () => {
   const plain = confirmation({ link: LINK });
   expect(mark({}, plain)).toBe(plain);

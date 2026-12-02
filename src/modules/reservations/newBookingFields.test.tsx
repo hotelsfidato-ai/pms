@@ -114,9 +114,10 @@ describe("New booking's Phase 1 fields", () => {
       discount: { percent: 10, reason: "Returning family" },
       address: { city: "Leeds", pincode: "LS1 4AP" },
       lines: [{ roomTypeId: "rt-1", rooms: 1 }],
-      /* 289: record only, off as the hotel's default is. */
-      messagesOff: false,
     });
+    /* Record only, untouched: not sent, so the server applies the hotel's
+       default as it stands now - never this tab's stale copy (audit 10). */
+    expect(posted[0]!.body).not.toHaveProperty("messagesOff");
     expect(posted[0]!.body).not.toHaveProperty("companyId");
     expect(await screen.findByText("Held, waiting for the hotel")).toBeTruthy();
     /* Nothing goes to a guest while it waits: no link, no voucher. */
