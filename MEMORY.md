@@ -6561,6 +6561,26 @@ copy will see of theirs.**
 
 ---
 
+### 489 · MINE: a stopped gate run kept the database queue for 40 minutes (2 December)
+
+I stopped release 27's gate run on 9f189d89 with TaskStop and "killed its processes" by a pattern that matched
+nothing (the PowerShell printed "stopped" with an empty count), then started the next run. The old run's API tests
+went on and held `.local/db-queue.lock` from 17:20 to 17:59; the new run waited behind it, and the owner's steps
+came 40 minutes later than promised. MEMORY "taskstop-leaves-scripts-running" already said this. **The rule:** after
+stopping a gate run, list `gates.sh|with-test-db|vitest` processes and read `.local/db-queue.lock/what` before
+starting the next run; an empty kill count means nothing was stopped.
+
+---
+
+### 488 · MINE: a `git mv` and an edit, committed without adding the edit (2 December)
+
+I moved `src/lib/printPage.test.tsx` into `src/modules/finance/` with `git mv`, then changed its import with perl,
+then committed: the index held the move but not the edit, so release 27's commit imported `./printPage` from the
+new folder and the gate's web type check failed (one restart, 20 minutes). **The rule:** after `git mv` plus an
+edit, `git add` the new path again (or `git diff --stat` before committing must be empty for that file).
+
+---
+
 ### 487 · MINE: seven helper copies started from release 24, not from cp6 (2 December)
 
 The Agent tool's `isolation: worktree` made each helper's copy from 68e5eb02 (the tip the default branch

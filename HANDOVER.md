@@ -48,6 +48,13 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **2 December, 18:55: RELEASE 27 IS NOW 500aefdf, website `index-2VWPfyAG.js`** — the 14:40 build (507faa6c) is
+> superseded: the owner added printing (Fidato Printer 1.2.0: desk documents inside the app, silent A4; signatures;
+> Company and GSTIN always printed; installer in `.local/printer-1.2.0`, steps P1-P4). Gates green on 500aefdf (web
+> 275/1,848, API 272/3,403, db 2,119 on 286, replay, PG16, restore, to minute). The eZee-structured invoice (lane I)
+> is merged into cp6 AFTER release/r27 and ships in release 28 (run `api/test/keptCopies.test.ts` before 28; FIN-39
+> fixed there). Pictures A0-A7 retaken; A8 onwards to do.
+
 > **2 December, 14:40: RELEASE 27 READY AT 507faa6c (`release/r27`, copy `.claude/worktrees/release-r27`) — do it
 > INSTEAD of 25 and 26 (live is still release 24, 68e5eb02; checked read-only 2 Dec).** The owner's list of
 > 2 December in eleven lanes (`.local/dec02/*.md`, decisions in `.local/dec02/decisions.md`): reports on the server
