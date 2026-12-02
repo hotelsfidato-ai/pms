@@ -6561,6 +6561,30 @@ copy will see of theirs.**
 
 ---
 
+### 491 · A migration replay that failed once a training hotel existed — caught before release 28 (2 December)
+
+Migration 212 dropped and re-added the check "a hotel is not a test of itself"; 285 (the training hotel) drops it
+again. Every release replays every migration file (launch.sh), and on 2 December live gained DEMO (test_of = id):
+the next release's A5 would have failed at 212, before 285 could drop the check. The gates replay on an EMPTY
+database, so they could not see it; it surfaced only when the demo database (which holds DEMO) was migrated for the
+test site. Fixed: 212 adds the check only while no hotel is a test of itself; a test in trainingHotel.test.ts makes
+DEMO and replays 212..latest in order (fails without the fix). **The rule:** a migration that a LATER migration
+undoes must stay re-runnable over the later state; and before a release, migrate the demo database (real-shaped
+data) as well as the empty one.
+
+---
+
+### 490 · MINE: the training hotel's server command was wrong in release 27's steps (2 December)
+
+Step H6 ran `training-hotel.ts` as the API's user; on live the API's database login "fidato" owns no table, so the
+script refused ("may not make a hotel") and the owner ran it three times before it worked. The tests ran it as the
+local superuser, never as the live login. Working command (now in the script's header):
+`sudo -u postgres env HOME=/tmp ADMIN_DATABASE_URL='postgres://postgres@/fidato?host=/var/run/postgresql' node
+--experimental-strip-types scripts/training-hotel.ts`. **The rule:** an owner's server step that runs a script is
+checked against how the live server's logins actually own the schema (deploy/launch.sh), not against the test DB.
+
+---
+
 ### 489 · MINE: a stopped gate run kept the database queue for 40 minutes (2 December)
 
 I stopped release 27's gate run on 9f189d89 with TaskStop and "killed its processes" by a pattern that matched
