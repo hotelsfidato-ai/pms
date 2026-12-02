@@ -269,7 +269,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li class="here"><span class="c">A10</span><a class="t" href="#a10">Guests and guest messages</a><span class="state">In this book</span>
       <span class="s">A10.1 The Guests and CRM screens · A10.2 Guests · A10.3 A guest's record: the marks on a booking, and Edit guest · A10.4 Companies and agents · A10.5 Guest 360: one guest, every hotel · A10.6 The same person twice · A10.7 What goes out to guests · A10.8 The Guest messages screen · A10.9 When a message did not go · A10.10 Reviews · A10.11 A guest's preferences · A10.12 Guest feedback · A10.13 In short</span></li>
     <li class="here"><span class="c">A11</span><a class="t" href="#a11">Reports</a><span class="state">In this book</span>
-      <span class="s">A11.1 Finding a report · A11.2 Every report works the same way · A11.3 The Manager report · A11.4 The Night audit report · A11.5 Occupancy and statistics: the month and the year · A11.6 Money owed: City ledger, No show, Guest ledger, Cashier shift, Supplier dues, Petty cash · A11.7 Statutory: Lodging tax, GST sales register, GSTR-1, Input tax credit, GST on advances, Form III register · A11.8 Accounting export: the month for the accountant · A11.9 The Store and equipment reports · A11.10 In short: which report answers which question</span></li>
+      <span class="s">A11.1 Finding a report · A11.2 Every report works the same way · A11.3 The Manager report · A11.4 The Night audit report · A11.5 Occupancy and statistics: the month and the year · A11.6 Money owed: City ledger, No show, Guest ledger, Cashier shift, Supplier dues, Petty cash, Cash reconciliation · A11.7 Statutory: Lodging tax, GST sales register, GSTR-1, Input tax credit, GST on advances, Form III register · A11.8 Accounting export: the month for the accountant · A11.9 The Store and equipment reports · A11.10 In short: which report answers which question</span></li>
     <li class="here"><span class="c">A12</span><a class="t" href="#a12">Approvals, cash expenses, notifications</a><span class="state">In this book</span>
       <span class="s">A12.1 Approvals, Notifications and the System screens · A12.2 Who approves what · A12.3 Approving or refusing · A12.4 A request that is not yours to decide · A12.5 What was decided, and by whom · A12.6 When you asked: reading the answer · A12.7 Cash expenses · A12.8 The bell · A12.9 The Notifications screen · A12.10 In short</span></li>
     <li class="here"><span class="c">A13</span><a class="t" href="#a13">Banquets, spa and laundry</a><span class="state">In this book</span>
@@ -3271,7 +3271,16 @@ figure.shot.phone img { max-width: 72mm; }
     <li><span class="ui">Float kept for the next shift</span>: always typed, from ₹0 up to what you counted. Above ₹0 it needs the next person's name. The rest is to deposit.</li>
     <li>Click <span class="ui">Close the shift</span>.</li>
   </ol>
-  <p>The cash to deposit is banked from <b>Cash deposits</b>: the GM records each day's deposit (amount, date, bank, slip number and the slip's photo), and the owner or the accountant verifies it.</p>
+  <p>The cash to deposit is banked from <b>Cash deposits</b>: the GM records each deposit (amount, date, bank, slip number and the slip's photo), and the owner or the accountant verifies it.</p>
+
+  <h3>Cash deposits: day by day, or several days on one slip</h3>
+  <p><span class="ui">Cash deposits</span> (Back office › Finance) lists each closed day's <b>To deposit</b>, <b>Deposited</b> and <b>Difference</b>, and under it every deposit. There are two ways to record one.</p>
+  <ol class="steps">
+    <li><b>Day by day</b>: on the day's line, click <span class="ui">Record deposit</span>. The day is chosen; type the <span class="ui">Amount deposited</span>, pick <span class="ui">Deposited on</span>, type the <span class="ui">Bank</span> and the <span class="ui">Slip number</span>, add the slip's photo if you have it, and click <span class="ui">Record deposit</span>.</li>
+    <li><b>Several days on one slip</b> (after a bank holiday, when two or three days' cash goes to the bank together): click <span class="ui">Several days, one slip</span> above the days, or choose it at the top of the dialog. Tick each day the slip banks: each shows its cash to deposit and what is already banked, and its amount is filled with the cash still to bank. Change a day's amount if the bank took a different figure; a day whose cash to deposit is not known stays empty and must be typed. Type <span class="ui">The slip's total</span> as printed on it - the days must add up to it - then the date, bank, one slip number and the photo, and click <span class="ui">Record the slip</span>. Every day is written, or none.</li>
+  </ol>
+  <p>A slip of several days is one row in the list - <b>Slip 4471 · 3 days · 29 Nov 2026–1 Dec 2026</b> and its total - with <span class="ui">The days on it</span> opening to each day's amount. Its photo, <span class="ui">Verify</span> and <span class="ui">Reverse</span> act on the whole slip: one photo, one verification, one reason to reverse every day on it. <span class="ui">Print slip</span> prints the slip on A4 - the hotel, the slip number, the bank, the date, each day and its amount, the total, and lines to sign for whoever deposited it and whoever verified it - for the bank's counterfoil file.</p>
+  <p><span class="ui">Cash reconciliation</span> at the top opens the report that sets the cash beside the deposits, day by day (A11.6). A slip number in it opens Cash deposits on that slip; <span class="ui">Every deposit</span> shows the rest again.</p>
 
   <p><span class="ui">PDF</span> and <span class="ui">Excel</span> on <span class="ui">Cash deposits</span> save the deposits, newest first: it carries money, so it is for those who download reports (A11.2, <span class="d">D27-383</span>).</p>
 
@@ -8016,7 +8025,7 @@ figure.shot.phone img { max-width: 72mm; }
     <thead><tr><th style="width:20%">Group</th><th style="width:36%">Reports</th><th>Who opens them</th></tr></thead>
     <tbody>
       <tr><td>The day</td><td>Manager report, Night audit report, Monthly occupancy, Voids, NC bills, Item sales, Monthly statistics, Yearly statistics (A11.3 to A11.5)</td><td>Owner, Admin, General Manager, Hotel Manager, Revenue Manager, Reception, Accountant, Viewer</td></tr>
-      <tr><td>Money owed</td><td>City ledger, No show, Guest ledger, Cashier shift, Supplier dues, Petty cash (A11.6)</td><td>The same, except that the Revenue Manager does not open City ledger, Guest ledger, Cashier shift or Petty cash; Supplier dues only the Owner, Admin, General Manager and Accountant</td></tr>
+      <tr><td>Money owed</td><td>City ledger, No show, Guest ledger, Cashier shift, Supplier dues, Petty cash, Cash reconciliation (A11.6)</td><td>The same, except that the Revenue Manager does not open City ledger, Guest ledger, Cashier shift or Petty cash; Supplier dues only the Owner, Admin, General Manager and Accountant; Cash reconciliation only those who open Cash deposits - the Owner, Admin, General Manager, Accountant and Viewer</td></tr>
       <tr><td>Statutory</td><td>Lodging tax, GST sales register, Form III register (A11.7)</td><td>The same as The day; the Form III register only for the Owner, Admin, General Manager, Hotel Manager and Reception</td></tr>
       <tr><td>Store and equipment</td><td>Closing stock, Stock movement by day, Consumption, Wastage and breakage, Count differences, Dead stock, Days of cover, Supplier spend, Equipment report, Bar stock, FLR-1A/2A/3A register, FLR-3 register (A11.9)</td><td>Owner, Admin, General Manager, Hotel Manager, Inventory Manager, Accountant, Viewer</td></tr>
     </tbody>
@@ -8176,7 +8185,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>The 1st of the month to the business date</td><td>Guest ledger, GST sales register, Form III register, Stock movement by day, Consumption, Wastage and breakage, Count differences, Supplier spend, Supplier dues (owed on the business date; paid in the month so far)</td></tr>
       <tr><td>The whole month</td><td>Monthly occupancy, Monthly statistics, Lodging tax</td></tr>
       <tr><td>The calendar year, January to December</td><td>Yearly statistics</td></tr>
-      <tr><td>Any days you choose</td><td>Voids, NC bills and Item sales (A11.4), Bar stock (A11.9), Accounting export (A11.8); Petty cash, which opens on the 1st of the month to the business date (A11.6)</td></tr>
+      <tr><td>Any days you choose</td><td>Voids, NC bills and Item sales (A11.4), Bar stock (A11.9), Accounting export (A11.8); Petty cash and Cash reconciliation, which open on the 1st of the month to the business date (A11.6)</td></tr>
     </tbody>
   </table>
 
@@ -8440,7 +8449,7 @@ figure.shot.phone img { max-width: 72mm; }
   </div>
 
   <!-- A11.6 -->
-  <h2 id="a11-6"><span class="n">A11.6</span>Money owed: City ledger, No show, Guest ledger, Cashier shift, Supplier dues, Petty cash</h2>
+  <h2 id="a11-6"><span class="n">A11.6</span>Money owed: City ledger, No show, Guest ledger, Cashier shift, Supplier dues, Petty cash, Cash reconciliation</h2>
 
   <h3>City ledger</h3>
   <p><span class="ui">City ledger</span> (<code>/reports/city-ledger</code>) is the bills sent to a company or a booking site, account by account, for the business date: <b>Opening Balance</b>, <b>Debit</b> (bills sent to the account), <b>Credit</b> (what the account paid, recorded on Company accounts), <b>Closing Balance</b>.</p>
@@ -8539,6 +8548,15 @@ figure.shot.phone img { max-width: 72mm; }
     <ol class="callouts"><li>The days shown</li><li>One day</li><li>An expense and its approval</li><li>The day's total: approved expenses only</li><li>By category</li></ol>
   </figure>
 
+  <h3>Cash reconciliation</h3>
+  <p><span class="ui">Cash reconciliation</span> (<code>/reports/cash-reconciliation</code>, or the button at the top of Cash deposits, A4.10) sets the cash beside the deposits, day by day. It opens on the 1st of the month to the business date; change the two dates above it to see other days. Only days the night audit has closed are on it.</p>
+  <ul>
+    <li><b>By day</b>: <b>Cash taken</b> (the front desk's cash receipts less cash given back on refunds, and the restaurant's cash bills, cash tips and dues collected in cash), <b>Paid out</b> (the expenses that count), <b>Cash to deposit</b> (each close's count less the float kept, plus what went to the safe), <b>Deposited</b> and the <b>Slips</b> that banked it, the <b>Difference</b> (above nil the bank is short of it; below, over), <b>Not yet banked</b> added up day after day, and <b>Why it differs</b> where somebody explained the day. A slip number is a link to that slip on Cash deposits.</li>
+    <li><b>By cash point</b>: the same first three figures for the front desk and each restaurant, day by day.</li>
+    <li><b>Deposit slips</b>: each slip once - its bank, the day it was deposited, the days it banks, how many, the amount and whether it is verified. A slip that covers several days (after a bank holiday) shows against each of them in By day, and once here.</li>
+  </ul>
+  <p>The facts at the top say what was not yet banked before the first day and at the end. A dash is a figure the system does not hold: a close from before the float kept was recorded. It is for the Owner, an Admin, the General Manager, the Accountant and the Viewer, as Cash deposits is; the PDF, Excel and CSV for those of them who download reports.</p>
+
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
@@ -8548,6 +8566,7 @@ figure.shot.phone img { max-width: 72mm; }
       <li>A receipt that was reversed is not money the cashier holds, so it is not counted - the same rule as the Manager report.</li>
       <li>“not on record” is never filled in with a name: naming somebody would be worse than the gap.</li>
       <li>The Revenue Manager does not see City ledger, Money owed by age, Statement of account, Guest ledger, Cashier shift or Petty cash.</li>
+      <li>In Cash reconciliation a reversed deposit and its reversal add to nothing, so the reversed slip is left out of Deposit slips.</li>
       <li>Commission is counted on the room revenue before GST because no booking source or contract names another amount; the group's CA confirms that, and the booking sites' GST on their commission and the TCS or TDS they keep are not on it.</li>
     </ul>
   </div>
@@ -8988,6 +9007,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Which guests' bills moved, and what is left on them?</td><td>Guest ledger</td><td>A11.6</td></tr>
       <tr><td>What did each cashier take today?</td><td>Cashier shift</td><td>A11.6</td></tr>
       <tr><td>What was paid out of the tins and drawers, and for what?</td><td>Petty cash</td><td>A11.6</td></tr>
+      <tr><td>Was each day's cash banked, on which slip, and how much is not yet?</td><td>Cash reconciliation</td><td>A11.6</td></tr>
       <tr><td>The month's check-out bills and their tax</td><td>Lodging tax</td><td>A11.7</td></tr>
       <tr><td>Every invoice and credit note, for GSTR-1</td><td>GST sales register</td><td>A11.7</td></tr>
       <tr><td>The month's GSTR-1, and its file for the portal</td><td>GSTR-1</td><td>A11.7</td></tr>

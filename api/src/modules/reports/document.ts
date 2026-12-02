@@ -115,6 +115,8 @@ export type ReportKey =
   | "tds" | "supplier-statement"
   /* The petty cash book (D27-370). */
   | "petty-cash"
+  /* The cash taken, to deposit and deposited, day by day (the owner, 2 December). */
+  | "cash-reconciliation"
   /* Money owed by age, a statement of account, commission owed (D27-383 items 2, 3). */
   | "dues-by-age" | "company-statement" | "commission"
   /* GSTR-1, input tax credit, GST on advances (D27-383 item 4). */
@@ -148,6 +150,7 @@ export const REPORT_KEYS: readonly ReportKey[] = [
   "tds",
   "supplier-statement",
   "petty-cash",
+  "cash-reconciliation",
   "dues-by-age",
   "company-statement",
   "commission",

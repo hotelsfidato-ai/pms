@@ -22,6 +22,7 @@ import { voidsReport } from "./builders/voids.ts";
 import { ncBillsReport } from "./builders/ncBills.ts";
 import { itemSalesReport } from "./builders/itemSales.ts";
 import { pettyCashReport } from "./builders/pettyCash.ts";
+import { cashReconciliationReport } from "./builders/cashReconciliation.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    buildReport — the one door to every report's figures
@@ -78,6 +79,8 @@ const BUILDERS: Partial<Record<ReportKey, Builder>> = {
   "supplier-statement": (c, h, p) => supplierStatement(c, h, p.supplier!, from(p), p.asOn),
   /* The petty cash book (D27-370): the 1st of the month to the date. */
   "petty-cash": (c, h, p) => pettyCashReport(c, h, from(p), p.asOn),
+  /* The cash and the deposits, day by day (the owner, 2 December). */
+  "cash-reconciliation": (c, h, p) => cashReconciliationReport(c, h, from(p), p.asOn),
   /* What companies, agents and booking sites owe, by age, and one account's
      statement; commission owed for the stays checked out (D27-383). */
   "dues-by-age": (c, h, p) => duesByAge(c, h, p.asOn),
@@ -124,6 +127,7 @@ export const ABOUT: Readonly<Record<ReportKey, { title: string; span: Span; pick
   tds: { title: "TDS deducted", span: "window" },
   "supplier-statement": { title: "Supplier statement", span: "window", pick: true },
   "petty-cash": { title: "Petty cash", span: "window" },
+  "cash-reconciliation": { title: "Cash reconciliation", span: "window" },
   "dues-by-age": { title: "Money owed by age", span: "day" },
   "company-statement": { title: "Statement of account", span: "window", pick: true },
   commission: { title: "Commission owed", span: "window" },

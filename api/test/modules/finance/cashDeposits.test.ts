@@ -230,3 +230,247 @@ describe("the float kept at every close (D27-191)", () => {
     await sql("delete from cashier_shifts where staff_id = $1", [clerk]);
   });
 });
+
+/* ══════════════════════════════════════════════════════════════════
+   A BANK HOLIDAY: SEVERAL DAYS ON ONE SLIP, AND THE CASH RECONCILIATION
+   (the owner, 2 December)
+
+   A week 230 to 226 days back, which nothing else here touches:
+     W0  the desk: opened on 500, took 2,000 in cash, gave 300 back on a
+         refund, paid out 100; counted 2,100, kept 500 = 1,600 to deposit.
+         The restaurant: opened on 1,000, a due of 800 collected in cash,
+         50 paid out; counted 1,750, kept 1,000 = 750. Day: 2,350, banked
+         day by day on slip R-101.
+     W1-W3  the bank holiday: the restaurant alone, 1,000 / 1,200 / 1,400
+         collected and counted, nothing kept - banked together on W4, one
+         slip, C-4471 (after a wrong C-4470 is reversed).
+     W4  the restaurant: 900, not banked; explained.
+   ══════════════════════════════════════════════════════════════════ */
+describe("a collective slip after a bank holiday, and the cash reconciliation (2 December)", () => {
+  const W: string[] = [];
+  let shut = "";      // a day no cash point closed on
+  let outletId = "";
+  let stayId = "";
+  let guestId = "";
+  let folioId = "";
+
+  async function tx(fn: (q: (t: string, v?: unknown[]) => Promise<{ id: string }[]>) => Promise<void>) {
+    const db = new (await import("pg")).default.Client({ connectionString: SUPER });
+    await db.connect();
+    try {
+      await db.query("begin");
+      await fn(async (t, v = []) => (await db.query(t, v)).rows as { id: string }[]);
+      await db.query("commit");
+    } catch (e) { await db.query("rollback"); throw e; } finally { await db.end(); }
+  }
+
+  beforeAll(async () => {
+    const [d] = await sql<{ w: string[]; shut: string }>(
+      `select array(select (app.business_date($1) - 230 + i)::text from generate_series(0, 4) i) as w,
+              (app.business_date($1) - 225)::text as shut`, [hotel]);
+    W.push(...d!.w);
+    shut = d!.shut;
+    const gm = people["gm"]!;
+    outletId = (await sql<{ id: string }>(
+      "select id::text from pos_outlets where hotel_id = $1 and code = 'REST'", [hotel]))[0]!.id;
+    for (const x of [...W, shut]) {
+      await sql("delete from cashier_shifts where hotel_id = $1 and business_date = $2::date", [hotel, x]);
+      await sql("delete from pos_cash_movements where hotel_id = $1 and business_date = $2::date", [hotel, x]);
+      await sql("delete from pos_day_ends where hotel_id = $1 and business_date = $2::date", [hotel, x]);
+    }
+
+    /* W0's desk: a drawer of the past, a cash payment and a cash refund in it. */
+    const [shift] = await sql<{ id: string }>(
+      `insert into cashier_shifts (hotel_id, staff_id, business_date, opening_cash, counted_cash, kept_cash,
+                                   opened_at, closed_by, closed_at)
+       values ($1, $2, $3::date, 500, 2100, 500, now() - interval '30 days', $2, now() - interval '29 days')
+       returning id::text`, [hotel, gm, W[0]]);
+    await sql(`insert into cashier_movements (hotel_id, shift_id, kind, amount, reason, recorded_by)
+               values ($1, $2, 'expense', 100, '${TAG} vegetables', $3)`, [hotel, shift!.id, gm]);
+    guestId = (await sql<{ id: string }>(`insert into guests (full_name) values ('${TAG} Guest') returning id::text`))[0]!.id;
+    stayId = (await sql<{ id: string }>(
+      `insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out, agreed_rate, status)
+       values ($1, app.next_reference($1), $2, (select id from room_types where hotel_id = $1 order by code limit 1),
+               $3::date, $3::date + 1, 1000, 'checked_out') returning id::text`, [hotel, guestId, W[0]]))[0]!.id;
+    folioId = (await sql<{ id: string }>(
+      "insert into folios (hotel_id, reservation_id, bill_to) values ($1, $2, 'guest') returning id::text",
+      [hotel, stayId]))[0]!.id;
+    await tx(async (q) => {
+      const [p] = await q(`insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount,
+                                                       posted_by, created_at)
+                           values ($1, $2, $3::date, 'payment', 'Paid', -2000, $4, now() - interval '29 days 12 hours')
+                           returning id`, [hotel, folioId, W[0], gm]);
+      await q("insert into payments (hotel_id, posting_id, method, amount) values ($1, $2, 'cash', 2000)", [hotel, p!.id]);
+    });
+    await tx(async (q) => {
+      const [p] = await q(`insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount,
+                                                       posted_by, created_at)
+                           values ($1, $2, $3::date, 'refund', 'Refund', 300, $4, now() - interval '29 days 6 hours')
+                           returning id`, [hotel, folioId, W[0], gm]);
+      await q(`insert into refunds (hotel_id, posting_id, method, method_label, amount, reason, refunded_by)
+               values ($1, $2, 'cash', 'Cash', 300, '${TAG} overpaid', $3)`, [hotel, p!.id, gm]);
+    });
+
+    /* The restaurant, every day of the week: day, opening, collected, paid out, kept. */
+    const rest: [string, number, number, number, number][] = [
+      [W[0]!, 1000, 800, 50, 1000], [W[1]!, 0, 1000, 0, 0], [W[2]!, 0, 1200, 0, 0],
+      [W[3]!, 0, 1400, 0, 0], [W[4]!, 0, 900, 0, 0]];
+    for (const [day, opening, collected, out, kept] of rest) {
+      await sql(`insert into pos_cash_movements (hotel_id, outlet_id, business_date, kind, amount, reason, recorded_by)
+                 values ($1, $2, $3::date, 'due_collection', $4, '${TAG} due', $5)`, [hotel, outletId, day, collected, gm]);
+      if (out) {
+        await sql(`insert into pos_cash_movements (hotel_id, outlet_id, business_date, kind, amount, reason, recorded_by)
+                   values ($1, $2, $3::date, 'expense', $4, '${TAG} gas', $5)`, [hotel, outletId, day, out, gm]);
+      }
+      await sql(`insert into pos_day_ends (hotel_id, outlet_id, business_date, opening_cash, counted_cash, kept_cash,
+                                           closed_by, closed_at)
+                 values ($1, $2, $3::date, $4, $5, $6, $7, now())`,
+        [hotel, outletId, day, opening, opening + collected - out, kept, gm]);
+    }
+  });
+
+  afterAll(async () => {
+    for (const x of [...W, shut]) {
+      await sql("delete from cashier_shifts where hotel_id = $1 and business_date = $2::date", [hotel, x]);
+      await sql("delete from pos_cash_movements where hotel_id = $1 and business_date = $2::date", [hotel, x]);
+      await sql("delete from pos_day_ends where hotel_id = $1 and business_date = $2::date", [hotel, x]);
+    }
+    /* The guest's bill is append-only; this file's own is put away with it. */
+    const db = new (await import("pg")).default.Client({ connectionString: SUPER });
+    await db.connect();
+    try {
+      await db.query("alter table folio_postings disable trigger folio_postings_append_only");
+      await db.query("delete from refunds where posting_id in (select id from folio_postings where folio_id = $1)", [folioId]);
+      await db.query("delete from payments where posting_id in (select id from folio_postings where folio_id = $1)", [folioId]);
+      await db.query("delete from folio_postings where folio_id = $1", [folioId]);
+      await db.query("delete from folios where id = $1", [folioId]);
+      await db.query("delete from reservations where id = $1", [stayId]);
+      /* The guest stays (a guest is never deleted, by the database): a name, nothing else. */
+    } finally {
+      await db.query("alter table folio_postings enable trigger folio_postings_append_only");
+      await db.end();
+    }
+  });
+
+  type Line = { id: string; businessDate: string; amount: number; slipNo: string | null; batch: string;
+                reversesId: string | null; reversed: boolean; verifiedAt: string | null };
+  const lines = async () => (await view()).deposits as unknown as Line[];
+  const slip = (body: unknown) => as(people["gm"]!, "POST", "/cash-deposits/slip", body);
+  const count = async () => (await sql("select 1 from cash_deposits where hotel_id = $1", [hotel])).length;
+
+  it("is refused, and nothing written, unless every day is typed, closed and adds up to the total", async () => {
+    const before = await count();
+    const base = { slipNo: "C-4470", bank: "SBI Akkalkot", depositedOn: W[4] };
+    const days = [{ businessDate: W[1], amount: 1000 }, { businessDate: W[2], amount: 1200 }, { businessDate: W[3], amount: 1400 }];
+    const reasons: string[] = [];
+    for (const body of [
+      { ...base, days, total: 3500 },                                                // does not add up
+      { ...base, days: [...days.slice(0, 2), { businessDate: W[3] }], total: 2200 },  // a day with no figure
+      { ...base, days: [...days, { businessDate: shut, amount: 10 }], total: 3610, depositedOn: shut }, // a day nobody closed
+      { ...base, days, total: 3600, depositedOn: W[2] },                             // banked before the day
+    ]) {
+      const res = await slip(body);
+      expect(res.status, await res.clone().text()).toBe(409);
+      reasons.push(((await res.json()) as { reason: string }).reason);
+    }
+    expect(reasons[0]).toMatch(/add up to 3600.00, not the slip's 3500.00/);
+    expect(reasons[1]).toMatch(/How much of .* cash is on the slip/);
+    expect(reasons[2]).toMatch(/No cash point closed on/);
+    expect(reasons[3]).toMatch(/cannot be made before the day/);
+    expect(await count(), "all or nothing").toBe(before);
+    const rm = await as(people["hotel_manager"]!, "POST", "/cash-deposits/slip", { ...base, days, total: 3600 });
+    expect(rm.status).toBe(403);
+  });
+
+  it("writes one line per day under the one slip, in one go, and is reversed whole with one reason", async () => {
+    const res = await slip({ slipNo: "C-4470", bank: "SBI Akkalkot", depositedOn: W[4], total: 3500,
+      days: [{ businessDate: W[1], amount: 1000 }, { businessDate: W[2], amount: 1200 }, { businessDate: W[3], amount: 1300 }] });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const id = ((await res.json()) as { id: string }).id;
+    const mine = (await lines()).filter((l) => l.slipNo === "C-4470");
+    expect(mine.map((l) => [l.businessDate, l.amount]).sort()).toEqual([[W[1], 1000], [W[2], 1200], [W[3], 1300]]);
+    expect(new Set(mine.map((l) => l.batch)).size, "one slip").toBe(1);
+
+    const back = await as(people["gm"]!, "POST", `/cash-deposits/${id}/reverse`, { reason: "1,300 typed for 1,400" });
+    expect(back.status, await back.clone().text()).toBe(200);
+    const after = await lines();
+    expect(after.filter((l) => l.slipNo === "C-4470").every((l) => l.reversed), "every day on it").toBe(true);
+    const reversals = after.filter((l) => mine.some((m) => m.id === l.reversesId));
+    expect(reversals).toHaveLength(3);
+    expect(new Set(reversals.map((l) => l.batch)).size, "one reversal, one reason").toBe(1);
+    expect((await as(people["gm"]!, "POST", `/cash-deposits/${mine[2]!.id}/reverse`, { reason: "again" })).status).toBe(409);
+    for (const x of W.slice(1, 4)) expect((await dayOf(x))!.deposited).toBe(0);
+  });
+
+  it("is verified whole, on one photo, once every day on it adds up", async () => {
+    const res = await slip({ slipNo: "C-4471", bank: "SBI Akkalkot", depositedOn: W[4], total: 3600,
+      days: [{ businessDate: W[3], amount: 1400 }, { businessDate: W[1], amount: 1000 }, { businessDate: W[2], amount: 1200 }] });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const id = ((await res.json()) as { id: string }).id;
+    for (const x of W.slice(1, 4)) expect((await dayOf(x))!.difference).toBe(0);
+
+    const form = new FormData();
+    form.set("table", "cash_deposits");
+    form.set("id", id);
+    form.set("file", new File([new Uint8Array(PNG)], "slip.png", { type: "image/png" }));
+    const up = await app.request("/api/hotels/5EL/attachments",
+      { method: "POST", headers: { "x-dev-staff-id": people["gm"]! }, body: form });
+    expect(up.status, await up.clone().text()).toBe(200);
+    const other = (await lines()).find((l) => l.slipNo === "C-4471" && l.id !== id)!;
+    const ok = await as(people["finance"]!, "POST", `/cash-deposits/${other.id}/verify`, {});
+    expect(ok.status, await ok.clone().text()).toBe(200);
+    expect((await lines()).filter((l) => l.slipNo === "C-4471").every((l) => l.verifiedAt), "all three").toBe(true);
+    const back = await as(people["gm"]!, "POST", `/cash-deposits/${id}/reverse`, { reason: "no" });
+    expect(((await back.json()) as { reason: string }).reason).toMatch(/verified deposit cannot be reversed/);
+  });
+
+  type Doc = { facts: { label: string; value: unknown }[];
+               sections: { key: string; rows: { kind: string; cells: Record<string, unknown>; links?: Record<string, string> }[] }[] };
+
+  it("sets the cash beside the deposits, day by day, the collective slip against each day it banks", async () => {
+    const day = await as(people["gm"]!, "POST", "/cash-deposits",
+      { businessDate: W[0], amount: 2350, depositedOn: W[1], bank: "SBI Akkalkot", slipNo: "R-101" });
+    expect(day.status, await day.clone().text()).toBe(200);
+    expect((await as(people["gm"]!, "POST", `/cash-deposits/days/${W[4]}/explain`,
+      { reason: "Banked with Tuesday's" })).status).toBe(200);
+
+    const res = await as(people["finance"]!, "GET", `/reports/cash-reconciliation?from=${W[0]}&asOn=${W[4]}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    const doc = (await res.json()) as Doc;
+    const o = doc.facts.find((f) => f.label === "Not yet banked before")!.value as number;
+    expect(typeof o, "the log started before this week").toBe("number");
+    const byDay = doc.sections.find((s) => s.key === "by-day")!.rows;
+    const pick = (r: { cells: Record<string, unknown> }) =>
+      [r.cells["date"], r.cells["taken"], r.cells["paid"], r.cells["due"], r.cells["deposited"], r.cells["slips"],
+       r.cells["difference"], r.cells["open"], r.cells["note"]];
+    expect(byDay.map(pick)).toEqual([
+      [W[0], 2500, 150, 2350, 2350, "R-101", 0, o, null],
+      [W[1], 1000, 0, 1000, 1000, "C-4471", 0, o, null],
+      [W[2], 1200, 0, 1200, 1200, "C-4471", 0, o, null],
+      [W[3], 1400, 0, 1400, 1400, "C-4471", 0, o, null],
+      [W[4], 900, 0, 900, 0, null, 900, o + 900, "Banked with Tuesday's"],
+      ["Total", 7000, 150, 6850, 5950, null, 900, o + 900, null],
+    ]);
+    expect(byDay[1]!.links).toEqual({ slips: "/h/5EL/cash-deposits?slip=C-4471" });
+
+    const byPoint = doc.sections.find((s) => s.key === "by-point")!.rows
+      .filter((r) => r.cells["date"] === W[0]).map((r) => [r.cells["point"], r.cells["taken"], r.cells["paid"], r.cells["due"]]);
+    expect(byPoint).toEqual([["Front desk", 1700, 100, 1600], [restaurant, 800, 50, 750]]);
+
+    const slips = doc.sections.find((s) => s.key === "slips")!.rows.map((r) => [r.cells["slip"], r.cells["count"], r.cells["amount"]]);
+    expect(slips, "the reversed C-4470 adds to nothing and is left out").toEqual([
+      ["R-101", 1, 2350], ["C-4471", 3, 3600], ["Total", 4, 5950]]);
+  });
+
+  it("is read by who reads Cash deposits, and downloaded by those of them who download reports", async () => {
+    const path = `/reports/cash-reconciliation?from=${W[0]}&asOn=${W[4]}`;
+    for (const who of ["front_desk", "hotel_manager"]) {
+      expect((await as(people[who]!, "GET", path)).status, who).toBe(403);
+    }
+    expect((await as(people["read_only"]!, "GET", path)).status).toBe(200);
+    expect((await as(people["read_only"]!, "GET", path.replace("?", ".csv?"))).status).toBe(403);
+    const csv = await as(people["finance"]!, "GET", path.replace("?", ".csv?"));
+    expect(csv.status, await csv.clone().text()).toBe(200);
+    expect(await csv.text()).toContain("C-4471");
+  });
+});

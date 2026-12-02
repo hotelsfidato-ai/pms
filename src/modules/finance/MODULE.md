@@ -146,11 +146,14 @@ Its front door also exports `companyReceipts` (the day book's receipts, D27-242 
 
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/:code/cash-deposits` | each closed day's cash to deposit per cash point (`app.cash_to_deposit`), deposited, difference, red until explained; every deposit; `canRecord`, `canVerify`. Owner, Admin, GM, accountant, Viewer |
+| GET | `/:code/cash-deposits` | each closed day's cash to deposit per cash point (`app.cash_to_deposit`), deposited, difference, red until explained; every deposit, each with its `batch` (the lines written together: one slip); `canRecord`, `canVerify`. Owner, Admin, GM, accountant, Viewer |
 | POST | `/:code/cash-deposits` | record a deposit against the business day it banks: amount, date, bank, slip number. Owner, Admin, GM. The slip's photo goes through the shared `POST /attachments` (table `cash_deposits`) |
-| POST | `/:code/cash-deposits/:id/reverse` | reverse an unverified deposit by a line of its own, with a reason, once. Owner, Admin, GM |
+| POST | `/:code/cash-deposits/slip` | several days on one slip (2 December): `days` [{businessDate, amount}] each typed, `total` they must add up to, date, bank, slip number; one line per day in one statement - all or none. Owner, Admin, GM |
+| POST | `/:code/cash-deposits/:id/reverse` | reverse an unverified deposit's whole slip (every day on it) by lines of their own, one reason, once. Owner, Admin, GM |
 | POST | `/:code/cash-deposits/days/:date/explain` | why a day's deposits differ; red until then. Owner, Admin, GM |
-| POST | `/:code/cash-deposits/:id/verify` | owner or accountant only; refused without the slip's photo or on a red day |
+| POST | `/:code/cash-deposits/:id/verify` | owner or accountant only; the whole slip; refused without the slip's photo (on any of its lines) or while any of its days is red |
+
+A SLIP is the lines written together: same `recorded_by`, `recorded_at` (one transaction's now()), slip number, bank and date - no column of its own, no migration. The Cash reconciliation report (`reports/builders/cashReconciliation.ts`) reads the same.
 
 **`api/src/modules/finance/refunds.ts`** (14 October, D27-315 Part B; migration 219)
 

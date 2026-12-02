@@ -6,7 +6,7 @@ import {
   ChartNoAxesColumn, Building2, UserX, ReceiptText, Wallet, Landmark,
   FileSpreadsheet, Plane, ScrollText, Boxes, ArrowLeftRight, PackageOpen, Trash2, ClipboardCheck,
   Hourglass, Gauge, Truck, Refrigerator, Wine, HandCoins, Ban, Clock, FileText, Percent, FileJson,
-  ShoppingCart, PiggyBank, type LucideIcon,
+  ShoppingCart, PiggyBank, Scale, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/lib/ui";
@@ -171,6 +171,13 @@ const GROUPS: Group[] = [
         icon: Wallet,
         path: "/reports/petty-cash",
         description: "Every expense paid out of the restaurant's tin and the front desk's drawer, by day and category.",
+      },
+      /* The owner, 2 December: the cash beside the deposits. */
+      {
+        title: "Cash reconciliation",
+        icon: Scale,
+        path: "/reports/cash-reconciliation",
+        description: "Each day's cash taken, paid out and to deposit, what was banked on which slip, short or over, and what is not yet banked.",
       },
     ],
   },

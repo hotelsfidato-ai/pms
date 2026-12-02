@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · Cash deposits: day by day or several days on one slip, the slip printed (lane C)
+
+**Asked for:** the owner, 2 December: "The cash deposit: if there is a bank holiday, there needs to be an option — one is day by day, so each deposit is its own slip; and one is a collective, where if cash is not deposited for 3 days it shows as a collective. And there needs to be a reconciliation report which shows the sum of the cash and the deposits."
+**Shipped:** API `POST /:code/cash-deposits/slip` (`deposits.ts`): the days ticked, each its typed amount (> 0, no default), the slip's total they must add up to in paise, one date, bank and slip number; every day closed and before the business date, the date on or after the last day; one `insert … select from unnest` - all lines or none. A slip is the lines written together (same recorded_by, recorded_at = the transaction's now(), slip no, bank, date): no column, no migration; GET gives each line its `batch`. `reverse` and `verify` act on the whole slip (one reason; one photo on any line; refused while any of its days is red). roleGate: the slip route `own` (owner, Admin, GM). Screen: **Several days, one slip** above the days, or the switch in Record a deposit - the days not banked in full, each offering its cash still to bank (a day whose cash to deposit is unknown stays empty), the total typed, "The days add up to …"; the list groups a slip into one row "Slip 4471 · 3 days · 29 Nov–1 Dec · bank" that opens to its days; **Print slip** (A4 through `printPage`): hotel, slip, bank, date, days and amounts, total, Deposited by / Verified by lines; the header links the Cash reconciliation report, and `?slip=` opens the list on one slip.
+**Proved:** `api/test/modules/finance/cashDeposits.test.ts` (a seeded week with a bank-holiday collective: refusals write nothing, three lines one batch, reversed whole with one reason, verified whole on one photo, the reconciliation's figures, who reads and downloads it); `src/modules/finance/cashDeposits.test.tsx` (the two ways, the grouped row, `?slip=`, the printed slip).
+**Left open:** pictures for the new parts of A4.10 (the screen, the dialog, the printed slip) are to be taken in the full retake; A4-02 unchanged.
+**Commits:** branch dec02/cash-deposits.
+
+---
+
 ## 2026-12-02 · The tax invoice in the structure of the hotel's eZee invoice, our design kept (lane I)
 
 **Asked for:** the owner, 2 December, with the eZee "FolioInvoice15" PDF: "Make sure the invoice follows this structure and format, as the current one is not looking that ok, but keep the overall design the same - just the structure follows from this."

@@ -11,6 +11,17 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The cash reconciliation report (lane C)
+
+**Asked for:** the owner, 2 December: "a reconciliation report which shows the sum of the cash and the deposits".
+**Shipped:** key `cash-reconciliation` (both copies of the type), builder `api/src/modules/reports/builders/cashReconciliation.ts`, `build.ts` (a window, the 1st of the month to the as-on date; closed days only). By day: cash taken (each close's expected cash less opening, change from the safe and expenses, plus to the safe - so the desk's cash receipts less cash refunds handed back, and the restaurant's cash bills, tips and dues collected), paid out (expenses that count), cash to deposit (`app.cash_to_deposit`), deposited (reversals netted) with its slips (one slip: a link to it on Cash deposits), difference (to deposit less deposited, the screen's sign), not yet banked running from the first day a close kept its float, the day's explanation. By cash point. Deposit slips: each standing slip once, the days it banks. A null prints "-". Read by who reads Cash deposits: roleGate `CASH_RECONCILIATION` (`approve` on `invoice` + the Viewer); the file route asks `approve` on `invoice` of the exporters; menu entry under Money (search), card in All reports › Money owed; screen `CashReconciliationPage` (`pages/Ledgers.tsx`).
+**Proved:** `api/test/modules/finance/cashDeposits.test.ts` (the figures on a seeded week; reception and the hotel manager refused; the Viewer reads, not downloads); `src/modules/reports/cashReconciliation.test.tsx`.
+**Left open:** under a search, lane R's "Shown" row adds up the Not yet banked column too, which is a running figure (view.ts sums every money column). Two outlets of one name would share a row (the points are joined by name, as `app.cash_to_deposit` names them). Picture A11-01 may show the new card; a picture of the report is to be taken.
+**Touches the master's:** `api/src/roleGate.ts`, `api/src/routes/reportFiles.ts`.
+**Commits:** branch dec02/cash-deposits.
+
+---
+
 ## 2026-12-02 · Print through the Fidato Printer app (lane W)
 
 **Shipped:** every report's Print (ReportShell) calls `src/lib/printPage.ts`: silent on the A4 printer in the Fidato Printer app 1.2.0, the browser's print screen elsewhere, as before. **Proved:** `src/lib/printPage.test.tsx`. **Commits:** branch dec02/print-a4.
