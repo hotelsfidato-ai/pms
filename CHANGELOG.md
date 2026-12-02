@@ -50,6 +50,51 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-02 · Release 27: the owner's list of 2 December, the eZee-style structure, the hotels
+
+**Asked for:** NC bills linked to the bill, an item list, Excel; reports' work on the server "with a queue",
+weighed; online check-in a per-hotel option, no WhatsApp code; company GSTIN and name on invoices (and the
+voucher); Full payment beside Advance, one payment in several methods; "fix all pending"; fit small monitors,
+clearer headings; smooth transitions (Apple); storage for invoices/vouchers and guests' IDs (a 100 GB volume,
+optional; stay Always Free); a main New booking button and a quick booking; GSTIN → company without a paid API;
+the eZee-like separation (five places), modules per hotel (minibar), a booking-arrived alert; "Settings" not
+"Setup"; only AMR and FXVM live, FXVM afresh from today, the six unused hotels deleted, a training hotel with demo
+data. Decisions: `.local/dec02/decisions.md`; plans `.local/dec02/reports-decision.md`, `structure-plan.md`.
+
+**Shipped** (eleven helper lanes, merged into cp6; release/r27 = 507faa6c, website `index-D5rBFBCT.js`)
+- Reports (R): NC Items column + "Items given free"; row links (bill → Bill history); `applyView` search/sort/Shown
+  totals on every report and file; Excel freeze + filters; a queue of two for files — `api/src/modules/reports/view.ts`.
+- Payments (P, migration 280): Advance / Full payment; several methods in one transaction (`payments.receipt_id`).
+- GSTIN and online check-in (F, 281): one recipient rule for the proforma; online check-in OFF unless switched on;
+  the code by email only.
+- Storage (S, 282): kept PDF copies of invoices/vouchers; an ID per person; `ID_PHOTO_STORE=drive|disk`;
+  `deploy/STORAGE-VOLUME.md` (optional).
+- Leftovers (L), size step (U), motion (M) — one set of motion tokens on top of MOT-01..03.
+- Booking first (Q): New booking the page's main button, Quick booking (one price calculation), `gstinFacts`, the
+  group's known GSTIN, the GST portal link.
+- Five places (N): Front office's seven groups, Restaurant, Reports, Back office, Settings; top-bar + and N; phone bar.
+- Modules (O, 283): six new per-hotel modules, defaults by use, one server gate, one Modules page.
+- Booking arrived (A, 284): a trigger + realtime → toast, bell, flash.
+- Training hotel (T, 285): `api/scripts/training-hotel.ts` (DEMO, a test hotel of itself); jobs skip closed hotels.
+- Delete/reset (D): `deploy/release-27-delete-hotels.sql`, `deploy/release-27-reset-fxvm.sql`, proved on a test DB.
+- Master: Settings again; the voucher names the company and GSTIN (286); sidebar group headings defined, "Rooms and
+  calendar"; migrations of the round renumbered without gaps; two gate fixes (a kept copy's savepoint inside its
+  try — it could stop an invoice outside a transaction; the training-hotel test counted 5EL).
+
+**Found** — MEMORY 486 (seven helpers ran the PC out of memory), 487 (helper copies started from release 24, not cp6).
+
+**Proved** — full gates on 507faa6c, clean copy: web 273 files / 1,826; API 272 / 3,402; database 2,119 on 286
+migrations; replay; PG16; restore 42; to minute — all exit 0. Earlier run on d58ef48a: 1 web (timing) + 2 API
+failures, fixed. Read-only on live: disk 15 GB free, A1.Flex 2 OCPU/12 GB (Always Free), 7 guests, FXVM 4 bookings.
+
+**Left open** — the manual's pictures (retake running after the release, as the owner asked); releases 28-30
+(Settings like eZee's Configuration, one page shape, phone fit); the owner: which hotels get online check-in, staff
+access to the training hotel, All bookings' Rate column at 1280, ID photos Drive or disk, REP-21 (CA).
+
+**Commits:** `3efd0c39 … 507faa6c` (release), records after.
+
+---
+
 ## 2026-11-25 · The HP laptop as the server's monitor screen (the owner, D27-401)
 
 **Asked for:** "my HP is the monitor for the server": a password sign-in, then the

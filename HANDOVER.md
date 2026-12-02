@@ -1,6 +1,6 @@
 # Handover — current state
 
-**Last updated: 12 October 2026** (§ 2; back to the original desktop,
+**Last updated: 2 December 2026** (§ 2; back to the original desktop,
 `D:\fidato pms` — read `LAPTOP-HANDOVER.md` first), branch `cp6`. **This top section is
 current.** Everything under "Archive" at the bottom is the 28 August state,
 kept for the record and superseded.
@@ -47,6 +47,18 @@ seam); a test enforces it.
 ---
 
 ## 2 · Where it stands
+
+> **2 December, 14:40: RELEASE 27 READY AT 507faa6c (`release/r27`, copy `.claude/worktrees/release-r27`) — do it
+> INSTEAD of 25 and 26 (live is still release 24, 68e5eb02; checked read-only 2 Dec).** The owner's list of
+> 2 December in eleven lanes (`.local/dec02/*.md`, decisions in `.local/dec02/decisions.md`): reports on the server
+> (NC items, bill links, search/sort, Excel, a file queue), Full payment + several methods, GSTIN on proforma and
+> voucher, online check-in off unless on, kept copies, ID per guest, size step, motion, Quick booking, five places
+> (Front office · Restaurant · Reports · Back office · Settings), modules per hotel, booking-arrived alert, the
+> training hotel DEMO; hotels: FXVM reset to day one, six unused hotels DELETED (owner confirmed), AMR untouched.
+> Migrations 280-286. Gates green on the first full run after two fixes (`.local/gates-release-r27.log`): web
+> 273/1,826, API 272/3,402, db 2,119, replay 286, PG16, restore, to minute. Website `index-D5rBFBCT.js`. Steps:
+> `.local/release-27-steps.md` (A1-A8, H1-H7 the hotels, B1, B2, C1, D1, D2). Pictures: retake running after the
+> release (the owner's order). Next: releases 28-30 (`.local/dec02/structure-plan.md` § 6).
 
 > **29 November, 20:30: RELEASE 26 READY AT 6b4a2adf (`release/r26`, copy `.claude/worktrees/release-r26`).** It holds
 > all of release 25 (never installed; its copy release-r25 is now unneeded) plus Amrapali's asks of 29 November (the
