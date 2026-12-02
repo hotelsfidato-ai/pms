@@ -253,7 +253,7 @@ const SECTION_LAYOUT: Array<Omit<NavSection, "items"> & { key: SectionKey }> = [
      A group may share its name with one screen in it (Rooms, Guests,
      Cashiering, Housekeeping, Night audit): the heading says where you are. */
   { key: "home", label: "Home" },
-  { key: "rooms", label: "Rooms" },
+  { key: "rooms", label: "Rooms and calendar" },
   { key: "bookings", label: "Bookings" },
   { key: "guests", label: "Guests" },
   { key: "cashiering", label: "Cashiering" },

@@ -192,15 +192,17 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             : false;
 
           return (
-            <div key={key} className="mb-4 last:mb-0">
+            /* Each group set off by a fine rule and a heading in small capitals (the owner, 2 December:
+                 "the section header more defined, it is blending with the side bar"). */
+            <div key={key} className={cn("mb-4 last:mb-0", i > 0 && section.label && !collapsed && "border-t border-white/10 pt-3")}>
               {section.label && !collapsed && (
                 <button
                   type="button"
                   onClick={() => toggleSection(key, isFolded)}
                   aria-expanded={!isFolded}
-                  className="w-full flex items-center gap-1 px-2.5 mb-1.5 text-xs
-                             font-semibold text-on-navy-faint
-                             hover:text-on-navy-muted focus-visible:outline-none
+                  className="w-full flex items-center gap-1 px-2.5 mb-1.5 text-[11px] uppercase tracking-[0.08em]
+                             font-semibold text-on-navy-muted
+                             hover:text-on-navy focus-visible:outline-none
                              focus-visible:ring-1 focus-visible:ring-white/40 rounded"
                 >
                   <ChevronDown
