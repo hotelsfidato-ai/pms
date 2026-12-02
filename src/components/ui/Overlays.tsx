@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as DropdownPrimitive from "@radix-ui/react-dropdown-menu";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
@@ -46,7 +46,11 @@ export function DialogContent({
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={OVERLAY} />
+      {/* A CLICK BESIDE A DIALOG DOES NOT CLOSE IT (PAT-03, D27-400). One
+          stray tap on the desk tablet threw away a half-typed check-in, ID
+          and all. The X, Cancel and Esc still close every dialog. */}
       <DialogPrimitive.Content
+        onInteractOutside={(e) => e.preventDefault()}
         className={cn(
           "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2",
           "bg-white rounded-lg shadow-overlay border border-grey-200",
@@ -165,7 +169,7 @@ export function DrawerContent({
 export const DropdownMenu = DropdownPrimitive.Root;
 export const DropdownMenuTrigger = DropdownPrimitive.Trigger;
 
-const MENU_SURFACE =
+export const MENU_SURFACE =
   "z-50 min-w-[180px] bg-white border border-grey-200 rounded-md shadow-popover p-1 motion-menu";
 
 export function DropdownMenuContent({
@@ -274,10 +278,26 @@ export function Tooltip({
   children: ReactNode;
   side?: "top" | "right" | "bottom" | "left";
 }) {
+  /* A FINGER OPENS IT TOO (UXF-20, D27-400). Radix opens a tooltip on
+     hover and focus only, so on the terminal and a phone a greyed control
+     never said why. A touch or pen press toggles it; Radix's own close on
+     that same press (pointerdown, then click) is ignored for a moment;
+     a tap elsewhere closes it as before.
+     ponytail: a 600 ms window, not a per-gesture state machine. */
+  const [open, setOpen] = useState(false);
+  const tappedAt = useRef(0);
   if (!content) return <>{children}</>;
   return (
-    <TooltipPrimitive.Root delayDuration={400}>
-      <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+    <TooltipPrimitive.Root delayDuration={400} open={open}
+      onOpenChange={(next) => { if (next || performance.now() - tappedAt.current > 600) setOpen(next); }}>
+      <TooltipPrimitive.Trigger asChild
+        onPointerDown={(e) => {
+          if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+          tappedAt.current = performance.now();
+          setOpen((o) => !o);
+        }}>
+        {children}
+      </TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content
           side={side}

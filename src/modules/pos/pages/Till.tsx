@@ -4,8 +4,9 @@ import { useParams, useSearchParams } from "react-router";
 import {
   UtensilsCrossed, Plus, Minus, X, Receipt, BedDouble, Banknote, ChevronRight,
   CreditCard, Smartphone, Printer, Percent, Split, CalendarHeart, Flame, Ban, SlidersHorizontal, Gift,
+  ArrowRightLeft, Merge,
 } from "lucide-react";
-import { TableShift } from "@/modules/pos/components/TableShift";
+import { useTableShift } from "@/modules/pos/components/TableShift";
 import { DishDialog } from "@/modules/pos/flows/DishDialog";
 import { CustomiseDialog } from "@/modules/pos/flows/CustomiseDialog";
 import { useBillPrint } from "@/modules/pos/flows/printBill";
@@ -23,14 +24,16 @@ import { useUi } from "@/lib/ui";
 import { useLiveOrders } from "@/lib/useLiveOrders";
 import {
   Page, PageHeader, Card, CardHeader, CardBody, StatusPill, Button, toast,
-  Dialog, DialogContent, Field, fieldProps, Input, NativeSelect, IconChip,
+  Dialog, DialogContent, Field, fieldProps, Input, NativeSelect, IconChip, Menu, MenuItem as MoreItem, MenuSeparator,
 } from "@/components/ui";
 import { StartHere } from "@/components/app/StartHere";
 import { listOrders, listEarlierBills, getOrder, listChargeableRooms, openOrder, addLine, voidLine, setLineQty, settleOrder, sendToKitchen, abandonOrder, voidPaidBill, giveNoCharge, sendToGm, changePaymentMode, STRIKES_SENT, applyDiscount, clearDiscount, setRoundOff, settleSplit, listPromotions, applyPromotion, setServiceCharge, setSeparateBills, setOrderHeader, getOwnerAllowance, getAllowancePlan, settleToAllowance, allowanceWords, isBarDish, numberedAddonsQuery, tillMenuQuery, setNumberedAddons, addExtras, customInputs, type CustomAddon, type Order, type OrderLine, type LineAddon, type MenuItem, type OrderSummary, type TenderInput, type CashId } from "@/modules/pos/data/till";
 import { CashIdFields } from "@/modules/pos/components/CashIdFields";
+import { CashGiven, toPay } from "@/modules/pos/components/CashGiven";
 import { KotStatus, KotsSent } from "@/modules/pos/components/KotStation";
 import { BUSINESS_DATE } from "@/data/repositories";
 import { NewParcel } from "@/modules/pos/components/NewParcel";
+import { useMenuFilter } from "@/modules/pos/components/MenuFilter";
 import { ReadFailed, ReadStale } from "@/components/ui";
 import { AskDialog, SENT_STRIKE, roomAsk, type Ask, type Reply } from "@/modules/pos/components/AskDialog";
 
@@ -90,6 +93,7 @@ export default function TillPage() {
     queryFn: () => listOrders(hotelId),
   });
   const menu = useQuery(tillMenuQuery(hotelId));
+  const dishes = useMenuFilter(menu.data ?? []);
   /* The numbered Add-ons (D27-289) for Customise. */
   const numbered = useQuery(numberedAddonsQuery(hotelId));
   const [customising, setCustomising] = useState<OrderLine | null>(null);
@@ -198,71 +202,6 @@ export default function TillPage() {
     applyOrder(res.order);
   };
 
-  const [ask, setAsk] = useState<Ask | null>(null);
-  const role = useRole();
-  const strike = async (lineId: string, reason?: string) => {
-    if (!openId) return;
-    const res = await voidLine(hotelId, openId, lineId, reason);
-    if (!res.ok) return toast.error("Could not strike that line", res.reason);
-    applyOrder(res.order);
-  };
-  /* Once the kitchen has it, a manager's, with a reason (D27-119); anyone
-     else SENDS it to the GM, who approves it from their own screen (D27-363). */
-  const mayStrikeSent = STRIKES_SENT.includes(role);
-  const askStrike = (lineId: string) => {
-    const line = current.data?.lines.find((l) => l.id === lineId);
-    if (!line || line.kotStatus === "pending") return void strike(lineId);
-    if (!mayStrikeSent) return setAsk({
-      title: `Send to the GM: take off ${line.name}?`,
-      body: "The kitchen already has it, so the GM decides. They see it on their own screen; it comes off when they approve.",
-      field: { label: "Why is it coming off?", required: true },
-      confirm: "Send to the GM",
-      onConfirm: async (why): Promise<Reply | undefined> => {
-        if (!openId) return undefined;
-        const res = await sendToGm(hotelId, openId, { kind: "strike_line", lineId, reason: why });
-        if (!res.ok) return { refused: res.reason };
-        toast.success("Sent to the GM", `${line.name} comes off when they approve.`);
-        void current.refetch();
-        return undefined;
-      },
-    });
-    setAsk({
-      title: `Take off ${line.name}?`, body: SENT_STRIKE,
-      field: { label: "Why is it coming off?", required: true },
-      confirm: "Take it off", onConfirm: (why) => strike(lineId, why),
-    });
-  };
-
-  /* One fewer (D27-189): the last one is a strike; once the kitchen has
-     it, a manager's, with a reason (D27-119), as on the Terminal. */
-  /* One more (the owner's D27-349): not yet sent, the count goes up; with
-     the kitchen, the server puts one more of the same dish, same choices, on
-     a new line for the next Send - the Terminal's + does the same. */
-  const more = async (lineId: string) => {
-    const line = current.data?.lines.find((l) => l.id === lineId);
-    if (!line || !openId) return;
-    const res = await setLineQty(hotelId, openId, lineId, line.qty + 1);
-    if (!res.ok) return toast.error("Not added", res.reason);
-    applyOrder(res.order);
-  };
-
-  const fewer = (lineId: string) => {
-    const line = current.data?.lines.find((l) => l.id === lineId);
-    if (!line || !openId) return;
-    if (line.qty <= 1) return askStrike(lineId);
-    const go = async (reason?: string) => {
-      const res = await setLineQty(hotelId, openId, lineId, line.qty - 1, reason);
-      if (!res.ok) return toast.error("Not changed", res.reason);
-      applyOrder(res.order);
-    };
-    if (line.kotStatus === "pending") return void go();
-    setAsk({
-      title: `1 fewer ${line.name}?`, body: SENT_STRIKE,
-      field: { label: "Why is it coming off?", required: true },
-      confirm: "Take it off", onConfirm: (why) => go(why),
-    });
-  };
-
   const order = current.data ?? null;
   const openOrders = (orders.data?.orders ?? []).filter(
     (o) => o.status === "open",
@@ -284,7 +223,6 @@ export default function TillPage() {
 
   return (
     <Page>
-      <AskDialog ask={ask} onClose={() => setAsk(null)} />
       <PageHeader
         title="Till"
         description="Open an order, add to it, settle it. Charges reach a guest's bill the same way an outside point of sale would."
@@ -351,17 +289,28 @@ export default function TillPage() {
                   A table number, or where the food is going. It prints on the
                   kitchen copy.
                 </p>
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    value={table}
-                    onChange={(e) => setTable(e.target.value)}
-                    placeholder="Table 4"
-                    className="flex-1 min-w-40 h-11 px-3 rounded-md border border-grey-300 text-base"
-                  />
-                  <Button variant="primary" onClick={start} loading={busy} size="lg">
-                    <Plus className="size-4" />
-                    Open
-                  </Button>
+                {/* A FORM, so Enter on a desk keyboard or Go on a phone
+                    opens the order (UXO-13), as New parcel's does. The box
+                    has its label above it (UXO-12): once a digit is typed
+                    the placeholder is gone. */}
+                <div className="flex flex-wrap items-end gap-2">
+                  <form className="contents" onSubmit={(e) => { e.preventDefault(); void start(); }}>
+                    <Field label="Table, or where it goes" className="flex-1 min-w-40">
+                      {(f) => (
+                        <input
+                          id={f.id}
+                          value={table}
+                          onChange={(e) => setTable(e.target.value)}
+                          placeholder="Table 4"
+                          className="w-full h-11 px-3 rounded-md border border-grey-300 text-base pointer-coarse:text-[16px]"
+                        />
+                      )}
+                    </Field>
+                    <Button type="submit" variant="primary" loading={busy} size="lg">
+                      <Plus className="size-4" />
+                      Open
+                    </Button>
+                  </form>
                   {/* A parcel (D27-359): named by its customer, no table. */}
                   <NewParcel hotelId={hotelId} outlet="REST"
                     onOpened={(o) => { setOpenId(o.id); refresh(); }} />
@@ -370,7 +319,9 @@ export default function TillPage() {
             </Card>
           ) : (
             <div className="space-y-6">
-              {menu.data?.map((cat) => (
+              {/* Search and section chips, the pad's own (UXO-14). */}
+              {(menu.data?.length ?? 0) > 0 && <div>{dishes.controls}</div>}
+              {dishes.filtered.map((cat) => (
                 <section key={cat.id}>
                   <h2 className="text-md font-semibold text-ink-900 mb-3">
                     {cat.name}
@@ -453,9 +404,6 @@ export default function TillPage() {
               hotelId={hotelId}
               busy={busy}
               setBusy={setBusy}
-              onStrike={askStrike}
-              onFewer={fewer}
-              onMore={(id) => void more(id)}
               onCustomise={(line) => { setCustomising(line); void numbered.refetch(); }}
               /* Settling or abandoning FINISHES a bill, so the panel
                  closes. Discounting it does not — the biller is still
@@ -1008,8 +956,11 @@ function DiscountDialog({
    full: paying PART of it to a room would mean apportioning that part
    across tax rates again, and there is no defensible way to choose
    which rate a partial payment settles.
+
+   The Terminal shows this same panel (UXO-15): split payment only; the
+   discount and the owner's allowance stay off the counter (D27-400, Q7).
    ══════════════════════════════════════════════════════════════════ */
-function SplitPanel({
+export function SplitPanel({
   order, hotelId, busy, setBusy, onCancel, onDone,
 }: {
   order: Order;
@@ -1024,9 +975,10 @@ function SplitPanel({
   ]);
   const [cashId, setCashId] = useState<CashId>({});
 
-  /* Paid wholly in cash, the bill is whole rupees (NA-2): the server
-     rounds it the same way at the settle. */
-  const bill = rows.every((r) => r.method === "cash")
+  /* Paid wholly in cash, the bill is whole rupees (NA-2), and any bill at a
+     hotel on automatic round-off (192): the server rounds it the same way at
+     the settle. */
+  const bill = rows.every((r) => r.method === "cash") || order.autoRoundOff
     ? Math.round(order.payable) : order.payable;
   const taken = rows.reduce((a, r) => a + (Number(r.amount) || 0), 0);
   const left = Math.round((bill - taken) * 100) / 100;
@@ -1150,24 +1102,99 @@ function SplitPanel({
   );
 }
 
-function OrderPanel({
-  order, hotelId, busy, setBusy, onStrike, onFewer, onMore, onCustomise, onDone, onChanged,
+/** An open or finished bill and everything done to it: the Till's, and the
+    sheet Tables opens over the floor (UXO-02) - one panel, so the floor
+    settles exactly as the Till does. */
+export function OrderPanel({
+  order, hotelId, busy, setBusy, onCustomise, onDone, onChanged,
 }: {
   order: Order;
   hotelId: string;
   busy: boolean;
   setBusy: (b: boolean) => void;
-  onStrike: (lineId: string) => void;
-  onFewer: (lineId: string) => void;
-  /** One more of the dish (D27-349). */
-  onMore: (lineId: string) => void;
-  /** Customise a dish: its add-ons (D27-289), or after Send lines of their own (D27-291). */
-  onCustomise: (line: OrderLine) => void;
+  /** Customise a dish: its add-ons (D27-289), or after Send lines of their own
+      (D27-291). Absent: no Customise button (Tables' sheet; its pad has one). */
+  onCustomise?: (line: OrderLine) => void;
   /** The bill is finished — settled or closed unpaid. */
   onDone: () => void;
   /** The bill changed but is still open. */
   onChanged: () => void;
 }) {
+  const qc = useQueryClient();
+  const role = useRole();
+  /* ONE JOURNEY A DISH (the Till's applyOrder): every till write returns the
+     server's whole order, so it goes straight on screen; only the lists, the
+     floor and the folio refetch, in the background. */
+  const applyOrder = (o: Order) => {
+    qc.setQueryData(["till-order", hotelId, o.id], o);
+    void qc.invalidateQueries({ queryKey: ["till-orders"] });
+    void qc.invalidateQueries({ queryKey: ["floor"] });
+    void qc.invalidateQueries({ queryKey: ["folio"] });
+  };
+  /* The restaurant's ready-made reasons, one tap each (UXO-09); none: as before. */
+  const why = (label: string) => ({ label, required: true, presets: order.reasons ?? [] });
+
+  const strike = async (lineId: string, reason?: string) => {
+    const res = await voidLine(hotelId, order.id, lineId, reason);
+    if (!res.ok) return toast.error("Could not strike that line", res.reason);
+    applyOrder(res.order);
+  };
+  /* Once the kitchen has it, a manager's, with a reason (D27-119); anyone
+     else SENDS it to the GM, who approves it from their own screen (D27-363). */
+  const mayStrikeSent = STRIKES_SENT.includes(role);
+  const askStrike = (lineId: string) => {
+    const line = order.lines.find((l) => l.id === lineId);
+    if (!line || line.kotStatus === "pending") return void strike(lineId);
+    if (!mayStrikeSent) return setAsk({
+      title: `Send to the GM: take off ${line.name}?`,
+      body: "The kitchen already has it, so the GM decides. They see it on their own screen; it comes off when they approve.",
+      field: why("Why is it coming off?"),
+      confirm: "Send to the GM",
+      onConfirm: async (reason): Promise<Reply | undefined> => {
+        const res = await sendToGm(hotelId, order.id, { kind: "strike_line", lineId, reason });
+        if (!res.ok) return { refused: res.reason };
+        toast.success("Sent to the GM", `${line.name} comes off when they approve.`);
+        onChanged();
+        return undefined;
+      },
+    });
+    setAsk({
+      title: `Take off ${line.name}?`, body: SENT_STRIKE,
+      field: why("Why is it coming off?"),
+      confirm: "Take it off", onConfirm: (reason) => strike(lineId, reason),
+    });
+  };
+
+  /* One more (the owner's D27-349): not yet sent, the count goes up; with
+     the kitchen, the server puts one more of the same dish, same choices, on
+     a new line for the next Send - the Terminal's + does the same. */
+  const more = async (lineId: string) => {
+    const line = order.lines.find((l) => l.id === lineId);
+    if (!line) return;
+    const res = await setLineQty(hotelId, order.id, lineId, line.qty + 1);
+    if (!res.ok) return toast.error("Not added", res.reason);
+    applyOrder(res.order);
+  };
+
+  /* One fewer (D27-189): the last one is a strike; once the kitchen has
+     it, a manager's, with a reason (D27-119), as on the Terminal. */
+  const fewer = (lineId: string) => {
+    const line = order.lines.find((l) => l.id === lineId);
+    if (!line) return;
+    if (line.qty <= 1) return askStrike(lineId);
+    const go = async (reason?: string) => {
+      const res = await setLineQty(hotelId, order.id, lineId, line.qty - 1, reason);
+      if (!res.ok) return toast.error("Not changed", res.reason);
+      applyOrder(res.order);
+    };
+    if (line.kotStatus === "pending") return void go();
+    setAsk({
+      title: `1 fewer ${line.name}?`, body: SENT_STRIKE,
+      field: why("Why is it coming off?"),
+      confirm: "Take it off", onConfirm: (reason) => go(reason),
+    });
+  };
+
   const [room, setRoom] = useState("");
   /* A tip for the staff, taken with a cash, card or UPI payment (260). */
   const [tip, setTip] = useState("");
@@ -1234,6 +1261,10 @@ function OrderPanel({
      17 September). The other ways stay in sight, switched off, and say
      why (Rule 6). */
   const onFunction = order.eventId !== null;
+  /* Why a row in More is greyed (Rule 6). */
+  const EMPTY = "Nothing on this bill yet.";
+  const ON_FUNCTION = `On ${order.eventTitle ?? "the function"}'s bill: the host pays there.`;
+  const shift = useTableShift(hotelId, order, onChanged);
 
   const roundOff = async () => {
     setBusy(true);
@@ -1284,7 +1315,7 @@ function OrderPanel({
       + "are different things at the end of a shift."
       + (order.lines.some((l) => !l.voided && l.kotStatus !== "pending")
         ? ` ${SENT_STRIKE}` : ""),
-    field: { label: "Why is it being closed unpaid?", required: true },
+    field: why("Why is it being closed unpaid?"),
     confirm: "Close unpaid",
     onConfirm: async (reason) => {
       setBusy(true);
@@ -1313,7 +1344,7 @@ function OrderPanel({
   const giveNc = () => mayVoid ? giveNcNow() : setAsk({
     title: `Send to the GM: no charge for bill ${order.orderNo}?`,
     body: "The GM decides. When they approve, the bill is NC: it prints the dishes and their prices, with nothing to pay.",
-    field: { label: "Why is it no charge?", required: true },
+    field: why("Why is it no charge?"),
     confirm: "Send to the GM",
     onConfirm: (reason) => send({ kind: "no_charge", reason }, `Bill ${order.orderNo} is NC when they approve.`),
   });
@@ -1322,7 +1353,7 @@ function OrderPanel({
     body: "The bill prints the dishes and their prices, marked NC with nothing to pay, with this "
       + "reason and your name as the approval. It is no sale: its value is shown as NC, never in "
       + "sales or tax, and it cannot be undone.",
-    field: { label: "Why is it no charge?", required: true },
+    field: why("Why is it no charge?"),
     confirm: "Give NC",
     onConfirm: async (reason): Promise<Reply | undefined> => {
       setBusy(true);
@@ -1339,7 +1370,7 @@ function OrderPanel({
   /* VOIDING A PAID BILL (D27-324): the owner, an administrator or the GM -
      `approve` on a booking is exactly those three, as the server asks. A
      bill that reached a room's or a function's bill is reversed there. */
-  const mayVoid = can(useRole(), "approve", "reservation");
+  const mayVoid = can(role, "approve", "reservation");
   const allowance = useQuery({ queryKey: ["owner-allowance", hotelId], queryFn: () => getOwnerAllowance(hotelId),
     enabled: mayVoid, staleTime: 60_000 });
   /* A discount, too, is for those three only (the owner's D27-352). */
@@ -1374,7 +1405,7 @@ function OrderPanel({
         needsReference && "Refund the card or UPI payment on its machine or app first: its reference is asked next.",
         "The bill keeps its number and prints VOID. The kitchen's KOTs stay as they are.",
       ].filter(Boolean).join(" "),
-      field: { label: "Why is it being voided?", required: true },
+      field: why("Why is it being voided?"),
       confirm: needsReference ? "Next" : mayVoid ? "Void the bill" : "Send to the GM",
       onConfirm: (reason) => needsReference
         ? {
@@ -1507,7 +1538,7 @@ function OrderPanel({
                 </span>
                 {/* Customise on any dish (D27-289); once the kitchen has it, its
                     add-ons are lines of their own for the next Send (D27-291). */}
-                {!settled && !line.voided && line.parentLineId === null && !line.packing && (
+                {onCustomise && !settled && !line.voided && line.parentLineId === null && !line.packing && (
                   <button
                     type="button"
                     onClick={() => onCustomise(order.lines.find((l) => l.id === line.id) ?? line)}
@@ -1523,7 +1554,7 @@ function OrderPanel({
                 {!settled && !line.voided && line.parentLineId === null && !line.packing && (
                   <button
                     type="button"
-                    onClick={() => onFewer(line.id)}
+                    onClick={() => fewer(line.id)}
                     aria-label={`One fewer ${line.name}`}
                     className="press size-11 grid place-items-center rounded-full text-grey-500 hover:text-ink-900 hover:bg-grey-100 shrink-0 cursor-pointer"
                   >
@@ -1533,7 +1564,7 @@ function OrderPanel({
                 {!settled && !line.voided && line.parentLineId === null && !line.packing && (
                   <button
                     type="button"
-                    onClick={() => onMore(line.id)}
+                    onClick={() => void more(line.id)}
                     aria-label={`One more ${line.name}`}
                     className="press size-11 grid place-items-center rounded-full text-grey-500 hover:text-ink-900 hover:bg-grey-100 shrink-0 cursor-pointer"
                   >
@@ -1543,9 +1574,12 @@ function OrderPanel({
                 {!settled && !line.voided && (
                   <button
                     type="button"
-                    onClick={() => onStrike(line.id)}
+                    onClick={() => askStrike(line.id)}
                     aria-label={`Strike ${line.name}`}
-                    className="press size-11 grid place-items-center rounded-full text-grey-500 hover:text-brand-red-700 hover:bg-brand-red-50 shrink-0 cursor-pointer"
+                    /* A gap from the + (UXO-10): an unsent dish strikes at one
+                       tap, so it must not sit a finger from the most-tapped
+                       button. The Terminal's and the pad's are set apart too. */
+                    className="press size-11 grid place-items-center rounded-full text-grey-500 hover:text-brand-red-700 hover:bg-brand-red-50 shrink-0 ml-4 cursor-pointer"
                   >
                     <X className="size-4" />
                   </button>
@@ -1674,46 +1708,6 @@ function OrderPanel({
               <Flame className="size-4" />
               {unsent ? "Send to the kitchen" : "Kitchen has it all"}
             </Button>
-            {/* Before the payment buttons, because the bill has to be
-                right before it is taken. */}
-            <div className="grid gap-2 grid-cols-2">
-              <Button
-                variant="secondary"
-                size="lg"
-                disabled={live.length === 0}
-                onClick={() => setDiscounting(true)}
-              >
-                <Percent className="size-4" />
-                {!mayDiscount ? "Ask for a discount" : order.discount > 0 ? "Change discount" : "Discount"}
-              </Button>
-              <Button
-                variant="secondary"
-                size="lg"
-                loading={busy}
-                disabled={live.length === 0}
-                onClick={() => void roundOff()}
-              >
-                {order.roundOff !== 0 ? "Undo round off" : "Round off"}
-              </Button>
-            </div>
-            {/* Offered only where the GM set a rate (260). */}
-            {(order.serviceChargeOffered != null || serviceOn) && (
-              <Button variant="secondary" size="lg" className="w-full" loading={busy}
-                disabled={live.length === 0} onClick={serviceCharge}>
-                {serviceOn
-                  ? `Take off the service charge (${order.serviceChargePct}%)`
-                  : `Service charge ${order.serviceChargeOffered}%, if the guest agrees`}
-              </Button>
-            )}
-
-            {/* Food and liquor on separate bills (the owner, 25 November). */}
-            {hasFoodAndLiquor(order) && (
-              <Button variant="secondary" size="lg" className="w-full"
-                loading={busy} onClick={() => void separateBills()}
-                aria-pressed={Boolean(order.separateBills)} data-separate-bills>
-                {order.separateBills ? "Food and liquor on separate bills ✓" : "Separate bills for food and liquor"}
-              </Button>
-            )}
 
             {onFunction && (
               <>
@@ -1738,15 +1732,22 @@ function OrderPanel({
               </>
             )}
 
-            <div className="flex gap-2">
-              <input
-                list="chargeable-rooms"
-                value={room}
-                disabled={onFunction}
-                onChange={(e) => setRoom(e.target.value)}
-                placeholder="Room"
-                className="w-24 h-11 px-3 rounded-md border border-grey-300 text-base tabular disabled:bg-grey-50"
-              />
+            {/* Labelled above, and wide enough for the guests' names the
+                list offers (UXO-12): a charge to the wrong room is the
+                mistake this box can make. */}
+            <div className="flex items-end gap-2">
+              <Field label="Room" className="w-36 shrink-0">
+                {(f) => (
+                  <input
+                    id={f.id}
+                    list="chargeable-rooms"
+                    value={room}
+                    disabled={onFunction}
+                    onChange={(e) => setRoom(e.target.value)}
+                    className="w-full h-11 px-3 rounded-md border border-grey-300 text-base tabular pointer-coarse:text-[16px] disabled:bg-grey-50"
+                  />
+                )}
+              </Field>
               <datalist id="chargeable-rooms">
                 {(rooms.data ?? []).map((r) => (
                   <option key={r.folioId} value={r.room}>
@@ -1775,7 +1776,7 @@ function OrderPanel({
               <label htmlFor="till-tip" className="text-sm text-grey-600 shrink-0">Tip for the staff</label>
               <input id="till-tip" value={tip} inputMode="decimal" disabled={onFunction}
                 onChange={(e) => setTip(e.target.value)} placeholder="₹ none"
-                className="w-28 h-11 px-3 rounded-md border border-grey-300 text-base tabular disabled:bg-grey-50" />
+                className="w-28 h-11 px-3 rounded-md border border-grey-300 text-base tabular pointer-coarse:text-[16px] disabled:bg-grey-50" />
               <span className="text-xs text-grey-500">with cash, card or UPI below</span>
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -1787,48 +1788,75 @@ function OrderPanel({
                   loading={busy}
                   disabled={onFunction || live.length === 0}
                   onClick={() => void settle(m.key)}
+                  className="h-auto min-h-11 py-1.5 px-3 flex-col gap-0"
                 >
-                  <m.icon className="size-4" />
-                  {m.label}
+                  <span className="inline-flex items-center gap-2"><m.icon className="size-4" />{m.label}</span>{" "}
+                  {/* What it takes: cash to the rupee (UXO-03), card and UPI
+                      too at a hotel on automatic round-off. */}
+                  <span className="text-sm tabular text-grey-600">{moneyPrecise(toPay(m.key, order.payable, order.autoRoundOff))}</span>
                 </Button>
               ))}
             </div>
+            <CashGiven id="till-cash-given" payable={order.payable} tip={tip} disabled={onFunction}
+              className="h-11 px-3 rounded-md border border-grey-300 text-base" />
 
-            <Button
-              variant="secondary"
-              size="lg"
-              className="w-full"
-              disabled={onFunction || live.length === 0}
-              onClick={() => setSplitting(true)}
-            >
-              <Split className="size-4" />
-              Part - pay two ways
-            </Button>
-
-            {/* D27-351: the owner, an administrator or the GM; anyone else sends it (D27-363). */}
-            <Button variant="secondary" size="lg" className="w-full"
-              disabled={onFunction || live.length === 0} onClick={giveNc} loading={busy}>
-              <Gift className="size-4" />
-              {mayVoid ? "No charge (NC)" : "Ask the GM for NC"}
-            </Button>
-
-            {/* The owner's allowance (D27-366): the GM, the owner or an Admin, once it is set. */}
-            {allowance.data?.maySettle && allowance.data.monthly !== null && (
-              <Button variant="secondary" size="lg" className="w-full"
-                disabled={onFunction || live.length === 0} onClick={() => setOnAllowance(true)} loading={busy}>
-                <Gift className="size-4" />
-                Owner's allowance
-              </Button>
-            )}
-
-            {/* Table shifting (D27-370, D27-372): two separate acts, a dine-in table only. */}
-            {order.orderType === "dine_in" && <TableShift hotelId={hotelId} order={order} onChanged={onChanged} />}
-
-            <Button variant="ghost" size="lg" className="w-full"
-              onClick={abandon} loading={busy}>
-              Close unpaid
-            </Button>
+            {/* EVERYTHING RARE, BEHIND ONE MORE (UXO-04): Send and the
+                payment are what every bill needs; these, a few bills a
+                night - and NC, the allowance and Close unpaid are no longer
+                a finger away from Cash. A greyed row says why. */}
+            <Menu label="More" align="start" className="w-full h-11">
+              <MoreItem icon={Percent} disabled={!live.length} reason={EMPTY} onSelect={() => setDiscounting(true)}>
+                {!mayDiscount ? "Ask for a discount" : order.discount > 0 ? "Change discount" : "Discount"}
+              </MoreItem>
+              <MoreItem disabled={!live.length} reason={EMPTY} onSelect={() => void roundOff()}>
+                {order.roundOff !== 0 ? "Undo round off" : "Round off"}
+              </MoreItem>
+              {/* Offered only where the GM set a rate (260). */}
+              {(order.serviceChargeOffered != null || serviceOn) && (
+                <MoreItem disabled={!live.length} reason={EMPTY} onSelect={serviceCharge}>
+                  {serviceOn
+                    ? `Take off the service charge (${order.serviceChargePct}%)`
+                    : `Service charge ${order.serviceChargeOffered}%, if the guest agrees`}
+                </MoreItem>
+              )}
+              {/* Food and liquor on separate bills (the owner, 25 November). */}
+              {hasFoodAndLiquor(order) && (
+                <MoreItem onSelect={() => void separateBills()}>
+                  {order.separateBills ? "Food and liquor on separate bills ✓" : "Separate bills for food and liquor"}
+                </MoreItem>
+              )}
+              <MoreItem icon={Split} disabled={onFunction || !live.length} reason={onFunction ? ON_FUNCTION : EMPTY}
+                onSelect={() => setSplitting(true)}>
+                Part - pay two ways
+              </MoreItem>
+              {/* Table shifting (D27-370, D27-372): two separate acts, a dine-in table only. */}
+              {order.orderType === "dine_in" && (
+                <>
+                  <MoreItem icon={ArrowRightLeft} onSelect={() => shift.shift(false)}>Move to another table</MoreItem>
+                  <MoreItem icon={Merge} onSelect={() => shift.shift(true)}>Join another table</MoreItem>
+                </>
+              )}
+              <MenuSeparator />
+              {/* D27-351: the owner, an administrator or the GM; anyone else sends it (D27-363). */}
+              <MoreItem icon={Gift} disabled={onFunction || !live.length} reason={onFunction ? ON_FUNCTION : EMPTY}
+                onSelect={giveNc}>
+                {mayVoid ? "No charge (NC)" : "Ask the GM for NC"}
+              </MoreItem>
+              {/* The owner's allowance (D27-366): the GM, the owner or an Admin, once it is set. */}
+              {allowance.data?.maySettle && allowance.data.monthly !== null && (
+                <MoreItem icon={Gift} disabled={onFunction || !live.length} reason={onFunction ? ON_FUNCTION : EMPTY}
+                  onSelect={() => setOnAllowance(true)}>
+                  Owner's allowance
+                </MoreItem>
+              )}
+              <MoreItem danger onSelect={abandon}>Close unpaid</MoreItem>
+            </Menu>
+            {shift.dialog}
           </div>
+        )}
+        {/* Ticked in More, so said here too: how this bill will print. */}
+        {order.status === "open" && order.separateBills && hasFoodAndLiquor(order) && (
+          <p className="mt-3 text-sm text-grey-600">Food and liquor print on separate bills.</p>
         )}
         {/* Its table moves and joins, kept (D27-370). */}
         {(order.moves ?? []).map((m, i) => (

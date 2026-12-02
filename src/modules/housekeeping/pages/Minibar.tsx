@@ -216,7 +216,10 @@ function TheList({ hotelId, data }: { hotelId: string; data: Minibar }) {
           <EmptyState compact title="No minibar list yet"
             description={data.mayKeep
               ? data.stock.length ? "Add the Store items a room's minibar holds." : "Add the items to the Store first, then here."
-              : "The owner, an administrator or the general manager adds it."} />
+              : "The owner, an administrator or the general manager adds it."}
+            action={data.mayKeep && data.stock.length > 0 ? (
+              <Button size="sm" variant="secondary" onClick={() => setEditing("new")}>Add an item</Button>
+            ) : undefined} />
         ) : (
           <ul className="divide-y divide-grey-100">
             {data.items.map((i) => (

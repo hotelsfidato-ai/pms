@@ -5,7 +5,8 @@ import { Check, FileText, Link2, Send } from "lucide-react";
 import { dateShort, moneyPrecise } from "@/lib/format";
 import { Button, Card, CardBody, CardHeader, Input, toast } from "@/components/ui";
 import { getGuestMessages, SendCheckInLink } from "@/modules/guest-messaging";
-import { StayCompanions } from "@/modules/guests";
+import { StayCompanions, type GuestId } from "@/modules/guests";
+import { CheckInFlow, getStay } from "@/modules/front-desk";
 import { confirmWaiting, makeGuestLink, sendVoucher, viewVoucher } from "@/modules/reservations/data/booking";
 import { NOTHING_SENT, useIsTestHotel } from "@/lib/testHotel";
 
@@ -36,17 +37,28 @@ export interface Booked {
   advance?: { amount: number } | { failed: string };
 }
 
-export function BookedCard({ hotelId, booked, today, onAnother }: {
+export function BookedCard({ hotelId, booked: made, today, onAnother, guestId }: {
   hotelId: string; booked: Booked; today: string; onAnother: () => void;
+  /** The ID typed on the page, for the check-in in place (UXF-09). */
+  guestId?: GuestId;
 }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [waiting, setWaiting] = useState(booked.waiting);
+  const [waiting, setWaiting] = useState(made.waiting);
   const [link, setLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /* The group's one voucher is about its lead room - the first booked
      (D22-41, D22-52) - so every question here is asked about that one. */
-  const lead = booked.bookings[0]?.id ?? "";
+  const lead = made.bookings[0]?.id ?? "";
+  /* Checked in here, by the check-in in place. */
+  const [inRoom, setInRoom] = useState<string | null>(null);
+  const booked: Booked = inRoom ? { ...made, checkedIn: { room: inRoom } } : made;
+  const stay = useQuery({
+    queryKey: ["stay", hotelId, lead],
+    queryFn: () => getStay(hotelId, lead),
+    enabled: booked.arrivesToday && !waiting && booked.bookings.length === 1 && !!lead
+      && !(booked.checkedIn && "room" in booked.checkedIn),
+  });
 
   const confirm = async () => {
     setBusy(true);
@@ -157,14 +169,12 @@ export function BookedCard({ hotelId, booked, today, onAnother }: {
           </>
         )}
 
-        <div className="flex flex-wrap gap-2 pt-3 border-t border-grey-200">
-          {booked.arrivesToday && !waiting && booked.bookings.length === 1 && lead
-            && !(booked.checkedIn && "room" in booked.checkedIn) && (
-            <Button variant="secondary"
-              onClick={() => navigate(`/h/${hotelId}/arrivals?res=${lead}`)}>
-              Check in now
-            </Button>
-          )}
+        <div className="flex flex-wrap items-start gap-2 pt-3 border-t border-grey-200">
+          {/* CHECK IN, IN PLACE (UXF-09): front desk's own check-in on this
+              booking, starting from the ID typed on the page; it was Arrivals,
+              the row, and the ID typed again. */}
+          {stay.data && <CheckInFlow hotelId={hotelId} stay={stay.data} businessDate={today}
+            {...(guestId ? { startId: guestId } : {})} onDone={setInRoom} />}
           <Button variant="secondary"
             onClick={() => navigate(booked.groupId
               ? `/h/${hotelId}/groups/${booked.groupId}`

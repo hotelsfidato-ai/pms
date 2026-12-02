@@ -198,6 +198,22 @@ describe("today's sheet (D27-354)", () => {
       .slice(0, 6).map((td) => td.textContent);
     expect(cells).toEqual(["Imperial Blue 180 ml", "10", "48", "3 + 120 ml", "0", "54 + 60 ml"]);
   });
+
+  it("asks before Morning count or the place wipes typed counts (UXO-27)", async () => {
+    as("bar");
+    BAR();
+    fireEvent.change(await screen.findByLabelText("Counted, Kingfisher Strong 650 ml, bottles"), { target: { value: "28" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Morning count" }));
+    const dialog = await screen.findByRole("dialog", { name: "Discard the typed count?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep them" }));
+    expect((screen.getByLabelText("Counted, Kingfisher Strong 650 ml, bottles") as HTMLInputElement).value).toBe("28");
+    expect(screen.getByRole("button", { name: "Save the closing count (1)" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Bar store" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Discard" }));
+    await screen.findByText("To the counter");
+    expect(screen.queryByRole("button", { name: /\(1\)/ })).toBeNull();
+  });
 });
 
 describe("set up (D27-354)", () => {

@@ -89,7 +89,7 @@ describe("Edit on a charge", () => {
 describe("Change rate on the stay", () => {
   it("sends the new rate a night with its reason, for the GM; reception has no such button", async () => {
     const posts = bill("gm");
-    fireEvent.click(await screen.findByRole("button", { name: "Change rate" }));
+    await fromMore("Change rate");
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText(/New rate a night/), { target: { value: "8000" } });
     const press = within(dialog).getByRole("button", { name: "Change the rate" }) as HTMLButtonElement;
@@ -102,6 +102,14 @@ describe("Change rate on the stay", () => {
     cleanup();
     bill("front_desk");
     await screen.findByText("Laundry · 2 shirts");
-    expect(screen.queryByRole("button", { name: "Change rate" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+    await screen.findByRole("menu");
+    expect(screen.queryByRole("menuitem", { name: "Change rate" })).toBeNull();
   });
 });
+
+/* The Bill tab's rarer acts are under More (2 December). */
+async function fromMore(name: string) {
+  fireEvent.keyDown(await screen.findByRole("button", { name: "More" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+}

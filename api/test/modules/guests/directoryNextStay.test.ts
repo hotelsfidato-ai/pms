@@ -86,6 +86,12 @@ afterAll(async () => {
 });
 
 describe("a guest's next stay in the directory", () => {
+  it("carries the guest whose Guest 360 the row opens (2 December)", async () => {
+    const r = (await row("coming")) as unknown as { guestId: string };
+    const [g] = await sql<{ id: string }>("select id from guests where full_name = $1", [`${tag} coming`]);
+    expect(r.guestId).toBe(g!.id);
+  });
+
   it("is a confirmed booking ahead", async () => {
     expect(await nextStay("coming")).toBe(ahead);
   });
@@ -104,6 +110,20 @@ describe("the directory's possible duplicate (D27-329 (6))", () => {
   it("leaves a voided or cancelled booking out", async () => {
     expect((await row("voided twice")).possibleDuplicate).toBe(false);
     expect((await row("cancelled twice")).possibleDuplicate).toBe(false);
+  });
+});
+
+/* UXF-28: the desk finds a guest by the phone, however it was typed; the
+   answer carries no phone. */
+describe("the directory searched by phone", () => {
+  it("lists only the guests whose phone holds the digits", async () => {
+    await sql("update guests set phone = '+91 98765 43210' where full_name = $1", [`${tag} coming`]);
+    const res = await app.request("/api/hotels/5EL/guests?phone=98765-432",
+      { headers: { "x-dev-staff-id": "dev-owner" } });
+    expect(res.status).toBe(200);
+    const rows = (await res.json()) as Array<Record<string, unknown>>;
+    expect(rows.map((r) => r["name"]).filter((n) => String(n).startsWith(tag))).toEqual([`${tag} coming`]);
+    expect(JSON.stringify(rows)).not.toContain("98765");
   });
 });
 

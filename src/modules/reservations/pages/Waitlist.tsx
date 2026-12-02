@@ -141,7 +141,10 @@ export default function WaitlistPage() {
         : list.isError ? <ErrorState title="The waitlist could not be read." onRetry={() => void list.refetch()} />
         : entries.length === 0 ? (
           <Card><EmptyState title="Nobody is waiting"
-            description="When a room type is full for a guest's nights, put them here from New booking or with the button above." /></Card>
+            description="When a room type is full for a guest's nights, put them here from New booking or with the button above."
+            action={mayBook && types.length > 0 ? (
+              <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>Put a guest on the waitlist</Button>
+            ) : undefined} /></Card>
         ) : (
           <>
             {section("A room is free now", "Rooms of their type free on every one of their nights. Oldest first.", free, true)}
@@ -159,7 +162,8 @@ export default function WaitlistPage() {
           footer={
             <div className="flex gap-2 w-full justify-end">
               <Button variant="secondary" size="lg" onClick={() => setRemoving(null)}>Cancel</Button>
-              <Button variant="primary" size="lg" loading={busy} onClick={() => void remove()}>Remove</Button>
+              {/* Not orange (PAT-20): the primary colour read as the safe choice. */}
+              <Button variant="secondary" size="lg" loading={busy} onClick={() => void remove()}>Remove</Button>
             </div>
           }
         >

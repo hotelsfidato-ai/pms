@@ -100,7 +100,9 @@ const typeInto = (dialog: HTMLElement, text: string) =>
 describe("the Till's questions are asked on screen", () => {
   it("Close unpaid: a dialog that will not close the bill without a reason (POS-2, NA-4)", async () => {
     const posts = till();
-    fireEvent.click(await screen.findByRole("button", { name: "Close unpaid" }));
+    /* Behind More since UXO-04, last and in red. */
+    fireEvent.keyDown(await screen.findByRole("button", { name: /^More/ }), { key: "Enter" });
+    fireEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Close unpaid" }));
     const dialog = await screen.findByRole("dialog");
     const close = within(dialog).getByRole("button", { name: "Close unpaid" }) as HTMLButtonElement;
     expect(close.disabled, "closed unpaid with no reason").toBe(true);
@@ -113,7 +115,7 @@ describe("the Till's questions are asked on screen", () => {
 
   it("Charge to room asks first, naming the guest, and charges nothing until yes (D27-117)", async () => {
     const posts = till();
-    fireEvent.change(await screen.findByPlaceholderText("Room"), { target: { value: "209" } });
+    fireEvent.change(await screen.findByLabelText("Room"), { target: { value: "209" } });
     fireEvent.click(screen.getByRole("button", { name: "Charge to room" }));
 
     const dialog = await screen.findByRole("dialog");
@@ -134,7 +136,7 @@ describe("the Till's questions are asked on screen", () => {
       { room: "201", guest: "Rekha Gaikwad", folioId: "f-1" },
       { room: "201", guest: "Tanvi Bhide", folioId: "f-2", company: "ACME Ltd" },
     ] });
-    fireEvent.change(await screen.findByPlaceholderText("Room"), { target: { value: "201" } });
+    fireEvent.change(await screen.findByLabelText("Room"), { target: { value: "201" } });
     fireEvent.click(screen.getByRole("button", { name: "Charge to room" }));
 
     const dialog = await screen.findByRole("dialog");
@@ -147,7 +149,7 @@ describe("the Till's questions are asked on screen", () => {
 
   it("a room charge the server refuses says why in the box that asked (D27-162)", async () => {
     till({ refuse: "Room 209 cannot be charged: nobody is checked in there." });
-    fireEvent.change(await screen.findByPlaceholderText("Room"), { target: { value: "209" } });
+    fireEvent.change(await screen.findByLabelText("Room"), { target: { value: "209" } });
     fireEvent.click(screen.getByRole("button", { name: "Charge to room" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Charge to room" }));

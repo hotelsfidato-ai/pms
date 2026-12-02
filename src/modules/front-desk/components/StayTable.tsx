@@ -1,10 +1,10 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { Search, X, Rows3, LayoutGrid, ChevronRight } from "lucide-react";
+import { Search, X, Rows3, LayoutGrid, ChevronRight, ChevronUp, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { money, dateShort } from "@/lib/format";
 import {
-  DataTable, StatusPill, Input, type Column, type Tone,
+  Button, DataTable, EmptyState, NativeSelect, StatusPill, Input, type Column, type Tone,
 } from "@/components/ui";
 import { StayDrawer } from "@/modules/front-desk/flows/StayDrawer";
 import { PreferenceMark } from "@/modules/guests";
@@ -77,11 +77,11 @@ const EXPORT: Record<StayColumn, Array<ExportColumn<StayRow>>> = {
 
 const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
   room: {
-    key: "room", header: "Room", width: "w-[88px]",
+    key: "room", header: "Room", width: "w-[88px]", sortable: true,
     cell: (s) => <span className="tabular font-medium">{s.roomNumber}</span>,
   },
   guest: {
-    key: "guest", header: "Guest",
+    key: "guest", header: "Guest", sortable: true,
     cell: (s) => (
       <div className="min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -107,11 +107,11 @@ const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
     cell: (s) => <span className="text-grey-600">{s.source ?? "-"}</span>,
   },
   arrival: {
-    key: "arrival", header: "Arrival", hideBelow: "sm",
+    key: "arrival", header: "Arrival", hideBelow: "sm", sortable: true,
     cell: (s) => <span className="tabular whitespace-nowrap">{dateShort(s.arrival)}</span>,
   },
   departure: {
-    key: "departure", header: "Departure", hideBelow: "sm",
+    key: "departure", header: "Departure", hideBelow: "sm", sortable: true,
     cell: (s) => <span className="tabular whitespace-nowrap">{dateShort(s.departure)}</span>,
   },
   nights: {
@@ -138,7 +138,7 @@ const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
       ),
   },
   balance: {
-    key: "balance", header: "Balance", numeric: true,
+    key: "balance", header: "Balance", numeric: true, sortable: true,
     cell: (s) =>
       s.balance === undefined ? (
         <span className="text-grey-500">-</span>
@@ -160,6 +160,24 @@ const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
       ),
   },
 };
+
+/* The columns a list sorts by (UXF-29), and how. A room number in
+   number order ("9" before "10"); a missing balance as the lowest. */
+const SORT_KEY = "fidato-stay-sort";
+const SORTS = {
+  room: (a: StayRow, b: StayRow) => a.roomNumber.localeCompare(b.roomNumber, undefined, { numeric: true }),
+  guest: (a: StayRow, b: StayRow) => a.guest.localeCompare(b.guest),
+  arrival: (a: StayRow, b: StayRow) => a.arrival.localeCompare(b.arrival),
+  departure: (a: StayRow, b: StayRow) => a.departure.localeCompare(b.departure),
+  balance: (a: StayRow, b: StayRow) => {
+    const x = a.balance ?? -Infinity, y = b.balance ?? -Infinity;
+    return x === y ? 0 : x < y ? -1 : 1;
+  },
+};
+type SortKey = keyof typeof SORTS;
+
+/** The row's act; `openRow` opens the guest's panel. */
+type RowAction = (s: StayRow, openRow: () => void) => ReactNode;
 
 export interface StayRow extends Stay {
   /** Present on folio-oriented lists; absent elsewhere. */
@@ -189,10 +207,11 @@ export interface StayRow extends Stay {
    where a table of forty rows is genuinely better; below `sm` a table
    is a sideways scroller and there is nothing to choose between. So the
    toggle hides on a phone and these cards render instead. */
-function StayCards({ rows, columns, onOpen }: {
+function StayCards({ rows, columns, onOpen, rowAction }: {
   rows: StayRow[];
   columns: StayColumn[];
   onOpen: (id: string) => void;
+  rowAction?: RowAction;
 }) {
   /* Guest and room carry the card's head. The rest become pairs — and
      `status` is pulled out because it is a mark, not a measurement. */
@@ -253,6 +272,8 @@ function StayCards({ rows, columns, onOpen }: {
               </dl>
             )}
           </button>
+          {/* Under the card, never inside it: no button in a button. */}
+          {rowAction && <div className="mt-1.5 empty:hidden">{rowAction(s, () => onOpen(s.id))}</div>}
         </li>
       ))}
     </ul>
@@ -268,6 +289,9 @@ export function StayTable({
   columns,
   emptyTitle,
   emptyBody,
+  /** The next step under an empty list (UXF-18, D27-400): a link the
+      page gives only to someone the destination lets in. */
+  emptyNext,
   /** Shown as the panel's action when the row can be checked in. */
   offerCheckIn,
   /** Opens the panel on the folio tab rather than the stay tab. */
@@ -279,6 +303,8 @@ export function StayTable({
   /** PDF and Excel of the rows as filtered here (D27-383 item 1), with the
       page's own filters as words. */
   exportAs,
+  /** One act on a row besides opening it (PAT-16: Check out on Due out). */
+  rowAction,
 }: {
   hotelId: string;
   businessDate: string;
@@ -288,14 +314,36 @@ export function StayTable({
   columns: StayColumn[];
   emptyTitle: string;
   emptyBody: string;
+  emptyNext?: { to: string; label: string };
   offerCheckIn?: boolean;
   defaultTab?: "stay" | "folio";
   onRetry?: () => void;
   showFilter?: boolean;
   exportAs?: { screen: Parameters<typeof ExportButtons>[0]["screen"]; facts?: ExportFacts };
+  rowAction?: RowAction;
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState("");
+  /* SORTED BY A COLUMN (UXF-29): Due out by balance to chase the money,
+     Arrivals by room to walk the floor. Remembered on this device as the
+     table/cards choice is - a column's name, nothing about a guest. Unset,
+     the page's own order. */
+  const [sort, setSort] = useState<{ by: SortKey; dir: "asc" | "desc" } | null>(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(SORT_KEY) ?? "null") as { by?: string; dir?: string } | null;
+      return s && s.by && s.by in SORTS ? { by: s.by as SortKey, dir: s.dir === "desc" ? "desc" : "asc" } : null;
+    } catch {
+      return null;
+    }
+  });
+  const sortBy = (key: string) => {
+    if (!(key in SORTS)) return;
+    const next = { by: key as SortKey, dir: sort?.by === key && sort.dir === "asc" ? "desc" as const : "asc" as const };
+    setSort(next);
+    try { localStorage.setItem(SORT_KEY, JSON.stringify(next)); } catch { /* not fatal */ }
+  };
+  /* Only a column this page shows sorts it. */
+  const sorting = sort && columns.includes(sort.by) ? sort : null;
   const selectedId = searchParams.get("res");
 
   /* REMEMBERED, per viewer, per device. Somebody who works from cards
@@ -324,19 +372,19 @@ export function StayTable({
   };
 
   const filtered = useMemo(() => {
-    const list = rows ?? [];
     const q = query.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
+    const list = (rows ?? []).filter(
       (s) =>
+        !q ||
         s.guest.toLowerCase().includes(q) ||
         s.reference.toLowerCase().includes(q) ||
         s.roomNumber.toLowerCase().includes(q),
     );
-  }, [rows, query]);
-
-  /* Cards — either kind — only once there is something to show. */
-  const hasRows = !isLoading && !error && filtered.length > 0;
+    if (!sorting) return list;
+    const by = SORTS[sorting.by];
+    const sign = sorting.dir === "asc" ? 1 : -1;
+    return [...list].sort((a, b) => by(a, b) * sign);
+  }, [rows, query, sorting]);
 
   const selected = (rows ?? []).find((s) => s.id === selectedId) ?? null;
 
@@ -348,6 +396,34 @@ export function StayTable({
     searchParams.delete("res");
     setSearchParams(searchParams);
   };
+
+  /* Cards — either kind — only once there is something to show. */
+  const hasRows = !isLoading && !error && filtered.length > 0;
+  /* THE CARDS SORT TOO (2 December): they have no header row to press, so
+     the sortable columns this page shows are a "Sort by" above them, the
+     same remembered sort as the table's. */
+  const sortKeys = columns.filter((c): c is SortKey => c in SORTS);
+  const cards = (
+    <>
+      {sortKeys.length > 0 && (
+        <div className="flex items-center gap-2 mb-2">
+          <label htmlFor="stay-card-sort" className="text-sm text-grey-600 shrink-0">Sort by</label>
+          <NativeSelect id="stay-card-sort" value={sorting?.by ?? ""} className="flex-1 sm:flex-none sm:w-48"
+            onChange={(e) => sortBy(e.target.value)}>
+            {!sorting && <option value="">As listed</option>}
+            {sortKeys.map((k) => <option key={k} value={k}>{ALL_COLUMNS[k].header as string}</option>)}
+          </NativeSelect>
+          {sorting && (
+            <Button variant="secondary" size="icon" onClick={() => sortBy(sorting.by)}
+              aria-label={sorting.dir === "asc" ? "Sort highest first" : "Sort lowest first"}>
+              {sorting.dir === "asc" ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+            </Button>
+          )}
+        </div>
+      )}
+      <StayCards rows={filtered} columns={columns} onOpen={open} rowAction={rowAction} />
+    </>
+  );
 
   return (
     <>
@@ -396,7 +472,7 @@ export function StayTable({
             className={cn(
               "size-[30px] grid place-items-center rounded-[7px] cursor-pointer press-tile",
               view === "table"
-                ? "bg-white text-ink-900 shadow-[0_1px_2px_rgb(3_23_40/0.08)]"
+                ? "bg-white text-ink-900 shadow-raise"
                 : "text-grey-600 hover:text-ink-900",
             )}
           >
@@ -410,7 +486,7 @@ export function StayTable({
             className={cn(
               "size-[30px] grid place-items-center rounded-[7px] cursor-pointer press-tile",
               view === "cards"
-                ? "bg-white text-ink-900 shadow-[0_1px_2px_rgb(3_23_40/0.08)]"
+                ? "bg-white text-ink-900 shadow-raise"
                 : "text-grey-600 hover:text-ink-900",
             )}
           >
@@ -423,9 +499,7 @@ export function StayTable({
           and an empty list are all states DataTable already renders
           properly, and a second set of them would be a second set to
           get wrong. */}
-      {view === "cards" && hasRows ? (
-        <StayCards rows={filtered} columns={columns} onOpen={open} />
-      ) : (
+      {view === "cards" && hasRows ? cards : (
       <>
       {/* The same cards on a phone, whatever the toggle remembers. Both
           branches render when there are rows; the breakpoint decides
@@ -433,27 +507,32 @@ export function StayTable({
           error and an empty list are not here at all — DataTable draws
           those at every width. */}
       {hasRows && (
-        <div className="sm:hidden">
-          <StayCards rows={filtered} columns={columns} onOpen={open} />
-        </div>
+        <div className="sm:hidden">{cards}</div>
       )}
       <div className={hasRows ? "hidden sm:block" : undefined}>
       <DataTable<StayRow>
         rows={filtered}
-        columns={columns.map((c) => ALL_COLUMNS[c])}
+        columns={[...columns.map((c) => ALL_COLUMNS[c]), ...(rowAction ? [{
+          key: "act", header: <span className="sr-only">Act</span>,
+          /* Its own clicks stay its own: the row would open the panel too,
+             and a click in its window bubbles through React's portal. */
+          cell: (s: StayRow) => (
+            <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+              {rowAction(s, () => open(s.id))}
+            </span>
+          ),
+        }] : [])]}
         rowKey={(s) => s.id}
         loading={isLoading}
         error={error}
         onRetry={onRetry}
         onRowClick={(s) => open(s.id)}
+        {...(sorting ? { sortBy: sorting.by, sortDir: sorting.dir } : {})}
+        onSort={sortBy}
         hasFilters={query.length > 0}
         onClearFilters={() => setQuery("")}
-        empty={
-          <div className="text-center">
-            <p className="text-md font-semibold text-ink-900">{emptyTitle}</p>
-            <p className="text-sm text-grey-500 mt-1.5">{emptyBody}</p>
-          </div>
-        }
+        empty={<EmptyState compact title={emptyTitle} description={emptyBody}
+          to={emptyNext?.to} actionLabel={emptyNext?.label} />}
       />
       </div>
       </>

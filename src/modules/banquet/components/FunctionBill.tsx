@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Receipt } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { money, moneyPrecise } from "@/lib/format";
+import { money, moneyPrecise, parseAmount, amountError } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { payingWays } from "@/lib/rules";
 import { useCurrentHotel, useRole } from "@/lib/session";
@@ -251,7 +251,7 @@ function PayDialog({
   /* One per press, kept until it lands (the release fixes' FIN-11). */
   const [pressKey, setPressKey] = useState(() => crypto.randomUUID());
 
-  const value = Number(amount) || 0;
+  const value = parseAmount(amount) ?? 0;
   /* Rule 159: more than ₹1,00,000 in cash at once needs a PAN or Form 97. */
   const asksPan = method === "Cash" && value > 100000;
   /* D27-4: after the bill, more than it is held as credit once ticked. */
@@ -298,9 +298,9 @@ function PayDialog({
               </NativeSelect>
             )}
           </Field>
-          <Field label="Amount">
+          <Field label="Amount" error={amountError(amount)}>
             {(f) => (
-              <Input {...fieldProps(f)} numeric inputMode="decimal" value={amount}
+              <Input {...fieldProps(f)} numeric inputMode="decimal" value={amount} placeholder="-"
                      onChange={(ev) => { setAmount(ev.target.value); setAsCredit(false); }} />
             )}
           </Field>
@@ -324,6 +324,12 @@ function PayDialog({
               </p>
               <Checkbox label="Hold it as the host's credit" checked={asCredit} onCheckedChange={setAsCredit} />
             </div>
+          )}
+          {/* A greyed button says why (UXF-25). */}
+          {(value <= 0 || (extra > 0 && !asCredit)) && (
+            <p className="text-sm text-grey-600 text-right" data-why-greyed>
+              {value <= 0 ? "Type the amount." : "More than the bill: tick to hold it as the host's credit."}
+            </p>
           )}
         </div>
       </DialogContent>

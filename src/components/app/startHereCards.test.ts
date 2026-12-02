@@ -9,6 +9,13 @@ it("reception's card ends a booking with New booking's own button, Save booking"
   expect(book.how).toBe("Fill in the guest and the nights, then Save booking.");
 });
 
+/* Wave 3 (D27-400): check-out names the one act the Bill's Settle now has,
+   Take payment and check out (UXF-01). */
+it("reception's check-out card names Take payment and check out", () => {
+  const out = START_HERE.front_desk!.tasks.find((t) => t.job === "Check a guest out")!;
+  expect(out.how).toContain("Take payment and check out");
+});
+
 /* The owner's D27-329 (3): the Bar person gets the Start here card the
    waiter has, on the same screens - the same jobs and buttons; their
    orders go to the bar, so the second job says so. */

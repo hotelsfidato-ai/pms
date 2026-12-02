@@ -159,6 +159,21 @@ function StayBody({
   const seesBills = can(role, "view", "invoice");
   const mayEdit = can(role, "edit", "reservation");
   const maySettle = can(role, "create", "payment") || mayEdit;
+  /* JUST CHECKED IN (UXF-02, D27-400): the room they went into, for as long
+     as this panel stays open. The arrival's next steps, not the orange
+     check-out - the departure's act, a wrong tap away the moment they arrive. */
+  const [justIn, setJustIn] = useState<string | null>(null);
+
+  const registrationCard = (arrived || stay.status === "checked-out") && can(role, "edit", "customer") && (
+    /* D27-344: the registration card, from this button, never by
+       itself. It carries the guest's ID: customer edit, as Form C. */
+    <Button asChild variant="secondary">
+      <Link to={`/h/${hotelId}/stays/${stay.id}/registration-card`} target="_blank" data-registration-card-open>
+        <Printer className="size-4" />
+        Print registration card
+      </Link>
+    </Button>
+  );
 
   return (
     <div
@@ -196,9 +211,9 @@ function StayBody({
             amend, move, exchange, void — stay inside More options. */}
         <div className="flex flex-wrap items-start gap-2">
           {offerCheckIn && stay.status === "due-in" && mayEdit && (
-            <CheckInFlow hotelId={hotelId} stay={stay} businessDate={businessDate} />
+            <CheckInFlow hotelId={hotelId} stay={stay} businessDate={businessDate} onDone={setJustIn} />
           )}
-          {arrived && tab !== "folio" && maySettle && (
+          {arrived && !justIn && tab !== "folio" && maySettle && (
             /* The folio is where settling and check-out happen, with
                check-out shown blocked and the reason why while anything
                is owed. This takes the clerk there; it does not bypass it. */
@@ -210,18 +225,28 @@ function StayBody({
               Settle and check out
             </Button>
           )}
-          {(arrived || stay.status === "checked-out") && can(role, "edit", "customer") && (
-            /* D27-344: the registration card, from this button, never by
-               itself. It carries the guest's ID: customer edit, as Form C. */
-            <Button asChild variant="secondary">
-              <Link to={`/h/${hotelId}/stays/${stay.id}/registration-card`} target="_blank" data-registration-card-open>
-                <Printer className="size-4" />
-                Print registration card
-              </Link>
-            </Button>
-          )}
+          {!justIn && registrationCard}
           <StayActions hotelId={hotelId} stay={stay} businessDate={businessDate} />
         </div>
+
+        {justIn && arrived && (
+          <section data-just-checked-in
+            className="rounded-lg border border-success-100 bg-success-50 px-4 py-3.5 space-y-3">
+            <div>
+              <p className="text-base font-medium text-ink-900">Room {justIn}, in house</p>
+              <p className="text-sm text-grey-600 mt-0.5">
+                Next: the registration card to sign, the key cards, and any advance.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {registrationCard}
+              {seesBills && can(role, "create", "payment") && (
+                <Button variant="secondary" onClick={() => setTab("folio")}>Take an advance</Button>
+              )}
+            </div>
+            <KeyCards hotelId={hotelId} stay={stay} />
+          </section>
+        )}
 
         <Tabs value={tab} onValueChange={(v) => setTab(v === "folio" ? "folio" : "stay")}>
           <TabsList>
@@ -240,7 +265,7 @@ function StayBody({
               <CrsFacts code={hotelId} reservationId={stay.id} />
               {/* D27-210: the desk adds the ID photo here too; it draws nothing for anybody else. */}
               <AddIdPhotoAtDesk stayId={stay.id} />
-              {arrived && <KeyCards hotelId={hotelId} stay={stay} />}
+              {arrived && !justIn && <KeyCards hotelId={hotelId} stay={stay} />}
             </div>
           </TabsContent>
           {seesBills && (
@@ -355,8 +380,8 @@ function StayFacts({ stay: s }: { stay: Stay }) {
 function FactGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="text-sm font-semibold text-ink-900
-                     pb-2 mb-3.5 border-b border-grey-200">
+      {/* VIS-10: a sentence-case heading, no rule under it. */}
+      <h3 className="text-sm font-medium text-grey-600 mb-3">
         {title}
       </h3>
       <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4">
@@ -372,8 +397,9 @@ function Fact({ label, children, tabular }: {
   return (
     <div className="min-w-0">
       <dt className="text-sm text-grey-600">{label}</dt>
+      {/* Regular weight (VIS-10): only the balance at the foot is bold. */}
       <dd className={cn(
-        "mt-0.5 text-base font-semibold text-ink-900 break-words",
+        "mt-0.5 text-base font-normal text-ink-900 break-words",
         tabular && "tabular",
       )}>
         {children}
@@ -456,8 +482,8 @@ function Total({ label, value, emphasis, precise, className }: {
     <div className={cn("min-w-0", className)}>
       <dt className="text-sm text-grey-600">{label}</dt>
       <dd className={cn(
-        "tabular font-semibold",
-        emphasis ? "text-lg" : "text-md text-ink-900",
+        "tabular",
+        emphasis ? "text-lg font-semibold" : "text-md text-ink-900",
       )}>
         {value === null ? DASH : precise ? moneyPrecise(value) : money(value)}
       </dd>

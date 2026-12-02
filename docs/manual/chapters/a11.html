@@ -171,11 +171,11 @@
   </ul>
 
   <h3>Which day a report is for</h3>
-  <p>Except Voids, NC bills, Item sales and Bar stock, which have a From and a To, the reports have no date to choose. Each is for the hotel's <b>business date</b> (A1.1), or that date's month or year:</p>
+  <p>Except Voids, NC bills, Item sales and Bar stock, which have a From and a To, and the Manager report, which has an As on date, the reports have no date to choose. Each is for the hotel's <b>business date</b> (A1.1), or that date's month or year:</p>
   <table>
     <thead><tr><th style="width:40%">Covers</th><th>Reports</th></tr></thead>
     <tbody>
-      <tr><td>The business date</td><td>Manager report (with the month and the year so far), Night audit report, City ledger, No show, Cashier shift, Closing stock, Dead stock, Days of cover, Equipment report; Bar stock, until you choose other days</td></tr>
+      <tr><td>The business date</td><td>Manager report (with the month and the year so far), until you choose another day (A11.3); Night audit report, City ledger, No show, Cashier shift, Closing stock, Dead stock, Days of cover, Equipment report; Bar stock, until you choose other days</td></tr>
       <tr><td>The 1st of the month to the business date</td><td>Guest ledger, GST sales register, Form III register, Stock movement by day, Consumption, Wastage and breakage, Count differences, Supplier spend, Supplier dues (owed on the business date; paid in the month so far)</td></tr>
       <tr><td>The whole month</td><td>Monthly occupancy, Monthly statistics, Lodging tax</td></tr>
       <tr><td>The calendar year, January to December</td><td>Yearly statistics</td></tr>
@@ -200,6 +200,7 @@
   <!-- A11.3 -->
   <h2 id="a11-3"><span class="n">A11.3</span>The Manager report</h2>
   <p>Open <span class="ui">Manager report</span> in the menu (<code>/reports/manager</code>). It is the day in three columns: <b>Today</b>, <b>PTD</b> (period to date: from the 1st of this month) and <b>YTD</b> (year to date: from 1 April, the start of the financial year). It is read afresh each time it opens.</p>
+  <p>It opens on the business date. For another day, change the <span class="ui">As on</span> date at the top to any day up to the business date: Today becomes that day, PTD runs from the 1st of its month to it and YTD from its 1 April to it, and nothing after it counts. <span class="ui">PDF</span>, <span class="ui">Excel</span>, <span class="ui">CSV</span> and <span class="ui">Email</span> then give that day's report, its date in the file's name (Amrapali, 29 November 2026, built under <span class="d">D27-396</span>).</p>
 
   <figure class="shot" id="fig-A11-04">
     <img src="img/A11-04.png" alt="The Manager report: Print, PDF, Excel, CSV and Email, the facts line, the TODAY, PTD and YTD columns and the Room Charges band">

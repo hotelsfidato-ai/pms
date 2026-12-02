@@ -187,6 +187,10 @@ attachments.get("/:code/attachments/:id/file", async (c) => {
       `inline; filename="${found.filename.replace(/["\\\r\n]/g, "")}"`,
     );
     c.header("Cache-Control", "private, max-age=300");
+    /* SEC-37: as the guest's logo and gallery. The app opens it from a blob,
+       which these do not reach; a direct visit runs nothing. */
+    c.header("Content-Security-Policy", "default-src 'none'; sandbox");
+    c.header("X-Content-Type-Options", "nosniff");
     return c.body(bytes as unknown as ArrayBuffer);
   } catch {
     /* The row exists and the bytes do not. Said plainly rather than as

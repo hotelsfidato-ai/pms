@@ -11,6 +11,34 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-11-25 · Receive remembers the delivery, and a grey button says why (D27-400 wave 3, UXO-29)
+
+**Asked for:** the council's UXO-29, approved by the owner (D27-400): a twelve-item delivery without a purchase order
+was twelve Receives with the supplier and bill number typed each time, and a grey Receive never said why.
+**Shipped** `MoveDialog` (Stores.tsx): after a delivery is received, the next Receive in the same tab starts with its
+store (unless a store is picked on the screen), supplier and bill number, and says "As on the delivery received before
+this one. Change it if this is another." under the box; Who from offers the suppliers typed in this tab (a datalist).
+Kept in memory only - never on disk, so a reload, another tab or another day starts empty; nothing is filled that
+this person did not type (the brief's "per device or per user", the safest small reading). The footer says the first
+thing missing beside a grey button ("Type how many.", "Choose which outlet.", the GST's all-three-or-none, "Say who
+broke it, or Not known."), for every kind of movement. No server change.
+**Proved** `storeDays.test.tsx` "starts the next delivery with the last one's store, supplier and bill, and says what is
+missing": empty the first time, "Type how many." until a figure, then the Kitchen store, Kirana Bros and KB-77 on the
+next item's Receive with the note; 8/8 with the file.
+**Left open** pointing a bulk delivery to Purchasing's DeliveryDialog: it records a purchase order's delivery only, so
+it is no answer for a delivery without one. A supplier list from Purchasing's suppliers would need a read this screen
+does not have.
+
+## 2026-11-25 · Typed counts are not wiped without a question (D27-400, UXO-27)
+
+**Asked for:** the council's UXO-27, approved by the owner (D27-400): the Day, the place and Closing / Morning count
+emptied every typed count on Bar stock at one touch; the kitchen's Day the same.
+**Shipped** `components/DiscardCounts.tsx` (`useDiscardCounts`): with counts typed, the change asks "Discard N typed
+counts?" - Keep them, or Discard. Bar stock's Day, place and count type; the kitchen's sheet's Day. No server change.
+**Proved** `barStock.test.tsx` "asks before Morning count or the place wipes typed counts": Keep them keeps the 28 and
+the moment; Discard changes the place and empties it. 10/10 with `kitchenStock.test.tsx` 3/3.
+**Left open** the kitchen sheet's Change (the store) still keeps the draft as before.
+
 ## 2026-11-07 · Expiry alerts on stock (the owner's D27-383, item 11; built under D27-396)
 
 **Asked for:** item 11 of the owner's approved list (`.local/hms-audit.html`, Step 2), through the master's build-all helper: from the use-by dates already recorded, per store and item, what expires within a warning period and what has expired and is still on the shelf, oldest first, with what is left of each delivery (first in, first out by use-by); on the Store (a tile and a filter) and in the Notifications the Inventory Manager and the GM get. An item with no use-by is never an alert. Waste stays the way off. Purchasing's half (the bill against the order) is in purchasing's CHANGELOG.

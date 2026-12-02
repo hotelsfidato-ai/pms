@@ -148,7 +148,7 @@
   <figure class="shot" id="fig-A1-5">
     <img src="img/A1-5.png" alt="Today's arrivals as a table: the Today and Upcoming switch, the expected count, search, view buttons, a guest and a Due in status">
     <figcaption><b>Figure A1-5.</b> Today's arrivals.</figcaption>
-    <ol class="callouts"><li>Today or the next fortnight</li><li>How many are expected</li><li>Find one guest</li><li>Rows shown</li><li>Table or cards</li><li>Guest and booking reference</li><li>Status</li><li><span class="ui">PDF</span> and <span class="ui">Excel</span>: save the list</li></ol>
+    <ol class="callouts"><li>Today or the next fortnight</li><li>How many are expected</li><li>Find one guest</li><li>Rows shown</li><li>Table or cards</li><li>Guest and booking reference</li><li>Status</li><li><span class="ui">PDF</span> and <span class="ui">Excel</span>: save the list</li><li><span class="ui">New booking</span></li><li>A column heading: click it to sort the list</li></ol>
   </figure>
 
   <div class="box watch">
@@ -157,7 +157,9 @@
       <li>A red line above the list such as <span class="msg">“… has the phone or email of …, who is blacklisted. Reason: …. Check-in is not refused - you decide.”</span> means a booking site's guest matches a blacklisted guest. The system warns; it does not stop you.</li>
       <li>An empty Room means no room is given yet. You give one at check-in (A3).</li>
       <li><span class="ui">Check in</span> is shown only to people who may check guests in. Housekeeping and the Revenue Manager see the list without it.</li>
-      <li>Nobody expected? <span class="msg">“No arrivals today. Nobody is expected. A walk-in can be taken from any empty cell on the Calendar.”</span></li>
+      <li>Nobody expected? <span class="msg">“No arrivals today. Nobody is expected. A walk-in can be taken from any empty cell on the Calendar.”</span>, with <span class="ui">Calendar</span> under it (Upcoming, empty: <span class="ui">New booking</span>; UXF-18).</li>
+      <li><span class="ui">New booking</span> sits beside Today and Upcoming, for those who may make one (UXF-17, <span class="d">D27-400</span>).</li>
+      <li>Click a column's heading - Room, Guest, Arrival, Departure or Balance - to sort the list by it; click again for the other way. The choice is kept on this computer for every list of stays (UXF-29). As cards, and always on a phone, the same choice is a <span class="ui">Sort by</span> box above the cards, with an arrow beside it for the other way. On Due out, Balance puts the guests who owe most last, or first the other way.</li>
     </ul>
   </div>
   <div class="box why">
@@ -239,7 +241,7 @@
     <ul>
       <li>The pill counts <b>rooms</b>. The list can have more rows than rooms: a guest due out who has not left yet and the guest arriving into the same room are two rows for one room.</li>
       <li>A guest stays “in house” until they are checked out, even after their departure date has passed. A late check-out still counts.</li>
-      <li>Empty list: <span class="msg">“Nobody in house. The house is empty tonight.”</span></li>
+      <li>Empty list: <span class="msg">“Nobody in house. The house is empty tonight.”</span>, with <span class="ui">Arrivals</span> under it (UXF-18).</li>
     </ul>
   </div>
   <div class="box why">
@@ -299,7 +301,7 @@
   </div>
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>The Due out tile and list show what departing guests still owe, to the people who see money: <span class="d">D27-243</span>, <span class="d">D27-143</span>. Reception's card puts it in one line: “Open the guest, go to Bill - Check out opens once nothing is owed.” (Start here, the owner, 15 September.) A late departure is asked only on or after the departure date and recorded once, so a guest who paid after it is not asked or charged again: <span class="d">D27-314</span>.</p>
+    <p>The Due out tile and list show what departing guests still owe, to the people who see money: <span class="d">D27-243</span>, <span class="d">D27-143</span>. Reception's card puts it in one line: “Open the guest, go to Bill, Settle, then Take payment and check out - or Check out if nothing is owed.” (Start here, the owner, 15 September; its words since <span class="d">D27-400</span>.) A late departure is asked only on or after the departure date and recorded once, so a guest who paid after it is not asked or charged again: <span class="d">D27-314</span>.</p>
   </div>
 
   <p><span class="ui">PDF</span> and <span class="ui">Excel</span> save the list as you see it: it carries money, so it is for those who download reports (A11.2, <span class="d">D27-383</span>).</p>
@@ -382,7 +384,7 @@
   <p>Fourteen nights across, every room down. It is for planning: who is where, and what is free on which night.</p>
   <ol class="steps">
     <li>Click <span class="ui">Calendar</span> near the top of the menu. It starts on the business date.</li>
-    <li>Move a week at a time with the arrows ‹ and › (<span class="ui">Previous week</span>, <span class="ui">Next week</span>). <span class="ui">Today</span> brings you back.</li>
+    <li>Move a week at a time with the arrows ‹ and › (<span class="ui">Previous week</span>, <span class="ui">Next week</span>). <span class="ui">Today</span> brings you back. To go further, click the date box beside the dates and pick a day: the chart starts on it (UXF-13, <span class="d">D27-400</span>).</li>
     <li>Point at a booking's bar to see the guest, the dates and nights, the price per night (or <span class="msg">“Complimentary”</span>) and, if you see bills, the balance.</li>
     <li>Click a bar to open the stay panel (A1.4).</li>
     <li>Click an empty cell to start a booking for that room on that night: <span class="ui">New booking</span> opens with both filled in (chapter A2).</li>
@@ -454,7 +456,7 @@
       <tr><td>Take a booking</td><td>New booking</td><td>“Fill in the guest and the nights, then Save booking.”</td><td>A2</td></tr>
       <tr><td>Check a guest in</td><td>Arrivals</td><td>“Pick the guest from today's arrivals, then Check in.”</td><td>A3</td></tr>
       <tr><td>Take a payment</td><td>In house</td><td>“Open the guest, go to Bill, Settle, then Take payment.”</td><td>A4</td></tr>
-      <tr><td>Check a guest out</td><td>Due out</td><td>“Open the guest, go to Bill - Check out opens once nothing is owed.”</td><td>A5</td></tr>
+      <tr><td>Check a guest out</td><td>Due out</td><td>“Open the guest, go to Bill, Settle, then Take payment and check out - or Check out if nothing is owed.”</td><td>A5</td></tr>
       <tr><td>Count and close the cash drawer</td><td>Cashiering</td><td>“Your drawer opens by itself with your first cash. At hand over, count it, type the float kept and who takes it.”</td><td>A later chapter</td></tr>
     </tbody>
   </table>
@@ -482,12 +484,12 @@
   </table>
 
   <h3>Walk-ins</h3>
-  <p>A record, not a form. The heading says <span class="msg">“Guests taken at the desk without a booking, leaving from …”</span> with the first day shown and how many came today, and a count of those shown. It opens on the walk-ins leaving in the last 90 days and everything ahead; to see older ones, choose an earlier day in the date box beside the heading. Each row is a stay with source <span class="ui">Walk-in</span>: room, guest, type, plan, arrival, departure, nights, status and rate, newest arrival first, with Check in where it is still to do. Nothing is entered here. The box <span class="ui">Take a walk-in from the Calendar</span> says how: <span class="msg">“Click any empty cell on the chart. The room and the night are already chosen by the time the form opens”</span>, with <span class="ui">Open Calendar</span> beside it. Taking a walk-in is A2.5. With none yet: <span class="msg">“No walk-ins on record”</span>.</p>
+  <p>The record of walk-ins, and where one is taken. The heading says <span class="msg">“Guests taken at the desk without a booking, leaving from …”</span> with the first day shown and how many came today, and a count of those shown. It opens on the walk-ins leaving in the last 90 days and everything ahead; to see older ones, choose an earlier day in the <span class="ui">Leaving from</span> box beside the heading. Each row is a stay with source <span class="ui">Walk-in</span>: room, guest, type, plan, arrival, departure, nights, status and rate, newest arrival first, with Check in where it is still to do. <span class="ui">New walk-in</span> (orange, for those who may make a booking) opens New booking for tonight with the <span class="ui">Walk-in</span> source chosen; you pick the room there (UXF-16, <span class="d">D27-400</span>). The box <span class="ui">Or from the Calendar</span> gives the other way: <span class="msg">“Click any empty cell on the chart: the room and the night are already chosen when the form opens.”</span>, with <span class="ui">Open Calendar</span> beside it. Taking a walk-in is A2.5. With none yet: <span class="msg">“No walk-ins on record”</span>.</p>
 
   <figure class="shot" id="fig-A1-17">
-    <img src="img/A1-17.png" alt="Walk-ins: the line under the heading, the box about taking a walk-in from the Calendar and a row of the list">
+    <img src="img/A1-17.png" alt="Walk-ins: the line under the heading, Leaving from, New walk-in, the box Or from the Calendar and a row of the list">
     <figcaption><b>Figure A1-17.</b> Walk-ins: the record, and how one is taken.</figcaption>
-    <ol class="callouts"><li>How many today, and the rule</li><li>Take a walk-in from the Calendar</li><li>A walk-in on record</li></ol>
+    <ol class="callouts"><li>How many today, and the rule</li><li><span class="ui">Leaving from</span>: the date the list starts at</li><li><span class="ui">New walk-in</span></li><li>Or from the Calendar: click an empty night</li><li>A walk-in on record</li></ol>
   </figure>
 
   <h3>Online check-in</h3>

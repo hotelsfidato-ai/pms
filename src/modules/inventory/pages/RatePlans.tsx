@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { money } from "@/lib/format";
 import { useUi } from "@/lib/ui";
 import { useRole } from "@/lib/session";
-import { setsRates } from "@/lib/permissions";
+import { can, setsRates } from "@/lib/permissions";
 import {
   Page, PageHeader, Card, Button, Skeleton, EmptyState, toast, Switch,
   Dialog, DialogContent, DialogClose, Field, fieldProps, Input, NativeSelect,
@@ -51,7 +51,8 @@ interface Row {
 
 export default function RatePlansPage() {
   const hotelId = useUi((s) => s.hotelId);
-  const mayEdit = setsRates(useRole());
+  const role = useRole();
+  const mayEdit = setsRates(role);
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Row | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -115,7 +116,8 @@ export default function RatePlansPage() {
           <span><b className="text-ink-900">Independent</b> - its own base, typed on Rates.</span>
         </p>
         {rows.length === 0 ? (
-          <EmptyState title="No room types yet" description="Add room types under Rooms; each appears here on every meal plan it is sold on." />
+          <EmptyState title="No room types yet" description="Add room types under Rooms; each appears here on every meal plan it is sold on."
+            {...(can(role, "view", "room_config") ? { to: "/settings/rooms/room-types", actionLabel: "Room types" } : {})} />
         ) : (
           <Card className="overflow-hidden">
             <ul className="divide-y divide-grey-100">

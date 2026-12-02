@@ -11,7 +11,7 @@ import { can } from "@/lib/permissions";
 import {
   Page, PageHeader, Card, CardHeader, CardBody, Button, StatusPill, Skeleton, Tooltip,
   ErrorState, EmptyState, DataTable, Term, IconChip, type Column,
-  Dialog, DialogContent, DialogClose, Checkbox, Field, fieldProps, Textarea,
+  Dialog, DialogContent, DialogClose, Checkbox, Field, fieldProps, Textarea, Spinner,
 } from "@/components/ui";
 import { describeError } from "@/components/ui/States";
 import {
@@ -301,6 +301,16 @@ export default function NightAuditPage() {
                   </div>
                 </DialogContent>
               </Dialog>
+              {/* WHAT IT IS DOING (UXF-30): the close's steps while it runs,
+                  not only "Closing the day…"; the card below says what each did. */}
+              {run.isPending && (
+                <ul className="mt-4 space-y-1.5 text-sm text-grey-700" aria-live="polite" data-audit-stages>
+                  {["Tonight's room charges", "Arrivals who did not come", "Allotment rooms back on sale",
+                    "The restaurant's day"].map((s) => (
+                    <li key={s} className="flex items-center gap-2"><Spinner />{s}</li>
+                  ))}
+                </ul>
+              )}
             </CardBody>
           </Card>
 
@@ -343,8 +353,10 @@ export default function NightAuditPage() {
                     ? ` The property is now operating in ${dateLong(result.nextBusinessDate)}.`
                     : ""}
                 </p>
-                <p className="text-2xs text-success-600">
-                  {result.roomsPosted ?? 0} room
+                {/* The shift's end, readable (UXF-30): body size, and a
+                    missing count is a dash, never "0 rooms posted". */}
+                <p className="text-base text-success-600">
+                  {orDash(result.roomsPosted ?? null)} room
                   {result.roomsPosted === 1 ? "" : "s"} posted
                   {typeof result.revenuePosted === "number"
                     ? ` · ${money(result.revenuePosted)}`

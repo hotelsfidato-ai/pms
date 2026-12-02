@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import * as apiModule from "@/lib/api";
 import { ApiError } from "@/lib/api";
 import { startSignedIn } from "@/test/app";
+import { useSession } from "@/lib/session";
 import BookingPage from "@/modules/reservations/pages/BookingPage";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -27,6 +28,8 @@ const calls: Array<{ method: string; path: string; body: Record<string, unknown>
 const asked: string[] = [];
 let modules: Record<string, boolean> = {};
 let refuseCheckIn = false;
+/** The booked stay as the server reads it back, for the Booked card (UXF-09). */
+let fullStay: Record<string, unknown> | null = null;
 
 beforeEach(() => {
   startSignedIn();
@@ -34,6 +37,7 @@ beforeEach(() => {
   asked.length = 0;
   modules = {};
   refuseCheckIn = false;
+  fullStay = null;
   vi.spyOn(apiModule, "api").mockImplementation(async (path: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     if (method !== "GET") {
@@ -122,7 +126,7 @@ beforeEach(() => {
     if (path.includes("/guest-messages")) {
       return { messages: [], connected: false, notConnected: "Sending is not switched on." } as never;
     }
-    if (path.endsWith("/stays/r-1")) return { id: "r-1", guest: "Kavya Rao", roomNumber: "101" } as never;
+    if (path.endsWith("/stays/r-1")) return (fullStay ?? { id: "r-1", guest: "Kavya Rao", roomNumber: "101" }) as never;
     if (path.includes("/stays/r-1")) return null as never;
     return [] as never;
   });
@@ -148,6 +152,16 @@ const pick = (label: RegExp, value: string) =>
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const reasons = () => document.querySelector("[data-booking-reasons]")?.textContent ?? "";
 
+describe("the reason under the buttons (2 December)", () => {
+  it("counts the things to fix and names the first; one left, just its words", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    await waitFor(() => expect(reasons()).toMatch(/^\d+ things to fix · Type the guest's name\.$/));
+    type(/^Full name/, "Anna Smith");
+    await waitFor(() => expect(reasons()).toBe("Choose the booking source."));
+  });
+});
+
 describe("Check in now", () => {
   it("is greyed with its reason until it can go: today, a clean room, the ID", async () => {
     open();
@@ -158,11 +172,13 @@ describe("Check in now", () => {
 
     expect(button("Check in now").disabled).toBe(true);
     expect(reasons()).toContain("Check in now: Pick a room.");
-    expect(reasons()).toContain("Save and assign room: Pick a room.");
+    /* One Save (UXF-08): "Save and assign room" did the same; Save booking
+       names the room it gives. */
+    expect(screen.queryByRole("button", { name: "Save and assign room" })).toBeNull();
 
     pick(/^Room$/, "102");
     await waitFor(() => expect(reasons()).toContain("Room 102: Not cleaned yet."));
-    expect(button("Save and assign room").disabled).toBe(false);
+    expect(button("Save booking and give room 102").disabled).toBe(false);
 
     pick(/^Room$/, "101");
     await waitFor(() => expect(reasons()).toContain("Record the ID document"));
@@ -304,8 +320,12 @@ describe("the Settings switches", () => {
     open();
     await screen.findByRole("heading", { name: "Guest" });
     fireEvent.click(screen.getByRole("tab", { name: "Company" }));
-    await screen.findByRole("option", { name: "Tata Motors" });
-    pick(/^Company/, "co-1");
+    /* A searchable picker since PAT-05 (D27-400): typed, then Enter. */
+    fireEvent.click(screen.getByLabelText(/^Company/, { selector: "button" }));
+    await screen.findByRole("option", { name: /^Tata Motors/ });
+    const search = screen.getByRole("combobox", { name: "Search companies" });
+    fireEvent.change(search, { target: { value: "tata" } });
+    fireEvent.keyDown(search, { key: "Enter" });
     const gstin = await screen.findByText("27AAACT2727Q1ZW");
     expect(gstin.closest("details")?.querySelector("summary")?.textContent).toBe("Company");
     expect(screen.getByText("GST", { selector: "dt" })).toBeTruthy();
@@ -422,6 +442,19 @@ describe("a walk-in", () => {
     expect(calls[1]!.path).toContain("/stays/r-1/check-in");
   });
 
+  /* UXF-16 (D27-400): Walk-ins' New walk-in - tonight, the Walk-in source,
+     Check in now the one filled button, the room picked here. */
+  it("opens from New walk-in on tonight and the Walk-in source, with no room yet", async () => {
+    open("/?walkin=1");
+    await screen.findByText(/A walk-in, tonight/);
+    await waitFor(() =>
+      expect((screen.getByLabelText(/^Booking source/, { selector: "select" }) as HTMLSelectElement).value).toBe("src-w"));
+    expect((screen.getByLabelText(/^Arrival/, { selector: "input" }) as HTMLInputElement).value).toBe("2026-08-25");
+    expect((screen.getByLabelText(/^Room$/, { selector: "select" }) as HTMLSelectElement).value).toBe("");
+    expect(button("Check in now").className).toContain("bg-brand-orange");
+    expect((screen.getByLabelText(/^Full name/, { selector: "input" }) as HTMLInputElement).maxLength).toBe(120);
+  });
+
   it("a later night of an empty room is a booking of that room, with no source chosen", async () => {
     open("/?room=101&date=2026-08-30");
     await waitFor(() =>
@@ -429,7 +462,7 @@ describe("a walk-in", () => {
     expect((screen.getByLabelText(/^Arrival/, { selector: "input" }) as HTMLInputElement).value).toBe("2026-08-30");
     expect((screen.getByLabelText(/^Booking source/, { selector: "select" }) as HTMLSelectElement).value).toBe("");
     expect(screen.queryByText(/A walk-in into room/)).toBeNull();
-    expect(button("Save booking").className).toContain("bg-brand-orange");
+    expect(button("Save booking and give room 101").className).toContain("bg-brand-orange");
   });
 });
 
@@ -459,6 +492,92 @@ describe("a day use", () => {
     await waitFor(() => expect(calls.find((c) => c.path.endsWith("/bookings"))?.body).toMatchObject({
       checkIn: arrival, checkOut: arrival, lines: [expect.objectContaining({ agreedRate: 1500 })],
     }));
+  });
+});
+
+/* ══════════════════════════════════════════════════════════════════
+   WAVE 2 OF THE COUNCIL'S PLAN (D27-400, the front desk)
+   ══════════════════════════════════════════════════════════════════ */
+describe("problems beside the field (UXF-06, PAT-22)", () => {
+  const errorOf = (label: RegExp) => {
+    const box = screen.getByLabelText(label, { selector: "input,select" });
+    const id = box.getAttribute("aria-describedby");
+    return id && id.endsWith("-error") ? document.getElementById(id)?.textContent ?? null : null;
+  };
+
+  it("says a phone's problem beside it once the clerk has left the box, not while typing", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    type(/^Phone/, "98");
+    expect(errorOf(/^Phone/), "said while the digits were being typed").toBeNull();
+    fireEvent.blur(screen.getByLabelText(/^Phone/, { selector: "input" }));
+    expect(errorOf(/^Phone/)).toMatch(/"98" is not a phone number/);
+  });
+
+  it("pressing the reason under the buttons shows each box's own problem", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    expect(errorOf(/^Full name/)).toBeNull();
+    /* "2 things to fix · Type the guest's name." (2 December). */
+    fireEvent.click(screen.getByRole("button", { name: /Type the guest's name\.$/ }));
+    await waitFor(() => expect(errorOf(/^Full name/)).toBe("Type the guest's name."));
+    expect(errorOf(/^Booking source/)).toBe("Choose the booking source.");
+  });
+});
+
+describe("a section holding a required field (UXF-07)", () => {
+  it("opens by itself, and the field is marked required", async () => {
+    useSession.setState((s) => ({ hotels: s.hotels.map((h) =>
+      ({ ...h, deskRules: { ...h.deskRules, requiredBookingFields: ["marketSegment"] } as never })) }));
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    const details = screen.getByText("Booking details").closest("details")!;
+    await waitFor(() => expect(details.open, "the required field was in a closed fold").toBe(true));
+    expect(screen.getByText("More about the guest").closest("details")!.open).toBe(false);
+    expect(screen.getByText("Market segment").textContent).toBe("Market segment*");
+  });
+});
+
+describe("the advance with commas (D27-400 wave 2)", () => {
+  it("reads 1,500 as 1500", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    type(/^Full name/, "Anna Smith");
+    pick(/^Booking source/, "src-1");
+    type(/^Amount/, "1,500");
+    await waitFor(() => expect(button("Save booking").disabled).toBe(false));
+    fireEvent.click(button("Save booking"));
+    await screen.findByText(/Advance of ₹1,500.00 taken/);
+    expect(calls.find((c) => c.path.endsWith("/stays/r-1/payments"))?.body).toMatchObject({ amount: 1500 });
+  });
+});
+
+describe("Check in from the Booked card (UXF-09)", () => {
+  it("opens the check-in in place, with the ID typed on the page", async () => {
+    fullStay = {
+      id: "r-1", hotelId: "5EL", reference: "FH-5EL-2608-0002", guest: "Anna Smith", roomNumber: "",
+      roomType: "Deluxe", ratePlan: "EP", arrival: "2026-08-25", departure: "2026-08-26", nights: 1,
+      adults: 2, children: 0, status: "due-in", nationality: "IN", rackTariff: 3000, offeredTariff: 3000,
+      isComplimentary: false, isDayUse: false,
+    };
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    type(/^Full name/, "Anna Smith");
+    pick(/^Booking source/, "src-1");
+    pick(/^Document/, "aadhaar");
+    type(/^Number/, "234567890124");
+    await waitFor(() => expect(button("Save booking").disabled).toBe(false));
+    fireEvent.click(button("Save booking"));
+
+    const checkIn = await screen.findByRole("button", { name: "Check in" });
+    await waitFor(() => expect((checkIn as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(checkIn);
+    const dialog = await screen.findByRole("dialog");
+    expect((within(dialog).getByLabelText(/^Document/, { selector: "select" }) as HTMLSelectElement).value).toBe("aadhaar");
+    expect((within(dialog).getByLabelText(/^Number/, { selector: "input" }) as HTMLInputElement).value).toBe("234567890124");
+    /* Nothing of the ID went to the server before the check-in. */
+    expect(calls.map((c) => c.path.split("/").slice(-1)[0])).toEqual(["bookings"]);
+    expect(JSON.stringify(calls[0]!.body)).not.toContain("234567890124");
   });
 });
 

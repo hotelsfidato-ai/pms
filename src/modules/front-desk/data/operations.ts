@@ -471,6 +471,8 @@ export async function expressCheckIn(
   advance?: { owed: number; words: string } | null;
   /** A booking-site booking, and its "Prepaid on the booking site" tick (D27-246). */
   bookingSite?: boolean; prepaidOnSite?: boolean;
+  /** The day the guest's phone or email agreed to offers; null: not agreed (UXF-34). */
+  offersAgreedOn?: string | null;
 }> {
   try {
     return await api(`/api/hotels/${hotelId}/stays/${stayId}/express-check-in`

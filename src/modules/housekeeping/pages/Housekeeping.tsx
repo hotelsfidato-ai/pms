@@ -14,12 +14,13 @@ import {
   isOnline, watchConnection, list as outboxList, subscribe as outboxSubscribe,
 } from "@/lib/offline";
 import { useUi } from "@/lib/ui";
+import { useRole } from "@/lib/session";
 import {
   Page, PageHeader, StatusPill, toast, Button, Card, EmptyState, ErrorState, Skeleton,
   IconChip, Rings, AnchorGauge,
 } from "@/components/ui";
 import { StartHere } from "@/components/app/StartHere";
-import { listHousekeeping, markRoom, type HousekeepingRoom, listHousekeepers, listRoomAssignments, assignHousekeeper, unassignHousekeeper, type Housekeeper, type RoomAssignment } from "@/modules/housekeeping/data/housekeeping";
+import { BOARD_KEYS, refreshBoard, listHousekeeping, markRoom, type HousekeepingRoom, listHousekeepers, listRoomAssignments, assignHousekeeper, unassignHousekeeper, type Housekeeper, type RoomAssignment } from "@/modules/housekeeping/data/housekeeping";
 import { BUSINESS_DATE, listAllRooms, type RoomBlock } from "@/data/repositories";
 import { OutOfOrderFlow } from "@/modules/housekeeping/flows/OutOfOrderFlow";
 import { RepairFlow } from "@/modules/housekeeping/flows/RepairFlow";
@@ -63,6 +64,7 @@ const GROUPS = [
    would have done the same to diffs and half the tooling. It cannot
    collide with a staff id regardless: those are uuids. */
 const UNASSIGNED = "unassigned";
+
 
 /* WAS a local queue type. The queue now lives in IndexedDB, shared
    with every other screen, so this is only how a room's held change is
@@ -165,9 +167,7 @@ export default function HousekeepingPage() {
   /* THE LIVE HALF (the master, 17 September): the board is told the moment
      a room, a block, an assignment or a work order changes (103's topic
      `housekeeping`). The floor stays — slower while the channel is live. */
-  const { live: boardLive } = useLive(hotelId, "housekeeping", [
-    ["housekeeping"], ["hk-assignments"], ["rooms"], ["work-orders"], ["item-repairs"],
-  ]);
+  const { live: boardLive } = useLive(hotelId, "housekeeping", BOARD_KEYS.map((k) => [k]));
   const FLOOR_MS = boardLive ? 60_000 : 30_000;
 
   const rooms = useQuery({
@@ -217,6 +217,9 @@ export default function HousekeepingPage() {
   });
   const minibarItems = minibar.data?.items.filter((i) => i.active) ?? [];
   const mayRecordMinibar = minibar.data?.mayRecord ?? false;
+  /* BACK TO DIRTY (UXF-22): the owner, an administrator, the GM or the hotel
+     manager; the server asks the same (roomStatus.ts BACK_TO_DIRTY). */
+  const mayUndo = (["owner", "admin", "gm", "hotel_manager"] as string[]).includes(useRole());
 
   /* null is everyone. A supervisor sets the rota looking at every
      room; a housekeeper narrows it to their own and the board finally
@@ -235,14 +238,21 @@ export default function HousekeepingPage() {
     await qc.invalidateQueries({ queryKey: ["hk-assignments"] });
   };
 
+  /* A MARK ASKS AGAIN ONLY THE BOARD (UXO-22, PAT-14, D27-400). It was
+     `invalidateQueries()`: every read on the phone asked again on every
+     room, on a stairwell's signal. Now everything else is only marked out
+     of date - asked again when next opened (the Dashboard, Rooms) - and
+     the board's own reads are asked now. */
+  const refresh = () => void refreshBoard(qc);
+
   /* A room moved by its checklist: shown at once, as a tap is. */
   const ticked = (room: HousekeepingRoom, state: string) => {
     qc.setQueryData<HousekeepingRoom[]>(["housekeeping", hotelId, BUSINESS_DATE], (list) =>
       list?.map((r) => (r.number === room.number ? { ...r, housekeeping: state } : r)));
-    void qc.invalidateQueries();
+    refresh();
   };
 
-  const apply = async (room: HousekeepingRoom, state: "clean" | "inspected") => {
+  const apply = async (room: HousekeepingRoom, state: "clean" | "inspected" | "dirty") => {
     /* ALWAYS ATTEMPTED. The old version checked `online` first and held
        the tap without trying, which meant a wifi that was up with no
        route out — the commonest hotel failure — took the slow path
@@ -260,8 +270,12 @@ export default function HousekeepingPage() {
       if (res.ok) {
         qc.setQueryData<HousekeepingRoom[]>(["housekeeping", hotelId, BUSINESS_DATE], (list) =>
           list?.map((r) => (r.number === room.number ? { ...r, housekeeping: state } : r)));
-        toast.success(`Room ${room.number} is ${state}.`);
-        qc.invalidateQueries();
+        /* A mis-tapped Inspected, taken back from the message (UXF-22): the
+           same Back to dirty, for the same four the server lets do it. */
+        toast.success(`Room ${room.number} is ${state}.`, undefined,
+          state === "inspected" && mayUndo
+            ? { action: { label: "Back to dirty", onClick: () => void apply(room, "dirty") } } : undefined);
+        refresh();
       } else toast.error("Could not update", res.reason);
     } catch (error) {
       /* HeldError only — a refusal comes back through `res.ok` above,
@@ -472,6 +486,7 @@ export default function HousekeepingPage() {
                       onTicked={(state) => ticked(room, state)}
                       minibarItems={minibarItems}
                       mayRecordMinibar={mayRecordMinibar}
+                      {...(mayUndo ? { onBackToDirty: () => void apply(room, "dirty") } : {})}
                     />
                   </li>
                 ))}
@@ -487,8 +502,10 @@ export default function HousekeepingPage() {
 
 function RoomCard({
   room, queued, onMark, staff, assignment, onAssign, hotelId, blocks, lists, onTicked, minibarItems,
-  mayRecordMinibar,
+  mayRecordMinibar, onBackToDirty,
 }: {
+  /** A cleaned room taken back to dirty; absent for whoever may not. */
+  onBackToDirty?: () => void;
   room: HousekeepingRoom;
   queued: QueuedChange[];
   onMark: (state: "clean" | "inspected") => void;
@@ -729,6 +746,18 @@ function RoomCard({
           </>
         )}
       </div>
+      {/* A MIS-TAP TAKEN BACK (UXF-22): a clean or inspected room, back to
+          dirty, so it is not sold uninspected. Quiet: the forward taps are
+          the card's work. */}
+      {onBackToDirty && !blocked && !pending && (effective === "clean" || effective === "inspected") && (
+        <button type="button" onClick={onBackToDirty} data-hk-back-to-dirty={room.number}
+          className="self-start mt-2 inline-flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-11 px-1
+                     text-sm font-medium text-grey-600 hover:text-ink-900 underline underline-offset-4 cursor-pointer
+                     rounded-sm focus-visible:outline-2 focus-visible:outline-brand-orange">
+          <RotateCcw className="size-3.5" aria-hidden />
+          Back to dirty
+        </button>
+      )}
       {/* Always in the page, empty until something is said, so a screen
           reader is listening before the sentence arrives. The words are
           the style the desk's menu uses for a reason (`MenuItem`). */}

@@ -9,6 +9,7 @@ import type { Order } from "@/modules/pos/data/till";
 import KitchenPage from "@/modules/pos/pages/Kitchen";
 import FloorPage from "@/modules/pos/pages/Floor";
 import TerminalPage from "@/modules/pos/pages/Terminal";
+import { Toaster, useToastStore } from "@/components/ui";
 
 /* ══════════════════════════════════════════════════════════════════
    THE KITCHEN'S TWO BUTTONS, AND READY FOR THE WAITER (D27-221, D27-222)
@@ -25,6 +26,7 @@ type Call = { path: string; method: string; body: unknown };
 
 beforeEach(() => {
   startSignedIn();
+  useToastStore.setState({ toasts: [] });
   vi.stubGlobal("fetch", () => new Promise(() => {}));
 });
 afterEach(() => {
@@ -75,6 +77,43 @@ describe("the Kitchen: two buttons, Start and Ready", () => {
     expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ready" })).toBeTruthy();
     expect(screen.queryByText("Picked up")).toBeNull();
+    /* UXO-20: the dish nobody has started is counted in the tab's title. */
+    expect(document.title).toMatch(/^\(1\) Kitchen · /);
+    expect(screen.getByRole("button", { name: "Chime on" })).toBeTruthy();
+  });
+});
+
+describe("the Kitchen moves a dish at once, and a mistaken Ready comes back (PAT-13, UXO-07)", () => {
+  it("Ready takes the dish off before the server answers, and Undo puts it back on the fire", async () => {
+    let answer: (v: unknown) => void = () => {};
+    const calls = server({
+      [`GET ${API}/kitchen`]: () => ({ lines: [kitchenLine("l-2", "preparing")] }),
+      [`POST ${API}/kitchen/lines/l-2/ready`]: () => new Promise((r) => { answer = r; }),
+      [`POST ${API}/kitchen/lines/l-2/preparing`]: () => ({ ok: true, status: "preparing" }),
+    });
+    renderAt(`/pos/${HOTEL}/kitchen`, "/pos/:code/kitchen", <><KitchenPage /><Toaster /></>);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Ready" }));
+    await vi.waitFor(() => expect(screen.queryByText("1 × Dish l-2"), "the dish waited for the server").toBeNull());
+    answer({ ok: true, status: "ready" });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("1 × Dish l-2"), "Undo put it back on the fire").toBeTruthy();
+    await vi.waitFor(() => expect(calls.some((c) => c.method === "POST" && c.path.endsWith("/l-2/preparing"))).toBe(true));
+  });
+
+  it("a refused move re-reads the board, which puts the dish back, and says why", async () => {
+    let reads = 0;
+    vi.spyOn(apiModule, "api").mockImplementation(async (_url: string, init?: RequestInit) => {
+      if ((init?.method ?? "GET") === "POST") throw new ApiError(409, "Refused", { reason: "That dish was cancelled." });
+      reads += 1;
+      return { lines: [kitchenLine("l-1", "sent")] } as never;
+    });
+    renderAt(`/pos/${HOTEL}/kitchen`, "/pos/:code/kitchen", <><KitchenPage /><Toaster /></>);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    expect(await screen.findByText("Not moved")).toBeTruthy();
+    await vi.waitFor(() => expect(reads).toBeGreaterThan(1));
+    expect(await screen.findByRole("button", { name: "Start" }), "the dish is back in Ordered").toBeTruthy();
   });
 });
 

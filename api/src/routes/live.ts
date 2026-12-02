@@ -41,6 +41,10 @@ async function hotelFor(client: Client, code: string): Promise<string | null> {
     might be lower. */
 const HEARTBEAT_MS = 20_000;
 
+/** Streams open now, by person (SEC-21). */
+const STREAMS_A_PERSON = 10;
+const streams = new Map<string, number>();
+
 live.get("/:code/live", async (c) => {
   /* Resolve and authorise BEFORE opening the stream. `hotelFor` runs
      under the caller's own session, so a code they may not see comes
@@ -51,6 +55,22 @@ live.get("/:code/live", async (c) => {
   );
   if (!hotelId) return c.json({ error: "No such property." }, 404);
 
+  /* SEC-21: one person, at most ten streams open at once - a desk PC's tabs,
+     not thousands held for a day. The screen falls back to its poll. */
+  const who = c.get("subject");
+  const open = streams.get(who) ?? 0;
+  if (open >= STREAMS_A_PERSON) {
+    return c.json({ error: "Too many live screens are open for this person. Close some tabs." }, 429);
+  }
+  streams.set(who, open + 1);
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    const left = (streams.get(who) ?? 1) - 1;
+    if (left > 0) streams.set(who, left); else streams.delete(who);
+  };
+
   /* Proxies buffer by default and a buffered stream is not a stream —
      it arrives in one lump when the request ends, which for this one is
      never. deploy/nginx.conf turns buffering off for this path; this
@@ -59,6 +79,7 @@ live.get("/:code/live", async (c) => {
   c.header("Cache-Control", "no-store");
 
   return streamSSE(c, async (stream) => {
+    stream.onAbort(release);           // first, so no way out keeps the count
     let alive = true;
 
     /* Said on connect so the screen can show whether it is genuinely
@@ -102,5 +123,6 @@ live.get("/:code/live", async (c) => {
     }
 
     unwatch();
+    release();
   });
 });

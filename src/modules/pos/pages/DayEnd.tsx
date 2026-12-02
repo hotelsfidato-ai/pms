@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "react-router";
+import { useParams, Link } from "react-router";
 import {
   Check, Lock, AlertTriangle, Banknote, ArrowDownLeft, ArrowUpRight,
   Wallet, HandCoins, Plus, Receipt, DoorOpen, Percent, Gift,
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import { getDayEnd, recordMovement, openDay, countDrawer, closeDay, type DayEnd, type MovementKind } from "@/modules/pos/data/till";
 import { ReadFailed, ReadStale } from "@/components/ui";
+import { AskDialog, type Ask } from "@/modules/pos/components/AskDialog";
 import { ExpenseFields, ExpensePhoto, attachExpensePhoto, expensePhotoPath } from "@/modules/finance";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -59,6 +60,9 @@ const STEPS: { id: Step; label: string; hint: string }[] = [
 /* The notes and coins in circulation. Nobody counts a ₹1 coin into a
    restaurant till, and offering it is a row people tab past. */
 const DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2];
+
+/* A blocker's way to its fix (UXO-24): a link, as the Tappable Rule says. */
+const FIX_LINK = "inline-flex items-center min-h-11 text-base font-medium tabular text-brand-orange-700 hover:underline underline-offset-4";
 
 const MOVEMENTS: { kind: MovementKind; label: string; hint: string;
                    sign: -1 | 1; icon: typeof Plus }[] = [
@@ -106,6 +110,10 @@ export default function DayEndPage() {
   const hotelName = useHotelName(hotelId);
   const qc = useQueryClient();
   const [step, setStep] = useState<Step>("overview");
+  /* The notes typed in Cash, kept here so Finalize and back does not empty
+     the grid (UXO-25). Null until something is typed: the saved count. Held
+     with the property and day it was typed for, so neither inherits it. */
+  const [typed, setTyped] = useState<{ at: string; counts: Record<number, string> } | null>(null);
 
   const day = useQuery({
     queryKey: ["day-end", hotelId],
@@ -185,7 +193,9 @@ export default function DayEndPage() {
 
       {step === "overview" && <Overview day={d} />}
       {step === "cash" && (
-        <CashStep hotelId={hotelId} day={d} onDone={refresh} />
+        <CashStep hotelId={hotelId} day={d} onDone={refresh}
+          typed={typed?.at === `${hotelId} ${d.businessDate}` ? typed.counts : null}
+          onType={(counts) => setTyped({ at: `${hotelId} ${d.businessDate}`, counts })} />
       )}
       {step === "finalize" && (
         <Finalize hotelId={hotelId} hotelName={hotelName} day={d} onDone={refresh}
@@ -436,18 +446,22 @@ function Overview({ day }: { day: DayEnd }) {
    The arithmetic somebody argues about, laid out as a sum rather
    than as a total, so the disagreement lands on a line and not on
    the answer. */
-function CashStep({ hotelId, day, onDone }: {
+function CashStep({ hotelId, day, onDone, typed, onType }: {
   hotelId: string; day: DayEnd; onDone: () => void;
+  /** What was typed, held by the page so a step change keeps it (UXO-25). */
+  typed: Record<number, string> | null; onType: (c: Record<number, string>) => void;
 }) {
   const closed = Boolean(day.closedAt);
 
   /* Seeded from the count that exists, so re-opening the step shows
      what was typed rather than an empty grid. */
-  const [counts, setCounts] = useState<Record<number, string>>(() => {
+  const counts = useMemo(() => {
+    if (typed) return typed;
     const seed: Record<number, string> = {};
     for (const d of day.cash.denominations) seed[d.value] = String(d.count);
     return seed;
-  });
+  }, [typed, day.cash.denominations]);
+  const setCounts = (update: (c: Record<number, string>) => Record<number, string>) => onType(update(counts));
   const [saving, setSaving] = useState(false);
 
   const counted = useMemo(
@@ -846,6 +860,7 @@ function Finalize({ hotelId, hotelName, day, onDone, onBack }: {
   const [why, setWhy] = useState(day.cash.varianceReason ?? "");
   const [kept, setKept] = useState("");
   const [closing, setClosing] = useState(false);
+  const [ask, setAsk] = useState<Ask | null>(null);
 
   if (day.closedAt) {
     return (
@@ -884,11 +899,21 @@ function Finalize({ hotelId, hotelName, day, onDone, onBack }: {
     setClosing(true);
     const res = await closeDay(hotelId, { varianceReason: why, keptCash: keptNum! });
     setClosing(false);
-    if (!res.ok) return toast.error("Not closed", res.reason);
+    if (!res.ok) return { refused: res.reason };
     toast.success("Day closed",
       `${dayAt(day.businessDate, hotelName)} is finalised.`);
     onDone();
+    return undefined;
   };
+
+  /* IT CANNOT BE UNDONE, so it asks first, with the figures (UXO-26). */
+  const confirmClose = () => setAsk({
+    title: `Close ${dayAt(day.businessDate, hotelName)}?`,
+    body: `Counted ${moneyPrecise(counted)}, kept ${moneyPrecise(keptNum ?? 0)}, to deposit `
+      + `${moneyPrecise(counted - (keptNum ?? 0))}. A closed day cannot be edited.`,
+    confirm: "Close the day",
+    onConfirm: close,
+  });
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -912,10 +937,27 @@ function Finalize({ hotelId, hotelName, day, onDone, onBack }: {
                     <AlertTriangle className="size-4 mt-0.5 shrink-0 text-warning-dark" />
                     {b.reason}
                   </p>
-                  {/* Named, so nobody hunts the floor for it. */}
-                  {b.detail && (
+                  {/* Named, so nobody hunts the floor for it - and each a
+                      way to its fix (UXO-24): an open bill opens on the
+                      Till, an uncleared table on Tables. */}
+                  {b.orders?.length ? (
+                    <p className="mt-1 pl-6 flex flex-wrap gap-x-4">
+                      {b.orders.map((o) => (
+                        <Link key={o.id} to={`/pos/${hotelId}/till?order=${o.id}`} className={FIX_LINK}>
+                          Open {o.orderNo} on the Till
+                        </Link>
+                      ))}
+                    </p>
+                  ) : b.detail && (
                     <p className="mt-1 pl-6 text-base font-medium tabular">
                       {b.detail}
+                    </p>
+                  )}
+                  {b.id === "uncleared_tables" && (
+                    <p className="pl-6">
+                      <Link to={`/pos/${hotelId}/tables`} className={FIX_LINK}>
+                        Clear them on Tables
+                      </Link>
                     </p>
                   )}
                 </li>
@@ -977,8 +1019,9 @@ function Finalize({ hotelId, hotelName, day, onDone, onBack }: {
             </p>
           )}
 
+          <AskDialog ask={ask} onClose={() => setAsk(null)} />
           <Button
-            onClick={close}
+            onClick={confirmClose}
             disabled={
               closing
               || day.blockers.length > 0

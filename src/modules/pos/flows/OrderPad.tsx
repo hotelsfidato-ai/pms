@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Minus, Trash2, WifiOff, Search } from "lucide-react";
+import { Plus, Minus, Trash2, WifiOff, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { money } from "@/lib/format";
 import { unitPriceOf, chosenLabels, priceWithAddons, nameWithAddons } from "@/modules/pos/lib/pricing";
@@ -9,15 +9,15 @@ import {
   draftTotal, draftCount, type Draft, type DraftLine,
 } from "@/lib/draft";
 import {
-  Button, Dialog, DialogContent, Input, Segmented, StatusPill, toast,
+  Button, Dialog, DialogContent, StatusPill, toast,
 } from "@/components/ui";
 import { DishDialog } from "@/modules/pos/flows/DishDialog";
 import { CustomiseDialog } from "@/modules/pos/flows/CustomiseDialog";
-import { getOrder, sendOrder, isBarSection, isBarDish, numberedAddonsQuery, tillMenuQuery, customInputs, type CustomAddon, type LineAddon, type MenuItem, type OrderLine } from "@/modules/pos/data/till";
+import { useMenuFilter } from "@/modules/pos/components/MenuFilter";
+import { getOrder, sendOrder, isBarDish, numberedAddonsQuery, tillMenuQuery, customInputs, type CustomAddon, type LineAddon, type MenuItem, type OrderLine } from "@/modules/pos/data/till";
 import { FunctionPicker } from "@/modules/pos/components/FunctionPicker";
 import { KotsSent } from "@/modules/pos/components/KotStation";
 import { ReadFailed } from "@/components/ui";
-import { useRole } from "@/lib/session";
 import { oneLinePerDish } from "@/modules/pos/lib/oneLinePerDish";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -90,11 +90,6 @@ export function OrderPad({
     }
   }, [justAdded]);
   useEffect(() => { if (!open) setJustAdded(null); }, [open]);
-  const [search, setSearch] = useState("");
-  /* D27-267: the menu in two - Restaurant and Bar - and one section at a
-     time when its button is tapped (tapped again, all of them). */
-  const [side, setSide] = useState<"restaurant" | "bar">("restaurant");
-  const [section, setSection] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [canKeep, setCanKeep] = useState(true);
@@ -122,6 +117,9 @@ export function OrderPad({
   /* The same dish sent in two rounds is one line (D27-353). */
   const sentDishes = oneLinePerDish((existing.data?.lines ?? []).filter((l) => l.kotStatus !== "pending"))
     .filter((l) => !l.voided && l.parentLineId === null && !l.packing);
+  const sentCount = sentDishes.reduce((n, d) => n + d.qty, 0);
+  /* Below lg the sent dishes are folded (UXO-17); read once, as the pad opens. */
+  const [wide] = useState(() => !window.matchMedia?.("(max-width: 1023px)").matches);
   const [eventChoice, setEventChoice] = useState<string | null | undefined>(undefined);
   useEffect(() => { if (!open) setEventChoice(undefined); }, [open]);
   const eventId = eventChoice !== undefined
@@ -166,28 +164,9 @@ export function OrderPad({
 
   const categories = menu.data ?? [];
 
-  /* Two tabs only when the menu has both sides: a hotel with no bar sees none.
-     Nor a Bar person (D27-324): the server gives them only what prints at the
-     bar, so the pad opens on all of it. */
-  const barOnly = useRole() === "bar";
-  const split = !barOnly && categories.some(isBarSection) && categories.some((c) => !isBarSection(c));
-  const onSide = useMemo(() => split
-    ? categories.filter((c) => isBarSection(c) === (side === "bar")) : categories,
-  [categories, split, side]);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return section ? onSide.filter((c) => c.id === section) : onSide;
-    /* A search looks across the whole menu, whichever tab is open. */
-    return categories
-      .map((c) => ({
-        ...c,
-        items: c.items.filter((i) =>
-          i.name.toLowerCase().includes(q)
-          || (i.shortCode ?? "").toLowerCase().includes(q)),
-      }))
-      .filter((c) => c.items.length > 0);
-  }, [categories, onSide, search, section]);
+  /* D27-267: search, Restaurant and Bar, one section at a time - the block
+     the Till and the Terminal share (UXO-14). */
+  const { filtered, controls } = useMenuFilter(categories);
 
   const total = draftTotal(lines);
   const count = draftCount(lines);
@@ -516,47 +495,7 @@ export function OrderPad({
           <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
             {/* ── The menu ───────────────────────────────────── */}
             <div className="min-w-0 order-2 lg:order-1">
-              <div className="relative mb-3">
-                <Search className="size-4 text-grey-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search the menu"
-                  className="pl-9"
-                />
-              </div>
-
-              {!search.trim() && (split || onSide.length > 1) && (
-                <div className="mb-4 space-y-3">
-                  {split && (
-                    <Segmented
-                      value={side}
-                      onChange={(v) => { setSide(v); setSection(null); }}
-                      options={[{ value: "restaurant", label: "Restaurant" }, { value: "bar", label: "Bar" }]}
-                    />
-                  )}
-                  {onSide.length > 1 && (
-                    <div className="flex gap-2 flex-wrap">
-                      {[{ id: null, name: "All" }, ...onSide].map((c) => (
-                        <button
-                          key={c.id ?? "all"}
-                          type="button"
-                          aria-pressed={section === c.id}
-                          onClick={() => setSection(section === c.id ? null : c.id)}
-                          className={cn(
-                            "press min-h-11 px-3.5 rounded-full border text-base font-medium cursor-pointer",
-                            section === c.id
-                              ? "border-brand-orange bg-brand-orange-50 text-brand-orange-700"
-                              : "border-grey-300 bg-white text-grey-700 hover:border-grey-400 hover:bg-grey-50",
-                          )}
-                        >
-                          {c.name}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+              {controls}
 
               {noMenu && (
                 <p className="text-sm text-grey-600 leading-relaxed">
@@ -579,12 +518,6 @@ export function OrderPad({
                   what="the menu"
                   onRetry={() => void menu.refetch()}
                 />
-              )}
-
-              {!noMenu && filtered.length === 0 && search.trim() && (
-                <p className="text-sm text-grey-600">
-                  Nothing on the menu matches “{search.trim()}”.
-                </p>
               )}
 
               <div className="space-y-5">
@@ -668,11 +601,16 @@ export function OrderPad({
               {/* THE TABLE'S DISHES ALREADY SENT (the owner's D27-291): a
                   thali at the table, and the guest wants one thing more -
                   Customise on it, and the add-on joins this round. */}
-              {sentDishes.length > 0 && (
-                <div className="mb-4">
-                  <p className="text-xs font-semibold text-grey-600 mb-1.5">
-                    Already sent
-                  </p>
+              {/* FOLDED ON A PHONE (UXO-17): there this column sits above the
+                  menu, and six sent dishes with their buttons and the KOTs
+                  pushed every dish to add several screens down. Open on a
+                  wide screen, where it is a column of its own. */}
+              {sentDishes.length > 0 ? (
+                <details open={wide} className="mb-4 group" data-pad-sent>
+                  <summary className="flex items-center gap-1.5 min-h-11 cursor-pointer list-none text-sm font-medium text-ink-900">
+                    <ChevronRight className="size-4 text-grey-500 transition-transform group-open:rotate-90" aria-hidden />
+                    {sentCount} {sentCount === 1 ? "dish" : "dishes"} already sent
+                  </summary>
                   <ul className="divide-y divide-grey-100 border-y border-grey-100">
                     {sentDishes.map((d) => (
                       <li key={d.id} className="flex items-center gap-2 py-1.5">
@@ -699,13 +637,14 @@ export function OrderPad({
                       </li>
                     ))}
                   </ul>
-                </div>
-              )}
-
-              {/* THE TABLE'S KOTS, printed again at the computer that
-                  prints each when a slip is lost (the owner's D27-324 (4),
-                  D27-329 (2)). */}
-              {orderId && (
+                  {/* THE TABLE'S KOTS, printed again at the computer that
+                      prints each when a slip is lost (the owner's D27-324
+                      (4), D27-329 (2)). */}
+                  {orderId && (
+                    <KotsSent hotelId={hotelId} orderId={orderId} lines={existing.data?.lines ?? []} className="mt-3" />
+                  )}
+                </details>
+              ) : orderId && (
                 <KotsSent hotelId={hotelId} orderId={orderId} lines={existing.data?.lines ?? []} className="mb-4" />
               )}
 

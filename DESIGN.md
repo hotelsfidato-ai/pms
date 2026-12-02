@@ -530,9 +530,11 @@ line or a split bar is plain SVG and CSS.
 - **Phone:** each row becomes a card (see Layout).
 
 ### Navigation
-- **Sidebar:** Fidato Black, white logo. Items in white at 65% on a
-  transparent row; hover 100% white on a 6% white wash; the current screen
-  white on a 10% white wash. Section labels a caption at 60% white,
+- **Sidebar:** Fidato Black, white logo. Text on navy has three steps
+  (`on-navy` white, `on-navy-muted` 72%, `on-navy-faint` 55%, about 6:1;
+  VIS-03, 25 November). Items in `on-navy-muted` on a transparent row;
+  hover 100% white on a 6% white wash; the current screen white on a 10%
+  white wash. Section labels a caption in `on-navy-faint`, in their own case,
   collapsible. "Find a screen" and "Collapse" sit at the foot.
 - **Top bar:** white, 56px, `grey-200` rule below: the menu button (under
   1024px), "Find a screen" with its Ctrl K hint, notifications and the
