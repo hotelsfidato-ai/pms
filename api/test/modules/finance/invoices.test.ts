@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { app } from "../../../src/server.ts";
 import { closePool } from "../../../src/db.ts";
+import { GST_STATES } from "../../../src/validate.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    TAX INVOICES AND FORM C
@@ -177,6 +178,33 @@ describe("issuing a tax invoice", () => {
     } finally {
       await db.end();
     }
+  });
+
+  it("carries the eZee invoice's facts: the bill's number, the channel's voucher, the recipient's State, when printed (lane I)", async () => {
+    const stay = await invoiceableStay();
+    const db = await admin();
+    try {
+      /* The channel's booking id, and a State recorded on both parties the
+         bill could be addressed to (this file's scratch database). */
+      await db.query("update reservations set ota_reference = $2 where id = $1", [stay, `${tag}-VOUCHER`]);
+      await db.query(
+        `insert into guest_documents (guest_id, state) select guest_id, 'Goa' from reservations where id = $1
+         on conflict (guest_id) do update set state = 'Goa'`, [stay]);
+      await db.query("update companies set state = 'Goa' where id = (select company_id from reservations where id = $1)", [stay]);
+    } finally {
+      await db.end();
+    }
+    const issued = (await (await call(`/5EL/stays/${stay}/invoice`, "POST")).json()) as { ok: boolean; number: string };
+    expect(issued.ok, JSON.stringify(issued)).toBe(true);
+    const got = (await (await call(`/5EL/invoices/${encodeURIComponent(issued.number)}`)).json()) as {
+      stay: { billNo: number; taVoucher: string | null } | null;
+      recipient: { gstin: string | null; state: string | null }; printedAt: string;
+    };
+    expect(got.stay!.billNo).toBeGreaterThanOrEqual(1);
+    expect(got.stay!.taVoucher).toBe(`${tag}-VOUCHER`);
+    /* A GSTIN's own State first; else the party's as recorded. */
+    expect(got.recipient.state).toBe(got.recipient.gstin ? GST_STATES[got.recipient.gstin.slice(0, 2)] : "Goa");
+    expect(got.printedAt).toMatch(/^\d{2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}$/);
   });
 
   it("does not treat tax as a taxable supply", async () => {

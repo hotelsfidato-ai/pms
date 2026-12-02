@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router";
 import * as apiModule from "@/lib/api";
 import { startSignedIn } from "@/test/app";
-import InvoicePage, { splitByLine } from "./pages/Invoice";
+import InvoicePage, { splitByLine, InvoiceSheet } from "./pages/Invoice";
 import type { InvoiceDetail } from "./data/billing";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -25,7 +25,7 @@ const INVOICE: InvoiceDetail = {
   supplier: { name: "5 Elements Akkalkot", address: "1 Ghat Road", city: "Akkalkot", state: "MH",
               gstin: "27ABCDE1234F1Z5", fssai: null, phone: "+91 2181 220 555", email: null,
               website: null, pan: "ABCDE1234F" },
-  recipient: { name: "Ravi Iyer", gstin: null, address: null },
+  recipient: { name: "Ravi Iyer", gstin: null, address: "4 Lake Road, Pune", state: "Maharashtra" },
   placeOfSupply: "MH", sacCode: "996311",
   lines: [line("Room 204 · 1 night", "room", 4000, 200), line("Discount", "discount", -500, -25)],
   taxableValue: 3500, cgst: { rate: 2.5, amount: 87.5 }, sgst: { rate: 2.5, amount: 87.5 },
@@ -33,7 +33,7 @@ const INVOICE: InvoiceDetail = {
   creditsInvoiceId: null, creditsNumber: null, reason: null, creditedBy: null, vatBill: null,
   stay: { reference: "FH-0007", grCardNo: 421, guest: "Ravi Iyer", roomType: "Deluxe", room: "204", adults: 2, children: 1,
           plan: "CP", nights: 1, arrival: "11 Oct 2026, 14:05", departure: "12 Oct 2026, 10:30",
-          source: "Walk-in", checkedInBy: "Meera", checkedOutBy: "Asha" },
+          source: "MakeMyTrip", checkedInBy: "Meera", checkedOutBy: "Asha", billNo: 1, taVoucher: "NH7006553" },
   payments: [{ date: "2026-10-11", description: "Received - UPI", amount: 3675 }],
 };
 
@@ -76,16 +76,40 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
     expect(printed).toEqual([["ORIGINAL FOR RECIPIENT", "DUPLICATE FOR SUPPLIER"]]);
     expect(document.querySelector("footer")!.textContent).toContain("1 Office Road");
 
-    expect(first().getByText(/PAN/).closest("p")!.textContent).toContain("ABCDE1234F");
-    expect(value("Booking ref")).toBe("FH-0007");
-    /* The registration card's number (D27-344). */
-    expect(value("G.R. card no")).toBe("421");
+    /* 1. The head as the hotel's eZee invoice's (lane I): GSTIN and PAN, the
+       address, then "Phone: …; E-mail: …; URL: …". */
+    const head = document.querySelector("[data-invoice-hotel]")!;
+    expect([...head.querySelectorAll("p")].map((p) => p.textContent)).toEqual([
+      "GSTIN No: 27ABCDE1234F1Z5, PAN: ABCDE1234F", "1 Ghat Road, Akkalkot, MH", "Phone: +91 2181 220 555",
+    ]);
+    /* 2. The facts, in the eZee invoice's order, left then right. */
+    const facts = [...first().getAllByRole("rowheader")].map((th) => th.textContent);
+    expect(facts).toEqual([
+      "Folio No. / Res No", "Invoice No", "Guest Name", "Bill To", "Company", "Bill To Address", "State",
+      "Bill To GSTIN No", "Source", "Place of supply",
+      "G.R. Card No", "Date of Invoice", "Room", "No of Person", "Rate Type", "No of Nights",
+      "Date of Arrival", "Date of Departure", "TA Voucher No",
+    ]);
+    expect(value("Folio No. / Res No")).toBe("1 / FH-0007");
+    expect(value("Invoice No")).toBe("5EL/2026-27/00021");
+    expect(value("Bill To Address")).toBe("4 Lake Road, Pune");
+    expect(value("State")).toBe("Maharashtra");
+    /* The place of supply with the hotel's GST state code (its GSTIN's first two). */
+    expect(value("Place of supply")).toBe("MH (27)");
+    expect(value("G.R. Card No")).toBe("421");
+    expect(value("Date of Invoice")).toBe("17 Oct 2026, 11:04");
     expect(value("Room")).toBe("Deluxe / 204");
-    expect(value("Persons")).toBe("2 adults · 1 child");
-    /* Who checked in and out: the washed strip of facts (D27-343). */
+    expect(value("No of Person")).toBe("2 (A) / 1 (C)");
+    expect(value("Date of Arrival")).toBe("11 Oct 2026, 14:05");
+    expect(value("TA Voucher No")).toBe("NH7006553");
+    /* 7. The foot: the currency, who checked in and out, who issued, printed;
+       the page's number is Chrome's, in the page's bottom margin. */
     const strip = (label: string) => first().getByText(label).parentElement!.textContent;
+    expect(strip("This invoice is in")).toBe("This invoice is in₹ (INR)");
     expect(strip("Reception (C/I)")).toBe("Reception (C/I)Meera");
     expect(strip("Cashier (C/O)")).toBe("Cashier (C/O)Asha");
+    expect(strip("Printed")).toMatch(/^Printed\d{2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}$/);
+    expect(document.querySelector("[data-invoice-sheet] style")!.textContent).toContain('counter(page) " of " counter(pages)');
 
     /* The discount's figure under Discount; the totals row is the invoice's own. */
     const cells = (tr: Element) => [...tr.querySelectorAll("td")].map((td) => td.textContent);
@@ -94,10 +118,48 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
     const total = document.querySelector("[data-invoice-line-total]")!;
     expect(cells(total).slice(1)).toEqual(["4,000.00", "500.00", "3,500.00", "87.50", "87.50", "0.00", "0.00"]);
 
-    const totals = document.querySelector("[data-invoice-totals]")!;
-    expect(within(totals as HTMLElement).getByText("Total").closest("tr")!.textContent).toContain("3,675.00");
-    expect(within(totals as HTMLElement).getByText("Balance").closest("tr")!.textContent).toContain("0.00");
+    /* 3. Each tax cell: its amount, its rate under it. */
+    const room = first().getByText("Room 204 · 1 night").closest("tr")!;
+    expect([...room.querySelectorAll("[data-tax-cell]")].map((td) => td.textContent)).toEqual(["100.002.50 %", "100.002.50 %"]);
+
+    /* 4. The words, the payments; the ladder, a dash where the system keeps no figure. */
+    expect(document.querySelector("[data-invoice-words]")!.textContent).toContain("Rupees");
     expect(document.querySelector("[data-invoice-payments]")!.textContent).toContain("Received - UPI");
+    const totals = document.querySelector("[data-invoice-totals]")!;
+    const ladder = [...totals.querySelectorAll("tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent))
+      .filter((r) => r.length === 2);
+    expect(ladder.map((r) => r[0])).toEqual([
+      "Total charges", "Total discount", "Total SGST", "Total CGST", "Total IGST", "Total other tax",
+      "Total balance transfer", "Total", "Flat discount", "Adjustment", "Total payable", "Total payment", "Balance",
+    ]);
+    const rung = (k: string) => ladder.find((r) => r[0] === k)![1];
+    expect(rung("Total other tax")).toContain("0.00");
+    expect(rung("Total balance transfer")).toBe("-");
+    expect(rung("Flat discount")).toBe("-");
+    expect(rung("Total payable")).toContain("3,675.00");
+    expect(rung("Balance")).toContain("0.00");
+
+    /* 5. Tax details, one row per tax and rate; 6. the remark (none on an invoice). */
+    const details = [...document.querySelector("[data-invoice-tax-details]")!.querySelectorAll("tbody tr")]
+      .map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
+    expect(details).toEqual([["SGST @ 2.50%", "3,500.00", "87.50"], ["CGST @ 2.50%", "3,500.00", "87.50"]]);
+    expect(document.querySelector("[data-invoice-remark]")!.textContent!.trim()).toBe("Remark:");
+  });
+
+  it("a credit note: its stored (negated) figures as stored, its reason as the Remark (FIN-39)", () => {
+    const note: InvoiceDetail = {
+      ...INVOICE, number: "5EL/2026-27/00022", creditsInvoiceId: "i-1", creditsNumber: "5EL/2026-27/00021",
+      reason: "Wrong rate", taxableValue: -3500, cgst: { rate: 2.5, amount: -87.5 }, sgst: { rate: 2.5, amount: -87.5 },
+      taxTotal: -175, total: -3675,
+    };
+    render(<MemoryRouter><InvoiceSheet data={note} hotelId="5EL" test={false} group={{ name: null, logo: null }} /></MemoryRouter>);
+    const cells = [...document.querySelector("[data-invoice-line-total]")!.querySelectorAll("td")].map((td) => td.textContent);
+    expect(cells.slice(1, 6)).toEqual(["-4,000.00", "-500.00", "-3,500.00", "-87.50", "-87.50"]);
+    const totals = document.querySelector("[data-invoice-totals]")!.textContent!;
+    expect(totals).toContain("Total payable-₹3,675.00");
+    expect(totals).not.toContain("Total payment");
+    expect(screen.getByText("Credit Note No")).toBeTruthy();
+    expect(document.querySelector("[data-invoice-remark]")!.textContent).toBe("Remark: Wrong rate");
   });
 
   it("splits each line's tax so the columns add up to the invoice's totals", () => {

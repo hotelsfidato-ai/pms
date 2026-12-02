@@ -52,16 +52,16 @@ describe("the printed proforma bill", () => {
       recipient: { name: "Acme Traders", gstin: "27AAPFU0939F1ZV", address: "4 Park Street, Pune" },
     })} />);
     const row = (label: string) => screen.getByText(label).closest("tr")!.textContent;
-    expect(row("Bill to")).toContain("Acme Traders");
+    expect(row("Bill To")).toContain("Acme Traders");
     expect(row("Company")).toContain("Acme Traders");
-    expect(document.querySelector("[data-bill-recipient-gstin]")!.textContent).toBe("GSTIN27AAPFU0939F1ZV");
-    expect(row("Bill to address")).toContain("4 Park Street, Pune");
+    expect(document.querySelector("[data-bill-recipient-gstin]")!.textContent).toBe("Bill To GSTIN No27AAPFU0939F1ZV");
+    expect(row("Bill To Address")).toContain("4 Park Street, Pune");
     unmount();
 
     /* The owner, 2 December: Company and GSTIN always printed; none, blank. */
     render(<BillPrint bill={bill()} />);
-    expect(row("Bill to")).toContain("A Guest");
-    for (const [label, r] of [["Company", "[data-bill-company]"], ["GSTIN", "[data-bill-recipient-gstin]"]] as const) {
+    expect(row("Bill To")).toContain("A Guest");
+    for (const [label, r] of [["Company", "[data-bill-company]"], ["Bill To GSTIN No", "[data-bill-recipient-gstin]"]] as const) {
       const tr = document.querySelector(r)!;
       expect(tr.querySelector("[data-doc-blank]"), label).not.toBeNull();
       expect(tr.textContent!.trim()).toBe(label);
@@ -178,7 +178,7 @@ describe("the proforma bill's lines and totals", () => {
     expect(line("Laundry")).toContain("27.00");
     /* 3,699.00 + 892.50 + 660.00 + 354.00: the lines come to the Total. */
     expect(3699 + 892.5 + 660 + 354).toBe(mixed.total);
-    expect(sheet()).toContain("Total₹5,605.50Paid₹1,001.00Balance due₹4,604.50");
+    expect(sheet()).toContain("Total payable₹5,605.50Paid₹1,001.00Balance due₹4,604.50");
   });
 });
 
@@ -198,14 +198,14 @@ describe("the proforma bill's night to be posted tonight", () => {
 
   it("shows it under Paid and counts it in the balance due", () => {
     render(<BillPrint bill={staying} />);
-    expect(sheet()).toContain("Total₹3,699.00Paid₹1,001.00"
+    expect(sheet()).toContain("Total payable₹3,699.00Paid₹1,001.00"
       + "To be posted tonight · Room 301 · 1 night, with GST 5%₹3,699.00Balance due₹6,397.00");
   });
 
   it("prints paid and the balance due when no night is to be posted tonight", () => {
     const { tonight: _none, ...settled } = staying;
     render(<BillPrint bill={settled} />);
-    expect(sheet()).toContain("Total₹3,699.00Paid₹1,001.00Balance due₹2,698.00");
+    expect(sheet()).toContain("Total payable₹3,699.00Paid₹1,001.00Balance due₹2,698.00");
     expect(sheet()).not.toContain("To be posted tonight");
   });
 });

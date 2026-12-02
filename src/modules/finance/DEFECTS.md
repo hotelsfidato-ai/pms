@@ -18,6 +18,24 @@ Nothing open.
 
 ## Fixed
 
+### FIN-39 · A printed credit note's stored totals read positive under negative lines - FIXED 2 December (lane I)
+
+**Found** - 2 December, by lane I drawing a credit note for the owner's eZee structure: a credit
+note's taxable value, CGST, SGST and total are stored negated (`invoices.ts`, "Every figure
+NEGATED"), and its lines are the bill's own positive postings. The sheet and the PDF put every
+figure through `sign()` (negate on a credit note) - right for the lines, wrong for the stored
+figures, which it negated a second time: the line total row read -3,293.95 beside a taxable
+value of 3,293.95, and the totals said "Total ₹3,458.65" under "Minus Three Thousand …" in words.
+No test drew a credit note with stored negative figures (the fixtures used positive ones).
+
+**What was done** - `sign()` only on what is summed from the lines (charges, discount, each line,
+the tax by rate); the stored figures print as stored, in `pages/Invoice.tsx` and
+`guest-messaging/invoiceDocument.ts`. `invoicePdf.test.ts` draws a credit note with negated stored
+figures and refuses "INR 4,200.00".
+
+**Rule** - a figure read from the invoice row carries its own sign; only a figure derived from the
+ledger lines takes the document's.
+
 ### FIN-38 · A refund before the last night was posted could leave that night unpaid - FIXED 16 October (the owner's D27-337 (a))
 
 **Found** - 14 October, by lane B on screen (its report, question 0): A5 Test More, 2 nights, the

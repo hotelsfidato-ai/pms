@@ -199,10 +199,18 @@ export interface InvoiceDetail {
     /** "09 Oct 2026, 14:05", or the booked day where the trail has no time. */
     arrival: string; departure: string; source: string | null;
     checkedInBy: string | null; checkedOutBy: string | null;
+    /** The bill's number on its stay, oldest first ("Folio No."); a tax invoice's only. */
+    billNo?: number | null;
+    /** The channel's own booking id ("TA Voucher No"); null: none. */
+    taVoucher?: string | null;
   } | null;
   /** Money received on this bill, refunds as negatives (D27-342). */
   payments?: { date: string; description: string; amount: number }[];
-  recipient: { name: string | null; gstin: string | null; address: string | null };
+  recipient: {
+    name: string | null; gstin: string | null; address: string | null;
+    /** The recipient's State: its GSTIN's, else the party's as recorded; null: blank. */
+    state?: string | null;
+  };
   /** The PROPERTY's state, always — IGST Act s.12(3)(b). */
   placeOfSupply: string | null;
   sacCode: string;

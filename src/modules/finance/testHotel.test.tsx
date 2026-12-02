@@ -95,6 +95,10 @@ beforeEach(() => { startSignedIn(); withDemoHotel(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("a real hotel's finance paper is unchanged", () => {
+  /* The sheet prints when it was printed (lane I): one moment, so the bytes hold. */
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 11, 2, 16, 28)); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it("the bill, byte for byte", async () => {
     const { container } = render(<BillPrint bill={bill} group={{ name: "Fidato Hotels", logo: null }} />);
     await expect(container.innerHTML).toMatchFileSnapshot("./__snapshots__/testHotel.real-bill.html");

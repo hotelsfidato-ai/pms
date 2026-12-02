@@ -8,6 +8,17 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-02 · The tax invoice in the structure of the hotel's eZee invoice, our design kept (lane I)
+
+**Asked for:** the owner, 2 December, with the eZee "FolioInvoice15" PDF: "Make sure the invoice follows this structure and format, as the current one is not looking that ok, but keep the overall design the same - just the structure follows from this."
+**Shipped:** `InvoiceSheet` (the tax invoice, the credit note, the proforma bill) top to bottom as eZee's: the masthead (logos, name, title, number, and the copy - ORIGINAL FOR RECIPIENT moved under the number); "GSTIN No: … , PAN: …", the address, "Phone: …; E-mail: …; URL: …"; the facts in eZee's order (Folio No. / Res No · Invoice No · Guest Name · Bill To · Company · Bill To Address · State · Bill To GSTIN No · Source · Place of supply with the hotel's GST state code · FSSAI | G.R. Card No · Date of Invoice · Room · No of Person "2 (A) / 1 (C)" · Rate Type · No of Nights · Date of Arrival · Date of Departure · TA Voucher No); the lines as before (each tax its amount over its rate); left: Total payable amount in words, the payments, the tax details; right: the ladder Total charges … Total other tax (computed: 0.00), Total balance transfer "-", Total, Flat discount "-", Adjustment 0.00, Total payable, Total payment, Balance; Remark (a credit note's reason); the foot strip "This invoice is in ₹ (INR)", Reception (C/I), Cashier (C/O), Issued by, Printed; "Page n of m" in the page's bottom margin (a named `@page invoice`, margins 8/10 mm); the signatures and the group's office as before. Business date left off (eZee has none; the law needs the date of issue). A credit note says Credit Note No / Date of Credit Note. API `invoiceFacts` adds `stay.billNo`, `stay.taVoucher` (reservations.ota_reference), `recipient.state` (the GSTIN's state, else the party's recorded state) and `printedAt`; no migration. `GST_STATES` moved to `api/src/validate.ts` (reservations' gstinFacts re-exports it).
+**Found:** FIN-39 - a credit note's stored totals printed positive under negative lines (negated twice); fixed in the sheet and the PDF.
+**Proved:** see the lane I report; PDFs in `.local/i/` (browser print and server PDF of a one-night company invoice, a two-night guest invoice with a restaurant charge and two payments, a credit note).
+**Left open:** the payment's reference (only an imported payment has one) needs `app.bill_payments` changed - a migration; per-copy page numbers (Chrome counts the whole print: a duplicate reads "Page 2 of 2"); pictures A4-18, A4-19, A4-19u, A5-P1 (Figure A4-21), A4-25, A5-T3, A17-55 stale.
+**Commits:** branch dec02/invoice-structure.
+
+---
+
 ## 2026-12-02 · Bills and invoices print in the Fidato Printer app, signatures with room, Company and GSTIN always (lane W)
 
 **Asked for:** the owner, 2 December: "The registration card and all the bills need to be A4 ... if I click Print in the app, it just prints. In the invoices, for the signature keep some space, with a labelled line to sign. And on the bill, the GSTIN and the company from the guest details are missing; if there are none, show them blank."

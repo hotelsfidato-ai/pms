@@ -45,7 +45,7 @@ describe("the proforma bill (FI-9, FI-16)", () => {
     const page = document.querySelector("[data-bill-print]")!;
     expect(page.textContent).not.toMatch(/Round off/);
     expect(page.textContent).not.toMatch(/6,157\.00/);
-    expect(screen.getAllByText("₹6,157.20").length).toBe(2);   // Total and Outstanding
+    expect(screen.getAllByText("₹6,157.20").length).toBe(3);   // Total, Total payable and Outstanding
   });
 
   it("names the town and state once", () => {
