@@ -714,6 +714,7 @@ export default function StayViewPage({ view }: {
                   {group.perDate.map((cell) => (
                     <div
                       key={cell.date}
+                      data-type-day={`${group.type}|${cell.date}`}
                       title={cell.held > 0 ? `${cell.available} free · ${cell.held} held for an allotment` : undefined}
                       className="grid grid-rows-[20px_16px] place-content-center text-center border-r border-grey-200 last:border-r-0"
                     >

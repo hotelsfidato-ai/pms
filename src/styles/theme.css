@@ -589,6 +589,29 @@
     }
   }
 
+  /* A BOOKING ARRIVING (lane A, the owner, 2 December): its bar, tile or
+     cells flash once, orange fading to their own colour, 600ms - an orange
+     layer over it that fades, so only opacity moves. `relative` here, in
+     this layer, gives way to any position the element already has.
+     Reduced motion: the colour alone, held 600ms by the class. */
+  .booking-flash {
+    position: relative;
+  }
+  .booking-flash::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: color-mix(in oklab, var(--color-brand-orange) 45%, transparent);
+    animation: fidato-fade-out 600ms var(--ease-out) forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .booking-flash::after {
+      animation: none !important;
+    }
+  }
+
   /* THE RESTAURANT'S TERMINAL AND THE KITCHEN'S WALL SCREEN (AppShell sets
      `data-motion="off"` there): an order is taken in seconds, tap after tap,
      so no dialog, menu or toast animates. The press stays. */

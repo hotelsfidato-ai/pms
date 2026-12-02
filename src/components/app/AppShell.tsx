@@ -16,6 +16,7 @@ import { TestHotelStripe, TestPrintWatermark } from "./TestHotel";
 import { PasswordDue } from "@/modules/admin";
 import { QuickBookingProvider } from "@/modules/reservations";
 import { Toaster, TooltipProvider } from "@/components/ui";
+import { useBookingArrivals } from "@/lib/useBookingArrivals";
 
 /* ══════════════════════════════════════════════════════════════════
    APP SHELL
@@ -33,6 +34,8 @@ export function AppShell() {
   /* The phone's bottom bar (2 December): not there, and not for somebody with
      the Restaurant alone, whose four screens are none of its. */
   const phoneBar = !fast && hasFrontOffice(role);
+  /* A booking arriving: the toast, the lists, the flash (lane A). */
+  useBookingArrivals();
 
   /* Safety net for a known Radix behaviour: a modal that unmounts while
      still open can leave `pointer-events: none` on <body>, which makes

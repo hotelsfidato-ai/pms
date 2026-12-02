@@ -3,6 +3,7 @@ import { streamSSE } from "hono/streaming";
 import type { PoolClient as Client } from "pg";
 import { withSession } from "../auth.ts";
 import { watch, isListening } from "../realtime.ts";
+import { can, type Role } from "../permissions.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE LIVE STREAM
@@ -36,6 +37,27 @@ async function hotelFor(client: Client, code: string): Promise<string | null> {
   return rows[0]?.id ?? null;
 }
 
+/* A BOOKING ARRIVING (the owner, 2 December; lane A). The notification names
+   only the reservation (migration "a booking arriving is announced"); this
+   reads it under the watcher's OWN session, so row level security and the
+   hotel decide, and sends the desk what its toast says - never a phone, an
+   email or an ID. A burst (a group, a file brought in) is read once: the ids
+   that arrive within BURST_MS, twenty at most, with the count. */
+const BURST_MS = 300;
+const BOOKINGS = `
+  select r.id::text, r.reference,
+         case when $3 then g.full_name end as guest,
+         r.check_in::text as arrival, r.check_out::text as departure,
+         rt.name as "roomType", app.stay_room(r.id) as room, r.source,
+         r.created_by is not distinct from app.current_user_id() as mine,
+         count(*) over ()::int as total
+    from reservations r
+    join guests g on g.id = r.guest_id
+    join room_types rt on rt.id = r.room_type_id
+   where r.hotel_id = $1 and r.id = any($2::uuid[])
+   order by r.created_at, r.reference
+   limit 20`;
+
 /** Long enough to be cheap, short enough to beat any idle timeout in
     front of it. nginx defaults to 60s; a proxy nobody told us about
     might be lower. */
@@ -50,10 +72,25 @@ live.get("/:code/live", async (c) => {
      under the caller's own session, so a code they may not see comes
      back null and this is a 404 — the same answer every other route
      gives, rather than an open stream that never sends anything. */
-  const hotelId = await withSession(c.get("subject"), (client) =>
-    hotelFor(client, c.req.param("code")),
-  );
-  if (!hotelId) return c.json({ error: "No such property." }, 404);
+  const place = await withSession(c.get("subject"), async (client, session) => {
+    const id = await hotelFor(client, c.req.param("code"));
+    if (!id) return null;
+    /* Who hears a booking arrive: the desk - whoever may make one (owner,
+       administrator, GM, hotel manager, front desk). A waiter or housekeeper
+       reads bookings to charge or clean a room, and is not told of each one.
+       The name only for a role that reads guests (D27-153). */
+    const role = session.isGroupAdmin ? "owner"
+      : (await client.query<{ role: Role }>(
+          "select role from staff_hotels where staff_id = $1 and hotel_id = $2",
+          [session.staffId, id])).rows[0]?.role ?? null;
+    return {
+      id,
+      desk: role !== null && can(role, "create", "reservation"),
+      names: role !== null && can(role, "view", "customer"),
+    };
+  });
+  if (!place) return c.json({ error: "No such property." }, 404);
+  const hotelId = place.id;
 
   /* SEC-21: one person, at most ten streams open at once - a desk PC's tabs,
      not thousands held for a day. The screen falls back to its poll. */
@@ -92,8 +129,28 @@ live.get("/:code/live", async (c) => {
       data: JSON.stringify({ live: isListening() }),
     });
 
+    let arrived: string[] = [];
+    const tellBookings = async () => {
+      const ids = arrived;
+      arrived = [];
+      const rows = await withSession(who, (client) =>
+        client.query(BOOKINGS, [hotelId, ids, place.names]).then((r) => r.rows))
+        .catch(() => []);
+      if (!alive || rows.length === 0) return;
+      const total = rows[0].total as number;
+      await stream.writeSSE({
+        event: "bookings",
+        data: JSON.stringify({ total, bookings: rows.map(({ total: _, ...b }) => b) }),
+      }).catch(() => { alive = false; });
+    };
+
     const unwatch = watch(hotelId, (topic) => {
       if (!alive) return;
+      if (topic.startsWith("booking:")) {
+        if (!place.desk) return;
+        if (arrived.push(topic.slice(8)) === 1) setTimeout(() => void tellBookings(), BURST_MS);
+        return;
+      }
       /* No await: this runs from the notification handler, and one slow
          socket must not hold up telling the other screens. */
       void stream
