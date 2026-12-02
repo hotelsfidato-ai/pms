@@ -578,7 +578,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>If you work at more than one property</h3>
   <ul>
     <li><b>Account menu.</b> Under <span class="ui">Property</span>, each property you may work in is listed; a tick marks the chosen one. Click another and <b>the same screen opens for that hotel</b>: the address, the lists and the business date change together. On one record (a guest's bill, one equipment item) you land on that hotel's matching list instead (In house, Equipment). If you may not open that screen at the other hotel, its first screen opens. On the Dashboard and in Settings, the screen stays and the property changes.</li>
-    <li><b>Dashboard.</b> A <span class="ui">Property</span> box at the top right picks which hotel the Dashboard's figures are for. It changes the Dashboard only; the rest of the system stays on the property it was on. The four tiles at the top then open that hotel's lists (A1.2).</li>
+    <li><b>Dashboard.</b> A <span class="ui">Property</span> box at the top right picks which hotel the Dashboard's figures are for. It changes the Dashboard only; the rest of the system stays on the property it was on. <span class="ui">New booking</span> beside it books at the property chosen there. The four tiles at the top then open that hotel's lists (A1.2).</li>
     <li><b>The owner and Admin.</b> <span class="ui">All properties</span>, in the <span class="ui">Across properties</span> section of the menu, shows every property on one page. Click a property's name to open its Rooms.</li>
   </ul>
 
@@ -800,6 +800,7 @@ figure.shot.phone img { max-width: 72mm; }
   <!-- A1.2 -->
   <h2 id="a1-2"><span class="n">A1.2</span>The Dashboard</h2>
   <p>The Dashboard shows the day at one look. Open it with <span class="ui">Dashboard</span> at the top of the menu. Read it from the top.</p>
+  <p>The orange <span class="ui">New booking</span> at the top right opens <span class="ui">Quick booking</span> for the property the Dashboard shows (A2.2); <span class="ui">N</span> on the keyboard does the same. Only those who may make a booking see it.</p>
 
   <h3>Today's work: four tiles</h3>
   <p>Each tile counts one job and opens its list. Its colour says what to do: <b>orange</b>, act now; <b>yellow</b>, due today; <b>white with a green tick</b>, done; <b>white</b>, nothing to do.</p>
@@ -1115,6 +1116,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li><span class="ui">Calendar</span> | <span class="ui">Rooms</span>: switch to the Calendar (A1.8). An open booking stays open.</li>
     <li><span class="ui">Room type</span> | <span class="ui">Floor</span>: group the tiles by room type or by floor (<span class="msg">“Ground floor”</span>, <span class="msg">“Floor 1”</span>…). The system remembers your choice on every device.</li>
     <li><span class="ui">Assign room</span>: give rooms to bookings that do not have one yet (chapter A3).</li>
+    <li><span class="ui">New booking</span>, the orange button: <span class="ui">Quick booking</span> (A2.2), for those who may make a booking. <span class="ui">N</span> on the keyboard does the same. The Calendar has the same controls.</li>
   </ul>
 
   <figure class="shot" id="fig-A1-11">
@@ -1151,7 +1153,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Move a week at a time with the arrows ‹ and › (<span class="ui">Previous week</span>, <span class="ui">Next week</span>). <span class="ui">Today</span> brings you back. To go further, click the date box beside the dates and pick a day: the chart starts on it (UXF-13, <span class="d">D27-400</span>).</li>
     <li>Point at a booking's bar to see the guest, the dates and nights, the price per night (or <span class="msg">“Complimentary”</span>) and, if you see bills, the balance.</li>
     <li>Click a bar to open the stay panel (A1.4).</li>
-    <li>Click an empty cell to start a booking for that room on that night: <span class="ui">New booking</span> opens with both filled in (chapter A2).</li>
+    <li>Click an empty cell to start a booking for that room on that night: <span class="ui">Quick booking</span> opens with the room, its type and the night filled in (A2.2). Its <span class="ui">More details</span> opens the full New booking page with the same. A free tile on <span class="ui">Rooms</span> still opens the full page, for a walk-in checked in at once (A2.5).</li>
   </ol>
 
   <h3>Reading the chart</h3>
@@ -1348,14 +1350,30 @@ figure.shot.phone img { max-width: 72mm; }
   <h2 id="a2-2"><span class="n">A2.2</span>A booking on the phone: the guest and the stay</h2>
   <p><span class="ui">New booking</span> is one page: <span class="msg">“One guest, one set of nights. Save it, give it a room, or check them in.”</span> The guest, the dates, the room and its price, the ID and an advance are on the page; the rest folds away. On the right, <span class="ui">The booking</span> adds it up as you type.</p>
 
+  <h3 id="a2-quick">Quick booking: the fastest way</h3>
+  <p>The orange <span class="ui">New booking</span> button at the top right of the <span class="ui">Dashboard</span>, the <span class="ui">Calendar</span> and <span class="ui">Rooms</span> opens <span class="ui">Quick booking</span> (the owner, 2 December 2026). On a keyboard, press <span class="ui">N</span> on those screens (not while typing in a box). On the Calendar, clicking an empty day of a room opens it on that room, its type and that night. On a phone it opens as a sheet from the bottom of the screen. Only those who may make a booking see the button.</p>
+  <ol class="steps">
+    <li>Set <span class="ui">Arrival</span>, <span class="ui">Nights</span> (the day they leave shows under it) and <span class="ui">Adults</span>. It starts as New booking does: today's business date, one night, two adults.</li>
+    <li>Choose the <span class="ui">Room type</span> (how many are left shows under it) and a <span class="ui">Room</span>, or leave <span class="ui">Assign later</span>.</li>
+    <li>Choose the <span class="ui">Rate plan</span>. The price a night and its tax show under it, from Rates. With no price on Rates the line says <span class="msg">“No price for …”</span> and the booking cannot be made here: set the price on Rates, or press <span class="ui">More details</span> and type the agreed rate.</li>
+    <li>Type the <span class="ui">Phone</span> first. A guest who has stayed before is found from it: press <span class="ui">Same person</span> and their name is filled in, and <span class="ui">Use this company</span> fills their last company. Otherwise type the <span class="ui">Full name</span>; the <span class="ui">Email</span> is optional.</li>
+    <li>Choose the <span class="ui">Booking source</span>: how the booking reached us.</li>
+    <li>For a company guest, switch on <span class="ui">Company guest (GST registered)</span> and type the GSTIN and company name (as below).</li>
+    <li>Under <span class="ui">Payment</span>, leave <span class="ui">None</span>, or choose <span class="ui">Advance</span> or <span class="ui">Full payment</span> (the total, tax in, is filled in) and how it was paid; <span class="ui">Add another way</span> splits it (Cash and UPI).</li>
+    <li>Read <span class="ui">Total, tax in</span> to the guest, then press <span class="ui">Book</span>. Until it can go, the line above the buttons says what is missing.</li>
+  </ol>
+  <p><span class="ui">Book</span> makes the same booking New booking makes, with the same checks. <span class="ui">Booked</span> then shows the booking number, the room given and the payment taken. <span class="ui">Add guest details</span> opens the guest's form (name, phone, email, nationality, address, and the booking's company) so the desk can book fast and complete the guest later; the ID is recorded at check-in. <span class="ui">Open the booking</span> opens it on All bookings.</p>
+  <p><span class="ui">More details</span> opens the full New booking page with everything typed in Quick booking already filled in, for anything Quick booking does not ask: children, several rooms, a typed rate, a discount, notes, Bill to company, the ID and Check in now. A hotel that needs more for every booking (an address, a market segment, a sales person, the expected arrival time) sends you there: <span class="msg">“This hotel needs … for a booking: use More details.”</span></p>
+
   <h3>To take a booking</h3>
   <ol class="steps">
-    <li>Open <span class="ui">New booking</span>. It opens on today's business date, one night, one room.</li>
+    <li>Open <span class="ui">New booking</span> from the menu, or <span class="ui">More details</span> in Quick booking. It opens on today's business date, one night, one room.</li>
     <li>Choose the <span class="ui">Salutation</span> (Mr, Ms, Mrs, Dr or None; the hotel's own default is chosen first) and type the name in <span class="ui">Full name</span>. The name is the only guest detail that must be typed.</li>
     <li>Type the <span class="ui">Phone</span>, and the <span class="ui">Email</span> if the guest gives one. If the system knows that phone or email, a line under them names the guest and how often they have stayed with the group, and asks <span class="msg">“same person?”</span>. Press <span class="ui">Same person</span> only if it is them (A10.6); nothing is joined until you do.</li>
     <li>Under <span class="ui">The guest</span>, leave <span class="ui">Normal guest</span> for a guest paying for themselves, a walk-in for one. Choose <span class="ui">Company guest (GST registered)</span> (on a phone, <span class="ui">Company guest</span>) if the guest wants the tax invoice in their company's name, and type its <span class="ui">GSTIN</span> and <span class="ui">Company name</span> (both needed) and the <span class="ui">Company address</span>. The stay's tax invoice is made out to that company; <b>the guest still pays at the desk</b>.
       <ul>
-        <li>A GSTIN already on <span class="ui">Companies and agents</span> says <span class="msg">“Found: … , on Companies and agents.”</span> and fills the name and address from its record.</li>
+        <li>Under a correct GSTIN, what the number itself says: the state, who holds it (Company, Individual, Firm/LLP, HUF, Trust, Government and so on) and the PAN, for example <span class="msg">“Maharashtra · Firm/LLP · PAN AAPFU0939F”</span>. Nothing is looked up for this. <span class="ui">Check on the GST portal</span> copies the GSTIN and opens the government's search page in a new tab: paste it there and type the portal's captcha yourself.</li>
+        <li>A GSTIN already on <span class="ui">Companies and agents</span> says <span class="msg">“Found: … , on Companies and agents.”</span> and fills the name and address from its record. One kept only on an earlier booking at any of your hotels fills the name and address from that booking: <span class="msg">“Known from an earlier booking as …”</span></li>
         <li>One that is not says <span class="msg">“This company is not on your list. Saving the booking adds it to Companies and agents.”</span> It is added with no credit; credit is given by the owner, an administrator or the GM (A10.4). For someone who may not add a company, the line says it is kept on this booking only.</li>
         <li>A company already on the list under the same name with another GSTIN is not changed; the booking keeps the GSTIN you typed.</li>
       </ul>

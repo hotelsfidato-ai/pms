@@ -53,6 +53,13 @@ export interface SalesPerson { id: string; name: string }
 /** % or ₹ off each night, one of the two (191); kept on Money › Discounts. */
 export interface RoomPromotion { id: string; name: string; percent: number | null; amount: number | null }
 
+/** A GSTIN the group already knows: the name and address it was kept with
+    (Companies and agents, else an earlier booking's guest company). Lane Q. */
+export interface KnownGstin { name: string; address: string | null; from: "company" | "booking" }
+export const findKnownGstin = async (hotelId: string, gstin: string): Promise<KnownGstin | null> =>
+  (await api<{ found: KnownGstin | null }>(
+    `/api/hotels/${hotelId}/known-gstin?gstin=${encodeURIComponent(gstin)}`)).found;
+
 export const listSalesPeople = (hotelId: string): Promise<SalesPerson[]> =>
   api<SalesPerson[]>(`/api/hotels/${hotelId}/sales-people`);
 

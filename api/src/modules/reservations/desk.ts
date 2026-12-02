@@ -99,6 +99,35 @@ desk.get("/:code/room-promotions", async (c) => {
   return body ? c.json(body) : c.json({ error: "No such property." }, 404);
 });
 
+/* ── A GSTIN the group already knows (lane Q, the owner's 2 December) ──
+   Typed on New booking or Quick booking: the name and address it was last
+   kept with - Companies and agents first, else the latest booking that
+   carried it as the guest's company, at any hotel this clerk may see (row
+   security on reservations). Nothing is written; an invalid GSTIN finds
+   nothing. The desk then checks it on the GST portal itself. */
+desk.get("/:code/known-gstin", async (c) => {
+  const gstin = (c.req.query("gstin") ?? "").trim().toUpperCase();
+  if (gstin.length !== 15 || gstinProblem(gstin)) return c.json({ found: null });
+  const body = await withSession(c.get("subject"), async (client) => {
+    if (!(await hotelFor(client, c.req.param("code")))) return null;
+    const { rows } = await client.query<{ name: string; address: string | null; from: "company" | "booking" }>(
+      `select name, address, "from" from (
+         (select co.name, nullif(concat_ws(', ', nullif(co.address_line, ''), nullif(co.city, ''),
+                 nullif(co.state, ''), nullif(co.pincode, '')), '') as address,
+                 'company' as "from", 0 as rank
+            from companies co where co.is_active and upper(co.gstin) = $1
+           order by lower(co.name) limit 1)
+         union all
+         (select r.guest_company_name, nullif(r.guest_company_address, ''), 'booking', 1
+            from reservations r
+           where upper(r.guest_company_gstin) = $1 and nullif(r.guest_company_name, '') is not null
+           order by r.created_at desc limit 1)
+       ) known order by rank limit 1`, [gstin]);
+    return { found: rows[0] ?? null };
+  });
+  return body ? c.json(body) : c.json({ error: "No such property." }, 404);
+});
+
 /* ── Confirming a booking that was waiting for the hotel ──────────────
    The whole booking: every room of its group that is still waiting, as it
    was made together. Anybody who may make a booking may confirm one (the

@@ -11,6 +11,16 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · New booking on the Dashboard (lane Q)
+
+**Asked for:** the owner, 2 December: a New booking button, the main action, on the Dashboard.
+
+**Shipped:** `pages/Dashboard.tsx`: reservations' `NewBookingButton` at the top right, beside the Property box, booking at the property the Dashboard shows; the N key. For `reservation: create` only.
+
+**Proved:** `dashboard.test.tsx` unchanged (lane Q's report).
+
+---
+
 ## 2026-12-02 · NC bills' items, links to the bill, search and sort on the server, a better Excel, a queue for files (lane R)
 
 **Asked for:** the owner on NC bills: "bill history should be linked", "convert the report in excel", an

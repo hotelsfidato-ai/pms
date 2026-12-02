@@ -9,3 +9,8 @@ export { confirmWaiting, viewVoucher, searchBookingsFor } from "./data/booking";
 export { CancelWaitingFlow } from "./flows/CancelWaitingFlow";
 /* A confirmed booking the guest cancelled, under its terms (BK-1). */
 export { CancelConfirmedFlow } from "./flows/CancelConfirmedFlow";
+/* Lane Q (the owner, 2 December): Quick booking. ONE opener for the app -
+   QuickBookingProvider in the app shell, useQuickBooking().open(start?) from
+   anywhere (lane N's phone bar and top bar too) - and the pages' primary
+   "New booking" button (Dashboard, Calendar, Rooms). */
+export { QuickBookingProvider, useQuickBooking, NewBookingButton, type QuickStart } from "./flows/QuickBooking";
