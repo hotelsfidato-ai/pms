@@ -6561,6 +6561,31 @@ copy will see of theirs.**
 
 ---
 
+### 487 · MINE: seven helper copies started from release 24, not from cp6 (2 December)
+
+The Agent tool's `isolation: worktree` made each helper's copy from 68e5eb02 (the tip the default branch
+points at), not from cp6's head: 61 commits behind - Waves 1-3, migrations 277-279, Amrapali's asks. Two
+helpers noticed and fast-forwarded themselves; five built on the old code. Lane M redid MOT-01..03 in a
+different way and its merge conflicted in theme.css, Menu.tsx, Overlays.tsx and Toast.tsx (its dialog
+keyframes brought back the `translate(-50%,-50%) scale()` that MOT-01 had removed). Caught at the first
+merge, before anything landed: the master aborted, and each lane merged cp6 into its own branch and
+reconciled its own intent. Cost about an hour. **The rule:** every helper brief starts with "run
+`git merge --ff-only cp6` (or `git merge cp6`) and check `git merge-base HEAD cp6` is cp6's head before any
+work", and the master checks each branch's merge-base before merging it.
+
+---
+
+### 486 · MINE: seven helpers at once ran the PC out of memory (2 December)
+
+Seven helpers built at once; four ran the whole web suite (about 15 vitest workers each) on top of dev
+servers and headless Chromes. Commit charge reached 40 of 43 GB with 1 GB free, and test runs died with
+"fork failed" while waiting for the database queue - each failure re-queued, so the queue grew. **The
+rule:** a helper runs vitest on the files it touched only, with `--maxWorkers=2`, stops its servers and
+Chrome as soon as it has seen the screen, and never runs the full suite; the master runs the full suite
+once, in the gates. More than four helpers at once: say so in each brief.
+
+---
+
 ### 485 · The local Postgres dies when a chat session ends (26 and 29 November)
 
 Twice the keeper-started Postgres stopped exactly when the master's chat session ended (pg.log: 0xC000026B, the
