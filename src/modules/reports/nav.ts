@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, FileText, BarChart3, Building2, CalendarCheck, ScrollText, ShieldCheck,
   BookOpen, Banknote, Boxes, ArrowLeftRight, PackageOpen, Trash2, ClipboardCheck, Hourglass,
-  Gauge, Truck, Refrigerator, Warehouse, Hotel, Wine, HandCoins, Ban, Wallet, Percent, Files,
+  Gauge, Truck, Refrigerator, Warehouse, Hotel, Wine, HandCoins, Ban, Wallet, Percent, Files, Scale,
 } from "lucide-react";
 import type { ServiceNavEntry } from "@/components/app/navigation";
 import { can, type Role } from "@/lib/permissions";
@@ -109,6 +109,12 @@ export const nav: ServiceNavEntry[] = [
     label: "Petty cash", to: "/reports/petty-cash", icon: Wallet, resource: "report",
     canSee: seesMoney,
     keywords: ["expenses", "paid out", "petty cash book", "bills"] },
+  /* The cash and the deposits, day by day (the owner, 2 December): read by who
+     reads Cash deposits - the server's CASH_RECONCILIATION (roleGate.ts). */
+  { section: "reports-money", order: 136,
+    label: "Cash reconciliation", to: "/reports/cash-reconciliation", icon: Scale, resource: "invoice",
+    canSee: (role) => can(role, "approve", "invoice") || role === "read_only",
+    keywords: ["cash deposits", "bank deposit", "deposit slip", "not yet banked", "short", "over"] },
   /* The Store and equipment (phase 3A): one search away, and in All reports. */
   { section: "reports-store", order: 145,
     label: "Store reports", to: STOCK_REPORTS_PATH, icon: Warehouse, resource: "stock",

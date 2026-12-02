@@ -46,6 +46,11 @@ const MONEY_REPORTS: readonly string[] = [
    screen's own read asks (roleGate SUPPLIER_DUES). The GST on their bills too. */
 const DUES_REPORTS: readonly string[] = ["supplier-dues", "tds", "supplier-statement", "input-tax-credit"];
 
+/* The cash reconciliation (the owner, 2 December): its screen is read by who reads
+   Cash deposits (roleGate CASH_RECONCILIATION); of them, who downloads reports and
+   holds `approve` on `invoice` - the owner, an administrator, the GM, the accountant. */
+const CASH_REPORTS: readonly string[] = ["cash-reconciliation"];
+
 /* Commission owed (D27-383): the screen asks `commission` view, so does the file. */
 const COMMISSION_REPORTS: readonly string[] = ["commission"];
 
@@ -113,7 +118,7 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
               )) as may
          from staff s where s.id = app.current_user_id() and s.is_active`,
       [hotel.id, isStoreReport(key) ? STORE_EXPORTERS
-        : DUES_REPORTS.includes(key)
+        : DUES_REPORTS.includes(key) || CASH_REPORTS.includes(key)
           ? REPORT_EXPORTERS.filter((r) => can(r as Role, "approve", "invoice"))
         : COMMISSION_REPORTS.includes(key)
           ? REPORT_EXPORTERS.filter((r) => can(r as Role, "view", "commission"))
@@ -125,6 +130,9 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
         status: 403 as const,
         error: DUES_REPORTS.includes(key)
           ? "What is owed to suppliers is for the owner, an administrator, the general manager "
+            + "or the accountant. Ask one of them."
+          : CASH_REPORTS.includes(key)
+          ? "The cash reconciliation is for the owner, an administrator, the general manager "
             + "or the accountant. Ask one of them."
           : isStoreReport(key)
           ? "Downloading the store's reports is for the owner, an administrator, the general manager, "

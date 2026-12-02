@@ -34,6 +34,8 @@ export interface Deposit {
   reversed: boolean;
   /** The latest photo of the bank's slip, if any. */
   slipId: string | null;
+  /** The lines written together share it: one slip, several days (2 December). */
+  batch: string;
 }
 
 export interface CashDeposits {
@@ -65,6 +67,11 @@ async function call(path: string, body: unknown): Promise<Result> {
 export const recordDeposit = (hotelId: string, input: {
   businessDate: string; amount: number; depositedOn: string; bank: string; slipNo: string;
 }) => call(`/api/hotels/${hotelId}/cash-deposits`, input);
+
+/** Several days' cash on one slip (the owner, 2 December): one line per day, all or none. */
+export const recordSlip = (hotelId: string, input: {
+  days: { businessDate: string; amount: number }[]; total: number; depositedOn: string; bank: string; slipNo: string;
+}) => call(`/api/hotels/${hotelId}/cash-deposits/slip`, input);
 
 export const reverseDeposit = (hotelId: string, id: string, reason: string) =>
   call(`/api/hotels/${hotelId}/cash-deposits/${id}/reverse`, { reason });

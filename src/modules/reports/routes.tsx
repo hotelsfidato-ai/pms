@@ -10,6 +10,7 @@ import {
 } from "@/modules/reports/pages/Statistics";
 import {
   CityLedgerPage, NoShowPage, LodgingTaxPage, SupplierDuesPage, PettyCashPage, TdsPage, SupplierStatementPage,
+  CashReconciliationPage,
   DuesByAgePage, CompanyStatementPage, CommissionPage,
 } from "@/modules/reports/pages/Ledgers";
 import { Gstr1Page, InputTaxCreditPage, GstAdvancesPage } from "@/modules/reports/pages/Gst";
@@ -71,6 +72,8 @@ export const routes = (
     <Route path="/reports/flr-daily" element={<RequireAccess path="/reports/flr-daily" resource="stock"><FlrDailyPage /></RequireAccess>} />
     <Route path="/reports/flr-monthly" element={<RequireAccess path="/reports/flr-monthly" resource="stock"><FlrMonthlyPage /></RequireAccess>} />
     {/* What we owe suppliers (D27-370): its own menu entry names the four. */}
+    {/* The cash and the deposits (the owner, 2 December): who reads Cash deposits, by its menu entry. */}
+    <Route path="/reports/cash-reconciliation" element={<RequireAccess path="/reports/cash-reconciliation" resource="invoice"><CashReconciliationPage /></RequireAccess>} />
     <Route path="/reports/supplier-dues" element={<RequireAccess path="/reports/supplier-dues" resource="invoice"><SupplierDuesPage /></RequireAccess>} />
     {/* D27-372: TDS by section and supplier, and one supplier's statement - the same four. */}
     <Route path="/reports/tds" element={<RequireAccess path="/reports/tds" resource="invoice"><TdsPage /></RequireAccess>} />

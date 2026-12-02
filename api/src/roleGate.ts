@@ -379,6 +379,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
      administrator and the GM; verify - the owner and the accountant. No grant
      in the matrix is exactly either, so the route asks. */
   [`POST ${H}/cash-deposits`]: own("finance/deposits.ts: owner, admin, GM"),
+  /* A collective slip, several days on one (the owner, 2 December): the same three. */
+  [`POST ${H}/cash-deposits/slip`]: own("finance/deposits.ts: owner, admin, GM"),
   [`POST ${H}/company-payments`]: COMPANY_PAYMENT,
   [`POST ${H}/company-payments/:id/reverse`]: COMPANY_PAYMENT_REVERSE,
   /* Money in the settings console (191, the owner's D27-259): the owner, an
@@ -880,6 +882,7 @@ const STORE_REPORTS = grant("stock", "export", "Reading the store's reports", ["
    equal to purchasing's DUES_ROLES by purchasingGrants.test.ts. Not the
    Inventory Manager, who records the bill but does not pay it. */
 const SUPPLIER_DUES = grant("invoice", "approve", "Reading what is owed to suppliers");
+const CASH_RECONCILIATION = grant("invoice", "approve", "Reading the cash reconciliation", ["read_only"]);
 const PRICES = see("rate", "prices");
 const SETUP = see("room_config", "the hotel's setup");
 const LAUNDRY = see("laundry", "laundry");
@@ -1076,6 +1079,10 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/reports/cashier-shift`]: MONEY_REPORT,
   /* The petty cash book (D27-370): money paid out, read as Cashier shift is. */
   [`GET ${H}/reports/petty-cash`]: MONEY_REPORT,
+  /* The cash reconciliation (the owner, 2 December): read by who reads Cash
+     deposits (finance/deposits.ts SEE) - `approve` on `invoice` is the owner,
+     an administrator, the GM and the accountant; the Viewer by name, as there. */
+  [`GET ${H}/reports/cash-reconciliation`]: CASH_RECONCILIATION,
   [`GET ${H}/reports/balances-by-source`]: MONEY_REPORT,
   /* D27-383: money owed by age and a statement of account, read as Company
      accounts is (D27-145); GST on advances is money taken, the same. */

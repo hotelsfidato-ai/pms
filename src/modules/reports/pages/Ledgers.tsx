@@ -229,6 +229,32 @@ export function PettyCashPage() {
   );
 }
 
+/* ── Cash reconciliation (the owner, 2 December) ─────────────────── */
+
+/* The cash taken, paid out, to deposit and deposited, day by day, the 1st of
+   the month to the business date or the days chosen. Closed days only: the
+   server stops at the day before the business date. */
+export function CashReconciliationPage() {
+  const [from, setFrom] = useState(monthOf(BUSINESS_DATE).from);
+  const [to, setTo] = useState(BUSINESS_DATE);
+  const ok = Boolean(from && to && from <= to);
+  return (
+    <DocumentReport
+      report="cash-reconciliation"
+      title="Cash reconciliation"
+      period={ok ? `${dateShort(from)} to ${dateShort(to)}` : "Choose the days"}
+      query={ok ? { from, asOn: to } : { from: BUSINESS_DATE, asOn: BUSINESS_DATE }}
+      what="the cash reconciliation"
+      controls={
+        <div className="flex flex-wrap items-center gap-2">
+          <Input type="date" aria-label="From" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+          <Input type="date" aria-label="To" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+        </div>
+      }
+    />
+  );
+}
+
 /* ── No Show ─────────────────────────────────────────────────────── */
 
 /* The owner's export for 25 August 2026 has no rows at all: the

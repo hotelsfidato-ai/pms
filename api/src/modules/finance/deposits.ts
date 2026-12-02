@@ -22,6 +22,12 @@ import { businessDateFor } from "../../businessDate.ts";
    accountant only; see - all of those and the Viewer; not reception. No
    single grant in the matrix is exactly these, so the routes decide them
    (roleGate.ts `own`).
+
+   A BANK HOLIDAY (the owner, 2 December): a deposit is day by day - one
+   day's cash, its own slip - or collective: several days on one slip, one
+   line per day under it, written together (POST .../cash-deposits/slip).
+   A slip is reversed and verified whole. The cash and the deposits side by
+   side: the cash reconciliation report (reports/builders/cashReconciliation.ts).
    ══════════════════════════════════════════════════════════════════ */
 
 export const deposits = new Hono<{ Variables: { subject: string } }>();
@@ -62,6 +68,44 @@ async function roleAt(client: Client, hotelId: string): Promise<string | null> {
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const cents = (n: number) => Math.round(n * 100) / 100;
+
+/* ONE SLIP, SEVERAL DAYS (the owner, 2 December: "if cash is not deposited
+   for 3 days it shows as a collective"). A slip covering several days is one
+   line per day, same slip number (163). The lines written together are one
+   slip: one statement, one transaction, so they share who recorded them and
+   `recorded_at` (a transaction's now()), which the database never lets
+   change (app.cash_deposit_verified_once). That is the slip's key - no
+   column of its own. A day-by-day deposit is a slip of one line. Reversals
+   written together (one reason) are one batch the same way. */
+const BATCH = `md5(concat_ws('|', d.reverses_id is null, d.recorded_by, d.recorded_at,
+                             d.slip_no, d.bank, d.deposited_on, d.reason))`;
+
+type SlipLine = {
+  id: string; d: string; reversal: boolean; verified: boolean; reversed: boolean; photo: boolean;
+};
+
+/** Every line of the slip that line `id` is on, locked, oldest day first; just
+    the line itself when it is a reversal. Empty: no such line here. */
+async function slipOf(client: Client, hotelId: string, id: string): Promise<SlipLine[]> {
+  const { rows } = await client.query<SlipLine>(
+    `select x.id::text, x.business_date::text as d, x.reverses_id is not null as reversal,
+            x.verified_at is not null as verified,
+            exists (select 1 from cash_deposits r where r.reverses_id = x.id) as reversed,
+            exists (select 1 from attachments a
+                     where a.hotel_id = x.hotel_id and a.subject_table = 'cash_deposits'
+                       and a.subject_id = x.id) as photo
+       from cash_deposits d
+       join cash_deposits x on x.hotel_id = d.hotel_id
+        and (x.id = d.id
+             or (d.reverses_id is null and x.reverses_id is null
+                 and (x.recorded_by, x.recorded_at, x.slip_no, x.bank, x.deposited_on)
+                   = (d.recorded_by, d.recorded_at, d.slip_no, d.bank, d.deposited_on)))
+      where d.id = $1::uuid and d.hotel_id = $2
+      order by x.business_date
+      for update of x`,
+    [id, hotelId]);
+  return rows;
+}
 
 export interface DepositDay {
   date: string;
@@ -147,9 +191,9 @@ deposits.get("/:code/cash-deposits", async (c) => {
       bank: string | null; slip_no: string | null; reverses_id: string | null;
       reason: string | null; recorded_by: string | null; recorded_at: string;
       verified_by: string | null; verified_at: string | null;
-      reversed: boolean; slip: string | null;
+      reversed: boolean; slip: string | null; batch: string;
     }>(
-      `select d.id::text, d.business_date::text as d, d.amount::text,
+      `select d.id::text, d.business_date::text as d, d.amount::text, ${BATCH} as batch,
               d.deposited_on::text, d.bank, d.slip_no, d.reverses_id::text, d.reason,
               coalesce(rs.full_name, rh.full_name) as recorded_by,
               app.hotel_clock(d.hotel_id, d.recorded_at, 'DD Mon, HH24:MI') as recorded_at,
@@ -180,7 +224,7 @@ deposits.get("/:code/cash-deposits", async (c) => {
         reversesId: r.reverses_id, reason: r.reason,
         recordedBy: r.recorded_by, recordedAt: r.recorded_at,
         verifiedBy: r.verified_by, verifiedAt: r.verified_at,
-        reversed: r.reversed, slipId: r.slip,
+        reversed: r.reversed, slipId: r.slip, batch: r.batch,
       })),
     };
   });
@@ -250,30 +294,93 @@ deposits.post("/:code/cash-deposits", async (c) => {
   return result ? c.json(reply(result), statusOf(result)) : c.json({ error: "No such property." }, 404);
 });
 
+/* A COLLECTIVE SLIP (the owner, 2 December): several days' cash banked on one
+   slip, after a bank holiday. One line per day, each its typed amount - the
+   screen offers the day's cash still to bank and the person accepts or types
+   it; nothing is filled in here - and they add up to the slip's total. One
+   statement, so all the days are written or none. */
+deposits.post("/:code/cash-deposits/slip", async (c) => {
+  type Body = { days?: unknown; total?: unknown; depositedOn?: string; bank?: string; slipNo?: string };
+  const input = await c.req.json<Body>().catch(() => ({}) as Body);
+  const days = Array.isArray(input.days) ? (input.days as { businessDate?: unknown; amount?: unknown }[]) : [];
+  if (!days.length) return c.json(refuse("Tick the days whose cash this slip banks."), 409);
+  for (const d of days) {
+    if (typeof d?.businessDate !== "string" || !ISO.test(d.businessDate)) {
+      return c.json(refuse("Which days' cash does this slip bank?"), 409);
+    }
+    if (typeof d.amount !== "number" || !Number.isFinite(d.amount) || d.amount <= 0) {
+      return c.json(refuse(`How much of ${d.businessDate}'s cash is on the slip?`), 409);
+    }
+  }
+  const lines = (days as { businessDate: string; amount: number }[])
+    .map((d) => ({ date: d.businessDate, amount: cents(d.amount) }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (new Set(lines.map((l) => l.date)).size !== lines.length) {
+    return c.json(refuse("A day is on the slip once."), 409);
+  }
+  const total = input.total;
+  if (typeof total !== "number" || !Number.isFinite(total) || total <= 0) {
+    return c.json(refuse("The slip's total, as printed on it."), 409);
+  }
+  /* In paise, so 0.1 + 0.2 is 0.30. */
+  const sum = lines.reduce((s, l) => s + Math.round(l.amount * 100), 0);
+  if (sum !== Math.round(total * 100)) {
+    return c.json(refuse(`The days add up to ${(sum / 100).toFixed(2)}, not the slip's ${cents(total).toFixed(2)}.`), 409);
+  }
+  if (!input.depositedOn || !ISO.test(input.depositedOn)) {
+    return c.json(refuse("On what date was it deposited?"), 409);
+  }
+  if (input.depositedOn < lines[lines.length - 1]!.date) {
+    return c.json(refuse("A deposit cannot be made before the day whose cash it banks."), 409);
+  }
+  const bank = input.bank?.trim();
+  const slipNo = input.slipNo?.trim();
+  if (!bank) return c.json(refuse("Which bank?"), 409);
+  if (!slipNo) return c.json(refuse("The slip number, as printed on the slip."), 409);
+
+  const result = await asRole(c.get("subject"), c.req.param("code"), RECORD, RECORDERS, async (client, hotelId, today) => {
+    const open = lines.find((l) => l.date >= today);
+    if (open) return refuse(`${open.date} is still open. Its cash is deposited once the night audit has closed it.`);
+    const { rows: closed } = await client.query<{ d: string }>(
+      `select distinct business_date::text as d from app.cash_to_deposit($1)
+        where business_date = any($2::date[])`,
+      [hotelId, lines.map((l) => l.date)]);
+    const shut = new Set(closed.map((r) => r.d));
+    const none = lines.find((l) => !shut.has(l.date));
+    if (none) return refuse(`No cash point closed on ${none.date}.`);
+
+    const { rows } = await client.query<{ id: string }>(
+      `insert into cash_deposits (hotel_id, business_date, amount, deposited_on, bank, slip_no, recorded_by)
+       select $1, t.d, t.a, $4::date, $5, $6, app.current_user_id()
+         from unnest($2::date[], $3::numeric[]) as t(d, a)
+       returning id::text`,
+      [hotelId, lines.map((l) => l.date), lines.map((l) => l.amount.toFixed(2)), input.depositedOn, bank, slipNo]);
+    /* Any line carries the slip's photo; the first is as good as another. */
+    return { ok: true as const, id: rows[0]!.id };
+  });
+  return result ? c.json(reply(result), statusOf(result)) : c.json({ error: "No such property." }, 404);
+});
+
+/* Reversing a line reverses its slip: every day on it, one reason, one
+   statement. A day-by-day deposit is a slip of one line, as before. */
 deposits.post("/:code/cash-deposits/:id/reverse", async (c) => {
   const input = await c.req.json<{ reason?: string }>().catch(() => ({}) as { reason?: string });
   const reason = input.reason?.trim();
   if (!reason) return c.json(refuse("Why is it being reversed? This is the line somebody asks about."), 409);
 
   const result = await asRole(c.get("subject"), c.req.param("code"), RECORD, RECORDERS, async (client, hotelId) => {
-    const { rows } = await client.query<{
-      business_date: string; amount: string; reverses_id: string | null; verified_at: string | null;
-    }>(
-      `select business_date::text, amount::text, reverses_id::text, verified_at::text
-         from cash_deposits where id = $1::uuid and hotel_id = $2 for update`,
-      [c.req.param("id"), hotelId]);
-    const d = rows[0];
-    if (!d) return refuse("No such deposit.");
-    if (d.reverses_id) return refuse("That line is itself a reversal.");
-    if (d.verified_at) return refuse("A verified deposit cannot be reversed.");
-    const { rows: done } = await client.query(
-      "select 1 from cash_deposits where reverses_id = $1::uuid", [c.req.param("id")]);
-    if (done.length) return refuse("That deposit is already reversed.");
+    const slip = await slipOf(client, hotelId, c.req.param("id"));
+    if (!slip.length) return refuse("No such deposit.");
+    if (slip[0]!.reversal) return refuse("That line is itself a reversal.");
+    if (slip.some((l) => l.verified)) return refuse("A verified deposit cannot be reversed.");
+    const left = slip.filter((l) => !l.reversed);
+    if (!left.length) return refuse("That deposit is already reversed.");
 
     await client.query(
       `insert into cash_deposits (hotel_id, business_date, amount, reverses_id, reason, recorded_by)
-       values ($1, $2::date, $3, $4::uuid, $5, app.current_user_id())`,
-      [hotelId, d.business_date, (-Number(d.amount)).toFixed(2), c.req.param("id"), reason]);
+       select hotel_id, business_date, -amount, id, $2, app.current_user_id()
+         from cash_deposits where id = any($1::uuid[])`,
+      [left.map((l) => l.id), reason]);
     return { ok: true as const };
   });
   return result ? c.json(reply(result), statusOf(result)) : c.json({ error: "No such property." }, 404);
@@ -299,32 +406,23 @@ deposits.post("/:code/cash-deposits/days/:date/explain", async (c) => {
 });
 
 deposits.post("/:code/cash-deposits/:id/verify", async (c) => {
+  /* A slip is verified whole: every day on it, against the one photo. */
   const result = await asRole(c.get("subject"), c.req.param("code"), VERIFY, "the owner or the accountant", async (client, hotelId, today) => {
-    const { rows } = await client.query<{
-      business_date: string; reverses_id: string | null; verified_at: string | null;
-      reversed: boolean; slip: boolean;
-    }>(
-      `select d.business_date::text, d.reverses_id::text, d.verified_at::text,
-              exists (select 1 from cash_deposits r where r.reverses_id = d.id) as reversed,
-              exists (select 1 from attachments a
-                       where a.hotel_id = d.hotel_id and a.subject_table = 'cash_deposits'
-                         and a.subject_id = d.id) as slip
-         from cash_deposits d where d.id = $1::uuid and d.hotel_id = $2 for update`,
-      [c.req.param("id"), hotelId]);
-    const d = rows[0];
-    if (!d) return refuse("No such deposit.");
-    if (d.reverses_id) return refuse("A reversal is not verified; the deposit it takes back was wrong.");
-    if (d.reversed) return refuse("That deposit was reversed. Verify the one entered again.");
-    if (d.verified_at) return refuse("That deposit is already verified.");
-    if (!d.slip) return refuse("Add the photo of the bank's slip first.");
-    const day = (await loadDays(client, hotelId, today)).find((x) => x.date === d.business_date);
-    if (day?.red) {
-      return refuse("That day's deposits differ from its cash to deposit, and nobody has explained "
-        + "why yet. It is verified once it is explained.");
+    const slip = await slipOf(client, hotelId, c.req.param("id"));
+    if (!slip.length) return refuse("No such deposit.");
+    if (slip[0]!.reversal) return refuse("A reversal is not verified; the deposit it takes back was wrong.");
+    if (slip.some((l) => l.reversed)) return refuse("That deposit was reversed. Verify the one entered again.");
+    if (slip.some((l) => l.verified)) return refuse("That deposit is already verified.");
+    if (!slip.some((l) => l.photo)) return refuse("Add the photo of the bank's slip first.");
+    const days = await loadDays(client, hotelId, today);
+    const red = slip.find((l) => days.find((x) => x.date === l.d)?.red);
+    if (red) {
+      return refuse(`${slip.length > 1 ? `${red.d}'s` : "That day's"} deposits differ from its cash to deposit, `
+        + "and nobody has explained why yet. It is verified once it is explained.");
     }
     await client.query(
       `update cash_deposits set verified_by = app.current_user_id(), verified_at = now()
-        where id = $1::uuid`, [c.req.param("id")]);
+        where id = any($1::uuid[])`, [slip.map((l) => l.id)]);
     return { ok: true as const };
   });
   return result ? c.json(reply(result), statusOf(result)) : c.json({ error: "No such property." }, 404);
