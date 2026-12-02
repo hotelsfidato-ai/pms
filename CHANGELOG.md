@@ -50,6 +50,32 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-03 · Release 28: the owner's evening list of 2 December, audited
+
+**Asked for:** the eZee-structured invoice (then polished: one logo, bold labels, compact addresses, A4, one page a
+copy); user IDs instead of email logins and People showing who can sign in here; the sidebar folded, opening on
+hover; ID by photo or scan for each guest; the training hotel sending messages marked DEMO; "record only" bookings
+that send nothing; the confirmation email showing the whole booking (eZee's model); cash deposits day by day or several
+days on one slip, and a cash reconciliation report; "run the audit".
+
+**Shipped** (lanes I, Z, Z2, U2, H, V, X, E, C, F2; release/r28 = 72ef4c14, website `index-CFeqXWQR.js`)
+- Migrations 287 (user IDs), 288 (record only, DEMO messages; was 289); 212 now adds "not a test of itself" only while no
+  hotel is one (the replay over a database with DEMO failed — would have failed live A5).
+- The release audit (four independent reviewers): 16 findings fixed, each with a test that failed first.
+
+**Found** — MEMORY 490 (the training hotel's server command), 491 (the migration replay over a training hotel).
+
+**Proved** — full gates on 72ef4c14: web 280/1,897; API 276/3,470; db 2,119 on 288; replay; PG16; restore 42; to minute.
+Earlier runs found: two snapshot lines (audit fix 2), the 212 replay (real), two shape tests, my replay test leaving
+state behind, a per-minute limit test crossing a minute (clock now held) — each fixed and rerun.
+
+**Left open** — pictures A8 onwards (and every desktop picture: the folded sidebar); releases 29-30 of the plan;
+the owner: GST "option to add" (meaning asked), online check-in hotels, All bookings' Rate column, REP-21.
+
+**Commits:** `e4acb555 … 72ef4c14`.
+
+---
+
 ## 2026-12-02 · Release 27: the owner's list of 2 December, the eZee-style structure, the hotels
 
 **Asked for:** NC bills linked to the bill, an item list, Excel; reports' work on the server "with a queue",

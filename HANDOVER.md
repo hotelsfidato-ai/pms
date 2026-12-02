@@ -48,6 +48,11 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **3 December, 02:45: RELEASE 28 READY AT 72ef4c14 (`release/r28`, copy `.claude/worktrees/release-r28`), website
+> `index-CFeqXWQR.js`. Release 27 is LIVE (checked read-only 2 Dec: 500aefdf, AMR/FXVM/DEMO only, DEMO made with the postgres
+> socket command). Gates green on 72ef4c14 (web 280/1,897, API 276/3,470, db 2,119 on 288, replay, PG16, restore, to minute).
+> Steps: `.local/release-28-steps.md` (N1-N2 n8n BEFORE A5; A1-A5; I1-I3 ID photo store + passwords; A6-A8).
+
 > **2 December, 18:55: RELEASE 27 IS NOW 500aefdf, website `index-2VWPfyAG.js`** — the 14:40 build (507faa6c) is
 > superseded: the owner added printing (Fidato Printer 1.2.0: desk documents inside the app, silent A4; signatures;
 > Company and GSTIN always printed; installer in `.local/printer-1.2.0`, steps P1-P4). Gates green on 500aefdf (web
