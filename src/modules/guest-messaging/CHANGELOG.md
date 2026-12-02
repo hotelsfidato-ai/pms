@@ -21,6 +21,14 @@ Work that touches the core or several services still goes in the root
 
 **Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Guest messages in the Front office's Guests group. Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.
 
+---
+
+## 2026-12-02 · A hidden hotel does nothing on its own (release 27, lane T)
+
+See `src/modules/admin/CHANGELOG.md`, 2026-12-02.
+
+- The guest-message sweep (`jobs.ts`, `dueFromDatabase`), the invoice sweep (`invoices.ts`, `invoicesOwed`) and the daily report emails (`reportEmails.ts`, `reportsOwed`) now act only for an open hotel: each query asks `app.hotel_is_open(hotel_id)` (migration 289), so a hotel hidden with `is_active = false` sends and pushes nothing. Proved in `api/test/modules/admin/trainingHotel.test.ts`.
+
 ## 2026-12-02 · Every voucher that goes is kept (lane S, the owner's 2 December)
 
 See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.

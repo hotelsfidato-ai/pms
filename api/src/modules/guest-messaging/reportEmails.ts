@@ -185,7 +185,9 @@ export async function reportsOwed(client: Client, hotelId: string | null = null)
             about_id, undo_id::text, corrected
        from app.daily_reports_due($1, $2::uuid) o
       /* Bar stock switched off (D27-367): its report is not sent. */
-      where not (o.report = 'bar-stock' and not app.module_enabled(o.hotel_id, 'bar_stock'))`, [MOST_ATTEMPTS, hotelId]);
+      where not (o.report = 'bar-stock' and not app.module_enabled(o.hotel_id, 'bar_stock'))
+        /* A hidden hotel (289) sends nothing. */
+        and app.hotel_is_open(o.hotel_id)`, [MOST_ATTEMPTS, hotelId]);
   return rows.map((r) => ({
     hotelId: r["hotel_id"] as string, hotelCode: r["hotel_code"] as string, hotelName: r["hotel_name"] as string,
     timezone: r["timezone"] as string, businessDate: r["business_date"] as string,

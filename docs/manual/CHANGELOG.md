@@ -2,6 +2,7 @@
 
 One line per chapter and picture set, in the order they were committed; the decision numbers are the owner's.
 
+- 2 Dec, A16 (release 27, lane T): A16.3's The training hotel - Fidato Training Hotel (DEMO), its own card with Open and Reset and no Re-copy, who may use it. Pictures stale: A16-03 and A16-21 if the retake shows the six hidden hotels' cards gone and the training hotel's card; no picture shows the training hotel yet.
 - 2 Dec, A4 and A5 (the leftovers of Waves 1-3): the Bill tab's Proforma bill, Split the bill and Change rate are under More, beside Add charge; every step that opens them says More first. Pictures stale: A4-04, A4-09b, every Bill tab picture showing the three as buttons, A5's Bill tab pictures.
 - 2 Dec, A2: New booking's reason under the buttons starts with the count when there is more than one problem ("3 things to fix · …"). No picture shows it.
 - 2 Dec, A10: a guest's row opens Guest 360 for the owner, Admin and GM (All bookings for the rest); the overlapping-stays box's Show only these. Picture stale: A10-01 (no button in the yellow box).

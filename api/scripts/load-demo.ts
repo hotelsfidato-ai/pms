@@ -36,8 +36,6 @@ import { ANCHOR, shift } from "./demoDate.ts";
    Run:  cd api && npx tsx scripts/load-demo.ts
    ══════════════════════════════════════════════════════════════════ */
 
-const CONNECTION = databaseForScript("load-demo");
-
 const HOTEL_CODE = "5EL";
 
 /* ── Vocabulary maps ─────────────────────────────────────────────── */
@@ -79,13 +77,13 @@ const TYPE_CODE: Record<string, string> = { Superior: "SUP", Deluxe: "DLX" };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+const say = (s: string) => console.log(`  ${s}`);
+
 /* ── Load ────────────────────────────────────────────────────────── */
 
 async function main() {
-  const client = new pg.Client({ connectionString: CONNECTION });
+  const client = new pg.Client({ connectionString: databaseForScript("load-demo") });
   await client.connect();
-
-  const say = (s: string) => console.log(`  ${s}`);
 
   try {
     /* The cleanup is its own transaction, deliberately.
@@ -249,6 +247,71 @@ async function main() {
     const hotelId = hotel!.id;
     say(`${property.name} (${HOTEL_CODE})`);
 
+    const { rows: [tillStaff] } = await client.query<{ id: string }>(
+      `select id from staff where email = 'owner@fidato.in'`,
+    );
+    await demoSetup(client, hotelId, tillStaff!.id);
+    const { availableNights, sold } = await demoTrading(client, hotelId);
+
+    /* ── Access ───────────────────────────────────────────────────
+       The demo staff already exist (db/tests/suite.sql). The owner is
+       a group admin and needs no grant; the Agra clerk gets one here
+       so there is somebody scoped to exactly this property. */
+    await client.query(
+      `insert into staff_hotels (staff_id, hotel_id, role)
+       select s.id, $1, 'front_desk' from staff s where s.email = 'agra@fidato.in'
+       on conflict do nothing`,
+      [hotelId],
+    );
+
+    await client.query("commit");
+    console.log();
+    say(`available room-nights 1–25 August: ${availableNights}`);
+    say(`room-nights sold 1–25 August: ${sold}`);
+    say(`occupancy: ${((sold / availableNights) * 100).toFixed(2)}%`);
+    say("matches the fixtures and the real Night Audit export ✓");
+
+    /* No guest left standing without a stay.
+    
+       `guests` has no hotel_id, so dropping the property cascades its
+       reservations and leaves the people behind. Eight reloads had put
+       279 rows behind a demo that promises 30, and nothing counted.
+       Verified here rather than trusted, because the cleanup is three
+       lines above and a cleanup nobody measures is one nobody knows
+       failed. */
+    const stranded = await client.query<{ n: string }>(
+      `select count(*)::text as n from guests g
+        where not exists (select 1 from reservations r
+                           where r.guest_id = g.id)`,
+    );
+    if (Number(stranded.rows[0]!.n) > 0) {
+      throw new Error(
+        `${stranded.rows[0]!.n} guests have no stay at any property. ` +
+          `Each reload leaks the previous set, and the Directory counts ` +
+          `them.`,
+      );
+    }
+  } catch (error) {
+    await client.query("rollback").catch(() => {});
+    throw error;
+  } finally {
+    await client.end();
+  }
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   THE DEMO'S SETUP AND ITS TRADING, into a hotel already made
+
+   Two halves because a test hotel's Reset clears the one and keeps the
+   other (app.test_hotel_classes): the training hotel (training-hotel.ts)
+   loads both when it is made and only the trading after a Reset. 5EL
+   above loads both, as it always has. Nothing below names 5EL.
+   ══════════════════════════════════════════════════════════════════ */
+
+/** The setup: GST rules, room types and rooms, the menu, the outlet and its floor. */
+export async function demoSetup(client: pg.Client, hotelId: string, outletStaffId: string) {
+
     /* ── GST, which a property cannot trade without ────────────────
        067 moved the rate out of `hotels.cgst_rate + sgst_rate` and into
        `tax_rules`, because one flat pair cannot express a rate that
@@ -292,21 +355,39 @@ async function main() {
       typeIds.set(type, rt!.id);
     }
 
-    const roomIds = new Map<string, string>();
     for (const room of roomInventory) {
-      const { rows: [r] } = await client.query<{ id: string }>(
+      await client.query(
         `insert into rooms (hotel_id, room_type_id, number, floor,
                             housekeeping_status)
-         values ($1, $2, $3, $4, $5) returning id`,
+         values ($1, $2, $3, $4, $5)`,
         [
           hotelId, typeIds.get(room.type), room.number, room.floor,
           HOUSEKEEPING[room.status] ?? "clean",
         ],
       );
-      roomIds.set(room.number, r!.id);
     }
     const sellable = roomInventory.filter((r) => r.status !== "out-of-service").length;
     say(`${roomInventory.length} rooms · ${sellable} sellable · 2 room types`);
+
+    await demoMenu(client, hotelId, outletStaffId);
+}
+
+/** The trading: blocks, guests, companies, the group, the stays and their
+    folios, housekeeping and occupancy - checked against the export before
+    the caller commits. */
+export async function demoTrading(client: pg.Client, hotelId: string) {
+    const typeIds = new Map((await client.query<{ name: string; id: string }>(
+      "select name, id::text from room_types where hotel_id = $1", [hotelId])).rows.map((r) => [r.name, r.id]));
+    const roomIds = new Map((await client.query<{ number: string; id: string }>(
+      "select number, id::text from rooms where hotel_id = $1", [hotelId])).rows.map((r) => [r.number, r.id]));
+    /* A test hotel's Reset leaves every room clean: the fixture's states
+       again. Nothing moves on a load straight after demoSetup. */
+    for (const room of roomInventory) {
+      await client.query(
+        `update rooms set housekeeping_status = $3
+          where hotel_id = $1 and number = $2 and housekeeping_status is distinct from $3`,
+        [hotelId, room.number, HOUSEKEEPING[room.status] ?? "clean"]);
+    }
 
     /* ── Room blocks — the availability curve ─────────────────────
        Room 308 is out of service, EXCEPT for 8–13 August, when the
@@ -604,17 +685,6 @@ async function main() {
     say(`${mine.length} reservations · ${assignments} assignments · ${postings} postings`);
     say(`${occupied.rowCount} rooms occupied on ${BUSINESS_DATE}`);
 
-    /* ── Access ───────────────────────────────────────────────────
-       The demo staff already exist (db/tests/suite.sql). The owner is
-       a group admin and needs no grant; the Agra clerk gets one here
-       so there is somebody scoped to exactly this property. */
-    await client.query(
-      `insert into staff_hotels (staff_id, hotel_id, role)
-       select s.id, $1, 'front_desk' from staff s where s.email = 'agra@fidato.in'
-       on conflict do nothing`,
-      [hotelId],
-    );
-
     /* ── Prove it reconciles, BEFORE committing ───────────────────
        This check first ran after the commit, so the first failing load
        reported drift and left the wrong data in the database anyway.
@@ -666,6 +736,37 @@ async function main() {
       );
     }
 
+    /* THE DAY MOVED WITH THE BOOKINGS (D27-193). A date left unshifted puts
+       the snapshot's arrivals off the business date, which is the owner's
+       "my booking is not in Arrivals" the other way round. */
+    const { rows: [due] } = await client.query<{ n: string }>(
+      `select count(*)::text as n from reservations
+        where hotel_id = $1 and check_in = (select business_date from hotels where id = $1)`,
+      [hotelId],
+    );
+    const snapshotDue = stays.filter((s) => s.hotelId === PROPERTY_ID && s.arrival === ANCHOR).length;
+    if (Number(due!.n) !== snapshotDue) {
+      throw new Error(
+        `${due!.n} bookings arrive on the business date ${BUSINESS_DATE}; the snapshot has ` +
+          `${snapshotDue} arriving on ${ANCHOR}. A date did not move with the demo. ` +
+          `Nothing was committed.`,
+      );
+    }
+
+    if (sold !== 132) {
+      throw new Error(
+        `Calibration drift: Postgres says ${sold} room-nights sold in the PTD ` +
+          `window, the fixtures and the real Night Audit say 132. The load is ` +
+          `not a faithful copy, so CP9 cannot tell a transport bug from a data ` +
+          `one. Nothing was committed.`,
+      );
+    }
+
+    return { availableNights, sold };
+}
+
+/** The menu, one dish with variations and sides, the outlet and its floor. */
+async function demoMenu(client: pg.Client, hotelId: string, outletStaffId: string) {
     /* ── A menu to sell from ──────────────────────────────────────────
        Here and NOT in a migration, for the same reason the guest names
        are here: these are invented. Nobody has seen Sattva's card, so
@@ -782,14 +883,11 @@ async function main() {
        carry an api_key_hash because a machine authenticates with one;
        this one has none, because the people using it authenticate as
        themselves. That is the difference between the two doors. */
-    const { rows: [tillStaff] } = await client.query<{ id: string }>(
-      `select id from staff where email = 'owner@fidato.in'`,
-    );
     await client.query(
       `insert into pos_outlets (hotel_id, code, name, category, staff_id)
        values ($1,'REST','Fidato Restaurant','food',$2)
        on conflict (hotel_id, code) do nothing`,
-      [hotelId, tillStaff!.id],
+      [hotelId, outletStaffId],
     );
 
 
@@ -831,65 +929,6 @@ async function main() {
       }
     }
 
-    /* THE DAY MOVED WITH THE BOOKINGS (D27-193). A date left unshifted puts
-       the snapshot's arrivals off the business date, which is the owner's
-       "my booking is not in Arrivals" the other way round. */
-    const { rows: [due] } = await client.query<{ n: string }>(
-      `select count(*)::text as n from reservations
-        where hotel_id = $1 and check_in = (select business_date from hotels where id = $1)`,
-      [hotelId],
-    );
-    const snapshotDue = stays.filter((s) => s.hotelId === PROPERTY_ID && s.arrival === ANCHOR).length;
-    if (Number(due!.n) !== snapshotDue) {
-      throw new Error(
-        `${due!.n} bookings arrive on the business date ${BUSINESS_DATE}; the snapshot has ` +
-          `${snapshotDue} arriving on ${ANCHOR}. A date did not move with the demo. ` +
-          `Nothing was committed.`,
-      );
-    }
-
-    if (sold !== 132) {
-      throw new Error(
-        `Calibration drift: Postgres says ${sold} room-nights sold in the PTD ` +
-          `window, the fixtures and the real Night Audit say 132. The load is ` +
-          `not a faithful copy, so CP9 cannot tell a transport bug from a data ` +
-          `one. Nothing was committed.`,
-      );
-    }
-
-    await client.query("commit");
-    console.log();
-    say(`available room-nights 1–25 August: ${availableNights}`);
-    say(`room-nights sold 1–25 August: ${sold}`);
-    say(`occupancy: ${((sold / availableNights) * 100).toFixed(2)}%`);
-    say("matches the fixtures and the real Night Audit export ✓");
-
-    /* No guest left standing without a stay.
-    
-       `guests` has no hotel_id, so dropping the property cascades its
-       reservations and leaves the people behind. Eight reloads had put
-       279 rows behind a demo that promises 30, and nothing counted.
-       Verified here rather than trusted, because the cleanup is three
-       lines above and a cleanup nobody measures is one nobody knows
-       failed. */
-    const stranded = await client.query<{ n: string }>(
-      `select count(*)::text as n from guests g
-        where not exists (select 1 from reservations r
-                           where r.guest_id = g.id)`,
-    );
-    if (Number(stranded.rows[0]!.n) > 0) {
-      throw new Error(
-        `${stranded.rows[0]!.n} guests have no stay at any property. ` +
-          `Each reload leaks the previous set, and the Directory counts ` +
-          `them.`,
-      );
-    }
-  } catch (error) {
-    await client.query("rollback").catch(() => {});
-    throw error;
-  } finally {
-    await client.end();
-  }
 }
 
 /**

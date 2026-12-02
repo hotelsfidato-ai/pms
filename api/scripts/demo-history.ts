@@ -37,8 +37,6 @@ import { shift } from "./demoDate.ts";
    the hardest to notice — the figures simply look better.
    ══════════════════════════════════════════════════════════════════ */
 
-const CONNECTION = databaseForScript("demo-history");
-
 const TAG = "DH";
 
 /* Deterministic. A demo that shuffles every load is one where a
@@ -73,7 +71,7 @@ const SOURCES = [
 interface Made { guests: number; stays: number; postings: number }
 
 async function main() {
-  const client = new pg.Client({ connectionString: CONNECTION });
+  const client = new pg.Client({ connectionString: databaseForScript("demo-history") });
   await client.connect();
   const say = (s: string) => console.log(`  ${s}`);
 
@@ -400,11 +398,16 @@ async function fill(
    order — because that is the state that explains why "Send to the
    kitchen" exists.
    ══════════════════════════════════════════════════════════════════ */
-async function fillRestaurant(client: pg.Client) {
+/* The training hotel (training-hotel.ts) sets its own table the same way:
+   its code, its own tag on the order numbers (this script's clear removes
+   every DH- order), and the person who opened them. */
+export async function fillRestaurant(
+  client: pg.Client, code = "5EL", tag = TAG, staffId: string | null = null,
+) {
   const rand = seeded(9001);
 
   const { rows: hotel } = await client.query<{ id: string; bd: string }>(
-    `select id, business_date::text as bd from hotels where code = '5EL'`);
+    `select id, business_date::text as bd from hotels where code = $1`, [code]);
   if (!hotel[0]) return { orders: 0, onThePass: 0 };
   const hotelId = hotel[0].id;
 
@@ -413,7 +416,7 @@ async function fillRestaurant(client: pg.Client) {
     [hotelId]);
   if (!outlet[0]) return { orders: 0, onThePass: 0 };
 
-  const { rows: staff } = await client.query<{ id: string }>(
+  const { rows: staff } = staffId ? { rows: [{ id: staffId }] } : await client.query<{ id: string }>(
     `select s.id from staff s join staff_hotels sh on sh.staff_id = s.id
       where sh.hotel_id = $1 and s.is_active limit 1`, [hotelId]);
   if (!staff[0]) return { orders: 0, onThePass: 0 };
@@ -423,6 +426,7 @@ async function fillRestaurant(client: pg.Client) {
   }>(
     `select id, name, price::text, tax_rate::text as tax
        from pos_menu_items where hotel_id = $1 and is_active
+        and tax_rate is not null /* a Bar dish follows its section (training-hotel.ts) */
       order by name`, [hotelId]);
   if (items.length === 0) return { orders: 0, onThePass: 0 };
 
@@ -456,7 +460,7 @@ async function fillRestaurant(client: pg.Client) {
           status, order_type, opened_by, covers)
        values ($1,$2,$3,$4,$8,$5::date,'open','dine_in',$6,$7)
        returning id`,
-      [hotelId, outlet[0].id, `${TAG}-${String(made).padStart(3, "0")}`,
+      [hotelId, outlet[0].id, `${tag}-${String(made).padStart(3, "0")}`,
        label, hotel[0].bd, staff[0].id, 2 + Math.floor(rand() * 4),
        table?.id ?? null]);
 
