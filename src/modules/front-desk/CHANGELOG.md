@@ -11,6 +11,15 @@ project, still goes in the root `CHANGELOG.md`.
 ## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
 
 **Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Rooms and Calendar are the Front office's Rooms group; Arrivals, In house and Walk-ins its Bookings group; Due out also answers to "departures". Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.
+## 2026-12-02 · New booking on Rooms and the Calendar; an empty Calendar night opens Quick booking (lane Q)
+
+**Asked for:** the owner, 2 December: a New booking button, the page's main action, on the Calendar and Rooms.
+
+**Shipped:** `pages/StayView.tsx`: reservations' `NewBookingButton` in the head (the one primary; Assign room stays secondary), and an empty Calendar cell calls `useQuickBooking().open({ room, date })` (falls back to the one page outside the shell). A free tile on Rooms still opens the one page (the walk-in, checked in at once).
+
+**Proved:** `refusedControls.test.tsx` and the board tests unchanged (lane Q's report).
+
+---
 
 ## 2026-12-02 · Fits a small monitor: less bulk, clearer headings (lane U)
 

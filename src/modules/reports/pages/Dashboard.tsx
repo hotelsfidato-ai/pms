@@ -22,6 +22,7 @@ import {
   InfoButton, IconChip, Rings, AnchorGauge, ReadFailed, readError,
 } from "@/components/ui";
 import { StartHere } from "@/components/app/StartHere";
+import { NewBookingButton } from "@/modules/reservations";
 import { SetupStillToDo } from "@/modules/admin";
 import type { TermKey } from "@/lib/glossary";
 import { BUSINESS_DATE } from "@/data/repositories";
@@ -269,7 +270,8 @@ export default function DashboardPage() {
             </>
           )
           : "No property to show yet."}
-        actions={hotels.length > 1 ? (
+        actions={<>
+          {hotels.length > 1 && (
           <label className="flex items-center gap-2 text-sm text-grey-600">
             <span className="hidden sm:inline">Property</span>
             <NativeSelect
@@ -284,7 +286,10 @@ export default function DashboardPage() {
               ))}
             </NativeSelect>
           </label>
-        ) : undefined}
+          )}
+          {/* The page's one primary (lane Q): New booking for this property, the N key. */}
+          <NewBookingButton hotelId={code} />
+        </>}
       />
 
       <StartHere className="mb-5" />

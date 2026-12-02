@@ -41,7 +41,7 @@ export interface Booked {
 
 /* PAID IN FULL OR AN ADVANCE (the owner, 2 December): said from the amounts,
    the balance only where the booking's total is known. */
-function paidWords(a: { amount: number; total?: number | null; ways?: string }): string {
+export function paidWords(a: { amount: number; total?: number | null; ways?: string }): string {
   const how = a.ways ? ` (${a.ways})` : "";
   const total = a.total ?? null;
   if (total !== null && a.amount >= total) {

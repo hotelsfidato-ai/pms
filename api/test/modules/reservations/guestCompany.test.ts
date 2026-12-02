@@ -189,6 +189,29 @@ describe("New booking's guest company", () => {
   });
 });
 
+/* Lane Q (the owner, 2 December): a GSTIN typed on New booking or Quick
+   booking fills the name and address where the group already knows it.
+   After the cases above: GOOD is on Companies and agents (Acme Traders, the
+   owner's booking added it); OTHER is only on the manager's booking. */
+describe("a GSTIN the group already knows (lane Q)", () => {
+  const known = async (gstin: string, who = manager) => {
+    const res = await call(who, "GET", `/known-gstin?gstin=${encodeURIComponent(gstin)}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    return ((await res.json()) as { found: { name: string; address: string | null; from: string } | null }).found;
+  };
+
+  it("finds Companies and agents first, else the latest booking that carried it", async () => {
+    expect(await known(GOOD.toLowerCase())).toMatchObject({ name: "Acme Traders", from: "company" });
+    expect(await known(OTHER)).toEqual({ name: `${TAG} Manager Co`, address: null, from: "booking" });
+  });
+
+  it("finds nothing for a GSTIN nobody kept, or one that is not a GSTIN, and writes nothing", async () => {
+    expect(await known("36ZZZPQ9876Z1ZA")).toBeNull();
+    expect(await known(BAD_CHECK)).toBeNull();
+    expect(await known("not one")).toBeNull();
+  });
+});
+
 describe("a returning guest's last company (D27-372)", () => {
   it("is offered with the suggestion: their most recent booking that had one", async () => {
     /* A phone of this run's own, so a re-run starts with nobody on it. */

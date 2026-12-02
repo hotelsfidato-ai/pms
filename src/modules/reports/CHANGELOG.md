@@ -14,6 +14,15 @@ Work that touches the core or several services still goes in the root
 ## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
 
 **Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Every report in the Reports place's groups (Front office, Statistics, Money, Tax, Restaurant, Store and equipment), listed there; Store reports stays off the menu. The Dashboard stays first in Home. Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.
+## 2026-12-02 · New booking on the Dashboard (lane Q)
+
+**Asked for:** the owner, 2 December: a New booking button, the main action, on the Dashboard.
+
+**Shipped:** `pages/Dashboard.tsx`: reservations' `NewBookingButton` at the top right, beside the Property box, booking at the property the Dashboard shows; the N key. For `reservation: create` only.
+
+**Proved:** `dashboard.test.tsx` unchanged (lane Q's report).
+
+---
 
 ## 2026-12-02 · NC bills' items, links to the bill, search and sort on the server, a better Excel, a queue for files (lane R)
 

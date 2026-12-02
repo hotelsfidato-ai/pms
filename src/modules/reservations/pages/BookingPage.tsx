@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, type ReactNode } from "react";
-import { useQuery, useQueries, useQueryClient } from "@tanstack/react-query";
-import { useParams, useSearchParams } from "react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useParams, useSearchParams } from "react-router";
 import { Plus, Trash2, AlertTriangle, ListPlus, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { LeaveGuard } from "@/components/app/LeaveGuard";
@@ -14,7 +14,7 @@ import {
   Input, NativeSelect, Skeleton, toast, Checkbox, Segmented, Switch, Textarea, Combobox,
 } from "@/components/ui";
 import { listAllRooms, getModules } from "@/data/repositories";
-import { getInventory, getTariff, type Tariff } from "@/modules/inventory";
+import { getInventory } from "@/modules/inventory";
 import { createBooking } from "@/modules/reservations/data/groups";
 import { listOf } from "@/modules/front-desk";
 import {
@@ -24,15 +24,20 @@ import {
 import { fetchLeadForBooking } from "@/modules/leads";
 import { BookedCard, type Booked } from "@/modules/reservations/flows/BookedCard";
 import { KeepListDialog } from "@/modules/reservations/flows/KeepListDialog";
+import { GuestCompanyFields } from "@/modules/reservations/flows/GuestCompanyFields";
+import type { QuickCarry } from "@/modules/reservations/flows/QuickBooking";
 import {
   listCompanies, listBookingSources, ReturningGuest,
   GuestIdFields, guestIdState, guestIdPayload, deskGuestId, type GuestId,
 } from "@/modules/guests";
 import {
-  getRateBeforeGst, getTaxRate, listBillingCompanies, settle,
+  listBillingCompanies, settle,
   MoreWays, waysPayload, waysProblem, waysTotal, waysWords, type WayLine,
 } from "@/modules/finance";
-import { getAllotment, getContractTariff, listCompanyRecords, type ContractTariff } from "@/modules/contracts";
+import { getAllotment, listCompanyRecords } from "@/modules/contracts";
+import {
+  PLANS, newLine, addDays, nightsBetween, afterDiscount, useQuotes, bookingBill, type Line, type Quote,
+} from "@/modules/reservations/flows/bookingPrice";
 import { listWaitlist } from "@/modules/reservations/data/waitlist";
 import { WaitlistDialog } from "@/modules/reservations/flows/WaitlistDialog";
 import { can } from "@/lib/permissions";
@@ -73,62 +78,6 @@ function useHotel(): string {
   const fallback = useUi((s) => s.hotelId);
   return params["code"] ?? fallback;
 }
-
-/* The code with its words, as every screen says it (the owner's D27-164). */
-const PLANS = [
-  { code: "EP", name: "EP · Room only" },
-  { code: "CP", name: "CP · Room + breakfast" },
-  { code: "MAP", name: "MAP · Room + breakfast + one meal" },
-  { code: "AP", name: "AP · Room + all meals" },
-  /* D17-50, 17 September (migration 105). */
-  { code: "AI", name: "AI · Everything charged to the room" },
-];
-
-
-interface Line {
-  key: number;
-  roomTypeId: string;
-  mealPlan: string;
-  adults: number;
-  children: number;
-  rooms: number;
-  /** Empty means "use the calendar". A number is a rate somebody agreed. */
-  rate: string;
-  /** D27-195: the typed rate includes GST; split before it is kept. Off by default. */
-  inclusive: boolean;
-  /** ₹0 and nothing posted (020). The owner, an administrator or the GM. */
-  comp: boolean;
-  /** A room number for a one-room line; empty is "later". */
-  room: string;
-}
-
-/** What one line will cost, as the bill will carry it. */
-interface Quote {
-  nightly: number | null;
-  unpriced: string | null;
-  differs: boolean;
-  /** The company's contract in force on arrival (D27-184), and, where it has
-      no figure for this line, the sentence saying the day's price applies. */
-  contract?: string | null;
-  note?: string | null;
-  taxRate: number | null | undefined;
-  taxPerNight: number | null;
-}
-
-const addDays = (s: string, n: number) => {
-  const d = new Date(`${s}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
-const nightsBetween = (a: string, b: string) =>
-  Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
-
-/* In whole paise, so a half rounds up as Postgres rounds it. */
-const paise = (rupees: number) => Math.round(rupees * 100);
-const afterDiscount = (rate: number, pct: number) =>
-  Math.round(paise(rate) * (100 - pct) / 100) / 100;
-const taxOn = (nightly: number, pct: number) =>
-  Math.round(paise(nightly) * pct / 100) / 100;
 
 const OTHER = "__other";
 const ROOM_STATE: Record<string, string> = {
@@ -275,10 +224,6 @@ export default function BookingPage() {
     queryFn: () => listCompanyRecords(hotelId),
     enabled: show.company,
   });
-  const gstinTyped = companyGstin.trim().length === 15 && !gstinProblem(companyGstin);
-  const byGstin = gstinTyped
-    ? companyList.data?.find((c) => c.gstin?.toUpperCase() === companyGstin.trim()) : undefined;
-  const byName = companyList.data?.find((c) => c.name.trim().toLowerCase() === companyName.trim().toLowerCase());
   const sourceChosen = businessSource ?? companyName.trim();
   const billable = useQuery({
     queryKey: ["billing-companies", hotelId],
@@ -321,10 +266,6 @@ export default function BookingPage() {
     return [...seen.values()];
   }, [inventory.data]);
 
-  const newLine = (roomTypeId: string, key: number, room = ""): Line => ({
-    key, roomTypeId, mealPlan: "EP", adults: 2, children: 0, rooms: 1, rate: "", inclusive: false, comp: false, room,
-  });
-
   /* THE FIRST ROOM IS ALREADY THERE - one click fewer than "Add". A walk-in's
      is the room it was opened from, and its channel the Walk-in source. */
   useEffect(() => {
@@ -348,6 +289,25 @@ export default function BookingPage() {
   }, [seeded, types, today, walkRoom, walkDate, walkInAsked, rooms.data, channels.data]);
 
   const isWalkIn = (!!walkRoom && walkDate === today) || walkInAsked;
+
+  /* MORE DETAILS, from Quick booking (lane Q): everything typed there, filled
+     in once over the page's own start. Router state, never the address: it
+     holds a name and a phone (PAT-12). */
+  const carry = (useLocation().state as { quick?: QuickCarry } | null)?.quick ?? null;
+  const [carried, setCarried] = useState(false);
+  useEffect(() => {
+    if (carried || !carry || !seeded) return;
+    setFrom(carry.from); setTo(carry.to);
+    setLines([{ ...carry.line, key: 0 }]);
+    setGuestName(carry.guestName); setPhone(carry.phone); setEmail(carry.email); setReturning(carry.returning);
+    setCompanyGuest(carry.companyGuest);
+    setCompanyName(carry.company.name); setCompanyGstin(carry.company.gstin); setCompanyAddress(carry.company.address);
+    if (carry.bookingSourceId) setBookingSourceId(carry.bookingSourceId);
+    if (carry.payKind !== "none") {
+      setPayKind(carry.payKind); setAdvance(carry.advance); setAdvanceBy(carry.advanceBy); setMoreWays(carry.moreWays);
+    }
+    setCarried(true);
+  }, [carried, carry, seeded]);
 
   /* FROM AN ALLOTMENT OR THE WAITLIST (D27-383 item 8): the page opened
      with ?allotment= (an allotment's Book button) or ?waitlist= (an entry's
@@ -429,96 +389,12 @@ export default function BookingPage() {
           : !discountReason.trim() ? "Say why the discount is given." : null
       : discountMode === "promotion" && !promotion ? "Choose the promotion." : null;
 
-  /* ── What each line will cost ──────────────────────────────────── */
+  /* ── What each line will cost: one calculation (bookingPrice.ts) ── */
   /* A company named on the booking prices it by its contract in force on
-     arrival (D27-184); with none, the same calendar price, asked there. */
+     arrival (D27-184). */
   const contractOf = show.company && billTo === "company" ? companyId : "";
-  const tariffs = useQueries({
-    queries: lines.map((l) => ({
-      queryKey: ["tariff", hotelId, l.roomTypeId, l.mealPlan, from, to, l.adults, l.children, contractOf],
-      queryFn: (): Promise<Tariff | ContractTariff | null> => {
-        const input = { roomTypeId: l.roomTypeId, mealPlan: l.mealPlan,
-          from: from ?? "", to: to ?? "", adults: l.adults, children: l.children };
-        return contractOf ? getContractTariff(hotelId, { ...input, companyId: contractOf })
-          : getTariff(hotelId, input);
-      },
-      /* Never for a day use (D27-229): its price is typed, the contract's too. */
-      enabled: !!from && !!to && !dayUse && !l.comp && l.rate.trim() === "",
-    })),
-  });
-
-  /* A LINE THE CONTRACT PRICES (D27-233): no rate typed, and the contract has a
-     figure for it (no "the day's price" note). Contract rates are before GST,
-     so the tick neither applies nor is offered there. */
-  const byContract = (l: Line, i: number): boolean => {
-    const t = tariffs[i]?.data;
-    return l.rate.trim() === "" && !!t && "contract" in t && !!t.contract && !t.note;
-  };
-  /* The tick as it counts: off on a contract-priced line. */
-  const inclusive = (l: Line, i: number): boolean => l.inclusive && !byContract(l, i);
-
-  /* A rate that includes GST, split by the server (D27-195): the typed rate,
-     or with none typed the list price the calendar gives (D27-199). */
-  const allIn = (l: Line, i: number): number | null =>
-    l.rate.trim() !== "" ? Number(l.rate) : tariffs[i]?.data?.nights[0]?.total ?? null;
-  const splits = useQueries({
-    queries: lines.map((l, i) => ({
-      queryKey: ["before-gst", hotelId, allIn(l, i)],
-      queryFn: () => getRateBeforeGst(hotelId, allIn(l, i) ?? 0),
-      enabled: inclusive(l, i) && !l.comp && (allIn(l, i) ?? 0) > 0,
-    })),
-  });
-  const inclusiveNote = (l: Line, i: number): string | null => {
-    const s = splits[i]?.data;
-    const gross = allIn(l, i);
-    if (!inclusive(l, i) || l.comp || gross === null || !(gross > 0) || !s) return null;
-    if (!s.ok) return s.reason;
-    return s.total < gross
-      ? `${moneyPrecise(gross)} can't split exactly: the bill will say ${moneyPrecise(s.total)} a night.`
-      : null;
-  };
-
-  const priced = lines.map((l, i): Omit<Quote, "taxRate" | "taxPerNight"> => {
-    if (l.comp) return { nightly: 0, unpriced: null, differs: false };
-    if (l.rate.trim() !== "") {
-      const s = splits[i]?.data;
-      const typed = !l.inclusive || !(Number(l.rate) > 0) ? Number(l.rate)
-        : s?.ok ? s.pre : null;
-      if (typed === null) return { nightly: null, unpriced: null, differs: false };
-      return { nightly: typed > 0 ? discounted(typed) : typed, unpriced: null, differs: false };
-    }
-    const t = tariffs[i]?.data;
-    if (!t) return { nightly: null, unpriced: null, differs: false };
-    const terms = "contract" in t ? { contract: t.contract?.name ?? null, note: t.note } : {};
-    const first = t.nights[0]?.total ?? null;
-    if (first === null) {
-      return { nightly: null, unpriced: t.nights[0]?.unpriced ?? t.unpriced ?? "this party", differs: false, ...terms };
-    }
-    /* The list price as the all-in figure: the rate before GST (D27-199). */
-    const split = inclusive(l, i) ? splits[i]?.data : undefined;
-    if (inclusive(l, i) && !split?.ok) return { nightly: null, unpriced: null, differs: false };
-    return {
-      nightly: discounted(split?.ok ? split.pre : first), unpriced: null,
-      differs: t.nights.some((n) => n.total !== first), ...terms,
-    };
-  });
-
-  const taxes = useQueries({
-    queries: priced.map((p) => ({
-      queryKey: ["tax-rate", hotelId, "room", p.nightly],
-      queryFn: () => getTaxRate(hotelId, "room", p.nightly ?? 0),
-      enabled: p.nightly !== null && p.nightly > 0,
-    })),
-  });
-
-  const quotes: Quote[] = priced.map((p, i) => {
-    const taxRate = p.nightly === 0 ? 0 : taxes[i]?.data?.rate;
-    return {
-      ...p, taxRate,
-      taxPerNight: p.nightly === null || taxRate === null || taxRate === undefined
-        ? null : taxOn(p.nightly, taxRate),
-    };
-  });
+  const { tariffs, splits, quotes, byContract, inclusive, inclusiveNote } =
+    useQuotes({ hotelId, from, to, dayUse, lines, contractOf, discounted });
 
   const addLine = () => {
     const first = types[0];
@@ -909,48 +785,13 @@ export default function BookingPage() {
                     ]} />
                 )}
               </Field>
-              {companyGuest && <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="GSTIN" required
-                  hint="The tax invoice is made out to the company. The guest still pays."
-                  error={companyGstin.trim().length === 15 ? gstinProblem(companyGstin) ?? undefined : said("gstin")}>
-                  {(f) => (
-                    <Input {...fieldProps(f)} value={companyGstin} maxLength={15} onBlur={leave("gstin")}
-                      onChange={(e) => {
-                        const v = e.target.value.toUpperCase();
-                        setCompanyGstin(v);
-                        const hit = v.length === 15 ? companyList.data?.find((c) => c.gstin?.toUpperCase() === v) : undefined;
-                        if (hit) {
-                          setCompanyName(hit.name);
-                          setCompanyAddress([hit.addressLine, hit.city, hit.state, hit.pincode].filter(Boolean).join(", "));
-                        }
-                      }}
-                      className="h-12 text-base tabular uppercase" data-guest-gstin />
-                  )}
-                </Field>
-                <Field label="Company name" required error={said("companyName")}>
-                  {(f) => (
-                    <Input {...fieldProps(f)} value={companyName} maxLength={120} onBlur={leave("companyName")}
-                      onChange={(e) => setCompanyName(e.target.value)} className="h-12 text-base" />
-                  )}
-                </Field>
-              </div>
-              <Field label="Company address">
-                {(f) => (
-                  <Input {...fieldProps(f)} value={companyAddress} maxLength={200}
-                    onChange={(e) => setCompanyAddress(e.target.value)} className="h-12 text-base" />
-                )}
-              </Field>
-              {gstinTyped && companyList.data && (
-                <p className="text-base text-grey-600" data-company-on-list>
-                  {byGstin ? `Found: ${byGstin.name}, on Companies and agents.`
-                    : byName ? `${byName.name} is on Companies and agents ${byName.gstin ? `with GSTIN ${byName.gstin}` : "without a GSTIN"}. This booking keeps the GSTIN typed here; the list is not changed.`
-                      : can(role, "create", "company")
-                        ? "This company is not on your list. Saving the booking adds it to Companies and agents."
-                        : "This company is not on your list. It is kept on this booking; the GM can add it to Companies and agents."}
-                </p>
+              {companyGuest && (
+                <GuestCompanyFields hotelId={hotelId}
+                  value={{ name: companyName, gstin: companyGstin, address: companyAddress }}
+                  onChange={(c) => { setCompanyName(c.name); setCompanyGstin(c.gstin); setCompanyAddress(c.address); }}
+                  errors={{ gstin: said("gstin"), name: said("companyName") }}
+                  onLeave={(box) => leave(box === "name" ? "companyName" : "gstin")()} />
               )}
-              </>}
               </>}
               {/* D27-176: WhatsApp stays in sight (vouchers and the check-in
                   code need it); offers and the single-lady tick fold away. */}
@@ -1706,24 +1547,6 @@ function Discount({
       {problem && <p className="text-sm text-warning-dark">{problem}</p>}
     </div>
   );
-}
-
-/* ── The figures ──────────────────────────────────────────────────
-   It refuses to show a total it cannot stand behind: a dash before any
-   price is known, and while any part is unpriced or its tax unknown. */
-/** The booking's figures: charges, tax and the bill, each null while not
-    known. The summary's, and Full payment's (2 December). */
-function bookingBill(nights: number, dayUse: boolean, lines: Line[], quotes: Quote[]) {
-  /* What is charged: each night, or a day use's one day (D27-227). */
-  const units = dayUse ? 1 : nights;
-  const priced = lines.length > 0 && quotes.every((q) => q.nightly !== null);
-  const taxed = priced && quotes.every((q) => q.taxPerNight !== null);
-  const sum = (each: (q: Quote, l: Line) => number) =>
-    lines.reduce((p, l, i) => p + paise(each(quotes[i]!, l)) * l.rooms * units, 0) / 100;
-  const charges = priced ? sum((q) => q.nightly ?? 0) : null;
-  const tax = taxed ? sum((q) => q.taxPerNight ?? 0) : null;
-  const bill = charges !== null && tax !== null ? Math.round((charges + tax) * 100) / 100 : null;
-  return { units, priced, taxed, charges, tax, bill };
 }
 
 function Summary({ nights, dayUse, lines, quotes, types, advance, full }: {
