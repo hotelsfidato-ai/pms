@@ -1,12 +1,15 @@
 import { describe, it, expect } from "vitest";
 import zlib from "node:zlib";
+/* A stream's last byte may itself be a newline, which the trim takes:
+   inflate what is there rather than throw and lose the page (lane Z2). */
+const INFLATE = { finishFlush: zlib.constants.Z_SYNC_FLUSH };
 import { invoicePdf, NO_BRAND, type InvoiceBrand } from "../../../src/modules/guest-messaging/invoiceDocument.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE E-MAILED INVOICE IS THE PRINTED ONE (the owner's D27-343: "one PDF",
-   A4, Fidato's design, the hotel's and the group's logos)
+   A4, Fidato's design, one logo - the hotel's, else the group's, lane Z2)
 
-   The guest's PDF carries what the desk's printed invoice carries: both logos
+   The guest's PDF carries what the desk's printed invoice carries: the logo
    (PNG), the stay, every line with its taxes, who checked the guest in and
    out, the two signatures, and the group's office at the foot - on one A4
    page for an ordinary stay.
@@ -23,7 +26,7 @@ function pdfText(pdf: Buffer): string {
     const end = s.indexOf("endstream", start);
     if (end < 0) break;
     try {
-      const body = zlib.inflateSync(Buffer.from(s.slice(start, end).replace(/\r?\n$/, ""), "latin1"))
+      const body = zlib.inflateSync(Buffer.from(s.slice(start, end).replace(/\r?\n$/, ""), "latin1"), INFLATE)
         .toString("latin1");
       for (const m of body.matchAll(/\[([^\]]*)\]\s*TJ|<([0-9a-fA-F]+)>\s*Tj/g)) {
         const hex = m[1] !== undefined
@@ -48,7 +51,7 @@ function placed(pdf: Buffer): { y: number; text: string }[] {
     const end = s.indexOf("endstream", start);
     if (end < 0) break;
     try {
-      const body = zlib.inflateSync(Buffer.from(s.slice(start, end).replace(/\r?\n$/, ""), "latin1")).toString("latin1");
+      const body = zlib.inflateSync(Buffer.from(s.slice(start, end).replace(/\r?\n$/, ""), "latin1"), INFLATE).toString("latin1");
       for (const m of body.matchAll(/1 0 0 1 [\d.-]+ ([\d.-]+) Tm[^[]*\[([^\]]*)\]\s*TJ/g)) {
         out.push({ y: Number(m[1]), text: Buffer.from([...m[2]!.matchAll(/<([0-9a-fA-F]+)>/g)].map((x) => x[1]).join(""), "hex").toString("latin1") });
       }
@@ -86,12 +89,14 @@ const images = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Subtype \/Image
 const pages = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type \/Page\b(?!s)/g) ?? []).length;
 
 describe("the e-mailed tax invoice, as printed (D27-343)", () => {
-  it("draws both logos, the stay, the taxes, who checked in and out, and the group's foot, on one A4 page", async () => {
+  it("draws one logo, the stay, the taxes, who checked in and out, and the group's foot, on one A4 page", async () => {
     const pdf = await invoicePdf(facts, false, BRAND);
     const text = pdfText(pdf);
-    expect(images(pdf), "the hotel's and the group's logos").toBe(2);
+    /* The owner, 2 December: "keep just one logo" - the hotel's, else the group's. */
+    expect(images(pdf), "one logo, though both are set").toBe(1);
+    expect(images(await invoicePdf(facts, false, { ...BRAND, hotelLogoPng: null })), "the group's, when the hotel has none").toBe(1);
     expect(pages(pdf)).toBe(1);
-    for (const words of ["TAX INVOICE", "by Fidato Hotels", "GSTIN No: 27ABCDE1234F1Z5, PAN: ABCDE1234F", "Phone: +91 2181 220 555",
+    for (const words of ["TAX INVOICE", "by Fidato Hotels", "GSTIN No: 27ABCDE1234F1Z5", "PAN: ABCDE1234F", "Phone: +91 2181 220 555",
       "Folio No. / Res No", "1 / FH-0007", "G.R. Card No", "421", "Deluxe / 204", "No of Person", "2 (A) / 0 (C)",
       "Bill To Address", "4 Lake Road, Pune", "State", "Maharashtra", "Bill To GSTIN No", "MH (27)", "TA Voucher No", "NH7006553",
       "RECEPTION (C/I)", "Meera", "Guest's signature", "Company", "Authorised signatory", "FIDATO HOTELS", "1 Office Road, Pune",
@@ -160,6 +165,9 @@ describe("the e-mailed tax invoice, as printed (D27-343)", () => {
     const text = pdfText(pdf);
     for (const words of ["Bill To GSTIN No", "27AAECM2933K1ZB", "SGST @ 9.00%", "Transferred to city ledger", "Guest's signature",
       "Authorised signatory", "FIDATO HOTELS", "Page 1 of 1"]) expect(text, words).toContain(words);
+    /* The company is the Bill To: never a Company row repeating it (lane Z2). */
+    expect(placed(pdf).filter((r) => r.text === "Company")).toEqual([]);
+    expect(text.split("Maharashtra State Electricity Distribution").length - 1, "the company's name once").toBe(1);
   });
 
   it("a longer bill breaks between lines, repeats their header, and takes its last line over with the totals (lane Z)", async () => {
@@ -193,8 +201,8 @@ describe("the e-mailed tax invoice, as printed (D27-343)", () => {
     const payments = Array.from({ length: 40 }, (_, i) => ({ date: "2026-10-12", description: `Received - UPI part ${i + 1}`, amount: 100 }));
     const pdf = await invoicePdf({ ...eight, lines: [...eight.lines, long], payments } as typeof facts, false, BRAND);
     const runs = placed(pdf);
-    const low = runs.filter((r) => !/^Page \d+ of \d+$/.test(r.text) && r.y < 36);
-    expect(low, "drawn under the 37 pt margin").toEqual([]);
+    const low = runs.filter((r) => !/^Page \d+ of \d+$/.test(r.text) && r.y < 22);
+    expect(low, "drawn under the 23 pt (8 mm) margin").toEqual([]);
     expect(runs.some((r) => r.text === "Guest's signature")).toBe(true);
     expect(runs.filter((r) => /^Received - UPI part/.test(r.text))).toHaveLength(40);
     expect(pages(pdf)).toBeGreaterThan(1);

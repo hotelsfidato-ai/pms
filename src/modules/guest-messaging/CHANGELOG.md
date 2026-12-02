@@ -11,6 +11,16 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The e-mailed invoice polished as the printed one (lane Z2)
+
+**Asked for:** the e-mailed PDF to follow the printed sheet's polish (the owner, 2 December).
+**Shipped:** `invoicePdf`: one logo (the hotel's PNG, else the group's); ORIGINAL FOR RECIPIENT one small quiet line; the hotel's address and contacts wrapped in 60% of the page, GSTIN No and PAN on the right; fact labels bold in their column, values regular, 2 pt more between rows; the ladder's labels bold, figures regular; Remark's label bold; the Company row only on a guest's own bill, never repeating the Bill To; an 8 mm margin on all four sides (23 pt, the Particular column takes the width) and one step, G = 6 pt, between blocks; the office line the page's full width.
+**Found:** the tests' PDF readers (`invoicePdf.test.ts`, `admin/testHotels.test.ts`) trimmed a stream's final newline before inflating it; when the compressed data itself ended in 0x0A the inflate threw and the whole page's text vanished (the audit-3 test failed on page 2 though the page was right). They now inflate with `Z_SYNC_FLUSH`.
+**Proved:** api `invoicePdf.test.ts` + `testHotels.test.ts` through dbq: 87/87 (one logo though both are set, the group's when the hotel has none; the company named once; nothing under the 23 pt margin). Sample PDFs: one night, the worst company bill, eight lines, a credit note 1 page each; twenty lines 2.
+**Commits:** branch dec02/invoice-polish.
+
+---
+
 ## 2026-12-02 · The release-28 audit: the training hotel's DEMO marks, and the record-only default (lane F2)
 
 **Shipped:** (10) Settings › Guest messages on/off reads the hotel list again after a save, so New booking's record-only switch starts on the hotel's new default without a reload. (11) n8n "Mark DEMO": a body carrying the PMS's `<!--pms:banner-->` marker gets the DEMO line in the marker's place and before `</body>`, inside the document; any other email is wrapped as before. `IMPORT.md` and `.local/dec02/release28-email-steps.md`: both nodes (Read the message, Mark DEMO) pasted in one step, BEFORE the API of release 28 (`.local/n8n/paste-2dec-email/mark-demo.js` new). (12) The training hotel's sign-in code is refused on WhatsApp in a sentence (`TRAINING_CODE_BY_EMAIL`; the authentication template holds the code alone, unmarked); by email it goes, marked DEMO. Every caller already sends it by email. The PDF (items 1-7): see finance's entry.

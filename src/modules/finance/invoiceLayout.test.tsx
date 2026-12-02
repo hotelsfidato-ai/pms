@@ -47,7 +47,9 @@ const value = (label: string) =>
 
 describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
   it("prints the stay, the lines, the payments and the totals", async () => {
-    /* Both logos, and the group's office at the foot (D27-343). */
+    /* One logo though the hotel's and the group's are both set (lane Z2: the
+       owner, 2 December, "keep just one logo"), the group's office at the foot
+       (D27-343). */
     const PNG = { type: "image/png", data: "iVBORw0KGgo=" };
     vi.spyOn(apiModule, "api").mockImplementation(async (url: string) =>
       (url.includes("/invoices/") ? INVOICE : {
@@ -67,7 +69,7 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
        the original and the duplicate, one print. */
     expect([...document.querySelectorAll("[data-invoice-copy]")].map((e) => e.textContent))
       .toEqual(["ORIGINAL FOR RECIPIENT"]);
-    expect(document.querySelectorAll("[data-invoice-sheet] header img").length, "the hotel's and the group's logos").toBe(2);
+    expect(document.querySelectorAll("[data-invoice-sheet] header img").length, "one logo").toBe(1);
     const printed: string[][] = [];
     vi.spyOn(window, "print").mockImplementation(() => {
       printed.push([...document.querySelectorAll("[data-invoice-print] [data-invoice-copy]")].map((e) => e.textContent ?? ""));
@@ -76,12 +78,14 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
     expect(printed).toEqual([["ORIGINAL FOR RECIPIENT", "DUPLICATE FOR SUPPLIER"]]);
     expect(document.querySelector("footer")!.textContent).toContain("1 Office Road");
 
-    /* 1. The head as the hotel's eZee invoice's (lane I): GSTIN and PAN, the
-       address, then "Phone: …; E-mail: …; URL: …". */
+    /* 1. The head as the hotel's eZee invoice's (lane I), compact (lane Z2):
+       the address and "Phone: …; E-mail: …; URL: …" in 60% of the page, the
+       GSTIN and PAN on the right. */
     const head = document.querySelector("[data-invoice-hotel]")!;
     expect([...head.querySelectorAll("p")].map((p) => p.textContent)).toEqual([
-      "GSTIN No: 27ABCDE1234F1Z5, PAN: ABCDE1234F", "1 Ghat Road, Akkalkot, MH", "Phone: +91 2181 220 555",
+      "1 Ghat Road, Akkalkot, MH", "Phone: +91 2181 220 555", "GSTIN No: 27ABCDE1234F1Z5", "PAN: ABCDE1234F",
     ]);
+    expect(head.firstElementChild!.className).toContain("max-w-[60%]");
     /* 2. The facts, in the eZee invoice's order, left then right. */
     const facts = [...first().getAllByRole("rowheader")].map((th) => th.textContent);
     expect(facts).toEqual([
@@ -173,7 +177,10 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
     const css = document.querySelector("[data-invoice-sheet] > style")!.textContent!;
     expect(css).toContain("[data-invoice-line-total], [data-invoice-lower] { break-before: avoid; }");
     expect(css).toContain("[data-doc-signature] > div:first-child { height: 15mm; }");
-    expect(css).toContain("[data-invoice-lines] { margin-top: 1.5mm; overflow: visible; }");
+    expect(css).toContain("[data-invoice-lines] { overflow: visible; }");
+    /* Even spacing (lane Z2): the same margin on all four sides, one step between blocks. */
+    expect(css).toContain("@page invoice { margin: 8mm;");
+    expect(css).toContain("[data-invoice-sheet] > header ~ *, [data-invoice-lower] > * + *, [data-invoice-left] > * + * { margin-block: var(--gap) 0; }");
     /* The lines, then the block under them, whose signatures and foot it holds. */
     const lower = document.querySelector("[data-invoice-lines] + [data-invoice-lower]")!;
     expect(lower.classList).toContain("break-inside-avoid");

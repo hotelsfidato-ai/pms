@@ -33,8 +33,8 @@ import { UpiQr, loadUpiQr } from "@/modules/finance/flows/UpiQr";
 
    THE HOTEL'S OLD FOLIO INVOICE'S CONTENT, IN FIDATO'S DOCUMENT STYLE (the
    owner's D27-342 and D27-343, 17 October: their old system's PDF for what
-   it says; "follow the design system of Fidato" for how it looks; the
-   hotel's and the group's logos; the group's office at the foot; one A4
+   it says; "follow the design system of Fidato" for how it looks; one
+   logo, the hotel's else the group's (lane Z2); the group's office at the foot; one A4
    document, the same one e-mailed - guest-messaging's invoiceDocument.ts
    draws it in the same order): the masthead; the hotel's contacts, GSTIN
    and PAN; the booking and the stay in two columns; every line with its
@@ -160,13 +160,16 @@ export function splitByLine(
   return out.map((x) => ({ cgst: x.cgst / 100, sgst: x.sgst / 100 }));
 }
 
-/* The sheet's parts in Fidato's document style (D27-343): a fact is a grey
-   label beside its value; the tables are DOC_TH / DOC_TD, compact. */
+/* The sheet's parts in Fidato's document style (D27-343): a fact is its label,
+   bold, in a column of its own, beside its value (the owner, 2 December: "make
+   the sub headings like Guest name, Bill to, Bill to GSTIN bold, keep proper
+   spacing"); a long value wraps inside its column. The tables are DOC_TH /
+   DOC_TD, compact. */
 function Fact({ label, children, ...rest }: { label: string; children: ReactNode } & Record<`data-${string}`, boolean>) {
   return (
     <tr {...rest}>
-      <th scope="row" className="py-px pr-3 text-left align-top text-xs leading-[1.4] font-normal text-grey-500 whitespace-nowrap">{label}</th>
-      <td className="py-px align-top text-xs leading-[1.4] font-semibold text-ink-700">{children}</td>
+      <th scope="row" className="py-0.5 pr-3 text-left align-top text-xs leading-[1.4] font-semibold text-ink-700 whitespace-nowrap">{label}</th>
+      <td className="py-0.5 align-top text-xs leading-[1.4] font-normal text-ink-700 [overflow-wrap:anywhere]">{children}</td>
     </tr>
   );
 }
@@ -350,45 +353,46 @@ export interface Proforma {
    ONE A4 PAGE PER COPY (lane Z; the owner, 2 December, with a live invoice
    printed half on one sheet and half on the next: "this 50/50 should not be
    the case"). On paper only, the screen keeps its spacing: tighter rows, the
-   logos 7.5 mm, 15 mm to sign in, the group's office in 7 pt; the facts and
+   logo 7.5 mm, 15 mm to sign in, the group's office in 7 pt; the facts and
    the ladder stay at 8 pt or more. Every item Rule 46 asks for stays. A long
    bill breaks between its lines, their header repeated (theme.css); the
    lines' Total and the block under it (words, payments, tax, ladder, foot,
    signatures) keep with the last line, so no page holds that block alone.
    A test hotel's TEST · NOT VALID mark, drawn before the sheet, is on the
    same named page: without one Chrome began a new page between them and
-   printed the mark alone (audit 2). */
-const PAGE_CSS = `@page invoice { margin: 8mm 14mm 10mm;
+   printed the mark alone (audit 2).
+
+   EVEN SPACING (lane Z2; the owner, 2 December: "keep uniform spacing all
+   around"): the same margin on all four sides of the page, and ONE step,
+   --gap, between every block of the sheet and of the block under the lines -
+   no block keeps a margin of its own. */
+const PAGE_CSS = `@page invoice { margin: 8mm;
   @bottom-right { content: "Page " counter(page) " of " counter(pages);
     font: 7.5pt "Inter", Arial, sans-serif; color: #67737E; } }
 [data-test-document] { page: invoice; }
+[data-invoice-sheet] { --gap: 14px; }
+[data-invoice-sheet] > header ~ *, [data-invoice-lower] > * + *, [data-invoice-left] > * + * { margin-block: var(--gap) 0; }
+[data-invoice-sheet] > header > div:last-child { margin-bottom: 0; }
 @media print {
-  [data-invoice-sheet] > header img { height: 7.5mm; }
-  [data-invoice-sheet] > header > div:nth-of-type(2) { margin-top: 1.5mm; }
-  [data-invoice-sheet] > header > div:last-child { margin-bottom: 1.5mm; }
-  [data-invoice-hotel] { line-height: 1.3; margin-bottom: 1.5mm; }
+  [data-invoice-sheet] { --gap: 2mm; }
+  [data-invoice-sheet] > header img { height: 7.5mm; margin-bottom: 1mm; }
+  [data-invoice-sheet] > header > div:nth-of-type(2) { margin-top: var(--gap); }
+  [data-invoice-hotel] { line-height: 1.35; }
   [data-invoice-sheet] thead th { padding-bottom: .8mm; line-height: 1.2; }
   [data-invoice-sheet] tbody td { padding-block: .25mm; line-height: 1.2; }
   [data-invoice-sheet] tbody td span { line-height: 1.1; }
   [data-invoice-sheet] > section { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
   [data-invoice-sheet] > section > :first-child td { padding-right: 3mm; }
   [data-invoice-sheet] > section > :last-child th { padding-left: 3mm; }
-  [data-invoice-sheet] th[scope="row"], [data-invoice-sheet] th[scope="row"] + td { padding-block: 0; line-height: 1.18; }
-  [data-proforma-note] { margin-bottom: 1.5mm; }
-  [data-place-of-supply] { margin-top: 1mm; }
-  [data-invoice-lines] { margin-top: 1.5mm; overflow: visible; }
+  [data-invoice-sheet] th[scope="row"], [data-invoice-sheet] th[scope="row"] + td { padding-block: .25mm; font-size: 8.5pt; line-height: 1.3; }
+  [data-invoice-lines] { overflow: visible; }
   [data-invoice-line-total], [data-invoice-lower] { break-before: avoid; }
-  [data-invoice-lower] > section { margin-top: 1.5mm; }
-  [data-invoice-left] > :not(:last-child) { margin-block-end: 1.2mm; }
   [data-invoice-words] > p:last-child { line-height: 1.3; }
-  [data-invoice-totals] tbody td { padding-block: 0; line-height: 1.3; }
+  [data-invoice-totals] tbody td { padding-block: .2mm; line-height: 1.3; }
   [data-invoice-totals] tbody td.text-sm { font-size: 8.5pt; }
   [data-invoice-totals] tbody td[colspan] { padding-top: .8mm; }
-  [data-invoice-remark] { margin-top: 1.5mm; }
-  [data-invoice-remark] + div { margin-top: 1.5mm; }
   [data-invoice-remark] + div > div { padding: .8mm 2.5mm; }
   [data-doc-signature] > div:first-child { height: 15mm; }
-  [data-invoice-sheet] footer { margin-top: 2mm; }
   [data-invoice-sheet] footer > div { padding-top: 1mm; }
   [data-invoice-sheet] footer :is(p, div) { font-size: 7pt; line-height: 1.3; }
   [data-invoice-sheet] footer > p { margin-top: 1mm; }
@@ -437,12 +441,12 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
   const charges = data.lines.filter((l) => !isDiscount(l.category)).reduce((n, l) => n + l.amount, 0);
   const discount = -data.lines.filter((l) => isDiscount(l.category)).reduce((n, l) => n + l.amount, 0) || 0;
   const stay = data.stay ?? null;
-  /* COMPANY AND GSTIN, ALWAYS PRINTED (the owner, 2 December: "the GSTIN and
-     the company from the guest details are missing; if there are none, show
-     them blank"). The company is the bill's recipient by the one recipient
-     rule (api finance/invoices.ts stayBills) when that is not the guest
-     themself; a bill with no stay names it when it carries a GSTIN. Blank
-     when none - a line to write on, not a dash. */
+  /* THE COMPANY (the owner, 2 December: "the GSTIN and the company from the
+     guest details are missing; if there are none, show them blank"). It is
+     the bill's recipient by the one recipient rule (api finance/invoices.ts
+     stayBills) when that is not the guest themself; a bill with no stay names
+     it when it carries a GSTIN. Then it is the Bill To, printed once (lane
+     Z2); with none, a blank Company line to write on, not a dash. */
   const company = stay
     ? (data.recipient.name && data.recipient.name !== stay.guest ? data.recipient.name : null)
     : (data.recipient.gstin ? data.recipient.name : null);
@@ -475,34 +479,43 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
       <style>{PAGE_CSS}</style>
       {/* ── 1. The title, the hotel, its GSTIN and PAN, where it is and how to
           reach it (the hotel's eZee invoice's head, lane I) in Fidato's
-          masthead: the hotel's and the group's logos ── */}
+          masthead: ONE logo, the hotel's own, else the group's (the owner,
+          2 December: "why are there 2 logos - keep just one") ── */}
       <DocMasthead
-        logos={[group.hotelLogo, group.groupLogo]}
+        logo={group.logo}
         name={data.supplier.name}
         group={group.name}
         title={proforma ? "Proforma Bill" : isCreditNote ? "Credit Note" : "Tax Invoice"}
         number={data.number}
       >
         {proforma && <p>{proforma.when}</p>}
-        {/* Which copy, under the number, as the e-mailed PDF says it (a line of its own before). */}
-        {copy && <p className="text-[10px] font-bold tracking-[0.12em]" data-invoice-copy>{copy}</p>}
+        {/* Which copy (CGST Rule 48(2): a service's invoice is made in
+            duplicate, each copy marked): one small, quiet line under the number,
+            as the e-mailed PDF says it - not a heading (the owner, 2 December). */}
+        {copy && <p className="text-[9px] font-medium tracking-[0.08em]" data-invoice-copy>{copy}</p>}
       </DocMasthead>
 
-      <div className="text-xs leading-[1.5] text-grey-500 -mt-1 mb-3" data-invoice-hotel>
+      {/* Compact (the owner, 2 December: "the address just goes the whole
+          length - keep it compact"): where it is and how to reach it wrap
+          inside 60% of the page; its GSTIN and PAN on the right, under the
+          title. */}
+      <div className="flex justify-between gap-6 text-xs leading-[1.5] text-grey-500" data-invoice-hotel>
+        <div className="max-w-[60%] min-w-0">
+          {(data.supplier.address || supplierPlace) && (
+            <p>{[data.supplier.address, supplierPlace].filter(Boolean).join(", ")}</p>
+          )}
+          {contact && <p>{contact}</p>}
+        </div>
         {!test && (
-          <p className="text-ink-700">
-            GSTIN No: <span className="font-semibold tabular" data-bill-gstin>{data.supplier.gstin ?? "-"}</span>
-            {data.supplier.pan && <>, PAN: <span className="font-semibold tabular">{data.supplier.pan}</span></>}
-          </p>
+          <div className="shrink-0 text-right text-ink-700">
+            <p>GSTIN No: <span className="font-semibold tabular" data-bill-gstin>{data.supplier.gstin ?? "-"}</span></p>
+            {data.supplier.pan && <p>PAN: <span className="font-semibold tabular">{data.supplier.pan}</span></p>}
+          </div>
         )}
-        {(data.supplier.address || supplierPlace) && (
-          <p>{[data.supplier.address, supplierPlace].filter(Boolean).join(", ")}</p>
-        )}
-        {contact && <p>{contact}</p>}
       </div>
 
       {proforma && (
-        <p className="mb-3 text-xs font-semibold text-ink-700" data-proforma-note>
+        <p className="text-xs font-semibold text-ink-700" data-proforma-note>
           A proforma bill: what the stay comes to so far. It is not a tax invoice; the tax invoice is issued at check-out.
         </p>
       )}
@@ -510,7 +523,7 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
       {/* A credit note says, on its face, what it cancels (why: its Remark);
           an invoice that has been credited must not read as live. */}
       {isCreditNote && (
-        <DocPanel className="mb-3">
+        <DocPanel>
           <p>
             <span className="font-semibold">This is a credit note.</span>{" "}
             It cancels tax invoice{" "}
@@ -521,7 +534,7 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
         </DocPanel>
       )}
       {!isCreditNote && data.creditedBy && (
-        <DocPanel className="mb-3">
+        <DocPanel>
           <p>
             <span className="font-semibold">Cancelled.</span> Credit note{" "}
             <span className="tabular">{data.creditedBy}</span> was issued
@@ -531,13 +544,17 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
       )}
 
       {/* ── 2. Two columns of facts, in the eZee invoice's order ── */}
-      <DocParties className="mt-0">
+      <DocParties>
         <table className="w-full self-start"><tbody>
           {stay && <Fact label="Folio No. / Res No">{stay.billNo ?? "-"} / {stay.reference}</Fact>}
           {!proforma && <Fact label={isCreditNote ? "Credit Note No" : "Invoice No"}><span className="tabular">{data.number}</span></Fact>}
           {stay && <Fact label="Guest Name">{stay.guest}</Fact>}
           <Fact label="Bill To">{data.recipient.name ?? "-"}</Fact>
-          <Fact label="Company" data-bill-company>{company ?? <DocBlank />}</Fact>
+          {/* The company is the Bill To above when it is billed: never the
+              same name twice (the owner, 2 December). A guest's own bill keeps
+              the blank line (the owner, 2 December: "if there are none, show
+              them blank"). */}
+          {!company && <Fact label="Company" data-bill-company><DocBlank /></Fact>}
           <Fact label="Bill To Address">{data.recipient.address ?? <DocBlank />}</Fact>
           {/* With its GST state code (Rule 46(e); audit 7). */}
           <Fact label="State">
@@ -580,7 +597,7 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
       </DocParties>
 
       {/* Said on the page, because it is the line people query. */}
-      <p className="mt-2 text-xs text-grey-500" data-place-of-supply>
+      <p className="text-xs text-grey-500" data-place-of-supply>
         {data.sacCode === "996311"
           ? <>Accommodation is supplied at the property's location - IGST Act s.12(3)(b) - so this supply is intra-state.</>
           : <>A function at the property is supplied at the property's location - IGST Act s.12(3)(c) - so this supply is intra-state.</>}
@@ -588,7 +605,7 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
 
       {/* D22-44: the same sale's alcohol is on its own VAT bill. */}
       {data.vatBill && (
-        <p className="mt-1 text-sm" data-invoice-vat-bill>
+        <p className="text-sm" data-invoice-vat-bill>
           Alcohol on this stay is billed separately, under VAT: VAT bill{" "}
           <Link
             to={`/h/${hotelId}/invoices/vat/${data.vatBill}`}
@@ -601,7 +618,7 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
       )}
 
       {/* ── 3. Every line, in rupees; each tax its amount over its rate ── */}
-      <div className="overflow-x-auto mt-2" data-invoice-lines>
+      <div className="overflow-x-auto" data-invoice-lines>
         <table className="w-full">
           <thead>
             <tr>
@@ -687,8 +704,8 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
           with the totals, and with the last line (PAGE_CSS) ── */}
       <div className="break-inside-avoid" data-invoice-lower>
       {/* ── 4. Left: the amount in words, the payments, the tax details; right: the ladder ── */}
-      <section className="mt-2 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] print:grid-cols-[minmax(0,1fr)_auto] gap-x-8 gap-y-4">
-        <div className="space-y-3 min-w-0" data-invoice-left>
+      <section className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] print:grid-cols-[minmax(0,1fr)_auto] gap-x-8 gap-y-4">
+        <div className="min-w-0" data-invoice-left>
           <div data-invoice-words>
             <DocLabel className="mb-1">Total payable amount</DocLabel>
             {/* The words are the tie-breaker against a smudged figure. */}
@@ -761,8 +778,10 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
             0.00. */}
         <div data-invoice-totals>
           <DocTotals
-            /* Thirteen rungs: tighter than the kit's rows, so the page holds them. */
-            className="[&_td]:py-0 [&_td]:leading-[1.35]"
+            /* Thirteen rungs: tighter than the kit's rows, so the page holds
+               them. Each rung's label bold, its figure regular, as the facts
+               (the owner, 2 December); the total keeps its weight. */
+            className="[&_td]:py-0 [&_td]:leading-[1.35] [&_td.text-grey-500:first-child]:font-semibold [&_td.text-grey-500:first-child]:text-ink-700 [&_td.text-sm:last-child]:font-normal"
             rows={[
               ["Total charges", moneyPrecise(sign(charges))],
               ["Total discount", moneyPrecise(sign(discount) || 0)],
@@ -786,16 +805,15 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
       </section>
 
       {/* ── 6. The remark: a credit note's reason; an invoice has none ── */}
-      <p className="mt-2 text-xs" data-invoice-remark>
-        <span className="text-grey-500">Remark:</span>{" "}
-        <span className="font-semibold">{isCreditNote ? data.reason ?? "" : ""}</span>
+      <p className="text-xs" data-invoice-remark>
+        <span className="font-semibold">Remark:</span>{" "}
+        <span>{isCreditNote ? data.reason ?? "" : ""}</span>
       </p>
 
       {/* ── 7. The foot: the currency, who checked the guest in and out, who
           issued it, when this was printed (the page's number is in its
           bottom margin, PAGE_CSS) ── */}
       <DocFacts
-        className="mt-2"
         items={[
           { label: `This ${proforma ? "bill" : isCreditNote ? "credit note" : "invoice"} is in`, value: "₹ (INR)" },
           ...(stay ? [
@@ -809,7 +827,7 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
 
       {/* ── The two signatures, the guest's and the hotel's (Rule 46): room to
           sign over each line, its label under it (the owner, 2 December) ── */}
-      <div className="mt-1 grid grid-cols-2 gap-12" data-invoice-signatures>
+      <div className="grid grid-cols-2 gap-12" data-invoice-signatures>
         <DocSignature label="Guest's signature" />
         <DocSignature label={`For ${data.supplier.name} · Authorised signatory`} />
       </div>
