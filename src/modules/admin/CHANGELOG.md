@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Release 27: the six hotels deleted, not hidden (lane D)
+
+**Asked for:** the owner, 2 December: delete the six unused hotels (permanent, confirmed). **Shipped:** `deploy/release-27-delete-hotels.sql` and `release-27-reset-fxvm.sql` (deploy/CHANGELOG.md has the detail); lane T's hide/unhide files removed; `trainingHotel.test.ts` hides the six itself for its hidden-hotel checks. No screen, route or migration changed. **Proved:** `api/test/release27Hotels.test.ts`, `trainingHotel.test.ts`.
+
+---
+
 ## 2026-12-02 · Modules on or off per hotel: one Modules page, grouped (lane O, the owner's 2 December)
 
 **Asked for:** "All hotels don't have minibar - that's a configuration setting." Modules on/off per hotel; off, gone from every menu and refused by the server; one Modules page in Setup.

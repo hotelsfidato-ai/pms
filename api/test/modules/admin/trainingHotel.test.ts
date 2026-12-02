@@ -14,10 +14,10 @@ import pg from "pg";
    time and loads again with --refresh; DEMO's figures stay out of the
    group report and nothing is sent from it.
 
-   The other hotels hidden: deploy/release-27-hide-hotels.sql, the very
-   file, hides exactly its six and its undo opens them; a hidden hotel's
-   SU and CRS jobs do not run, every other sweep asks the same question,
-   and a person whose only hotel is hidden lands nowhere.
+   A hidden hotel (Close on Properties): its SU and CRS jobs do not run,
+   every other sweep asks the same question, and a person whose only hotel
+   is hidden lands nowhere. (The live server's six unused hotels are
+   deleted, not hidden: release27Hotels.test.ts.)
 
    Builds what it needs and removes it.
    ══════════════════════════════════════════════════════════════════ */
@@ -41,8 +41,6 @@ const run = (...args: string[]) => {
     { env: process.env, encoding: "utf8", timeout: 180_000 });
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 };
-const sqlFile = (name: string) =>
-  readFileSync(fileURLToPath(new URL(`../../../../deploy/${name}`, import.meta.url)), "utf8");
 
 const SIX = ["AMRT", "HGLM", "SHI", "SHIT", "TEWST", "THGLM"];
 const made: string[] = [];
@@ -193,18 +191,12 @@ describe("the training hotel", () => {
   });
 });
 
-describe("the other hotels hidden", () => {
-  it("hides exactly its six, a locked one too, and its undo opens them", async () => {
-    await db.query(sqlFile("release-27-hide-hotels.sql"));
-    const open = async () => (await sql<{ code: string; is_active: boolean }>(
-      "select code, is_active from hotels where code = any($1) order by code",
-      [[...SIX, "AMR", "FXVM", "DEMO", "5EL"]])).map((h) => `${h.code}:${h.is_active}`);
-    expect(await open()).toEqual(["5EL:true", "AMR:true", "AMRT:false", "DEMO:true", "FXVM:true",
-      "HGLM:false", "SHI:false", "SHIT:false", "TEWST:false", "THGLM:false"]);
-    await db.query(sqlFile("release-27-hide-hotels.sql"));            // re-runnable
-    await db.query(sqlFile("release-27-unhide-hotels.sql"));
-    expect((await open()).every((h) => h.endsWith(":true"))).toBe(true);
-    await db.query(sqlFile("release-27-hide-hotels.sql"));
+describe("a hidden hotel does nothing on its own", () => {
+  /* Hidden as Close on Properties hides one (078). The six of the live
+     server are deleted in release 27, not hidden (release27Hotels.test.ts);
+     here they are only hotels to hide. */
+  beforeAll(async () => {
+    await sql("update hotels set is_active = false where code = any($1)", [SIX]);
   });
 
   it("runs no SU or CRS job for a hidden hotel", async () => {

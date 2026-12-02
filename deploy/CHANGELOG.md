@@ -5,6 +5,22 @@ shape as the root `CHANGELOG.md`, which is the master's.
 
 ---
 
+## 2026-12-02 · Release 27: the six unused hotels deleted, Viman Nagar afresh (lane D)
+
+**Asked for:** the owner, 2 December: delete AMRT, HGLM, SHI, SHIT, TEWST and THGLM, not hide them ("these were not used; only AMR and Fidato Xpress (new) are being used"), confirmed after being told it is permanent; and "Fidato Xpress Viman Nagar like new, today is day 1".
+
+**Shipped**
+- `deploy/release-27-delete-hotels.sql`: one transaction. Refuses unless the six are all here and shaped as on live (AMRT/SHIT/THGLM test copies of AMR/SHI/HGLM; no other hotel a test copy of one of them; a group administrator exists) - a second run says "None of the six is here" and changes nothing. Prints the six with counts, the people whose only hotels they were (accounts kept, no hotel), the ID photo files in Drive and the `sudo rm -rf` for their upload folders (or "none"). Empties the test copies with `app.reset_test_hotel` (as the first group administrator, as training-hotel.ts does), the real ones with `owner_reset.clear` after their backfill/import rows, SHI's lock lifted as release 23's A5c did and checked-in stays checked out; removes the equipment register and the Drive list rows; `app.delete_property` for each, test copies first; guard back on; prints the hotels left.
+- `deploy/release-27-reset-fxvm.sql`: `owner_reset.counts`, checked-in stays checked out, `owner_reset.clear('FXVM', ...)`, FXVM's line after.
+- `deploy/release-27-hide-hotels.sql` and `release-27-unhide-hotels.sql` removed (lane T's; the six are deleted, so a hide step would only mislead). Lane T's test keeps its hidden-hotel checks, hiding the six itself.
+- The owner's steps: `.local/dec02/release27-hotels-steps.md` (backup, FXVM dry run, FXVM afresh, delete, files, training hotel, check).
+
+**Found** - what a reset leaves and a delete cannot pass, each proved by taking its line out: backfill/import rows (`backfill_cash_hotel_id_fkey`), the equipment register (066/098's "has traded"), the Drive list (`id_photos_in_drive_hotel_id_fkey`), SHI's lock (D27-381). `owner_reset.orphans` takes any guest with no stay at ANOTHER hotel, so a full reset of a real hotel also removes the group's guests who never stayed anywhere, test hotels' included (existing behaviour; left open).
+
+**Proved:** `api/test/release27Hotels.test.ts` (5 tests) runs both files with psql as the owner will, on six hotels shaped like the live read plus AMR/FXVM/DEMO with trade: every hotel_id row of AMR, DEMO and 5EL identical before/after, FXVM's after its own reset; the people kept; the guard on again.
+
+**Left open:** the owner runs it (steps 1-7); nothing here touched the live server.
+
 ## 2026-12-02 · The file store on its own disk: the owner's steps, optional (lane S)
 
 **Asked for:** the owner, 2 December: "partition 100 GB for storage, for the invoices and vouchers"; then: the volume is OPTIONAL for now, the account stays on Always Free.
