@@ -781,13 +781,16 @@ describe("the guest's bill", () => {
       .toBe(404);
 
     const theirs = await asGuest(`/${link}/bill`, "GET", undefined, unlock);
-    expect(theirs.status, await theirs.clone().text()).toBe(200);
+    /* Read once: a clone read and then the original read failed once here
+       ("Body has already been read", 2 December). */
+    const theirsText = await theirs.text();
+    expect(theirs.status, theirsText).toBe(200);
 
     /* EXACTLY THE DESK'S (D21-10): the same stay's bill, asked for through the
        staff route the desk's print uses. One definition, so one answer. */
     const desks = await asStaff(deskId, `/5EL/stays/${stayId}/bill`);
     expect(desks.status).toBe(200);
-    const guestBill = (await theirs.json()) as { stay: { reference: string }; balance: number };
+    const guestBill = JSON.parse(theirsText) as { stay: { reference: string }; balance: number };
     /* `nightsToCome` is the desk's Bill-tab count (FIN-24, 1 October), added
        by the staff route beside the bill; it is not part of the bill. So is
        `upi`, the UPI QR's ID for staff (migration 275): the guest's page has none.
