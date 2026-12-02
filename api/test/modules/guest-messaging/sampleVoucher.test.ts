@@ -53,3 +53,26 @@ describe("the sample voucher", () => {
     expect((await get(desk)).status).toBe(403);
   });
 });
+
+/* The owner, 2 December: the confirmation email's body, for the same sample. */
+describe("the sample confirmation email", () => {
+  const email = (who: string) => app.request("/api/hotels/5EL/documents/sample-email.html",
+    { headers: { "x-dev-staff-id": who } });
+
+  it("is the email's HTML for the sample booking, scripts forbidden, nothing sent", async () => {
+    const res = await email(owner);
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(res.headers.get("content-type")).toMatch(/^text\/html/);
+    expect(res.headers.get("content-security-policy")).toContain("sandbox");
+    const html = await res.text();
+    expect(html).toContain("SAMPLE · NOT VALID");
+    expect(html).toContain("A. Sample Guest");
+    expect(html).toContain("g***@***.com");
+    const sent = await sql<{ n: number }>("select count(*)::int as n from messages_sent where sent_at > now() - interval '1 minute'");
+    expect(sent[0]!.n, "nothing is sent").toBe(0);
+  });
+
+  it("is refused to reception", async () => {
+    expect((await email(desk)).status).toBe(403);
+  });
+});

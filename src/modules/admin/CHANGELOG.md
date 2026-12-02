@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · Documents: Preview the confirmation email (lane E)
+
+**Asked for:** the owner, 2 December: see the voucher email before any guest does.
+**Shipped:** Settings › Documents › Booking voucher: **Preview the confirmation email** shows the server's email body for the sample booking in a sandboxed frame; **Show the voucher** goes back to the PDF. Manual A17 (Documents) and A10 (the voucher email) in words; no picture is stale (A17-55 shows the Tax invoice tab).
+**Proved:** `documents.test.tsx` (6/6).
+**Commits:** branch dec02/voucher-email.
+
+
 ## 2026-12-02 · A user ID instead of an email login; People by property (lane U2)
 
 **Asked for:** the owner, 2 December: "give them a user ID instead of an email login", and People to show

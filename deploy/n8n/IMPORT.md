@@ -154,6 +154,14 @@ line saying so. The node's whole code is in `pms-send-crs.json` (its
 `jsCode`). Until it is pasted, such an email still goes - a new message id,
 so n8n does not take it for a retry - but unmarked.
 
+### The 2 December paste: the voucher email's whole body from the PMS (release 28)
+
+**Read the message** only, from `D:\fidato pms\.local\n8n\paste-2dec-email\read-the-message.js`:
+a `booking-confirmation` email whose message carries `data.html` (and `data.text`) is sent with
+that body as it came - the whole booking laid out (api/src/modules/guest-messaging/voucherEmail.ts);
+without it, today's short letter. Either half may go first. The steps:
+`.local/dec02/release28-email-steps.md`. It holds everything the pastes below put in Read the message.
+
 ### The 7 November paste: any report by email, and on a schedule (D27-383 item 5)
 
 **Read the message** only, from `D:\fidato pms\.local\n8n\paste-7nov\read-the-message.js`

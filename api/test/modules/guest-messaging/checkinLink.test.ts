@@ -28,7 +28,7 @@ let source: string;
 let clerk: string;
 let server: Server;
 let received: Array<{ messageId: string; kind: string; channel: string; sentBy: string | null;
-  to: { email: string | null }; data: { link: string; reference: string } }> = [];
+  to: { email: string | null }; data: { link: string; reference: string; html?: string; text?: string } }> = [];
 
 const sql = async (text: string, params: unknown[] = []) => {
   const db = new (await import("pg")).default.Client({ connectionString: SUPER });
@@ -174,6 +174,11 @@ describe("Send check-in link (D27-105)", () => {
     expect(sent.file?.name).toBe(`Voucher-${b.reference.replace(/[^A-Za-z0-9-]/g, "")}.pdf`);
     expect(sent.file?.contentType).toBe("application/pdf");
     expect(Buffer.from(sent.file!.base64, "base64").subarray(0, 5).toString("latin1")).toBe("%PDF-");
+    /* The owner, 2 December: the email's own body, the whole booking laid out. */
+    const data = received[0]!.data;
+    expect(data.html).toContain("CONFIRMED BOOKING");
+    expect(data.html).toContain(b.reference);
+    expect(data.text).toContain(`Booking reference: ${b.reference}`);
   });
 
   /* D27-235 (2.1) and D27-241 (Q1): a guest who agreed to WhatsApp and has an

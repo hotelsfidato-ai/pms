@@ -11,6 +11,15 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The voucher email shows the whole booking, laid out (lane E)
+
+**Asked for:** the owner, 2 December: "Show the body of the mail which is sent for the booking voucher - properly aligned and show all the details", on the model of the hotel's eZee confirmation email.
+**Shipped:** `voucherEmail.ts` - one renderer from `VoucherFacts` (the PDF's facts, `voucherFigures`, `voucherBlocks`; nothing worked out anew): the header box (CONFIRMED BOOKING, the reference, the hotel's address, email, phone), Dear …, Booking details, Your details (email `v***@***.com`, phone `******1234`), Rooms, Inclusions and Extras only when there are any, Rates (a dash for a figure the system has not got), Booking amount beside Booked & payable by (the company with its GSTIN, 286), Conditions & policies (`voucherTerms`, split out of `voucherPolicies`), the Check in online button while the message carries a link, the foot with the group's office. Tables and inline styles, system fonts, 640 px; a plain-text part from the same rows; every value escaped; `<!--pms:banner-->` first in the body for lane X's DEMO line. `withVoucher` (the sweep, Send voucher, Send check-in link) sends it as `data.html` / `data.text` with the PDF, from one reading of the facts (`confirmationEmail`). `pms-send-crs.json` Read the message sends `data.html` as it came, else its old letter (either half may go first); `IMPORT.md` the 2 December paste. `GET /:code/documents/sample-email.html` (the sample voucher's facts, `sampleFacts`), roleGate as the sample voucher.
+**Proved:** API (through dbq): voucherEmail 6/6, voucherDocument 46, sampleVoucher 4, checkinLink 7 (the sent email carries data.html and data.text), workflows 36, jobs 22, sweep 12, roleGate 80 - 213 passed after one fix to the new test; `deploy/n8n/dryrun.test.mjs` 15/15. Sample HTML, text and screenshots (720 px, 375 px) in `.local/e/`.
+**Left open:** the guest's country (needs `guests.nationality` in `app.guest_voucher`: a migration); the logo in the body (mail clients block embedded images; the PDF carries it).
+**Commits:** branch dec02/voucher-email.
+
+
 ## 2026-12-02 · The e-mailed and kept tax invoice in the eZee invoice's structure (lane I)
 
 **Asked for:** the owner, 2 December: the invoice follows the structure of the hotel's eZee invoice, our design kept; the printed and the e-mailed one the same document.

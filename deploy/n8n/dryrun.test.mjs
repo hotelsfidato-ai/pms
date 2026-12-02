@@ -145,6 +145,20 @@ it("the voucher email without a link: no check-in line", () => {
   expect(out.json.html).not.toContain("check-in details");
 });
 
+it("the voucher email the PMS wrote itself (release 28): its html and text sent as they came, the subject and PDF as before", () => {
+  const html = "<!doctype html><html><body><!--pms:banner--><table><tr><td>CONFIRMED BOOKING 5EL-1001</td></tr></table></body></html>";
+  const out = confirmation({ link: LINK, html, text: "CONFIRMED BOOKING\nBooking reference: 5EL-1001" });
+  expect(out.json.html).toBe(html);
+  expect(out.json.text).toBe("CONFIRMED BOOKING\nBooking reference: 5EL-1001");
+  expect(out.json).toMatchObject({ subject: "Your booking at 5 Elements is confirmed (5EL-1001)", attachments: "data" });
+  expect(out.binary.data.fileName).toBe("voucher.pdf");
+  // html without text: the old lines are the plain-text part; an empty html is no html.
+  expect(confirmation({ html }).json.text).toBe(confirmationText);
+  const blank = confirmation({ html: "  ", text: "x" });
+  expect(blank.json.text).toBe(confirmationText);
+  expect(blank.json.html).toContain("Your stay at 5 Elements is confirmed.");
+});
+
 it("an address a guest typed stays text; only the PMS's own link is clickable (SEC-24, D27-400)", () => {
   const out = confirmation({ guestName: "Asha https://pay-deposit.example/x", link: LINK });
   expect(out.json.html).toContain("Hello Asha https://pay-deposit.example/x,");

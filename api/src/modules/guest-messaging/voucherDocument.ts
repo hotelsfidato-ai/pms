@@ -209,20 +209,25 @@ function retained(basis: string | null, percent: number | null, amount: number |
     hotel's times, then the hotel's house policies in its own order (D27-215).
     No policy is written here for a hotel: it types its own in Settings. */
 export function voucherPolicies(f: VoucherFacts): string[] {
+  return [
+    ...voucherTerms(f),
+    `Check-in from ${f.hotel.checkInTime ?? "-"}; check-out by ${f.hotel.checkOutTime ?? "-"}.`,
+    ...(f.housePolicies ?? []),
+  ];
+}
+
+/** The booking's own cancellation terms, in the desk's words - the voucher's
+    first policies, and the confirmation email's Cancellation policy. */
+export function voucherTerms(f: VoucherFacts): string[] {
   const t = f.terms;
-  const lines: string[] = [];
-  if (t.cancelBasis === null && t.name === null) {
-    lines.push("This booking carries no cancellation terms.");
-  } else {
-    lines.push(`Cancellation terms: ${t.name ?? "-"}.`);
-    lines.push(`Free cancellation until: ${t.freeUntilHours === null ? "no free window"
-      : t.freeUntilHours === 0 ? "the check-in time" : `${t.freeUntilHours} hours before arrival`}.`);
-    lines.push(`Cancelled after that: ${retained(t.cancelBasis, t.cancelPercent, t.cancelAmount)}.`);
-    lines.push(`No-show: ${retained(t.noShowBasis, t.noShowPercent, t.noShowAmount)}.`);
-  }
-  lines.push(`Check-in from ${f.hotel.checkInTime ?? "-"}; check-out by ${f.hotel.checkOutTime ?? "-"}.`);
-  lines.push(...(f.housePolicies ?? []));
-  return lines;
+  if (t.cancelBasis === null && t.name === null) return ["This booking carries no cancellation terms."];
+  return [
+    `Cancellation terms: ${t.name ?? "-"}.`,
+    `Free cancellation until: ${t.freeUntilHours === null ? "no free window"
+      : t.freeUntilHours === 0 ? "the check-in time" : `${t.freeUntilHours} hours before arrival`}.`,
+    `Cancelled after that: ${retained(t.cancelBasis, t.cancelPercent, t.cancelAmount)}.`,
+    `No-show: ${retained(t.noShowBasis, t.noShowPercent, t.noShowAmount)}.`,
+  ];
 }
 
 export interface VoucherBlocks {
@@ -789,7 +794,7 @@ export function mealDaysInWords(d: { breakfast: string[]; lunch: string[]; dinne
   return parts.length ? parts.join("; ") : null;
 }
 
-async function fileOf(facts: VoucherFacts): Promise<SendableFile> {
+export async function fileOf(facts: VoucherFacts): Promise<SendableFile> {
   return {
     name: `Voucher-${facts.reference.replace(/[^A-Za-z0-9-]/g, "")}.pdf`,
     contentType: "application/pdf",
