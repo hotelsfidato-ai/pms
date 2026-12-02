@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-02 · The full reset takes the kept copies (lane S, the owner's 2 December)
+
+See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.
+
+- `ownerReset.ts` and `api/scripts/reset-property.ts`: after the clear commits, the hotel's kept copies of invoices and vouchers go from the file store (`storage.removeKept`); their rows go in the clear (migration 285).
+
 ## 2026-11-25 · Wave 3, shared parts (D27-400)
 
 **Shipped:** the voucher's bank details Remove asks Remove them? before Yes, remove (PAT-20). **Proved:** voucherSettings.test.tsx asserts nothing is sent on the first press.

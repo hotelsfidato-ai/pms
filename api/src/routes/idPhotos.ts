@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { BundleError, open, seal } from "../aesZip.ts";
+import * as storage from "../storage.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    A GUEST'S ID PHOTO - checked, encrypted here, kept in Drive
@@ -33,6 +34,15 @@ import { BundleError, open, seal } from "../aesZip.ts";
    ciphertext passes through it and through Drive. A file there is named
    by its row's id and nothing else.
 
+   OR THE FILE STORE ON THIS SERVER (the owner, 2 December): the server
+   setting ID_PHOTO_STORE=disk puts the SAME encrypted bundle in the file
+   store (storage.ts, UPLOAD_DIR) as id-photos/<hotel code>/<row id>.zip
+   instead of Drive. Unset or "drive": Drive, as above - D27-209 stands
+   until the owner switches. The row records which (`store`, migration
+   285), so bundles in both live side by side, each fetched, checked
+   against its hash and deleted where its row says. Still only ciphertext
+   is written: the photos exist decrypted only in one request's memory.
+
    A hotel with no password, or a server with no store: the upload is not
    offered, and the desk is told why in a sentence.
    ══════════════════════════════════════════════════════════════════ */
@@ -64,10 +74,20 @@ function store(): { url: string; secret: string } | null {
   return url && secret ? { url, secret } : null;
 }
 
+export type PhotoStore = "drive" | "disk";
+/** Where a NEW bundle goes: the server setting, Drive unless it says disk. */
+export const photoStoreNow = (): PhotoStore =>
+  process.env["ID_PHOTO_STORE"]?.trim().toLowerCase() === "disk" ? "disk" : "drive";
+
+/** A file store key is id-photos/...; a Drive file id never has a slash. For
+    the owner's reset list (owner_reset.id_photos_in_drive), which carries
+    the id alone - everywhere else the row's own `store` says. */
+const storeOfId = (fileId: string): PhotoStore => (fileId.startsWith("id-photos/") ? "disk" : "drive");
+
 /** Whether this hotel's photos can be kept at all. Asked before the upload
     is offered, by the guest's page and by the desk. */
 export const idPhotosOn = (hotelCode: string): boolean =>
-  passwordFor(hotelCode) !== null && store() !== null;
+  passwordFor(hotelCode) !== null && (photoStoreNow() === "disk" || store() !== null);
 
 /** The desk's sentence where they cannot. */
 export const ID_PHOTOS_OFF = "ID photos are off for this hotel: its password, or the "
@@ -142,12 +162,13 @@ export interface About {
   by: string;
 }
 
-/** The photos as ONE encrypted bundle, stored. Null when it could not be:
-    no password, no store, or Drive not answering - and then nothing was
-    stored anywhere. */
+/** The photos as ONE encrypted bundle, stored where ID_PHOTO_STORE says.
+    Null when it could not be: no password, no store, Drive not answering or
+    the file store not writable - and then nothing was stored anywhere.
+    `driveFileId` is the Drive file, or the file store's key. */
 export async function put(
   about: About, photos: readonly Photo[], at: Date = new Date(),
-): Promise<{ driveFileId: string; sha256: string; bytes: number } | null> {
+): Promise<{ driveFileId: string; store: PhotoStore; sha256: string; bytes: number } | null> {
   const password = passwordFor(about.hotelCode);
   if (!password || photos.length === 0) return null;
 
@@ -170,13 +191,26 @@ export async function put(
     ...photos.map((p, i) => ({ name: names[i]!, bytes: p.bytes })),
   ], password, at);
 
+  const sha256 = createHash("sha256").update(bundle).digest("hex");
+
+  if (photoStoreNow() === "disk") {
+    if (!/^[A-Za-z0-9]+$/.test(about.hotelCode) || !/^[0-9a-f-]{36}$/.test(about.id)) return null;
+    const key = `id-photos/${about.hotelCode.toUpperCase()}/${about.id}.zip`;
+    try {
+      await storage.putAt(key, bundle);
+    } catch {
+      return null;
+    }
+    return { driveFileId: key, store: "disk", sha256, bytes: bundle.length };
+  }
+
   const answer = await ask({
     action: "store", hotel: about.hotelCode.toUpperCase(),
     name: `${about.id}.zip`, base64: bundle.toString("base64"),
   });
   const driveFileId = answer?.["fileId"];
   if (typeof driveFileId !== "string" || driveFileId === "") return null;
-  return { driveFileId, sha256: createHash("sha256").update(bundle).digest("hex"), bytes: bundle.length };
+  return { driveFileId, store: "drive", sha256, bytes: bundle.length };
 }
 
 /** The photos again, decrypted in memory. "unreachable": Drive or the
@@ -184,14 +218,22 @@ export async function put(
     is not what was stored, or the hotel's password no longer opens it -
     and nothing of it is returned. */
 export async function get(
-  row: { hotelCode: string; driveFileId: string; sha256: string },
+  row: { hotelCode: string; driveFileId: string; sha256: string; store?: PhotoStore },
 ): Promise<Photo[] | "unreachable" | "unreadable"> {
   const password = passwordFor(row.hotelCode);
   if (!password) return "unreadable";
-  const answer = await ask({ action: "fetch", hotel: row.hotelCode.toUpperCase(), fileId: row.driveFileId });
-  if (typeof answer?.["base64"] !== "string") return "unreachable";
-
-  const bundle = Buffer.from(answer["base64"], "base64");
+  let bundle: Buffer;
+  if ((row.store ?? storeOfId(row.driveFileId)) === "disk") {
+    try {
+      bundle = await storage.get(row.driveFileId);
+    } catch {
+      return "unreachable";
+    }
+  } else {
+    const answer = await ask({ action: "fetch", hotel: row.hotelCode.toUpperCase(), fileId: row.driveFileId });
+    if (typeof answer?.["base64"] !== "string") return "unreachable";
+    bundle = Buffer.from(answer["base64"], "base64");
+  }
   if (createHash("sha256").update(bundle).digest("hex") !== row.sha256) return "unreadable";
   try {
     const photos: Photo[] = [];
@@ -206,9 +248,20 @@ export async function get(
   }
 }
 
-/** The Drive file deleted. False when it could not be - the caller writes
-    that down, and a manager tries again. */
-export async function remove(hotelCode: string, driveFileId: string): Promise<boolean> {
+/** The bundle deleted, from Drive or the file store as its row says. False
+    when it could not be - the caller writes that down, and a manager tries
+    again. */
+export async function remove(
+  hotelCode: string, driveFileId: string, where: PhotoStore = storeOfId(driveFileId),
+): Promise<boolean> {
+  if (where === "disk") {
+    try {
+      await storage.remove(driveFileId);
+      return true;
+    } catch {
+      return false;
+    }
+  }
   const answer = await ask({ action: "delete", hotel: hotelCode.toUpperCase(), fileId: driveFileId });
   return answer?.["deleted"] === true;
 }

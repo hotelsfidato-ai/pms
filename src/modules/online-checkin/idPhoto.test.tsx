@@ -200,7 +200,8 @@ describe("the desk's screen", () => {
     });
     openDesk();
     const show = await screen.findByRole("button", { name: "Show the photo" });
-    expect(screen.getByText(/ID photo: front and back, sent/)).toBeTruthy();
+    expect(screen.getByText(/: front and back, sent/)).toBeTruthy();
+    expect(screen.getAllByText("A. Guest").length, "whose: an older answer's one photo is the booker's").toBeGreaterThan(0);
     expect(spy.mock.calls.map((c) => c[0]), "nothing fetched by opening the screen").toEqual([DESK]);
 
     fireEvent.click(show);
@@ -315,13 +316,27 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
 
     expect(await screen.findByText(/Added. It is kept, encrypted, for the owner/)).toBeTruthy();
     /* 1 October: another is a second kept photo, never a replacement. */
-    expect(screen.getByRole("button", { name: "Add another photo" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add another guest's ID" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Replace the photo" })).toBeNull();
     expect(sent).toHaveLength(1);
     expect(sent[0]!.url).toBe("/api/hotels/5EL/stays/stay-1/id-photo");
     expect(sent[0]!.form.get("agreed")).toBe("yes");
     expect(sent[0]!.form.get("back")).toBeInstanceOf(Blob);
+    expect(sent[0]!.form.get("name"), "empty: the guest the booking is in the name of").toBe("");
     expect(document.querySelector("[data-add-id-photo] img"), "it is not fetched back").toBeNull();
+  });
+
+  it("names whose ID it is (2 December)", async () => {
+    signedIn();
+    const sent = uploads();
+    server(desk({ on: true, off: null, keeper: false }));
+    openAt();
+    fireEvent.change(await screen.findByLabelText("Whose ID is this?"), { target: { value: "Asha Rao" } });
+    choose("Front of the ID", aPhoto());
+    fireEvent.click(screen.getByLabelText("The guest agreed to the hotel keeping this photo"));
+    fireEvent.click(screen.getByRole("button", { name: "Add the photo" }));
+    await screen.findByText(/Added. It is kept/);
+    expect(sent[0]!.form.get("name")).toBe("Asha Rao");
   });
 
   it("says ID photos are off, in the server's words, where the hotel has no password", async () => {
@@ -345,5 +360,80 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
     expect(document.querySelector("[data-add-id-photo]")).toBeNull();
     expect(spy).not.toHaveBeenCalled();
     expect(container).toBeTruthy();
+  });
+});
+
+describe("an ID for each person staying (the owner, 2 December)", () => {
+  const SENT = { sides: ["front"], at: "2026-08-24T09:05:00Z" };
+  const AGREE = "I agree to 5 Elements Akkalkot keeping this photo of my ID.";
+
+  it("lists each one by name, and adds another guest's ID, one person at a time", async () => {
+    const sent = uploads();
+    let people = [{ name: "A. Guest", sent: SENT, removed: null }];
+    server(guestDoor(null, {
+      [`${OPEN}/id-photo`]: () => ({ ...PHOTO, sent: SENT, people, most: 2, booker: "A. Guest" }),
+    }));
+    openGuest();
+    const another = await screen.findByRole("button", { name: "Add another guest's ID" });
+    expect(screen.queryByLabelText("Front of the ID"), "one is there: the form waits to be asked for").toBeNull();
+
+    fireEvent.click(another);
+    const whose = screen.getByLabelText("Whose ID is this?") as HTMLInputElement;
+    expect(whose.value, "another person: no name yet").toBe("");
+    choose("Front of the ID", aPhoto());
+    fireEvent.click(screen.getByLabelText(AGREE));
+    const button = screen.getByRole("button", { name: "Send the photo" }) as HTMLButtonElement;
+    expect(button.disabled, "whose, first").toBe(true);
+    fireEvent.change(whose, { target: { value: "Asha Rao" } });
+    expect(button.disabled).toBe(false);
+
+    people = [...people, { name: "Asha Rao", sent: SENT, removed: null }];
+    fireEvent.click(button);
+    expect(await screen.findByText("Asha Rao")).toBeTruthy();
+    expect(sent[0]!.form.get("name")).toBe("Asha Rao");
+    /* Two of two: no third person is offered. */
+    expect(screen.queryByRole("button", { name: "Add another guest's ID" })).toBeNull();
+    expect(screen.getByText("There is already an ID for each of the 2 guests on this booking.")).toBeTruthy();
+  });
+
+  it("fills the booker's name for the first, and says so when the booking has room for no one more", async () => {
+    server(guestDoor(null, { [`${OPEN}/id-photo`]: () => ({ ...PHOTO, people: [], most: 1, booker: "A. Guest" }) }));
+    openGuest();
+    expect(((await screen.findByLabelText("Whose ID is this?")) as HTMLInputElement).value).toBe("A. Guest");
+    cleanup();
+
+    server(guestDoor(null, {
+      [`${OPEN}/id-photo`]: () => ({ ...PHOTO, sent: SENT, people: [{ name: "A. Guest", sent: SENT, removed: null }], most: 1, booker: "A. Guest" }),
+    }));
+    openGuest();
+    expect(await screen.findByText("There is already an ID for the one guest on this booking.")).toBeTruthy();
+    /* The same person again is still theirs to send. */
+    fireEvent.click(screen.getByRole("button", { name: "Send a different photo" }));
+    expect((screen.getByLabelText("Whose ID is this?") as HTMLInputElement).value).toBe("A. Guest");
+    fireEvent.change(screen.getByLabelText("Whose ID is this?"), { target: { value: "Someone Else" } });
+    expect(screen.getByText("There is already an ID for the one guest on this booking.")).toBeTruthy();
+    choose("Front of the ID", aPhoto());
+    fireEvent.click(screen.getByLabelText(AGREE));
+    expect((screen.getByRole("button", { name: "Send the photo" }) as HTMLButtonElement).disabled, "no room for one more").toBe(true);
+  });
+
+  it("shows the desk every ID sent with the details, each with its person", async () => {
+    const DESK = "/api/hotels/5EL/online-checkin";
+    server({ [DESK]: () => ({
+      waiting: [{
+        id: "sub-1", guest: "A. Guest", reference: "FH-2609-5001", idType: "passport", idNumber: "P1234567",
+        passportExpiry: null, visaNumber: null, visaExpiry: null, addressLine: null, city: null, country: null,
+        submittedAt: "2026-08-25T09:00:00Z", more: {},
+        photo: { id: "p-2", sides: ["front"], at: "2026-08-25T09:03:00Z" },
+        photos: [
+          { id: "p-1", sides: ["front", "back"], at: "2026-08-25T09:02:00Z", person: "A. Guest" },
+          { id: "p-2", sides: ["front"], at: "2026-08-25T09:03:00Z", person: "Asha Rao" },
+        ],
+      }],
+      requests: [], rooms: [], idPhotos: { on: true, off: null, keeper: false },
+    }) });
+    open("/h/5EL/online-checkin", "/h/:code/online-checkin", <DeskPage />);
+    expect(await screen.findByText("Asha Rao")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Show the photo" })).toHaveLength(2);
   });
 });

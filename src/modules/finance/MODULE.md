@@ -250,6 +250,7 @@ What `index.ts` exports, and who uses each (grep of `@/modules/finance`,
 |---|---|
 | `getFolio` | front desk (`flows/StayDrawer.tsx`); the core test `repositories.test.ts` |
 | `SettleDialog`, `IssueInvoiceDialog`, `settleGroupBill`, `issueGroupInvoice` | reservations (`pages/GroupPanel.tsx`): the host's account is settled and invoiced with the Bill tab's own Settle and Invoices' own "are you sure" (D27-305 (10)) |
+| `MoreWays`, `waysPayload`, `waysProblem`, `waysTotal`, `waysWords` | reservations (`pages/BookingPage.tsx`): one payment at booking in several ways, as Settle takes it (2 December) |
 | `listOpenFolios` | front desk (`data/stayview.ts`, with the window's stays); the core test |
 | `getFolioBalance` | front desk (`data/operations.ts`, `pages/InHouse.tsx`) |
 | `FolioPanel` | front desk (`flows/StayDrawer.tsx`) — the Bill tab |

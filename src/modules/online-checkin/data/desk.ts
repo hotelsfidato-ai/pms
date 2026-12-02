@@ -30,6 +30,9 @@ export interface WaitingDetails {
   /** The ID photo sent with them, if any: that it is there. The image is
       fetched when the clerk opens it. */
   photo: { id: string; sides: ("front" | "back")[]; at: string } | null;
+  /** Every ID sent with them, each person's (2 December). Absent from an
+      answer from before. */
+  photos?: { id: string; sides: ("front" | "back")[]; at: string; person: string }[];
 }
 
 export interface OpenRequest {
@@ -144,6 +147,8 @@ export interface KeptPhoto {
   at: string;
   /** Null: the guest sent it from their own page. */
   addedBy: string | null;
+  /** Whose ID it is (2 December): the booker, or another guest on the booking. */
+  person?: string;
   notYetDeleted: boolean;
 }
 
@@ -154,11 +159,13 @@ export const getKeptIdPhotos = (code: string) =>
 /** The desk adds one at check-in (D27-210), for a guest who sent none.
     The tick is the clerk's: the guest agreed, and the clerk says so. */
 export async function addIdPhotoAtDesk(
-  code: string, stayId: string, photos: { front: Blob; back: Blob | null },
+  code: string, stayId: string, photos: { front: Blob; back: Blob | null }, name = "",
 ): Promise<{ added: boolean }> {
   const form = new FormData();
   form.append("front", photos.front, "front");
   if (photos.back) form.append("back", photos.back, "back");
+  /* Whose ID: blank is the booker. */
+  form.append("name", name.trim());
   form.append("agreed", "yes");
   return upload<{ added: boolean }>(
     `/api/hotels/${encodeURIComponent(code)}/stays/${encodeURIComponent(stayId)}`, "/id-photo", form,

@@ -25,6 +25,16 @@ headings are not very clear" (lane U, the small-monitor step).
 
 ---
 
+## 2026-12-02 · One payment in several ways (lane P, the owner's 2 December)
+
+**Asked for:** "if there is a full payment of 1000, it could be 500 cash and 500 online like UPI ... same when we are settling."
+
+**Shipped:** migration `280_one_payment_several_ways.sql` - `payments.receipt_id uuid` (null on a one-way payment and on every payment before it). `postings.ts` `takePayment`: the stay's and the group's payment routes take `lines: [{method, amount}]` adding up to `amount`; each above 0, each way once, cash on one line, every way one the hotel takes - refused before any write; then each line through `takeFolioPayment` (the drawer, the cash limit, the PAN, D27-4, round-off all per line, unchanged) inside a savepoint, so a line refused undoes the ones before it; the lines share the press key as their receipt id; a repeat press finds line 1 and takes nothing. Without `lines`, the payment is exactly as before (a `receiptId` sent by a client is dropped). Changing a line's way keeps its receipt id. `folios.ts` postings read returns `receiptId`. Web: `flows/MoreWays.tsx` (`MoreWays`, `waysPayload`, `waysProblem`, `waysTotal`, `waysWords`, exported for reservations): "Another way of paying" adds Method 2 / Amount 2 with what is left, and says "₹1,000.00 in all: Cash ₹500.00, UPI ₹500.00" or why not. `SettleDialog` (a stay's bill, check-out, a group's host bill) uses it; Cash to take and the PAN follow the cash line. The Bill tab's line under each split payment: "part of one payment of ₹1,000.00"; the headline with charges to come reads "Paid in full" when what was paid covers them, and "Advance ₹…" before arrival. The tax invoice's payments block, Payments and the Cashier's by-method needed nothing: each line is its own posting.
+
+**Proved:** see the lane report (API `severalWays.test.ts`, web `severalWays.test.tsx`).
+
+---
+
 ## 2026-12-02 · The Bill tab's More: Proforma bill, Split the bill, Change rate (UXF-26's last part; lane L)
 
 **Asked for.** The owner, 2 December: "fix all pending stuff"; lane L item 2 (wave 2 left the menu unmade).
@@ -32,6 +42,16 @@ headings are not very clear" (lane U, the small-monitor step).
 **Shipped.** `flows/FolioPanel.tsx`: beside Add charge, the kit's `Menu` "More" (the Till's) holds Proforma bill, Split the bill and Change rate, each for the same roles as before. `InvoiceDialog` and `SplitBillDialog` (was `SplitBillButton`) are opened by the panel; `ChangeRateButton` went, `ChangeRateDialog` is opened directly. What each does is unchanged; Settle and its window untouched (lane P's).
 
 **Proved.** `billTabControls.test.tsx` (each role's acts, Proforma and Split read from More), `billPrint.test.tsx`, `printedBills.test.tsx`, `editCharge.test.tsx` (Change rate from More; reception has none in More): numbers in the lane's report.
+
+---
+
+## 2026-12-02 · The copy we kept: every tax invoice and credit note kept as a PDF when issued (lane S, the owner's 2 December)
+
+See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.
+
+- `api/src/keptCopies.ts` (core): drawn once by guest-messaging's invoice renderer (`invoiceToKeep`, through its front door, loaded on first use), kept in the file store under `<hotel id>/kept/`, recorded in `attachments` against the invoice with its sha256; never written over, never deleted but by the owner's full reset; inside the issuing transaction under a savepoint, so it never stops an issue. A test hotel's are not kept.
+- `invoiceFacts` answers the invoice's `id`; the Invoice page has **Download the copy we kept** (`src/lib/keptCopy.ts`).
+- Proved: api/test/keptCopies.test.ts.
 
 ## 2026-11-25 · Open bill on the payment's message, labelled credit-limit reasons, no ₹0 for an unpriced charge (D27-400 wave 3, front desk lane)
 

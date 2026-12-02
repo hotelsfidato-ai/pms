@@ -10,6 +10,10 @@ One line per chapter and picture set, in the order they were committed; the deci
 - 2 Dec, A7: the close's four steps while it runs. No picture shows it.
 - 2 Dec, A8: the Terminal's flash when a dish goes on. No picture can show it.
 
+
+---
+
+- 2 Dec, A1, A3, A4, A17, B5, B6 (lane S, the owner's 2 December): words only - an ID photo for each person staying (A1.10, A3), Download the copy we kept (A4), The voucher we sent (A1), the File store row (A17), ID_PHOTO_STORE (B5, B6). Stale pictures, for the retake: A1-18, A1-7, A17-49 and A3's ID photo box.
 - 29 Nov, A8 and A11 (Amrapali's asks, 29 November): A11-04 and A11-05 retaken with the Manager report's As on day box; A8-34 retaken long, with arrow 8 and a callout on Prints on the liquor bill (the demo's two Course Wire test sections from 22 Oct push Starters down). A11-39 not retaken: the email window's words changed.
 - 29 Nov, A8 (D27-400): retaken A8-01 (tall; the running table AC3, Print and Bill under their icons), A8-10, A8-11, A8-12 (the Kitchen screen; A8-10 has a fifth arrow and callout, Chime on / off), A8-15 (now on the Till, with More; Tables' Bill sheet has no Customise), A8-26 (the Till), A8-31, A8-32 (Finalize), A8-33 (the Terminal) and A8-40. Not retaken: Ready with Undo, the pad's "Already sent" (no figure shows it), A8-16 and the later Till pictures (the script's route no longer matches the screens), the Restaurant setup pictures (another lane is changing them).
 - 29 Nov, A12 (D27-400): A12-03 retaken (Refuse apart from Approve).

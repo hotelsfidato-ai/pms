@@ -146,7 +146,7 @@
     <li><b>Nationality.</b> Two letters, <span class="msg">“IN”</span> for India: <span class="msg">“Two letters, IN for India. Anything else puts the stay on the Form III register.”</span> It starts on the nationality on the guest's record, else the hotel's own (A17.11). A guest from abroad is A3.4.</li>
     <li><b>Document.</b> <span class="ui">Not recorded</span>, <span class="ui">Passport</span>, <span class="ui">Aadhaar</span>, <span class="ui">Driving licence</span>, <span class="ui">Voter ID</span> or <span class="ui">Other</span>. A hotel can leave some out and choose which one starts (A17.10, A17.11). Choosing one opens <span class="ui">Number</span>.</li>
     <li><b>Number.</b> The screen checks it by its type. An Aadhaar is 12 digits, never starting with 0 or 1, with UIDAI's check digit right: <span class="msg">“That Aadhaar number is not right - a digit is mistyped. Check it against the card.”</span> A passport is 6 to 15 letters and digits: <span class="msg">“A passport number is 6 to 15 letters and digits, e.g. A1234567.”</span> Any other document: <span class="msg">“A document number is 4 to 40 characters.”</span> The message is in red under the boxes and Check in stays grey.</li>
-    <li><b>A photo of the ID.</b> Where the hotel keeps ID photos, the desk can add one for a guest who sent none: the front of the ID, the back if it has one, then a tick, <span class="msg">“The guest agreed to the hotel keeping this photo”</span>, and <span class="ui">Add the photo</span>. Cover the first eight digits of an Aadhaar first: <span class="msg">“A photo showing the full number will be removed and we will ask you again.”</span> It is kept encrypted for the owner, an Admin and the GM. Where the hotel cannot keep ID photos, the window says why in the server's words.</li>
+    <li><b>A photo of the ID.</b> Where the hotel keeps ID photos, the desk can add one for a guest who sent none: the front of the ID, the back if it has one, then a tick, <span class="msg">“The guest agreed to the hotel keeping this photo”</span>, and <span class="ui">Add the photo</span>. <span class="ui">Whose ID is this?</span> names the person; left empty, it is the guest the booking is under. <span class="ui">Add another guest's ID</span> adds the next person, up to the booking's adults: one more is refused with <span class="msg">“This booking already has an ID for each of its adults.”</span> Another photo of a person already named is always taken. Cover the first eight digits of an Aadhaar first: <span class="msg">“A photo showing the full number will be removed and we will ask you again.”</span> It is kept encrypted for the owner, an Admin and the GM. Where the hotel cannot keep ID photos, the window says why in the server's words.</li>
   </ul>
 
   <h3>If the ID cannot be taken now</h3>
@@ -200,7 +200,7 @@
       <li>Each room of a group has its own adults, on its own stay.</li>
       <li>A room move, a longer stay or a change of dates does not touch them. With fewer adults on the booking than people recorded, nobody is taken off and there is no warning.</li>
       <li>A cancelled, voided or no-show booking keeps who was on it, and nobody can be added to it.</li>
-      <li>The ID photo is still one per stay: the guest the booking is under.</li>
+      <li>ID photos are one per person, up to the booking's adults: each named, from the guest's own page or added at the desk.</li>
     </ul>
   </div>
 
@@ -323,7 +323,7 @@
     <li><b>A booking-site guest</b> has the switch <span class="ui">Prepaid on the booking site</span>, ticked at first, with <span class="msg">“Untick when the guest pays at the hotel: the advance before check-in is then asked.”</span> Untick it and the line under Check in is asked again at once.</li>
     <li><b>Taking it:</b> on the Bill tab (A4.7), click <span class="ui">Settle</span>. Before arrival it opens for the advance: the window says <span class="msg">“₹… advance owed before check-in”</span>, the <span class="ui">Amount</span> is the advance still owed, and <span class="msg">“An advance before check-in: it is held as the guest's credit until the stay's charges are posted.”</span> Click <span class="ui">Take payment</span>; no tick is asked. A part paid leaves the rest owed: Settle opens again for it, and the line under Check in shows what is left.</li>
     <li><b>A deposit with no advance asked</b> (the rule on None, or the advance paid): Settle still opens before arrival, as <span class="msg">“A deposit before arrival”</span>. The <span class="ui">Amount</span> is empty: type what the guest gives. <span class="msg">“A deposit before arrival: it is held as the guest's credit until the stay's charges are posted.”</span> Click <span class="ui">Take payment</span>; no tick is asked.</li>
-    <li><b>On New booking,</b> an advance typed in <span class="ui">Advance</span> (A2.3) is taken first, then <span class="ui">Check in now</span> checks the guest in, so the advance counts.</li>
+    <li><b>On New booking,</b> an advance or full payment typed in <span class="ui">Payment</span> (A2.3) is taken first, then <span class="ui">Check in now</span> checks the guest in, so the advance counts.</li>
     <li><b>There is no way round it at the desk.</b> A hotel that does not want an advance sets the rule to None.</li>
   </ul>
 

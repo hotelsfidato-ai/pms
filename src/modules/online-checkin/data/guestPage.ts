@@ -256,6 +256,20 @@ export interface IdPhotoState {
   sent: { sides: ("front" | "back")[]; at: string } | null;
   /** The desk's reason, as the door words it for the guest. */
   removed: string | null;
+  /** AN ID FOR EACH PERSON STAYING (2 December): each one sent, whose, and
+      whether it is there or was removed and why. Absent from an answer kept
+      on the phone from before (MEMORY 201). */
+  people?: IdPhotoPerson[];
+  /** As many people as the booking has adults. */
+  most?: number;
+  /** The booker: the first ID's name, unless the guest types another. */
+  booker?: string | null;
+}
+
+export interface IdPhotoPerson {
+  name: string;
+  sent: { sides: ("front" | "back")[]; at: string } | null;
+  removed: string | null;
 }
 
 export const getIdPhoto = (token: string) =>
@@ -264,11 +278,13 @@ export const getIdPhoto = (token: string) =>
 /** NOT THROUGH `api()`, which always sends JSON: a photo goes as a form.
     It is called only after the guest has ticked the consent, and says so. */
 export async function sendIdPhoto(
-  token: string, photos: { front: Blob; back: Blob | null },
+  token: string, photos: { front: Blob; back: Blob | null }, name = "",
 ): Promise<{ sent: boolean }> {
   const form = new FormData();
   form.append("front", photos.front, "front");
   if (photos.back) form.append("back", photos.back, "back");
+  /* Whose ID: blank is the booker. */
+  form.append("name", name.trim());
   form.append("agreed", "yes");
   return upload<{ sent: boolean }>(at(token), "/id-photo", form, withUnlock(token).headers);
 }

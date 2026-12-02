@@ -29,6 +29,20 @@ headings are not very clear" (lane U, the small-monitor step).
 
 ---
 
+## 2026-12-02 · An ID for each person staying; the file store (lane S, the owner's 2 December)
+
+**Asked for:** "storage for the invoices and vouchers ... the online check-in ID section: they need to upload their ID ... and the guest can also do many."
+
+**Shipped**
+- Migration **285** `db/migrations/285_file_store_and_many_ids.sql`: `guest_id_photos.person_name` and `.store` ('drive' default, or 'disk'); `app.id_photo_room_for` (one ID per PERSON, up to the stay's adults); new definers `app.guest_id_photo_begin_named`, `app.guest_id_photo_stored_in` (the replace narrowed to the same person), `app.guest_id_photos_mine`; the owner's full reset clears the kept copies' rows (`owner_reset.steps`, patched in place). 167's functions unchanged (MEMORY 317).
+- The guest's page: each ID listed by name; "Whose ID is this?" (the booker's name first); "Add another guest's ID"; "Send a different photo" per person; the cap said in words.
+- The desk: every ID sent with the details, each with its person (`photos` beside the old `photo`); "ID photos kept" names the person; Add the photo takes a name; the server holds the desk to the same cap.
+- `api/src/routes/idPhotos.ts`: `ID_PHOTO_STORE=drive|disk` (default drive, D27-209 unchanged). With disk, the SAME encrypted bundle goes to the file store as `id-photos/<CODE>/<row id>.zip`; fetched, hash-checked and deleted where its row says.
+
+**Proved:** api/test/guestIdPhoto.test.ts (several bundles per stay, cap, desk lists, disk and drive side by side in a temp UPLOAD_DIR, tamper fails closed); src/modules/online-checkin/idPhoto.test.tsx (add another, names, cap message). Counts in the lane's report.
+
+**Left open:** pictures A1-18, A3 (check-in's ID photo box) and the guest page's ID section are stale (one retake after every lane merges). The owner's full reset refuses a hotel with ID photos when Drive's settings are unset, even if all its photos are on disk.
+
 ## 2026-11-25 · The six-digit code counted one try at a time (SEC-06, the council's wave 1, D27-400)
 
 **Asked for:** SEC-06: `app.guest_code_answer` read the live code with `attempts < 5` and no lock, so guesses sent together were all compared.

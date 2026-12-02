@@ -60,37 +60,44 @@ function Shown({ code, id }: { code: string; id: string }) {
   );
 }
 
-/** Beside a waiting submission: the photo, and the desk's way to remove it. */
+/** Beside a waiting submission: every ID sent with it, each person's
+    (2 December), and the desk's way to remove one. */
 export function WaitingPhoto(
   { code, details, onChanged }: { code: string; details: WaitingDetails; onChanged: () => void },
 ) {
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<{ id: string; person: string } | null>(null);
   const [reason, setReason] = useState<RemoveReason>("not_masked");
   const remove = useMutation({
-    mutationFn: () => removeIdPhoto(code, details.photo!.id, reason),
-    onSuccess: () => { setAsking(false); toast.success("Photo removed", details.guest); onChanged(); },
+    mutationFn: () => removeIdPhoto(code, asking!.id, reason),
+    onSuccess: () => { toast.success("Photo removed", asking?.person); setAsking(null); onChanged(); },
   });
-  if (!details.photo) {
+  /* An answer from before has only `photo`, the booker's. */
+  const photos = details.photos ?? (details.photo ? [{ ...details.photo, person: details.guest }] : []);
+  if (photos.length === 0) {
     return <p className="mt-3 text-sm text-grey-500">No ID photo was sent with these.</p>;
   }
 
   return (
-    <div className="mt-3 border-t border-grey-100 pt-2.5" data-waiting-photo>
-      <p className="text-sm text-grey-600">
-        ID photo: {sidesSaid(details.photo.sides)}, sent {dateTime(details.photo.at)}.
-        An Aadhaar must have its first 8 digits hidden.
-      </p>
-      <div className="mt-2.5 flex flex-wrap items-start gap-2">
-        <Shown code={code} id={details.photo.id} />
-        <Button variant="ghost" onClick={() => setAsking(true)}>Remove the photo</Button>
-      </div>
+    <div className="mt-3 border-t border-grey-100 pt-2.5 flex flex-col gap-3" data-waiting-photo>
+      <p className="text-sm text-grey-600">An Aadhaar must have its first 8 digits hidden.</p>
+      {photos.map((p) => (
+        <div key={p.id}>
+          <p className="text-sm text-grey-600">
+            <span className="text-ink-900 font-medium">{p.person}</span>: {sidesSaid(p.sides)}, sent {dateTime(p.at)}.
+          </p>
+          <div className="mt-2 flex flex-wrap items-start gap-2">
+            <Shown code={code} id={p.id} />
+            <Button variant="ghost" onClick={() => setAsking({ id: p.id, person: p.person })}>Remove the photo</Button>
+          </div>
+        </div>
+      ))}
 
-      <Dialog open={asking} onOpenChange={setAsking}>
+      <Dialog open={asking !== null} onOpenChange={(open) => { if (!open) setAsking(null); }}>
         <DialogContent
           title="Remove this ID photo?"
           footer={
             <>
-              <Button variant="secondary" onClick={() => setAsking(false)}>Cancel</Button>
+              <Button variant="secondary" onClick={() => setAsking(null)}>Cancel</Button>
               <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
                 Remove the photo
               </Button>
@@ -99,7 +106,7 @@ export function WaitingPhoto(
         >
           <div className="flex flex-col gap-3">
             <p className="text-base text-grey-600">
-              It is deleted, and {details.guest}'s own page says why and asks for another.
+              {asking?.person}'s ID is deleted, and the booking's own page says why and asks for another.
               The typed details stay.
             </p>
             <Field label="Why">
@@ -150,7 +157,12 @@ export function KeptPhotos({ code }: { code: string }) {
             {rows.map((p) => (
               <li key={p.id} className="px-4 py-3 flex flex-col gap-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-base font-medium text-ink-900">{p.guest}</p>
+                  <p className="text-base font-medium text-ink-900">
+                    {p.person ?? p.guest}
+                    {p.person && p.person !== p.guest && (
+                      <span className="text-sm font-normal text-grey-600"> · booked by {p.guest}</span>
+                    )}
+                  </p>
                   <p className="text-sm text-grey-600 tabular">
                     {p.reference} · {sidesSaid(p.sides)} · {dateTime(p.at)} · {p.addedBy ? `added by ${p.addedBy}` : "sent by the guest"}
                   </p>
@@ -195,7 +207,7 @@ export function KeptPhotos({ code }: { code: string }) {
         >
           <div className="flex flex-col gap-3">
             <p className="text-base text-grey-600">
-              {deleting?.guest}'s ID photo is deleted for good. Who deleted it, when and why is kept.
+              {deleting?.person ?? deleting?.guest}'s ID photo is deleted for good. Who deleted it, when and why is kept.
             </p>
             <Field label="Why">
               {(f) => (
