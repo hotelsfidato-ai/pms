@@ -159,11 +159,21 @@ describe("the training hotel", () => {
   it("lets the migrations from 212 on run again, in order, over a database holding DEMO", { timeout: 300_000 }, async () => {
     const dir = fileURLToPath(new URL("../../../../db/migrations/", import.meta.url));
     const files = readdirSync(dir).filter((f) => /^\d{3}_.*\.sql$/.test(f) && Number(f.slice(0, 3)) >= 212).sort();
-    for (const f of files) {
-      /* A multi-statement file answers no rows; a failure throws, named. */
-      await sql(readFileSync(dir + f, "utf8")).catch((e: Error) => { throw new Error(`${f}: ${e.message}`); });
+    /* In one transaction, rolled back, as launch.sh runs them (psql -1): the
+       replay must not leave this database changed for the files after it
+       (283's defaults switched 5EL's work orders off for housekeeping's test). */
+    const c = await db.connect();
+    try {
+      await c.query("begin");
+      for (const f of files) {
+        /* A failure throws, named. */
+        await c.query(readFileSync(dir + f, "utf8")).catch((e: Error) => { throw new Error(`${f}: ${e.message}`); });
+      }
+      expect((await c.query("select 1 from hotels where code = 'DEMO' and test_of = id")).rows).toHaveLength(1);
+    } finally {
+      await c.query("rollback").catch(() => {});
+      c.release();
     }
-    expect(await sql("select 1 from hotels where code = 'DEMO' and test_of = id")).toHaveLength(1);
   });
 
   it("--refresh resets it through the test hotel's own Reset and loads the demo again", { timeout: 200_000 }, async () => {

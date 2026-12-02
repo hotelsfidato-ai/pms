@@ -381,7 +381,8 @@ describe("the stay panel: stayed before, and the WhatsApp tick", () => {
     const pune = mine.find((r) => r.code === "PUN")!;
 
     const marks = await call("clerk", `/5EL/stays/${here.id}/guest-marks`);
-    expect(await marks.json()).toEqual({ stayedBefore: 1, whatsappAgreed: true });
+    /* toMatchObject: the marks also carry "record only" (messagesOff) since release 28. */
+    expect(await marks.json()).toMatchObject({ stayedBefore: 1, whatsappAgreed: true });
 
     /* The Pune stay IS his one visit, so before it there were none. */
     const own = await call("owner", `/PUN/stays/${pune.id}/guest-marks`);

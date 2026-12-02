@@ -86,7 +86,9 @@ describe("a company's tax invoice", () => {
     expect(edit.status, await edit.clone().text()).toBe(200);
     const printed = await (await app.request(
       `/api/hotels/5EL/invoices/${encodeURIComponent(number)}`, { headers })).json() as { recipient: unknown };
-    expect(printed.recipient).toEqual({
+    /* toMatchObject: the recipient also carries its State and code since the
+       release-28 audit (Rule 46(e)); these three are what this test is about. */
+    expect(printed.recipient).toMatchObject({
       name: "RECIPTEST Travels", gstin: "27ABCDE1234F1Z5", address: "12 MG Road, Pune",
     });
   });
