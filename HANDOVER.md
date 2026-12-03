@@ -53,8 +53,8 @@ seam); a test enforces it.
 > - Gates are green: web 281/1,925, API 281/3,521, db 2,119 on 292, replay, PG16, restore, to minute.
 > - Steps: `.local/LAUNCH-30-32-with-BTC.md`, sent to the owner. `LAUNCH-30-32.md` and `release-r32` are superseded.
 > - **RELEASE 34** = `release/r34` at 53c9f54c: the registration card like eZee's (lane GR, no migration).
->   - Its gates were running at 20:45; the result goes here.
->   - Steps: `.local/LAUNCH-34-registration-card.md`. `@@` fill-ins: commit, bundle, counts.
+>   - Gates green (21:45): web 281/1,931, API 281/3,523, db 2,119 on 292, replay, PG16, restore, to minute. Website `index-ChWxVxkr.js`.
+>   - Steps: `.local/LAUNCH-34-registration-card.md`, sent to the owner; only after the r33 launch.
 >   - It goes only after the r33 launch.
 > - Next: the picture retake; splitting routes with lazy() (bundle 3.15 MB of the 4 MiB precache ceiling, MEMORY 495).
 
