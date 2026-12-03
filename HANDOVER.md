@@ -48,6 +48,12 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **3 December, 13:00: RELEASE 29 IS LIVE (e663845e; checked) and Viman Nagar restarts from 2 Dec (business date
+> 2 Dec, 0 bookings, the owner entering stays). RELEASES 30-32 READY AT dc8eb03d (`release/r32`, copy
+> `.claude/worktrees/release-r32`), website `index-C4hdmn9B.js`, with petty cash (290) and the invoice email/WhatsApp
+> (291). Gates green (web 281/1,923, API 280/3,510, db 2,119 on 291, replay, PG16, restore, to minute). Steps:
+> `.local/LAUNCH-30-32.md` (N n8n paste any time; A1-A8; W after Meta). Next: the picture retake; the owner's answers.
+
 > **3 December, 05:00: RELEASE 29 READY AT e663845e (`release/r29`, copy `.claude/worktrees/release-r29`), website
 > `index-g_z8b0yF.js`. Release 28 is LIVE (72ef4c14; FXVM reset, business date 3 Dec). Gates green on e663845e (web
 > 280/1,897, API 278/3,485, db 2,119 on 289, replay, PG16, restore, to minute). Steps: `.local/release-29-steps.md`

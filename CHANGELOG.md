@@ -50,6 +50,36 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-03 · Releases 30-32 in one: Settings like eZee, one page layout, phones, petty cash, the invoice email
+
+**Asked for:** releases 30-32 built here and completed (the owner launches); then petty cash money in and every
+expense with proof; Cash deposits paged 10; the tax invoice email never silently lost (a queue with delivery);
+1 printed copy at check-out as a setting; Save PDF; the tax invoice on WhatsApp with a Meta template; a whole-day
+desk guide. Also today: release 29 launched and Viman Nagar reset to start from 2 December (owner, checked live).
+
+**Shipped** (lanes R30, R31, R32, PC, EQ, day-guide; release/r32 = dc8eb03d, website `index-C4hdmn9B.js`)
+- R30 Settings console shape and moved setup screens; R31 PageHeader slots and ~40 pages; R32 dialogs as sheets,
+  44px taps, three pages; PC migration 290 (Cash in source, petty cash book, photo-required switch, deposit paging);
+  EQ migration 291 (delivery states from n8n's answer, desk resend, not-delivered list, 1 copy, Save PDF,
+  WhatsApp invoice behind a switch), n8n paste `.local/n8n/paste-3dec-invoice/`.
+- Guide: `.local/guide/Fidato-a-day-at-the-desk.pdf`. Launch files: `.local/LAUNCH-29-viman-nagar-from-2-dec.md`
+  (done live), `.local/LAUNCH-30-32.md`.
+
+**Found** — MEMORY 492 (Postgres died mid-gate while I cleaned up copies). Gate fixes: a crs→admin boundary
+crossing, a banquet test reading the Settings list, R31's report snapshot, a type in the petty cash test, "from -"
+on old Cash ins.
+
+**Proved** — full gates on dc8eb03d: web 281/1,923; API 280/3,510; db 2,119 on 291; replay 291; PG16; restore 42;
+to minute. Live read after release 29: e663845e, `index-g_z8b0yF.js`, FXVM business date 2 Dec / 0 bookings, AMR
+untouched, kept folder removed, no API errors.
+
+**Left open** — pictures (every lane made some stale); the owner: Meta template, CA on 1 printed copy, the "(check)"
+lines in the guide, B1/B2/D1, GST "option to add", REP-21.
+
+**Commits:** `a341ed16 … dc8eb03d`.
+
+---
+
 ## 2026-12-03 · Release 29: confirmations after midnight, the sweep's kept copy, a hotel reset to a chosen first day
 
 **Asked for:** remove the after-midnight rule (bookings made after midnight for the hotel's business date got no
