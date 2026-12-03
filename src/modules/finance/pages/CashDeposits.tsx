@@ -96,9 +96,9 @@ export default function CashDepositsPage() {
           <Button asChild variant="secondary">
             <Link to="/reports/cash-reconciliation"><Scale className="size-4" /> Cash reconciliation</Link>
           </Button>
-          <ExportButtons screen="cash-deposits" rows={view.data?.deposits} columns={DEPOSIT_EXPORT} />
         </>
       }
+      exports={<ExportButtons screen="cash-deposits" rows={view.data?.deposits} columns={DEPOSIT_EXPORT} />}
     />
   );
   if (view.isLoading) return <Page>{header}<Skeleton className="h-64" /></Page>;

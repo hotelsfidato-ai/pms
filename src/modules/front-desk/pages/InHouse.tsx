@@ -112,8 +112,8 @@ export default function InHousePage() {
             className="max-sm:flex max-sm:w-full max-sm:[&>button]:flex-1"
             options={[
               /* The menu's word (D27-271): one name for one screen. */
-              { value: "now", label: <>In house now<Count n={inHouse.data?.length} /></> },
-              { value: "due-out", label: <>Due out<Count n={departures.data?.length} /></> },
+              { value: "now", label: "In house now", count: inHouse.data?.length ?? null },
+              { value: "due-out", label: "Due out", count: departures.data?.length ?? null },
             ]}
           />
         }
@@ -170,9 +170,4 @@ export default function InHousePage() {
       />
     </Page>
   );
-}
-
-/** A count beside a switch's words, quiet. */
-function Count({ n }: { n: number | undefined }) {
-  return n === undefined ? null : <span className="ml-1.5 text-xs text-grey-500 tabular">{n}</span>;
 }

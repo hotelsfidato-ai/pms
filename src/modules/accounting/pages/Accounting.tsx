@@ -74,8 +74,7 @@ export default function AccountingPage() {
       <PageHeader
         title="Accounting export"
         description="Your month in the form your accountant takes. It reads the same figures the reports print and changes nothing."
-        actions={
-          <Button
+        primary={<Button
             variant="primary"
             disabled={!canExport}
             onClick={() => {
@@ -89,8 +88,7 @@ export default function AccountingPage() {
           >
             <Download className="size-4" />
             Export
-          </Button>
-        }
+          </Button>}
       />
 
       <CancelledDays hotelId={hotelId} />

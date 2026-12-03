@@ -8,6 +8,12 @@ proved until it has refused something; "Left open" is the handover.
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Purchasing: Who may ask, then the tab's one main action (Ask to buy / Record a bar bill), then PDF and Excel; no two primaries in one header. The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-11-25 · A bar bill's photo served with the sandbox header (SEC-37, the council's wave 1, D27-400)
 
 **Shipped**

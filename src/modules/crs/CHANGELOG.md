@@ -16,6 +16,14 @@ Work that touches the core or several services still goes in the root
 **Shipped:** `Setup` (Connection to the CRS) is Settings → Modules and connections → CRS connection (`connection.settings.ts`, `pages/CrsConnection.tsx`), the owner's and an Admin's as before; CRS bookings shows the bookings only. Its Save ("Save the connection") is the console's sticky one, waiting for a change, with Leave without saving?.
 **Proved:** `crs.test.tsx` (the admin sees the connection in Settings; the desk and the GM cannot reach it).
 
+---
+
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** CRS bookings: PDF and Excel in the `exports` slot (no change on screen). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-12-02 · A hidden hotel does nothing on its own (release 27, lane T)
 
 See `src/modules/admin/CHANGELOG.md`, 2026-12-02.

@@ -12,6 +12,12 @@ are done, the screens are not** (`MODULE.md`).
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Spa diary: Treatments and therapists, Book a treatment, then PDF and Excel (were PDF and Excel first). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-10-12 · A price added later is for new bookings only; MODULE.md corrected (D27-305 (7), (9))
 
 **Asked for:** the owner's D27-305 (7): the screens stop saying a booking can be closed once the treatment is priced - the price is copied when the booking is taken, so a price added later applies to new bookings only, and one already taken keeps its dash and is booked again. (9): MODULE.md said a treatment could not be closed.

@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Work orders, Minibar, Checklists: the main action, then PDF and Excel. Work orders' Open | Closed counts through `Segmented`'s `count`. Housekeeping board: the Online pill, then PDF and Excel. The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-12-02 · Minibar, Checklists and Work orders each a per-hotel module (lane O, the owner's 2 December)
 
 - `minibar.ts`, `checklists.ts`, `housekeeping.ts`: `moduleGate` on `/minibar(/*)`, `/checklists(/*)` and `/housekeeping/checklist-runs`, `/work-orders(/*)` - 403 in one sentence where the module is off (283).

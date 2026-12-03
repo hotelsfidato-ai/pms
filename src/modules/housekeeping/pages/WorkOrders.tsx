@@ -113,13 +113,11 @@ export default function WorkOrdersPage() {
       <PageHeader
         title="Work orders"
         description="What needs fixing. Most of it does not take a room out of service."
-        actions={<>
-          <ExportButtons screen="work-orders" rows={work.data?.orders} columns={ORDER_EXPORT}
-            facts={[["Showing", view === "open" ? "open" : "closed"]]} />
-          <Button variant="primary" className="h-11" onClick={() => setRaising(true)}>
+        primary={<Button variant="primary" onClick={() => setRaising(true)}>
             <Plus className="size-4" /> Raise one
-          </Button>
-        </>}
+          </Button>}
+        exports={<ExportButtons screen="work-orders" rows={work.data?.orders} columns={ORDER_EXPORT}
+            facts={[["Showing", view === "open" ? "open" : "closed"]]} />}
       />
 
       <Segmented<View>
@@ -127,8 +125,8 @@ export default function WorkOrdersPage() {
         value={view}
         onChange={setView}
         options={[
-          { value: "open", label: `Open${work.data ? ` ${work.data.open}` : ""}` },
-          { value: "closed", label: `Closed${work.data ? ` ${work.data.closed}` : ""}` },
+          { value: "open", label: "Open", count: work.data?.open ?? null },
+          { value: "closed", label: "Closed", count: work.data?.closed ?? null },
         ]}
       />
 

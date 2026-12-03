@@ -81,18 +81,18 @@ export default function ArrivalsPage() {
             onChange={(v) => navigate(v === "upcoming" ? `/h/${hotelId}/arrivals/upcoming` : `/h/${hotelId}/arrivals`)}
             className="max-sm:flex max-sm:w-full max-sm:[&>button]:flex-1"
             options={[
-              { value: "today", label: <>Today<Count n={today.data?.length} /></> },
+              { value: "today", label: "Today", count: today.data?.length ?? null },
               /* The menu's word (D27-271): one name for one screen. */
-              { value: "upcoming", label: <>Upcoming<Count n={ahead.data?.length} /></> },
+              { value: "upcoming", label: "Upcoming", count: ahead.data?.length ?? null },
             ]}
           />
-          {/* UXF-17: a booking is taken where arrivals are looked at. */}
-          {mayBook && (
-            <Button asChild variant="primary" leadingIcon={<BookPlus className="size-4" />}>
-              <Link to={`/h/${hotelId}/book`}>New booking</Link>
-            </Button>
-          )}
         </>}
+        /* UXF-17: a booking is taken where arrivals are looked at. */
+        primary={mayBook && (
+          <Button asChild variant="primary" leadingIcon={<BookPlus className="size-4" />}>
+            <Link to={`/h/${hotelId}/book`}>New booking</Link>
+          </Button>
+        )}
       />
 
       {/* CRM-3 (D22-8): a booking site's guest on a blacklisted phone or email. */}
@@ -127,9 +127,4 @@ export default function ArrivalsPage() {
       />
     </Page>
   );
-}
-
-/** A count beside a switch's words, quiet. */
-function Count({ n }: { n: number | undefined }) {
-  return n === undefined ? null : <span className="ml-1.5 text-xs text-grey-500 tabular">{n}</span>;
 }

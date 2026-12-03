@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** All bookings: the date, New booking, then the search (the search was before New booking). Groups: the view switch, then PDF and Excel. Waitlist: Put a guest on the waitlist, then PDF and Excel. The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-12-02 · New booking and Quick booking send record only only when the clerk moved it (lane F2, audit 10)
 
 **Found:** both forms always sent `messagesOff`, from the browser's copy of the hotel's rules, so a tab opened before Settings changed "New bookings send nothing" overrode the hotel's default on the server (`coalesce($37, app.new_bookings_send_nothing(hotel))`).

@@ -72,7 +72,7 @@ export default function ScheduledReports() {
     <Page>
       <PageHeader title="Scheduled reports"
         description="Any report by email, after the night audit closes its day: every day, once a week or once a month."
-        actions={q.data && (
+        primary={q.data && (
           <Button variant="primary" onClick={() => setEditing({ id: null, draft: NEW })}>
             <Plus className="size-4" />
             Add a schedule

@@ -320,7 +320,7 @@ export default function CrsBookingsPage() {
     <Page>
       <PageHeader title="CRS bookings"
         description="Bookings the CRS sold for this hotel, and what became of each"
-        actions={<ExportButtons screen="crs-bookings" rows={q.data?.bookings} columns={CRS_EXPORT} />} />
+        exports={<ExportButtons screen="crs-bookings" rows={q.data?.bookings} columns={CRS_EXPORT} />} />
       {q.data && <Connection c={q.data.connection} />}
       {body}
     </Page>

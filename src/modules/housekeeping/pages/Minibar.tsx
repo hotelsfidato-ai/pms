@@ -58,15 +58,13 @@ export default function MinibarPage() {
       <PageHeader
         title="Minibar"
         description="What each room's minibar holds, what was taken, and what waits for the desk."
-        actions={<>
-          <ExportButtons screen="minibar" rows={data?.records} columns={RECORD_EXPORT}
-            facts={[["Period", "the last 14 days"]]} />
-          {data?.mayRecord && data.items.some((i) => i.active) && (
-            <Button variant="primary" onClick={() => setRecording(true)}>
-              <GlassWater className="size-4" /> Record for a room
-            </Button>
-          )}
-        </>}
+        primary={data?.mayRecord && data.items.some((i) => i.active) && (
+          <Button variant="primary" onClick={() => setRecording(true)}>
+            <GlassWater className="size-4" /> Record for a room
+          </Button>
+        )}
+        exports={<ExportButtons screen="minibar" rows={data?.records} columns={RECORD_EXPORT}
+          facts={[["Period", "the last 14 days"]]} />}
       />
       {q.isLoading ? (
         <div className="space-y-3" aria-busy="true">

@@ -61,8 +61,8 @@ export function Guest360SearchPage() {
       <PageHeader
         title="Guest 360"
         description="Find a guest by name, phone or email, and see every stay at every hotel of the group."
-        actions={<ExportButtons screen="guest-360" rows={q.trim().length >= 2 ? found.data : undefined}
-          columns={FOUND_EXPORT} facts={[["Search", q.trim()]]} />}
+        exports={<ExportButtons screen="guest-360" rows={q.trim().length >= 2 ? found.data : undefined}
+                    columns={FOUND_EXPORT} facts={[["Search", q.trim()]]} />}
       />
       <SearchInput value={q} onChange={(e) => setQ(e.target.value)}
         placeholder="Name, phone or email" aria-label="Find a guest" autoFocus

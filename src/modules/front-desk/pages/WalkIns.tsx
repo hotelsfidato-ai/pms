@@ -59,14 +59,14 @@ export default function WalkInsPage() {
               onChange={(e) => e.currentTarget.value && setSince(e.currentTarget.value)}
             />
           </label>
-          {/* UXF-16: the menu says Walk-ins, so the act is here - tonight,
-              the Walk-in source, the room picked on the page. */}
-          {mayBook && (
-            <Button asChild variant="primary" leadingIcon={<UserPlus className="size-4" />}>
-              <Link to={`/h/${hotelId}/book?walkin=1`}>New walk-in</Link>
-            </Button>
-          )}
         </>}
+        /* UXF-16: the menu says Walk-ins, so the act is here - tonight,
+           the Walk-in source, the room picked on the page. */
+        primary={mayBook && (
+          <Button asChild variant="primary" leadingIcon={<UserPlus className="size-4" />}>
+            <Link to={`/h/${hotelId}/book?walkin=1`}>New walk-in</Link>
+          </Button>
+        )}
       />
 
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1 rounded-lg border border-grey-200 bg-white px-4 py-3.5 mb-5">

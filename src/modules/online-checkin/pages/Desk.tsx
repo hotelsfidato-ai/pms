@@ -77,8 +77,8 @@ export default function DeskPage() {
       <PageHeader
         title="Online check-in"
         description="What guests sent from their own page, waiting for the desk."
-        actions={<ExportButtons screen="online-checkin" rows={desk.data?.waiting} columns={WAITING_EXPORT}
-          facts={[["Showing", "details waiting for the desk"]]} />}
+        exports={<ExportButtons screen="online-checkin" rows={desk.data?.waiting} columns={WAITING_EXPORT}
+                    facts={[["Showing", "details waiting for the desk"]]} />}
       />
       {desk.isLoading ? (
         <Skeleton className="h-64" />

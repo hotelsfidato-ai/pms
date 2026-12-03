@@ -5,6 +5,7 @@ import { humanise } from "@/lib/format";
 import { SearchInput } from "./Misc";
 import { Button } from "./Button";
 import { NativeSelect } from "./Input";
+import { Drawer, DrawerContent, DrawerTrigger, DrawerClose } from "./Overlays";
 
 /* ══════════════════════════════════════════════════════════════════
    FILTER BAR
@@ -12,6 +13,13 @@ import { NativeSelect } from "./Input";
    Active filters appear as removable chips underneath so it is
    always obvious why a list is short.
    ══════════════════════════════════════════════════════════════════ */
+
+/* MORE THAN THREE FILTERS GO IN A SIDE PANEL (the owner, 2 December, from
+   the eZee study): one "Filters (n)" button opens them from the right, so
+   the list keeps its place and a small monitor its one line. Three or
+   fewer stay inline, where they cost nothing. */
+/** Inline up to this many filters; more go in the side panel. */
+const PANEL_AFTER = 3;
 
 export interface FilterDef {
   key: string;
@@ -39,6 +47,22 @@ export function FilterBar({
     ([, value]) => value && value !== "all",
   );
   const hasAny = active.length > 0 || search.trim().length > 0;
+  const selects = filters.map((filter) => (
+    <NativeSelect
+      key={filter.key}
+      value={values[filter.key] ?? "all"}
+      onChange={(e) => onFilterChange?.(filter.key, e.target.value)}
+      aria-label={filter.label}
+      className="w-auto min-w-[130px]"
+    >
+      <option value="all">{filter.label}: All</option>
+      {filter.options.map((opt) => (
+        <option key={opt.value} value={opt.value}>
+          {opt.label}
+        </option>
+      ))}
+    </NativeSelect>
+  ));
 
   return (
     <div className={cn("mb-4", className)}>
@@ -50,22 +74,21 @@ export function FilterBar({
           className="w-full sm:w-72"
         />
 
-        {filters.map((filter) => (
-          <NativeSelect
-            key={filter.key}
-            value={values[filter.key] ?? "all"}
-            onChange={(e) => onFilterChange?.(filter.key, e.target.value)}
-            aria-label={filter.label}
-            className="w-auto min-w-[130px]"
-          >
-            <option value="all">{filter.label}: All</option>
-            {filter.options.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </NativeSelect>
-        ))}
+        {filters.length > PANEL_AFTER ? (
+          <Drawer>
+            <DrawerTrigger asChild>
+              <Button variant="secondary" leadingIcon={<SlidersHorizontal className="size-4" />}>
+                {active.length ? `Filters (${active.length})` : "Filters"}
+              </Button>
+            </DrawerTrigger>
+            <DrawerContent
+              title="Filters"
+              footer={<DrawerClose asChild><Button variant="primary">Done</Button></DrawerClose>}
+            >
+              <div className="grid gap-3 [&>*]:w-full">{selects}</div>
+            </DrawerContent>
+          </Drawer>
+        ) : selects}
 
         {actions && <div className="flex items-center gap-2 ml-auto">{actions}</div>}
       </div>

@@ -167,12 +167,10 @@ export default function LaundryPriceListPage() {
           { label: "Dockets", to: `/h/${code}/laundry` },
           { label: "Price list" },
         ]}
-        actions={<>
-          <ExportButtons screen="laundry-prices" rows={q.data?.items} columns={PRICE_EXPORT} />
-          <Button variant="primary" leadingIcon={<Plus />} onClick={() => setAdding(true)}>
+        primary={<Button variant="primary" leadingIcon={<Plus />} onClick={() => setAdding(true)}>
             Add an item
-          </Button>
-        </>}
+          </Button>}
+        exports={<ExportButtons screen="laundry-prices" rows={q.data?.items} columns={PRICE_EXPORT} />}
       />
 
       {/* SAID WHERE SOMEBODY WOULD LOOK, not discovered on a docket that

@@ -91,14 +91,12 @@ export default function RequestsPage() {
       <PageHeader
         title="Guest requests"
         description="What guests in house have asked for, and who is doing it."
-        actions={<>
-          <ExportButtons screen="requests" rows={list.data ? shown : undefined} columns={REQUEST_EXPORT}
-            facts={[["Showing", view === "open" ? "open" : "done, last 24 h"],
-              ["Team", team !== "all" && TEAM_LABEL[team]]]} />
-          <Button variant="primary" className="h-11" onClick={() => setRaising(true)}>
+        primary={<Button variant="primary" onClick={() => setRaising(true)}>
             <Plus className="size-4" /> New request
-          </Button>
-        </>}
+          </Button>}
+        exports={<ExportButtons screen="requests" rows={list.data ? shown : undefined} columns={REQUEST_EXPORT}
+            facts={[["Showing", view === "open" ? "open" : "done, last 24 h"],
+              ["Team", team !== "all" && TEAM_LABEL[team]]]} />}
       />
 
       <div className="mb-5 flex flex-wrap gap-3">
@@ -112,8 +110,10 @@ export default function RequestsPage() {
           <div className="max-w-full overflow-x-auto">
             <Segmented<Team | "all">
               value={team} onChange={setTeam}
-              options={[{ value: "all", label: "All" },
-                ...teams.map((t) => ({ value: t, label: TEAM_LABEL[t] }))]}
+              /* Counted from the list already read: the page's tabs with counts. */
+              options={[{ value: "all", label: "All", count: list.data?.requests.length ?? null },
+                ...teams.map((t) => ({ value: t, label: TEAM_LABEL[t],
+                  count: list.data ? list.data.requests.filter((r) => r.team === t).length : null }))]}
             />
           </div>
         )}

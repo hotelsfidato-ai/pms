@@ -219,7 +219,7 @@ export default function FormCPage() {
       <PageHeader
         title="Form III"
         description="Foreign guests reported to the FRRO: arrival and departure, each within 24 hours (Form III, earlier called Form C)."
-        actions={<ExportButtons screen="form-iii" rows={data?.rows} columns={FORM_III_EXPORT} />}
+        exports={<ExportButtons screen="form-iii" rows={data?.rows} columns={FORM_III_EXPORT} />}
         badge={
           data ? (
             <StatusPill tone={data.overdue ? "danger" : data.due ? "warning" : "success"}>

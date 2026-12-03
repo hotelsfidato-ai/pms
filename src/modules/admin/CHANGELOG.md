@@ -19,6 +19,14 @@ Work that touches the core or several services still goes in the root
 **Proved:** 18 test files of what was touched (navigation, spaces, settings console, account menu, RequireAccess, the rail, LeaveGuard, Find a screen, admin, setup, system health, channel manager, CRS, guest messaging, inventory, guests, the manual): 266/266 after the fixes (2 workers); web tsc clean. New: the moved-in addresses land in Settings (7), the Hotel Manager keeps /people, the list's search and marked page, the phone's list and way back, Settings in the account menu for the GM and not reception. Opened at 1280x720 and 375x812 (owner): the list, Rates, CRS connection's Save and its Leave without saving?, Daily report emails.
 **Left open:** Room systems (not built) and Design system (development only) stay links in the list's System group. The pictures of A17 and A0-6 are stale (one retake after every lane merges).
 
+---
+
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Properties: PDF and Excel in PageHeader's `exports` slot (no change on screen). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-12-03 · The owner's reset to a chosen first day (release 29, item 3)
 
 **Asked for:** the owner's choice "B", 3 December: Fidato Xpress Viman Nagar reset so its first day is its real opening date, in the past; the past bookings entered as normal bookings, invoiced at check-out, Night audit run day by day up to today.

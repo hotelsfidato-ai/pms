@@ -132,17 +132,17 @@ export default function BanquetPage() {
         }
         actions={
           <>
-            <ExportButtons screen="banquet" columns={EVENT_EXPORT} facts={[["Period", `${from} to ${to}`]]}
-              rows={venues.flatMap((v) => v.events.map((e) => ({ ...e, hall: v.name })))} />
             <Button variant="secondary"
                     onClick={() => navigate(`/h/${hotelId}/banquet/setup`)}>
               <Settings2 className="size-4" /> Halls and packages
             </Button>
-            <Button variant="primary" onClick={() => setRegistering(true)}>
-              <Plus className="size-4" /> Register a function
-            </Button>
           </>
         }
+        primary={<Button variant="primary" onClick={() => setRegistering(true)}>
+            <Plus className="size-4" /> Register a function
+          </Button>}
+        exports={<ExportButtons screen="banquet" columns={EVENT_EXPORT} facts={[["Period", `${from} to ${to}`]]}
+            rows={venues.flatMap((v) => v.events.map((e) => ({ ...e, hall: v.name })))} />}
       />
 
       <ReadStale className="mb-5" error={readError(diary)} loadedAt={diary.dataUpdatedAt}

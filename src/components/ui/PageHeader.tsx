@@ -48,7 +48,19 @@ export interface PageHeaderProps {
   title: ReactNode;
   description?: ReactNode;
   breadcrumbs?: Crumb[];
+  /** View switches and any other tool of the page. They sit first on the
+      right; the three slots below follow them, always in this order. */
   actions?: ReactNode;
+  /* ONE PAGE SHAPE (the owner, 2 December, from the eZee study): the title
+     on the left; on the right the page's ONE main action (Add / New), then
+     Export, then Search - the same places on every list, so a list learnt
+     is every list learnt. A slot holds one thing: one primary per page. */
+  /** The page's one main action: a primary Button (Add, New). */
+  primary?: ReactNode;
+  /** PDF / Excel of what the page shows (ExportButtons). */
+  exports?: ReactNode;
+  /** The page's search, when it has no filter row of its own. */
+  search?: ReactNode;
   /** Status pill or similar, shown inline beside the title. */
   badge?: ReactNode;
   /** The small capitals line above the title (the skill's large title):
@@ -61,8 +73,9 @@ export interface PageHeaderProps {
 }
 
 export function PageHeader({
-  title, description, breadcrumbs, actions, badge, eyebrow, children, className,
+  title, description, breadcrumbs, actions, primary, exports, search, badge, eyebrow, children, className,
 }: PageHeaderProps) {
+  const right = actions || primary || exports || search;
   /* The tab says the page's own heading, so the menu, the heading and
      the tab agree. A heading that is not plain text names no tab. */
   useDocumentTitle(typeof title === "string" ? title : null);
@@ -74,9 +87,14 @@ export function PageHeader({
       )}
 
       {/* The fidato-design large title: the title at 28 (26 on a phone),
-          its description under it at 14, the actions level with its foot. */}
+          its description under it at 14, the actions level with its foot.
+          ONE LINE WHERE IT FITS (R31, small monitors): the words give way
+          first - they wrap down to 20rem - so the buttons stay beside the
+          title at 1280 and 1366 instead of dropping under a long
+          description; only when even that does not fit do they wrap, and
+          then to the right. */}
       <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-80">
           {eyebrow && (
             <p className="text-2xs font-semibold uppercase tracking-[0.03em] text-grey-500 mb-0.5">
               {eyebrow}
@@ -99,9 +117,13 @@ export function PageHeader({
             the second button was simply cut in half. Desktop is unchanged —
             there is room, so nothing wraps. Found by opening the banquet
             diary on a phone, not by a gate. */}
-        {actions && (
-          <div className="flex items-center gap-2 shrink-0 max-w-full flex-wrap justify-end max-sm:w-full max-sm:justify-start">
+        {right && (
+          <div className="flex items-center gap-2 shrink-0 max-w-full flex-wrap justify-end ml-auto max-sm:w-full max-sm:justify-start">
             {actions}
+            {primary}
+            {exports}
+            {/* A phone gives the search the whole line. */}
+            {search && <div data-page-search className="max-sm:w-full max-sm:[&>*]:w-full">{search}</div>}
           </div>
         )}
       </div>

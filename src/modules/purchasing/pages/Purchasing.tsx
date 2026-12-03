@@ -246,27 +246,23 @@ export default function PurchasingPage() {
           : tab === "dues"
           ? "What we owe suppliers: the bills taken on credit and not yet paid."
           : "Ask for what is needed, get it approved, order it, and receive it into a store."}
-        actions={tab === "dues" ? undefined : tab === "bar" ? (
-          mayRecordBar && (
-            <Button variant="primary" leadingIcon={<GlassWater />} onClick={() => setRecordingBar(true)}>
-              Record a bar bill
-            </Button>
-          )
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <ExportButtons screen="purchasing" rows={data?.requests} columns={REQUEST_EXPORT}
-              facts={[["Showing", "restaurant and hotel"]]} />
-            {data?.me.maySetRequesters && (
-              <Button asChild variant="secondary" leadingIcon={<ShieldCheck />}>
-                <Link to={`/h/${code}/purchasing/who-may-ask`}>Who may ask</Link>
-              </Button>
-            )}
-            {data?.me.mayRaise && (
-              <Button variant="primary" leadingIcon={<Plus />} onClick={() => setAsking(true)}>
-                Ask to buy
-              </Button>
-            )}
-          </div>
+        actions={tab === "hotel" && data?.me.maySetRequesters && (
+          <Button asChild variant="secondary" leadingIcon={<ShieldCheck />}>
+            <Link to={`/h/${code}/purchasing/who-may-ask`}>Who may ask</Link>
+          </Button>
+        )}
+        primary={tab === "bar" ? mayRecordBar && (
+          <Button variant="primary" leadingIcon={<GlassWater />} onClick={() => setRecordingBar(true)}>
+            Record a bar bill
+          </Button>
+        ) : tab === "hotel" && data?.me.mayRaise && (
+          <Button variant="primary" leadingIcon={<Plus />} onClick={() => setAsking(true)}>
+            Ask to buy
+          </Button>
+        )}
+        exports={tab === "hotel" && (
+          <ExportButtons screen="purchasing" rows={data?.requests} columns={REQUEST_EXPORT}
+            facts={[["Showing", "restaurant and hotel"]]} />
         )}
       />
 

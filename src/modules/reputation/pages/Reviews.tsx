@@ -326,8 +326,8 @@ export default function ReviewsPage() {
       <PageHeader
         title="Reviews"
         description="Ask a guest for a review after they have left, and see who has been asked."
-        actions={<ExportButtons screen="reviews" rows={q.data?.departures} columns={DEPARTURE_EXPORT}
-          facts={[["Period", q.data && `left in the last ${q.data.daysBack} days`]]} />}
+        exports={<ExportButtons screen="reviews" rows={q.data?.departures} columns={DEPARTURE_EXPORT}
+                    facts={[["Period", q.data && `left in the last ${q.data.daysBack} days`]]} />}
       />
       {body}
     </Page>

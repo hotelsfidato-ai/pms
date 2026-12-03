@@ -77,7 +77,7 @@ export default function SamePersonPage() {
         badge={pairs.data
           ? <StatusPill tone="neutral">{pairs.data.length} to look at</StatusPill>
           : undefined}
-        actions={<ExportButtons screen="same-person" rows={pairs.data} columns={PAIR_EXPORT} />}
+        exports={<ExportButtons screen="same-person" rows={pairs.data} columns={PAIR_EXPORT} />}
       />
 
       {/* Cards 12px apart; the three parts of the page 20px (the Rhythm Rule). */}

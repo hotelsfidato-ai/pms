@@ -189,14 +189,18 @@ export const SearchInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTML
   },
 );
 
-/* ── Segmented control — view switches (list / calendar, etc.) ── */
+/* ── Segmented control — view switches (list / calendar, etc.) ──
+   A page's views are its tabs with counts (the owner, 2 December: counts
+   before lists). `count` puts the number beside the words, quiet; null is
+   a count not read yet, a grey "-", never a 0. Leave it out for a switch
+   that is not a set of lists. */
 
 export function Segmented<T extends string>({
   value, onChange, options, className,
 }: {
   value: T;
   onChange: (value: T) => void;
-  options: { value: T; label: ReactNode }[];
+  options: { value: T; label: ReactNode; count?: number | null }[];
   className?: string;
 }) {
   return (
@@ -226,6 +230,9 @@ export function Segmented<T extends string>({
           )}
         >
           {opt.label}
+          {opt.count !== undefined && (
+            <span data-count className="ml-1.5 text-xs text-grey-500 tabular">{opt.count ?? "-"}</span>
+          )}
         </button>
       ))}
     </div>
