@@ -79,7 +79,7 @@
     <li>Read <span class="ui">Total, tax in</span> to the guest, then press <span class="ui">Book</span>. Until it can go, the line above the buttons says what is missing.</li>
   </ol>
   <p><span class="ui">Book</span> makes the same booking New booking makes, with the same checks. <span class="ui">Booked</span> then shows the booking number, the room given and the payment taken. <span class="ui">Add guest details</span> opens the guest's form (name, phone, email, nationality, address, and the booking's company) so the desk can book fast and complete the guest later; the ID is recorded at check-in. <span class="ui">Open the booking</span> opens it on All bookings.</p>
-  <p><span class="ui">More details</span> opens the full New booking page with everything typed in Quick booking already filled in, for anything Quick booking does not ask: children, several rooms, a typed rate, a discount, notes, Bill to company, the ID and Check in now. A hotel that needs more for every booking (an address, a market segment, a sales person, the expected arrival time) sends you there: <span class="msg">“This hotel needs … for a booking: use More details.”</span></p>
+  <p><span class="ui">More details</span> opens the full New booking page with everything typed in Quick booking already filled in, for anything Quick booking does not ask: children, several rooms, a typed rate, a discount, notes, Bill to company (it is not in Quick booking), the ID and Check in now. A hotel that needs more for every booking (an address, a market segment, a sales person, the expected arrival time) sends you there: <span class="msg">“This hotel needs … for a booking: use More details.”</span></p>
 
   <h3>To take a booking</h3>
   <ol class="steps">
@@ -171,7 +171,7 @@
       <li><b>The first night's price is kept for every night.</b> If the calendar's price changes later in the stay, the line says so: <span class="msg">“The first night's price is kept for every night; the calendar differs later.”</span></li>
       <li>The booking source cannot be filled in later. Ask how the guest found you before you save.</li>
       <li><b>A GSTIN is checked.</b> It is 15 characters, and its last character is a check on the other fourteen. A mistyped one is refused: <span class="msg">“That GSTIN is not right - a character is mistyped. Check it against the company's GST certificate.”</span> Copy it from the certificate, not from memory.</li>
-      <li>The company typed here is not added to the Companies list, and it does not bill the company: that is <span class="ui">Bill to</span> in the Company fold (A2.3). When a booking has both, the invoice goes to the company billed.</li>
+      <li>The company typed here is not added to the Companies list, and it does not bill the company: that is <span class="ui">Bill to company</span> on the Payment row (A2.3). When a booking has both, the invoice goes to the company billed.</li>
       <li>WhatsApp unticked: messages go by email if there is one, else not at all.</li>
     </ul>
   </div>
@@ -187,6 +187,13 @@
   <ul>
     <li><b>ID.</b> For a booking still to come it says <span class="msg">“The document is taken when they check in.”</span>: only the <span class="ui">Nationality</span> is asked now. For an arrival today, the ID is asked too, for Check in now: a photo or scan, or the number (A2.5, A3.3). A nationality other than IN puts the stay on the Form III register (A3).</li>
     <li><b>Payment.</b> Money the guest pays now. Choose <span class="ui">Advance</span> (type the <span class="ui">Amount</span>) or <span class="ui">Full payment</span>, which fills the <span class="ui">Amount</span> with the booking's total, tax in: <span class="msg">“The booking's total, tax in: ₹…”</span>. While a room has no price or its rate no tax rule, nothing is filled in: <span class="msg">“The booking's total is not known yet, so nothing is filled in: price every room first, or type the amount.”</span> Choose how it was <span class="ui">Paid by</span>. Paid two ways, say ₹500 cash and ₹500 UPI, click <span class="ui">Another way of paying</span>: a second line, <span class="ui">Method 2</span> and <span class="ui">Amount 2</span>, offers what is left of a full payment, and the lines are added up under them: <span class="msg">“₹1,000.00 in all: Cash ₹500.00, UPI ₹500.00”</span>. Each way once. It is held as the guest's credit until the nights are charged, and the total on the right takes it off. The Booked card then says <span class="msg">“Paid in full: ₹… (Cash ₹…, UPI ₹…)”</span> or <span class="msg">“Advance of ₹… taken, held as the guest's credit. Balance ₹….”</span></li>
+    <li><b>Bill to company</b>, the third choice on the Payment row. First the <span class="ui">Company</span>: click the box and type part of its name; each company shows its GSTIN under the name, and <kbd>↓</kbd> <kbd>Enter</kbd> or a click chooses it. Its GSTIN is then shown from its record; the tax invoice prints it. Then <span class="ui">The company pays</span>, one of three, and nothing is chosen for you:
+      <ul>
+        <li><span class="ui">Room + taxes</span>: the room nights and their GST go on the company's bill; food, laundry, travel and everything else on the guest's own bill.</li>
+        <li><span class="ui">Room + taxes + travel</span>: the same, and a pickup or drop too.</li>
+        <li><span class="ui">Entire bill</span>: one bill, the company's, for everything.</li>
+      </ul>
+      The reason under the buttons says <span class="msg">“Choose the company.”</span> and then <span class="msg">“Choose what the company pays.”</span> until both are chosen. The company pays no advance. With Room + taxes, or with travel, the guest may still pay an advance for their own bill: <span class="ui">Guest's own advance</span> and <span class="ui">Paid by</span>; with Entire bill there is none. A company's contract still prices the rooms, and a booking over the company's credit limit is still refused, as below. Bill to company is not offered where the hotel has switched off its Company section in Settings.</li>
   </ul>
 
   <figure class="shot" id="fig-A2-04">
@@ -206,12 +213,11 @@
     <tbody>
       <tr><td>More about the guest</td><td><span class="ui">Guest agreed to offers</span>, <span class="ui">Woman travelling alone</span> (placed away from stairwells and service corridors; not announced at the desk), Address, City, State, PIN code, Country. (The salutation is now at the top of the Guest card.)</td></tr>
       <tr><td>Booking details</td><td><span class="ui">The booking</span>: Confirmed or Waiting for the hotel (A2.7). Expected check-in and check-out, if they said. For a company guest only, Business source (the company or agent behind the booking): it starts on the guest's company, and lists Companies and agents and the names on this hotel's past bookings. Market segment, Sales person. Discount.</td></tr>
-      <tr><td>Company</td><td><span class="ui">Bill to</span>: Guest or Company. For a company, click the <span class="ui">Company</span> box and type part of its name; each company shows its GSTIN under the name, and <kbd>↓</kbd> <kbd>Enter</kbd> or a click chooses it. Its GSTIN is then shown from its record; the tax invoice prints it.</td></tr>
       <tr><td>Special request</td><td><span class="ui">The guest's special request</span>, up to 500 characters: <span class="msg">“Printed on the booking voucher the guest receives.”</span> A booking site's or the CRS's request is put here too. A guest's wish goes here; anything the hotel says about the guest goes in Notes (<span class="d">D27-347</span>).</td></tr>
       <tr><td>Notes</td><td><span class="ui">Notes on the booking</span>: <span class="msg">“The hotel's own. Never on the voucher.”</span></td></tr>
     </tbody>
   </table>
-  <p>Company and Notes can each be switched off for a hotel in Settings; Special request cannot. A hotel can also make some fields required, such as the phone or the market segment; the reason under the buttons then names the missing one, for example <span class="msg">“The phone number is needed for a booking at this hotel.”</span></p>
+  <p>There is no Company fold any more: a company is billed with <span class="ui">Bill to company</span> on the Payment row (above). The Company section and Notes can each be switched off for a hotel in Settings; Special request cannot. A hotel can also make some fields required, such as the phone or the market segment; the reason under the buttons then names the missing one, for example <span class="msg">“The phone number is needed for a booking at this hotel.”</span></p>
 
   <figure class="shot" id="fig-A2-05">
     <img src="img/A2-05.png" alt="Booking details folded open for a normal guest: Confirmed or Waiting for the hotel, Expected check-in, Market segment, Sales person and Discount">
@@ -564,6 +570,7 @@
       <tr><td>Change room type</td><td>On a guest in the house: a move to a room of another type, and the booking becomes that type (A2.8, below).</td></tr>
       <tr><td>Exchange with another guest</td><td>Two guests in the house swap rooms.</td></tr>
       <tr><td>What this booking includes</td><td>The extras on the booking.</td></tr>
+      <tr><td>Bill to company</td><td>Who pays, on a booking still to arrive: <span class="ui">The guest pays</span>, or <span class="ui">Bill to company</span> with the <span class="ui">Company</span> and <span class="ui">The company pays</span> (Room + taxes, Room + taxes + travel or Entire bill, as on New booking). <span class="ui">Save</span>; the booking's bills follow by themselves. The rate stays as booked: Change rate changes it. Grey once the guest has arrived: <span class="msg">“They have arrived: move a line between the guest's bill and the company's on the Bill tab.”</span> Refused for a booking site's booking (<span class="msg">“A booking site's booking is billed as the site arranged.”</span>) and when the company's bill already has lines on it. Not shown where the hotel's Company section is off.</td></tr>
       <tr><td>Change rate</td><td>The owner, an Admin or the GM, on a confirmed booking or a guest in the house (A4.6). Reception, on a guest in the house: <span class="ui">Ask the GM to change the rate</span>.</td></tr>
       <tr><td>Cancel this booking, Void this booking</td><td>In red, at the end (A2.9). On a guest in the house, reception sees <span class="ui">Ask the GM to cancel this booking</span> and <span class="ui">Ask the GM to void this booking</span>.</td></tr>
     </tbody>

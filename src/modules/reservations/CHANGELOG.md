@@ -8,6 +8,15 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · Bill to company, three ways (lane BT, migration 292)
+
+**Asked for:** the owner, 3 December: "Move Bill to company next to Full payment and remove the Company section below. When I give BTC I choose the company, then the type of BTC" - Room + taxes, Room + taxes + travel, Entire bill.
+**Shipped:** New booking's Payment row: Advance | Full payment | Bill to company (only with the Company section on, D27-372). Bill to company: the searchable company (GSTIN under each name, its GSTIN line), then "The company pays" - none chosen until the desk chooses; "Choose the company." / "Choose what the company pays." under the buttons. A guest's own advance for Room + taxes (+ travel); none with Entire bill. The Company fold is gone. Server: `btcType` on POST /bookings (makeBooking checks it and that a company goes with it); the booking opens the guest's bill and the company's (Entire bill: the company's alone). PUT `/stays/:id/bill-to` (CHANGE_BOOKING) changes the company and way before check-in only, through `app.btc_set` (empty bills dropped, the needed ones opened, a bill with lines never moved); refused in the house, for a booking site's booking, and when the company's bill has lines. More options › Bill to company opens it (`BillToFlow`). Not in Quick booking: its Payment row is None/Advance/Full payment and it already sends a company booking to More details.
+**Proved:** API `billToCompany.test.ts` 11/11 (each way from the desk, the night audit and the restaurant's line; no way and a booking site's unchanged; transfer stays; credit limit only on the company's lines; check-out of both bills; the two invoices' recipients and the company's never owed to the guest; the edit route; another hotel's stay refused; 292 twice). Neighbours in the same scratch run: creditLimit 5, invoiceRecipient 2, perBill 13, chargeDoor 8, refunds 13, roleGate 80, editCharge 4, masterBill 9 - 9 files, 145 passed. Web: onePage 31 (the row, the picker, the way, no Company fold, the switch off), contractPrice 3, overCreditLimit 2, guestCompany 8, quickBooking 8, finance perBill 3, addCharge 4, billTabControls 2 (its bill name updated), front-desk afterCheckIn 10, wave3Front 9, changeRateBeforeArrival 3, manual 3. Web tsc clean; API tsc clean but for `guest-messaging/voucher.ts` (two Uint8Array errors, not this lane's). Screens opened at 1280x720 and 375x812 on a scratch database (`.local/shots/` in the lane copy).
+**Left open:** the stale pictures (A2-04, A2-16 and the booking pages' Payment card; A4's split-bill strip).
+
+---
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** All bookings: the date, New booking, then the search (the search was before New booking). Groups: the view switch, then PDF and Excel. Waitlist: Put a guest on the waitlist, then PDF and Excel. The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

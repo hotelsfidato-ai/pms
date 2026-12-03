@@ -115,6 +115,10 @@ export interface BookingRequest {
   salesPerson?: string;
   /** Bill to a company: reservations.company_id (CRS-12). */
   companyId?: string;
+  /** WHICH WAY the company is billed (292, the owner 3 December): the room
+      and its tax, the same with travel, or the entire bill. Only with a
+      company; absent, charges post as they always did (a booking site's). */
+  btcType?: BtcType;
   /** Allowed over the company's credit limit, and why (D27-275): the owner,
       an administrator or the GM only. */
   overLimitReason?: string;
@@ -144,6 +148,9 @@ export interface BookingRequest {
 }
 
 export interface GuestCompany { name?: string; gstin?: string; address?: string }
+
+export const BTC_TYPES = ["room", "room_travel", "all"] as const;
+export type BtcType = (typeof BTC_TYPES)[number];
 
 export interface BookingMade {
   ok: true;
@@ -319,6 +326,7 @@ interface DeskTerms {
     amount?: number | null; cap?: number;
   } | null;
   companyId: string | null;
+  btcType: BtcType | null;
   title: string | null;
   nationality: string | null;
   guestCompany: { name: string | null; gstin: string | null; address: string | null };
@@ -399,6 +407,11 @@ async function deskTerms(
     if (!rows[0]) return refuse("That company is not on the list any more.");
     companyId = request.companyId;
   }
+  const btcType = request.btcType ?? null;
+  if (btcType !== null && !(BTC_TYPES as readonly string[]).includes(btcType)) {
+    return refuse("Bill to company is Room + taxes, Room + taxes + travel or Entire bill.");
+  }
+  if (btcType !== null && !companyId) return refuse("Choose the company the bill goes to.");
 
   const title = text(request.title);
   if (title !== null && !(TITLES as readonly string[]).includes(title)) {
@@ -421,7 +434,7 @@ async function deskTerms(
   if ((guestCompany.name?.length ?? 0) > 200) return refuse("A company's name is at most 200 characters.");
   if ((guestCompany.address?.length ?? 0) > 500) return refuse("A company's address is at most 500 characters.");
 
-  return { discount, companyId, title, nationality, guestCompany };
+  return { discount, companyId, btcType, title, nationality, guestCompany };
 }
 
 /* ── The booking itself ───────────────────────────────────────────── */
@@ -841,13 +854,13 @@ export async function makeBooking(
               notes, special_request, is_single_lady, contract_id, prepaid_on_site,
               -- WHO MADE IT (RES-14, the owner's D27-239): the person signed
               -- in, or null for a machine's booking. It was never written.
-              created_by, messages_off)
+              created_by, messages_off, btc_type)
            values ($1,$2,$3,$4,$5::date,$6::date,$7,$8,$9,$10,$30,$11,
                    $12,$13,$14,$15,$16::time,$17,$18::numeric,
                    $19,$20,$21,$22,
                    $23,$24::time,$25,$26,$27::numeric,$28,$29,$35::numeric,
                    $31,$36,$32,$33::uuid, coalesce($34::boolean, true),
-                   app.current_user_id(), coalesce($37::boolean, app.new_bookings_send_nothing($1)))
+                   app.current_user_id(), coalesce($37::boolean, app.new_bookings_send_nothing($1)), $38)
            returning id::text`,
           [hotelId, ref[0]!.reference, guestId, line.roomTypeId,
            request.checkIn, request.checkOut, adults, children, adults + children,
@@ -888,7 +901,8 @@ export async function makeBooking(
            line.complimentary === true || rate === 0 ? null : terms.discount?.amount ?? null,
            text(request.specialRequest),
            /* Every room of the booking the same (288). */
-           typeof request.messagesOff === "boolean" ? request.messagesOff : null],
+           typeof request.messagesOff === "boolean" ? request.messagesOff : null,
+           terms.btcType],
         );
 
         /* A BOOKING NEEDS SOMEWHERE TO PUT MONEY, from the moment it
@@ -902,10 +916,19 @@ export async function makeBooking(
            pay a token amount when they book. A deposit taken before
            arrival needs a folio to land in, and one created at arrival
            is a day too late. */
+        /* BILL TO COMPANY (292): the company's bill from the start, and for
+           Room + taxes (+ travel) the guest's own bill first - an advance the
+           guest pays lands on their own bill (the stay's first). Entire
+           bill: the company's alone. */
         const { rows: folio } = await client.query<{ id: string }>(
-          `insert into folios (hotel_id, reservation_id, status)
-           values ($1, $2, 'open') returning id::text`,
-          [hotelId, booked[0]!.id]);
+          `insert into folios (hotel_id, reservation_id, status, bill_to, company_id)
+           select $1, $2, 'open', b.bill_to, case when b.bill_to = 'company' then $3::uuid end
+             from unnest(case when $4::text is null then array['guest']
+                              when $4::text = 'all' then array['company']
+                              else array['guest', 'company'] end) with ordinality b(bill_to, n)
+            order by b.n
+           returning id::text`,
+          [hotelId, booked[0]!.id, terms.companyId, terms.btcType]);
         made.push({ id: booked[0]!.id, reference: ref[0]!.reference, roomType: typeName,
                     rate });
         reservationIds.push(booked[0]!.id);

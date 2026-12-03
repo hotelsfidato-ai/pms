@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · Bill to company on a booking; the stay carries its way (lane BT, migration 292)
+
+**Shipped:** More options › Bill to company on a booking still to arrive (grey once arrived, with the sentence; hidden with the Company section off). `stays.ts`: each stay carries `btc` (way, company id and name) for the Bill tab's line.
+
+---
+
 ## 2026-12-03 · The invoice's copies moved to Documents (lane EQ, migration 291)
 
 **Shipped:** Front desk rules keeps what check-out does with the tax invoice; how many copies it prints is on Settings › Documents. The rules card's starting value is 1 copy. **Proved:** api deskSettings.test.ts (1 to start, changed to 2 and back).

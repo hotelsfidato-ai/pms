@@ -95,6 +95,8 @@ export interface Stay {
   /** The guest's own company (D27-371), all three optional; with a GSTIN
       the tax invoice is addressed to it. Null when none was typed. */
   guestCompany?: { name: string | null; gstin: string | null; address: string | null } | null;
+  /** Bill to company and its way (292): null when the guest pays. */
+  btc?: { type: BtcType; companyId: string | null; company: string | null } | null;
 
   /** Present only on a voided booking. */
   voidReason?: string;
@@ -250,3 +252,9 @@ export interface Permitted {
   allowed: boolean;
   reason?: string;
 }
+
+/** Bill to company, which way (292, the owner 3 December). */
+export type BtcType = "room" | "room_travel" | "all";
+export const BTC_WORDS: Record<BtcType, string> = {
+  room: "Room + taxes", room_travel: "Room + taxes + travel", all: "Entire bill",
+};

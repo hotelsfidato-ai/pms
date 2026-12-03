@@ -352,6 +352,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`PUT ${H}/sales-people`]: own("reservations/desk.ts: owner, admin, GM"),
   /* D27-371: the guest's company and GSTIN on a stay, for its tax invoice. */
   [`PUT ${H}/stays/:id/guest-company`]: CHANGE_BOOKING,
+  /* 292: Bill to company and its way, before check-in. */
+  [`PUT ${H}/stays/:id/bill-to`]: CHANGE_BOOKING,
 
   /* finance */
   [`POST ${H}/stays/:id/folios`]: CHARGE,

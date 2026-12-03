@@ -8,6 +8,15 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · Bill to company, three ways: each charge on its bill by itself (lane BT, migration 292)
+
+**Asked for:** the owner, 3 December: Bill to company is Room + taxes (food and the rest on another bill), the entire bill, or room + taxes + travel; chosen with the company at booking.
+**Shipped:** migration 292: `reservations.btc_type` (room / room_travel / all, only with a company; null = as before), `app.btc_to_company`, and the trigger `folio_postings_btc_bill` - before every posting on a stay with a way, the line goes to the company's bill or the guest's by what it is (room, tax, discount, early/late fees, retentions = the room's; travel = a charge picked from the hotel's list marked a pickup or a drop). Never re-pointed: payments, refunds, reversals, transfers, closed-day corrections. `postings.ts`: Add charge takes `inclusionId` (the list's row, checked to be this hotel's) as source 'inclusion'; the company's credit limit is asked only of a line going to its bill; "Bill to company" refused on the guest's own bill of such a stay; a payment with no bill named goes on the guest's bill first (`folio.ts` the same). Bill tab: the way said above the bills, the bills named "<company> (company)" and "Guest's own"; Add charge remembers the list row it was picked from.
+**Proved:** see the reservations entry (one API file covers both).
+**Left open:** a pickup typed by hand (not picked from the list) is not travel - the desk moves it.
+
+---
+
 ## 2026-12-03 · Petty cash: money in, the proof, and Cash deposits ten slips a page (lane PC)
 
 **Asked for:** the owner, 3 December: "Petty cash: where its credit is added, and all expenses recorded with proof, like an image." Then: Cash deposits paginated, 10 slips a page, newest first, the server reading only that page.

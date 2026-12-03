@@ -58,6 +58,8 @@ export async function postCharge(
     businessDate: string;
     /** A GM's allow over the company's credit limit, with why (D27-275). */
     overLimitReason?: string;
+    /** Picked from the hotel's list (292): a pickup or drop is then travel. */
+    inclusionId?: string;
   },
   /** One per press of Post charge, kept until it lands: a repeat posts once. */
   idempotencyKey?: string,

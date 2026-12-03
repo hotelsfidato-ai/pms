@@ -134,14 +134,20 @@ export async function postCharge(
   /* The company its bill is addressed to (D27-275): the bill folioFor will
      post on - the same lookup, word for word - or, with none yet, the
      booking's company. */
+  /* BILL TO COMPANY (292): the bill the line will land on decides - a
+     guest's coffee on a Room + taxes stay is not the company's credit. */
   const { rows } = await client.query<{ status: string; reference: string; company: string | null }>(
     `select r.status, r.reference,
-            case when f.id is null then r.company_id else ${RECIPIENT_COMPANY} end::text as company
+            case when r.btc_type is not null
+                   then case when app.btc_to_company(r.btc_type, $3, $4, $5::uuid) then r.company_id end
+                 when f.id is null then r.company_id else ${RECIPIENT_COMPANY} end::text as company
        from reservations r
        left join folios f
-              on f.id = (select id from folios where hotel_id = $1 and reservation_id = $2 limit 1)
+              on f.id = (select id from folios where hotel_id = $1 and reservation_id = $2
+                          order by bill_to = 'company', opened_at, id limit 1)
       where r.hotel_id = $1 and r.id = $2`,
-    [hotelId, stayId],
+    [hotelId, stayId, CATEGORY[input.category ?? "Miscellaneous"] ?? "misc",
+     input.source?.type ?? null, input.source?.id ?? null],
   );
   const stay = rows[0];
   if (!stay) return { ok: false, reason: "Reservation not found." };
@@ -320,6 +326,9 @@ postings.post("/:code/stays/:id/charges", async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as {
     category?: string; description?: string; amount?: number;
     taxable?: boolean; businessDate?: string; overLimitReason?: string;
+    /* Picked from the hotel's list (292): its row, so a pickup or a drop is
+       known to be travel - a Bill-to-company stay's Room + taxes + travel. */
+    inclusionId?: string;
   };
 
   const result = await withSession(c.get("subject"), async (client): Promise<Outcome | null> => {
@@ -332,7 +341,14 @@ postings.post("/:code/stays/:id/charges", async (c) => {
     const done = await postedWith(client, hotelId, key);
     if (done) return { ok: true, data: { id: done } };
 
+    if (body.inclusionId !== undefined) {
+      const { rows: listed } = UUID.test(String(body.inclusionId))
+        ? await client.query("select 1 from inclusions where id = $1 and hotel_id = $2", [body.inclusionId, hotelId])
+        : { rows: [] };
+      if (!listed.length) return refuse("That charge is not on this hotel's list.");
+    }
     const posted = await postCharge(client, hotelId, c.req.param("id"), {
+      ...(body.inclusionId !== undefined ? { source: { type: "inclusion", id: body.inclusionId } } : {}),
       description: body.description ?? "",
       amount: body.amount as number,
       category: body.category,
@@ -908,6 +924,16 @@ export async function takeFolioPayment(
      one the City ledger names: the bill's own, else its booking's. A bill
      with no company (a booking site's) is not asked. */
   if (method === "city_ledger" && folioId) {
+    /* BILL TO COMPANY (292): the guest's own bill on such a stay is the
+       guest's to pay; the company pays its bill. A line the company takes
+       after all is moved to its bill first. */
+    const { rows: own } = await client.query(
+      `select 1 from folios f join reservations r on r.id = f.reservation_id
+        where f.id = $1::uuid and f.bill_to = 'guest' and r.btc_type is not null`, [folioId]);
+    if (own.length) {
+      return { ok: false, reason: "This is the guest's own bill: the company pays only its bill. "
+        + "Take the guest's payment another way, or move the line to the company's bill first." };
+    }
     const { rows: co } = await client.query<{ name: string }>(
       `select co.name from folios f
          left join reservations r on r.id = f.reservation_id
@@ -1100,7 +1126,7 @@ postings.post("/:code/stays/:id/payments", async (c) => {
     const { rows: bills } = await client.query<{ id: string }>(
       `select id::text from folios
         where hotel_id = $1 and reservation_id = $2 and ($3::uuid is null or id = $3::uuid)
-        order by opened_at, id limit 1`,
+        order by bill_to = 'company', opened_at, id limit 1`,
       [hotelId, stayId, body.folioId ?? null]);
     if (body.folioId && !bills[0]) return refuse("That bill is not on this stay.");
 

@@ -17,9 +17,9 @@ import BookingPage from "@/modules/reservations/pages/BookingPage";
 
 const asked: string[] = [];
 
-/** Bill to: Company, then the company, once its option has loaded. */
+/** Payment: Bill to company, then the company, once its option has loaded. */
 const nameTheCompany = async () => {
-  fireEvent.click(screen.getByRole("tab", { name: "Company" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Bill to company" }));
   /* A searchable picker since PAT-05 (D27-400). */
   fireEvent.click(screen.getByLabelText(/^Company/, { selector: "button" }));
   fireEvent.click(await screen.findByRole("option", { name: /^Tata Motors/ }));

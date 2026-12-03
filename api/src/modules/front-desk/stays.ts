@@ -83,6 +83,10 @@ interface StayRow {
   guest_company_name: string | null;
   guest_company_gstin: string | null;
   guest_company_address: string | null;
+  /** 292: Bill to company's way, its company; null when not billed that way. */
+  btc_type: string | null;
+  btc_company_id: string | null;
+  btc_company: string | null;
 }
 
 const SELECT = `
@@ -131,6 +135,8 @@ const SELECT = `
          r.void_reason,
          /* The guest's own company (D27-371), for the tax invoice. */
          r.guest_company_name, r.guest_company_gstin, r.guest_company_address,
+         /* Bill to company, which way (292). */
+         r.btc_type, r.company_id::text as btc_company_id, co.name as btc_company,
          /* How to reach the guest, for the stay panel's header. The
             booking form has captured these since it was written and no
             screen that shows a stay ever asked for them. */
@@ -269,6 +275,11 @@ function toStay(row: StayRow, hotelCode: string, businessDate: string) {
     /* The guest's own company (D27-371): null when none was typed. */
     guestCompany: row.guest_company_name || row.guest_company_gstin || row.guest_company_address
       ? { name: row.guest_company_name, gstin: row.guest_company_gstin, address: row.guest_company_address }
+      : null,
+    /* Bill to company and its way (292): null when the guest pays, or a
+       booking site's booking. */
+    btc: row.btc_type
+      ? { type: row.btc_type, companyId: row.btc_company_id, company: row.btc_company }
       : null,
 
     /* Null when the guest gave nothing, which is most walk-ins. Never a
