@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · The registration card exactly like eZee's (lane GR, no migration)
+
+**Asked for:** the owner sent eZee's printed Guest Registration Card: "modify the booking registration card like this".
+
+**Shipped:** `RegistrationCardSheet` in eZee's order and labels: the hotel's address in lines (town, state, pincode once) with URL / Email / Phone on the right; Name | GR Card No. | Folio No. | Res. No.; Address in lines beside Arrival Date, Room ("202 - Superior"), Departure Date, Adults, Children; E-Mail; Mobile | Tariff (amount and the meal plan in the desk's words, `MEAL_PLAN_CHOICES`); Direct Billing Company (GSTIN under the name, a Voucher No. line to write on) and Travel Agent with Voucher No., each with E-Mail and Phone; Identity "Aadhaar - XXXX XXXX 5674" | Nationality; other adults (D27-382); Arrival From | Next Destination; Remark; the house policies as Notice; Guest Signature; the offers box; Printed On. API `GET /stays/:id/registration-card` adds `folioNo` (invoices.ts billNo of the guest's own bill), `printedAt` and `hotel.pincode` on the hotel's clock, and sends arrival/departure as eZee prints them (`DD/MM/YYYY HH12:MI:SS AM` once it happened, else the booked day). Settings › Documents' sample follows. Still one A4 page with a long address and 3 companions (259 mm of 265).
+
+**Left open:** no Fax, no company/agent country, no company voucher and no Place/City/State for Arrival From / Next Destination are stored, so none is printed; the guest has one number, printed as Mobile. Picture A3-P1 is stale.
+
+---
+
 ## 2026-12-03 · Bill to company on a booking; the stay carries its way (lane BT, migration 292)
 
 **Shipped:** More options › Bill to company on a booking still to arrive (grey once arrived, with the sentence; hidden with the Company section off). `stays.ts`: each stay carries `btc` (way, company id and name) for the Bill tab's line.

@@ -364,7 +364,22 @@ operations.get("/:code/stays/:id/registration-card", async (c) => {
               f3.arrived_from, f3.next_destination,
               h.name as hotel, concat_ws(', ', h.address_line, h.address_line_2) as hotel_address,
               h.city as hotel_city, h.state as hotel_state, h.phone as hotel_phone,
-              h.email as hotel_email, h.website as hotel_website, h.gstin as hotel_gstin, h.house_policies
+              h.email as hotel_email, h.website as hotel_website, h.gstin as hotel_gstin, h.house_policies,
+              h.pin as hotel_pin,
+              -- eZee's card (lane GR, 3 December): "Folio No." is the number
+              -- the tax invoice prints (invoices.ts billNo: the bill's place
+              -- on its stay, oldest first), here of the guest's own bill, the
+              -- one folioFor picks (292); no bill yet, none.
+              case when f.id is not null then (select count(*) from folios o
+                where o.reservation_id = r.id and (o.opened_at, o.id) <= (f.opened_at, f.id))::int end as folio_no,
+              -- Arrival and departure as eZee prints them: the moment of
+              -- check-in and check-out on the hotel's clock (as app.stay_facts
+              -- reads them), else the booked day alone, never a made-up time.
+              coalesce(app.hotel_clock(r.hotel_id, cin.at, 'DD/MM/YYYY HH12:MI:SS AM'),
+                       to_char(r.check_in, 'DD/MM/YYYY')) as arrival,
+              coalesce(app.hotel_clock(r.hotel_id, cout.at, 'DD/MM/YYYY HH12:MI:SS AM'),
+                       to_char(r.check_out, 'DD/MM/YYYY')) as departure,
+              app.hotel_clock(r.hotel_id, now(), 'DD/MM/YYYY HH12:MI:SS AM') as printed_at
          from reservations r
          join guests g on g.id = r.guest_id
          join hotels h on h.id = r.hotel_id
@@ -372,6 +387,18 @@ operations.get("/:code/stays/:id/registration-card", async (c) => {
          left join companies co on co.id = r.company_id
          left join booking_sources bs on bs.id = r.booking_source_id
          left join form_iii_stays f3 on f3.reservation_id = r.id and f3.guest_id is null
+         left join lateral (select f.opened_at, f.id from folios f where f.reservation_id = r.id
+                             order by f.bill_to = 'company', f.opened_at, f.id limit 1) f on true
+         left join lateral (
+           select a.at from audit_log a
+            where a.table_name = 'reservations' and a.row_id = r.id::text
+              and a.after->>'status' = 'checked_in' and a.before->>'status' is distinct from 'checked_in'
+            order by a.at desc limit 1) cin on true
+         left join lateral (
+           select a.at from audit_log a
+            where a.table_name = 'reservations' and a.row_id = r.id::text
+              and a.after->>'status' = 'checked_out' and a.before->>'status' is distinct from 'checked_out'
+            order by a.at desc limit 1) cout on true
         where r.hotel_id = $1 and r.id = $2`,
       [hotelId, stayId],
     );
@@ -397,11 +424,13 @@ operations.get("/:code/stays/:id/registration-card", async (c) => {
       hotel: {
         name: s("hotel")!, address: s("hotel_address") || null, city: s("hotel_city"), state: s("hotel_state"),
         phone: s("hotel_phone"), email: s("hotel_email"), website: s("hotel_website"),
-        gstin: s("hotel_gstin"),
+        gstin: s("hotel_gstin"), pincode: s("hotel_pin"),
       },
       housePolicies: (r["house_policies"] as string[] | null) ?? [],
       grCardNo: r["gr_card_no"] === null ? null : Number(r["gr_card_no"]),
-      stay,
+      folioNo: r["folio_no"] === null ? null : Number(r["folio_no"]),
+      stay: { ...stay, arrival: s("arrival")!, departure: s("departure")! },
+      printedAt: s("printed_at")!,
       rate: s("rate"),
       guest: {
         title: s("title"), name: s("full_name")!, email: s("email"), phone: s("phone"), nationality: s("nationality"),

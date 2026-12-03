@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · Documents: the registration card sample as eZee's (lane GR)
+
+**Shipped:** the sample card carries the new fields (Folio No. 1, pincode, arrival and departure as eZee prints them, Printed On). **Proved:** `src/modules/admin/documents.test.tsx` (the card's sample draws).
+
+---
+
 ## 2026-12-03 · Documents: the copies check-out prints (lane EQ, migration 291)
 
 **Shipped:** the Tax invoice tab sets "1 copy at check-out" (the default) or "2 copies", saved to the hotel's desk settings; its line says a reprint prints both and Save PDF keeps the emailed one. **Proved:** documents.test.tsx (one copy by default; the PATCH).

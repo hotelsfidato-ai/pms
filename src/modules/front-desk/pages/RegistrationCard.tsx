@@ -8,20 +8,25 @@ import { useGroupSettings } from "@/modules/admin";
 import { placeLine } from "@/modules/finance";
 import { useDocumentTitle } from "@/lib/documentTitle";
 import { useIsTestHotel } from "@/lib/testHotel";
-import { dateTime, moneyPrecise } from "@/lib/format";
+import { moneyPrecise } from "@/lib/format";
 import { getRegistrationCard, type RegistrationCard } from "../data/stays";
 import { ID_WORDS } from "../flows/CheckInFlow";
+import { MEAL_PLAN_CHOICES } from "../data/operations";
 import { printPage } from "@/lib/printPage";
 
 /* ══════════════════════════════════════════════════════════════════
-   THE GUEST REGISTRATION CARD (the owner's D27-344, D27-345, 19 October)
+   THE GUEST REGISTRATION CARD (the owner's D27-344, D27-345, 19 October;
+   eZee's card, box for box, the owner's 3 December, lane GR)
 
-   The old system's card, box for box, in Fidato's document style: the
-   hotel, the guest, the stay, who bills and who booked, the ID, where the
-   guest came from and goes next, a remark to write in, the hotel's house
-   policies over the guest's signature, and the box to initial for no offers.
+   eZee's printed card in its order and with its labels: the hotel's address
+   in lines and its contacts, then Name | GR Card No. | Folio No. | Res. No.,
+   the address beside Arrival Date, Room, Departure Date, Adults, Children,
+   E-Mail, Mobile | Tariff, the billing company and the travel agent each
+   with its voucher, Identity | Nationality, Arrival From | Next Destination,
+   a Remark to write in, the hotel's house policies as the notice over the
+   Guest Signature, the box to initial for no offers, and Printed On.
    Printed from "Print registration card" on the stay, never by itself.
-   Its number (G.R. card no) is given at check-in; a stay checked in before
+   Its number (GR Card No.) is given at check-in; a stay checked in before
    the cards were numbered prints a dash. Aadhaar is its last four only.
    ══════════════════════════════════════════════════════════════════ */
 
@@ -30,19 +35,42 @@ const region = (code: string | null) => {
   try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code; } catch { return code; }
 };
 
-/** One labelled box, as the old card: a label over its value. */
-function Box({ label, children, className = "" }: { label: string; children?: ReactNode; className?: string }) {
+/** The meal plan in the desk's own words (MEAL_PLAN_CHOICES): EP "Room only". */
+const planWords = (plan: string) =>
+  plan === "Room Only" ? "Room only" : MEAL_PLAN_CHOICES.find((c) => c.value === plan)?.label.split(" · ")[1] ?? plan;
+
+/** Lines, one under another; none, null (a dash in its box). */
+const lines = (...parts: (string | null | undefined)[]) => {
+  const kept = parts.filter(Boolean);
+  return kept.length ? kept.map((l, i) => <span key={i} className="block">{l}</span>) : null;
+};
+
+/** One labelled box, as eZee's card: a label over its value. */
+function Box({ label, children, after, className = "" }: {
+  label: string; children?: ReactNode; className?: string;
+  /** A second labelled line under the value: the company's GSTIN. */
+  after?: ReactNode;
+}) {
   return (
-    <div className={`px-3 py-2 min-w-0 ${className}`}>
+    <div className={`px-3 py-1.5 min-w-0 ${className}`}>
       <DocLabel>{label}</DocLabel>
       <div className="mt-0.5 text-sm font-semibold break-words">{children ?? "-"}</div>
+      {after}
     </div>
   );
 }
 
-/** A row of boxes on hairlines, the card's grid. */
+/** An e-mail may break after its @ in a narrow box, never mid-word. */
+const mail = (e: string | null | undefined) => e?.replace("@", "@\u200b");
+
+/** A row of the card's grid, on hairlines: eZee's two halves, ~45% and ~55%. */
 const Row = ({ children }: { children: ReactNode }) => (
-  <div className="grid grid-cols-2 divide-x divide-grey-200 border-b border-grey-200">{children}</div>
+  <div className="grid grid-cols-[9fr_11fr] divide-x divide-grey-200 border-b border-grey-200">{children}</div>
+);
+
+/** Boxes side by side inside a half. */
+const Cells = ({ cols, children }: { cols: string; children: ReactNode }) => (
+  <div className={`grid ${cols} divide-x divide-grey-200`}>{children}</div>
 );
 
 export function RegistrationCardSheet({ card, test, hotelCode, label }: {
@@ -52,83 +80,107 @@ export function RegistrationCardSheet({ card, test, hotelCode, label }: {
 }) {
   const { hotel, stay, guest } = card;
   const group = useGroupSettings(hotelCode);
-  /* The town once (FI-16), as the invoice prints it. */
+  /* The town once (FI-16), as the invoice prints it: the footer's fallback. */
   const place = placeLine(hotel.address, hotel.city, hotel.state);
   const office = group.office;
+  /* The hotel's address in lines, as eZee: each part of the address, then
+     the town, state and pincode the address does not already name (FI-16). */
+  const addr = hotel.address ?? "";
+  const named = (part: string | null) => !!part && addr.toLowerCase().includes(part.toLowerCase());
+  const hotelLines = [...addr.split(", "), ...(named(hotel.city) ? [] : [hotel.city, hotel.state]),
+    named(hotel.pincode) ? null : hotel.pincode];
   const a = guest.address;
-  const home = [a.line, a.city, [a.state, a.pincode].filter(Boolean).join(" "), region(a.country)].filter(Boolean).join(", ");
+  /* The company's and the agent's own boxes: name and voucher, then e-mail and
+     phone. Neither has a country stored, so eZee's country line is left out. */
+  const party = (p: { email: string | null; phone: string | null } | null) => (
+    <Cells cols="grid-cols-2">
+      <Box label="E-Mail">{mail(p?.email)}</Box>
+      <Box label="Phone">{p?.phone}</Box>
+    </Cells>
+  );
   return (
     <div className="text-ink-700" data-registration-card>
       {test && <TestDocumentMark {...(label ? { label } : {})} />}
       {/* ONE logo, the hotel's own, else the group's (the owner, 2 December, as the invoice). */}
       <DocMasthead logo={group.hotelLogo ?? group.groupLogo} name={hotel.name} group={group.name}
-        title="Registration Card" number={`G.R. card no ${card.grCardNo ?? "-"}`}>
-        <p>Booking {stay.reference}</p>
-      </DocMasthead>
+        title="Registration Card" />
 
-      <div className="text-xs leading-[1.5] text-grey-500 -mt-1 mb-3">
-        {place && <p>{place}</p>}
-        {(hotel.phone || hotel.email || hotel.website) && (
-          <p>{[hotel.phone && `Phone ${hotel.phone}`, hotel.email && `E-mail ${hotel.email}`, hotel.website].filter(Boolean).join(" · ")}</p>
-        )}
-        {!test && <p className="text-ink-700">GSTIN <span className="font-semibold tabular">{hotel.gstin ?? "-"}</span></p>}
+      {/* eZee's masthead: the address in lines on the left, the contacts on
+          the right. No fax is stored, so none is printed. */}
+      <div className="grid grid-cols-[9fr_11fr] gap-6 text-xs leading-[1.5] text-grey-500 -mt-1 mb-3" data-registration-hotel>
+        <div>
+          {lines(...hotelLines)}
+          {!test && <p className="text-ink-700">GSTIN <span className="font-semibold tabular">{hotel.gstin ?? "-"}</span></p>}
+        </div>
+        <div>
+          {hotel.website && <p>URL : {hotel.website}</p>}
+          {hotel.email && <p>Email : {hotel.email}</p>}
+          {hotel.phone && <p>Phone : {hotel.phone}</p>}
+        </div>
       </div>
 
       <div className="border-t-2 border-ink-700">
         <Row>
           <Box label="Name">{[guest.title, guest.name].filter(Boolean).join(" ")}</Box>
-          <div className="grid grid-cols-2 divide-x divide-grey-200">
-            <Box label="G.R. card no">{card.grCardNo ?? "-"}</Box>
-            <Box label="Booking no">{stay.reference}</Box>
+          <Cells cols="grid-cols-[5fr_4fr_6fr]">
+            <Box label="GR Card No.">{card.grCardNo ?? "-"}</Box>
+            <Box label="Folio No.">{card.folioNo ?? "-"}</Box>
+            <Box label="Res. No.">{stay.reference}</Box>
+          </Cells>
+        </Row>
+        <Row>
+          <Box label="Address">{lines(a.line, a.city, [a.state, a.pincode].filter(Boolean).join(" "), region(a.country))}</Box>
+          <div className="divide-y divide-grey-200">
+            <Cells cols="grid-cols-2">
+              <Box label="Arrival Date">{stay.arrival}</Box>
+              <Box label="Room">{stay.room ? `${stay.room} - ${stay.roomType}` : "-"}</Box>
+            </Cells>
+            <Cells cols="grid-cols-[2fr_1fr_1fr]">
+              <Box label="Departure Date">{stay.departure}</Box>
+              <Box label="Adults">{stay.adults}</Box>
+              <Box label="Children">{stay.children}</Box>
+            </Cells>
           </div>
+        </Row>
+        <div className="border-b border-grey-200">
+          <Box label="E-Mail">{mail(guest.email)}</Box>
+        </div>
+        <Row>
+          {/* The guest record holds one number: eZee's Mobile. */}
+          <Box label="Mobile">{guest.phone}</Box>
+          <Box label="Tariff">
+            {card.rate === null ? "-" : moneyPrecise(Number(card.rate))}
+            {stay.plan && ` (${planWords(stay.plan)})`}
+          </Box>
         </Row>
         <Row>
           <div>
-            <Box label="Address">{home || null}</Box>
-            <Box label="E-mail">{guest.email}</Box>
-            <Box label="Phone">{guest.phone}</Box>
+            {/* Company and GSTIN always printed, blank when none (the owner,
+                2 December). Not on a test hotel's card: no GSTIN there at all
+                (D27-296 (8)). No company voucher is stored: a line to write on. */}
+            <Cells cols="grid-cols-[2fr_1fr]">
+              {/* Its GSTIN on a line under the name, so the card stays one page. */}
+              <Box label="Direct Billing Company" after={!test && (
+                <div className="mt-1 flex items-baseline gap-2">
+                  <DocLabel>GSTIN</DocLabel>
+                  <span className="min-w-0 flex-1 text-sm font-semibold tabular">{card.company?.gstin ?? <DocBlank />}</span>
+                </div>
+              )}>{card.company?.name ?? <DocBlank />}</Box>
+              <Box label="Voucher No."><DocBlank /></Box>
+            </Cells>
+            {party(card.company)}
           </div>
           <div>
-            <div className="grid grid-cols-2 divide-x divide-grey-200">
-              <Box label="Arrival">{stay.arrival}</Box>
-              <Box label="Room">{stay.roomType} / {stay.room ?? "-"}</Box>
-            </div>
-            <div className="grid grid-cols-2 divide-x divide-grey-200">
-              <Box label="Departure">{stay.departure}</Box>
-              <Box label="Persons">
-                {stay.adults} adult{stay.adults === 1 ? "" : "s"} · {stay.children} {stay.children === 1 ? "child" : "children"}
-              </Box>
-            </div>
-            <Box label="Tariff">
-              {card.rate === null ? "-" : `${moneyPrecise(Number(card.rate))} a night, before GST`}
-              {stay.plan && ` (${stay.plan})`}
-            </Box>
-          </div>
-        </Row>
-        <Row>
-          <div>
-            {/* Always printed, blank when none (the owner, 2 December); side by
-                side, as the agent and its voucher, so the card stays one page.
-                Not on a test hotel's card: no GSTIN there at all (D27-296 (8)). */}
-            <div className="grid grid-cols-2 divide-x divide-grey-200">
-              <Box label="Company">{card.company?.name ?? <DocBlank />}</Box>
-              {!test && <Box label="GSTIN">{card.company?.gstin ? <span className="tabular">{card.company.gstin}</span> : <DocBlank />}</Box>}
-            </div>
-            <Box label="E-mail">{card.company?.email}</Box>
-            <Box label="Phone">{card.company?.phone}</Box>
-          </div>
-          <div>
-            <div className="grid grid-cols-2 divide-x divide-grey-200">
-              <Box label="Travel agent">{card.agent?.name}</Box>
-              <Box label="Voucher no">{card.agent?.voucher}</Box>
-            </div>
-            <Box label="E-mail">{card.agent?.email}</Box>
-            <Box label="Phone">{card.agent?.phone}</Box>
+            <Cells cols="grid-cols-[2fr_1fr]">
+              <Box label="Travel Agent">{card.agent?.name}</Box>
+              <Box label="Voucher No.">{card.agent?.voucher}</Box>
+            </Cells>
+            {party(card.agent)}
           </div>
         </Row>
         <Row>
           <Box label="Identity">
-            {guest.idType ? `${ID_WORDS[guest.idType] ?? guest.idType}${guest.idNumber ? ` · ${guest.idNumber}` : ""}` : "-"}
+            {guest.idType ? `${ID_WORDS[guest.idType] ?? guest.idType}${guest.idNumber ? ` - ${guest.idNumber}` : ""}` : "-"}
           </Box>
           <Box label="Nationality">{region(guest.nationality)}</Box>
         </Row>
@@ -140,25 +192,26 @@ export function RegistrationCardSheet({ card, test, hotelCode, label }: {
               {card.companions.map((c, i) => (
                 <li key={i}>
                   {c.name} · {region(c.nationality)} · {c.idType
-                    ? `${ID_WORDS[c.idType] ?? c.idType}${c.idNumber ? ` ${c.idNumber}` : ""}` : "-"}
+                    ? `${ID_WORDS[c.idType] ?? c.idType}${c.idNumber ? ` - ${c.idNumber}` : ""}` : "-"}
                 </li>
               ))}
             </ul>
           </div>
         )}
+        {/* One box each: the place is stored as one line, not Place, City, State. */}
         <Row>
-          <Box label="Arriving from">{card.arrivedFrom}</Box>
-          <Box label="Next destination">{card.nextDestination}</Box>
+          <Box label="Arrival From">{card.arrivedFrom}</Box>
+          <Box label="Next Destination">{card.nextDestination}</Box>
         </Row>
         {/* Blank, to write in (D27-345): a booking's notes can be internal. */}
-        <div className="border-b border-grey-200 px-3 py-2 h-20" data-registration-remark>
+        <div className="border-b border-grey-200 px-3 py-1.5 h-14" data-registration-remark>
           <DocLabel>Remark</DocLabel>
         </div>
       </div>
 
       {card.housePolicies.length > 0 && (
-        <section className="mt-4 break-inside-avoid" data-registration-policies>
-          <DocLabel>House policies</DocLabel>
+        <section className="mt-3 break-inside-avoid" data-registration-policies>
+          <DocLabel>Notice</DocLabel>
           <ul className="mt-1 list-disc pl-5 text-xs leading-[1.5] text-ink-700">
             {card.housePolicies.map((p, i) => <li key={i}>{p}</li>)}
           </ul>
@@ -169,7 +222,7 @@ export function RegistrationCardSheet({ card, test, hotelCode, label }: {
         {/* Room to sign over the line, its label under it (the owner, 2 December),
             beside the box for no offers so the card stays one page. */}
         <div className="mt-2 grid grid-cols-2 items-end gap-6">
-        <DocSignature label="Guest's signature" />
+        <DocSignature label="Guest Signature" />
         <div className="flex items-center justify-between gap-4 border border-grey-200 rounded-md px-3 py-2.5">
           <p className="text-xs">
             {hotel.name} regularly has special offers and promotions. If you would prefer not to receive
@@ -182,7 +235,7 @@ export function RegistrationCardSheet({ card, test, hotelCode, label }: {
         <DocFooter
           name={group.name ?? hotel.name}
           left={office?.address ?? place}
-          right={<>Printed on {dateTime(new Date())}</>}
+          right={<span data-registration-printed>Printed On: {card.printedAt}</span>}
         />
       </div>
     </div>
