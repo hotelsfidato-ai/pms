@@ -24,10 +24,13 @@ describe("the Rates screen (D27-188, D27-194)", () => {
   it("is reached by every role that reads a price, and only those", () => {
     for (const role of ASSIGNABLE_ROLES) {
       expect(mayReach(role, "/h/:code/rates"), role).toBe(canAccess(role, "rate"));
-      /* The menu and search agree with the guard. */
+      /* The menu and search agree with the guard: in Settings for whoever
+         has it (R30), at the old address for the others. */
       const paths = flatNavigationFor(role, HOTEL).map((i) => i.to);
-      expect(paths.includes(`/h/${HOTEL}/rates`), `${role} finds Rates`)
+      const settings = mayReach(role, "/settings/rates/rates");
+      expect(paths.includes(settings ? "/settings/rates/rates" : `/h/${HOTEL}/rates`), `${role} finds Rates`)
         .toBe(canAccess(role, "rate"));
+      expect(paths.includes(`/h/${HOTEL}/rates`), `${role} finds Rates once`).toBe(canAccess(role, "rate") && !settings);
     }
   });
 

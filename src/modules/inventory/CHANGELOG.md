@@ -11,6 +11,10 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · Rates and Cancellation terms in Settings (lane R30)
+
+**Shipped:** Rates (Rates and tax → Rates) and Cancellation terms (Property) are Settings pages (`rooms.settings.ts`, `replaces`); their old addresses send whoever has Settings there (`ToConsole`) and stay for the Hotel Manager, Revenue Manager, reception and the Accountant, who read prices without Settings. The screens are unchanged.
+
 ## 2026-11-25 · Wave 3, shared parts (D27-400)
 
 **Shipped:** a room type's photo bin moves to the end of the row and asks Delete it? (PAT-20); Rate plans with no room types links to Room types for who may see room setup (PAT-08). **Proved:** roomTypesP3.test.tsx, 4 pass (a new one: no DELETE before Yes, delete this photo).

@@ -145,11 +145,11 @@ const ROWS: Row[] = [
       { label: "VIP levels", to: "/settings/lists/vip" },
     ] },
   { id: "connections", group: "optional", title: "Connections",
-    what: "The links to outside systems: the channel manager, CRS bookings and other integrations, and whether each one is working.",
+    what: "The links to outside systems: the channel manager, the CRS connection and other integrations, and whether each one is working.",
     why: "Needed only if the hotel takes bookings from online sellers or sends its figures to other systems.",
     screens: [
       { label: "Channel manager", to: "/h/:code/channels" },
-      { label: "CRS bookings", to: "/h/:code/crs-bookings" },
+      { label: "CRS connection", to: "/settings/connections/crs" },
       { label: "Integrations", to: "/admin/integrations" },
       { label: "Connection health", to: "/settings/connections/connection-health" },
     ] },

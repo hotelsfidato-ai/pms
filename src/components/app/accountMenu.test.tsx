@@ -119,3 +119,33 @@ describe("picking a property in the account menu", () => {
     expect(screen.getByTestId("where").textContent).toBe("/settings/rooms/types");
   });
 });
+
+/* eZee's Configuration is reached from the account menu (R30): Settings
+   there for whoever may open it, and nothing for anybody else. */
+describe("Settings in the account menu", () => {
+  afterEach(cleanup);
+  const as = (role: "gm" | "front_desk") => signedIn({
+    scope: {
+      staffId: "22222222-2222-2222-2222-222222222222", email: "someone@fidato.in", fullName: "Someone",
+      isGroupAdmin: false, hotels: [{ hotelId: FIVE_EL, role }],
+    },
+    hotels: [hotel(FIVE_EL, HOTEL, "5 Elements", "2026-08-25")],
+    hotelId: FIVE_EL,
+  });
+
+  it("opens the Settings console for the GM", async () => {
+    as("gm");
+    openAt("/h/5EL/stay");
+    fireEvent.keyDown(screen.getByRole("button", { name: /Account and property/ }), { key: "Enter" });
+    fireEvent.click(await screen.findByText("Settings"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/settings"));
+  });
+
+  it("is not offered to reception", async () => {
+    as("front_desk");
+    openAt("/h/5EL/stay");
+    fireEvent.keyDown(screen.getByRole("button", { name: /Account and property/ }), { key: "Enter" });
+    await screen.findByText("Sign out");
+    expect(screen.queryByText("Settings")).toBeNull();
+  });
+});

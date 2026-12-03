@@ -11,6 +11,11 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · Daily report emails: the console's Save (lane R30)
+
+**Shipped:** Daily report emails' Save is the Settings console's sticky one at the bottom right: it waits for a change, and leaving unsaved asks first. Guest messages, Reviews and Online check-in left the Settings list (the day's screens, their own places').
+**Proved:** `settings.test.tsx` (Save disabled until a change; the PUT as before).
+
 ## 2026-12-03 · After midnight, and the sweep's kept copy (release 29, items 1 and 2)
 
 **Asked for:** two faults found on live. (1) Viman Nagar's FH-FXVM-2612-5004..5007, arriving 2 December and booked 1:27-2:20 am IST on the 3rd (the night audit not yet run), were never sent their voucher. (2) The API log, 2 Dec 15:59 UTC: `[kept-copy] not kept: reservations <id>: new row violates row-level security policy for table "attachments"` - the sweep, signed in as nobody, could not keep its voucher copy.

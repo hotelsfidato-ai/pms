@@ -33,7 +33,14 @@ import type { Resource, Role } from "@/lib/permissions";
    replaces one, with no edit to admin.
 
    Moving an existing screen in: redirect its old address and take its old
-   menu entry out IN THE SAME COMMIT (MEMORY 375).
+   menu entry out IN THE SAME COMMIT (MEMORY 375). Where a role without the
+   console still opens it, keep the entry, name it in `replaces`, and wrap
+   the old route in `ToConsole` (pages/Settings.tsx).
+
+   THE SHAPE (R30, eZee's Configuration): the console draws the section list
+   on the left (grouped, a search at its top, the open page marked) and the
+   page on the right; a phone gets the list as a page of its own. A page
+   draws only its <Page>: a form page ends with <SettingsSave>.
    ══════════════════════════════════════════════════════════════════ */
 
 export const SETTINGS_GROUPS = [
@@ -68,6 +75,11 @@ export type SettingsPage = {
   keywords?: string[];
   /** Phase 1's placeholder: yields to a page registered at its address. */
   standIn?: true;
+  /** A screen moved in (R30): its old address, e.g. "/h/:code/rates". Its
+      old menu entry leaves the menu and Find a screen for whoever may open
+      this page, and stays for a role that may not (the Hotel Manager's
+      People); the old route sends the first here (`ToConsole`). */
+  replaces?: string;
 } & (
   | { load: () => Promise<{ default: ComponentType }> }
   | { to: string }

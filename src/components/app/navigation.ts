@@ -457,6 +457,7 @@ function resolve(path: string, code: string): string {
 export function navigationFor(
   role: Role, code = "", modules?: Record<string, boolean>,
 ): NavSection[] {
+  const moved = movedIn(role, code);
   return SECTIONS
     /* `undefined` means not loaded yet, and a section is kept while the
        answer is unknown. Hiding it first and showing it a moment later
@@ -480,7 +481,7 @@ export function navigationFor(
           ?.filter((child) => visible(role, child))
           .map((child) => ({ ...child, to: resolve(child.to, code) })),
       }))
-      .filter((item) => visible(role, item) || (item.children?.length ?? 0) > 0),
+      .filter((item) => (visible(role, item) || (item.children?.length ?? 0) > 0) && !moved.has(item.to)),
   })).filter((section) => section.items.length > 0);
 }
 
@@ -502,6 +503,15 @@ export function flatNavigationFor(
     }
   }
   return out;
+}
+
+/** The old addresses of screens moved into the Settings console (a page's
+    `replaces`) that this person opens there, resolved: their old entries
+    leave the menu (navigationFor, so the sidebar and Find a screen). A role
+    that may not open the page keeps the old entry (R30). */
+function movedIn(role: Role, code: string): Set<string> {
+  return new Set(SETTINGS_PAGES.flatMap((page) =>
+    page.replaces && mayReach(role, addressOf(page)) ? [resolve(page.replaces, code)] : []));
 }
 
 /* ══════════════════════════════════════════════════════════════════

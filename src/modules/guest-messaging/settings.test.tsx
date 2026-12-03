@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import * as apiModule from "@/lib/api";
 import { useUi } from "@/lib/ui";
 import { SendInvoice } from "@/modules/guest-messaging";
@@ -22,7 +23,8 @@ function serve(routes: Record<string, Answer>) {
 }
 const mount = (node: React.ReactNode) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={qc}>{node}</QueryClientProvider>);
+  /* A router: a Settings form page asks before leaving unsaved (R30). */
+  render(<MemoryRouter><QueryClientProvider client={qc}>{node}</QueryClientProvider></MemoryRouter>);
 };
 const bodyOf = (spy: ReturnType<typeof serve>, url: string) =>
   JSON.parse(String(spy.mock.calls.find((c) => c[0] === url)?.[1]?.body ?? "null"));
@@ -103,6 +105,8 @@ describe("Daily report emails (D27-280)", () => {
     mount(<DailyReportEmails />);
     const audit = await screen.findByLabelText("Send the Night audit report to");
     expect(screen.getByText("On, but nobody gets it until an address is typed.")).toBeTruthy();
+    /* R30: the page's one Save waits for a change. */
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(audit, { target: { value: "owner@example.com\ngm@example.com, " } });
     const manager = screen.getByText("Manager report", { selector: "p" }).closest("li")!;
     fireEvent.click(within(manager).getByRole("switch"));

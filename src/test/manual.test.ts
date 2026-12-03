@@ -38,7 +38,6 @@ const COVERS: Record<string, string> = {
   "across-properties": "a16",
   "configuration": "a2",
   "inventory": "a15",
-  "distribution": "a15",
   "store-and-equipment": "a9",
   "finance": "a4",
   "point-of-sale": "a8",
@@ -72,7 +71,10 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "
 
 describe("the manual is kept current (D27-293)", () => {
   it("names every menu screen of each part a written chapter covers", () => {
-    const sections = navigationFor("owner", "5EL");
+    /* R30: the owner opens Rates, Cancellation terms and Booking sources in
+       Settings (a17), so their old sections are the Revenue Manager's menu
+       now. Distribution's Channel manager moved in for everyone who had it. */
+    const sections = [...navigationFor("owner", "5EL"), ...navigationFor("revenue_manager", "5EL")];
     const missing: string[] = [];
     for (const [key, file] of Object.entries(COVERS)) {
       const html = chapter(file);

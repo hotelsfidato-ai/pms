@@ -126,7 +126,10 @@ export function Sidebar({ onNavigate, desktop = false }: { onNavigate?: () => vo
   /* The Reports place's own search over its reports' names (2 December). */
   const [find, setFind] = useState("");
   const q = space === "reports" ? find.trim().toLowerCase() : "";
-  const sections = sidebarFor(role, hotelId, modules.data, space)
+  /* In the Settings console the console draws its own section list (R30):
+     the rail keeps only the way back. */
+  const inConsole = space === "settings" && location.pathname.startsWith("/settings");
+  const sections = (inConsole ? [] : sidebarFor(role, hotelId, modules.data, space))
     .map((s) => q ? { ...s, items: s.items.filter((i) =>
       [i.label, ...(i.keywords ?? [])].some((w) => w.toLowerCase().includes(q))) } : s)
     .filter((s) => s.items.length > 0);

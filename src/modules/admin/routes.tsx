@@ -1,5 +1,6 @@
 import { Navigate, Route, useLocation } from "react-router";
 import { RequireAccess } from "@/components/app/RequireAccess";
+import { ToConsole } from "@/components/app/ToConsole";
 import { PropertyScope } from "@/components/app/PropertyScope";
 import { IS_DEV, mayReach } from "@/components/app/navigation";
 import { useRole } from "@/lib/session";
@@ -59,9 +60,12 @@ export const routes = (
     <Route
       path="/people"
       element={
-        <RequireAccess path="/people" resource="user">
-          <PeoplePage />
-        </RequireAccess>
+        /* In Settings since R30; the Hotel Manager keeps it here. */
+        <ToConsole page="/settings/people/people">
+          <RequireAccess path="/people" resource="user">
+            <PeoplePage />
+          </RequireAccess>
+        </ToConsole>
       }
     />
 
@@ -98,9 +102,11 @@ export const routes = (
     <Route
       path="/admin/integrations"
       element={
-        <RequireAccess path="/admin/integrations" resource="integration">
-          <IntegrationsPage />
-        </RequireAccess>
+        <ToConsole page="/settings/connections/integrations">
+          <RequireAccess path="/admin/integrations" resource="integration">
+            <IntegrationsPage />
+          </RequireAccess>
+        </ToConsole>
       }
     />
     {/* The console is gated on the ROUTE, not only in the
@@ -122,9 +128,11 @@ export const routes = (
     <Route
       path="/admin/system-health"
       element={
-        <RequireAccess path="/admin/system-health" resource="role">
-          <SystemHealthPage />
-        </RequireAccess>
+        <ToConsole page="/settings/connections/system-health">
+          <RequireAccess path="/admin/system-health" resource="role">
+            <SystemHealthPage />
+          </RequireAccess>
+        </ToConsole>
       }
     />
     {/* THE SETTINGS CONSOLE (D27-249): /settings/<group>/<slug>, its own
