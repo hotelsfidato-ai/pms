@@ -3,6 +3,7 @@ import { withSession } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { canSend, NOT_CONNECTED } from "../../sending.ts";
 import { dueFromDatabase, LIMITS, type Due } from "./jobs.ts";
+import { invoiceStates } from "./invoices.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    WHAT WAS SENT TO THIS GUEST — the reading side, and nothing else
@@ -95,6 +96,7 @@ export const KIND_WORDS: Record<string, string> = {
   "booking-voucher": "Booking voucher",
   "daily-report": "Daily report",
   "health-alert": "Health alert",
+  invoice: "Tax invoice",
 };
 
 export const kindWords = (kind: string): string => KIND_WORDS[kind] ?? kind;
@@ -279,6 +281,8 @@ guestMessages.get("/:code/guest-messages", async (c) => {
         "select app.online_checkin_on($1::uuid) as on", [hotelId])).rows[0]?.on ?? false,
       messages: rows.map(asMessage),
       unreachable: await unreachableAt(client, hotelId, party),
+      /* Each tax invoice's state each way (3 December): the hotel's list only. */
+      invoices: party ? [] : await invoiceStates(client, hotelId),
     };
   });
 

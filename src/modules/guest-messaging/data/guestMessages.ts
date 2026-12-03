@@ -65,6 +65,25 @@ export interface GuestMessages {
       where nothing was attempted, so without this list the desk would
       never learn it. The server reads it from the sweep's own answer. */
   unreachable: Unreachable[];
+  /** Each tax invoice's state each way (3 December): tried in the last 30
+      days, or still queued. Empty for one booking's list. */
+  invoices: InvoiceState[];
+}
+
+/** queued: owed, not tried yet; retrying: failed, tried again by itself;
+    delivered: the mail server or WhatsApp took it, never sent again;
+    failed: not tried again by itself - Send invoice on the invoice sends it. */
+export interface InvoiceState {
+  number: string;
+  channel: "email" | "whatsapp";
+  state: "queued" | "retrying" | "delivered" | "failed";
+  guest: string | null;
+  to: string | null;
+  tries: number;
+  /** The last try, on the property's clock. */
+  at: string | null;
+  detail: string | null;
+  issuedOn: string;
 }
 
 export interface Unreachable {

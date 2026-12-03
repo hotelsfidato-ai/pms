@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · Documents: the copies check-out prints (lane EQ, migration 291)
+
+**Shipped:** the Tax invoice tab sets "1 copy at check-out" (the default) or "2 copies", saved to the hotel's desk settings; its line says a reprint prints both and Save PDF keeps the emailed one. **Proved:** documents.test.tsx (one copy by default; the PATCH).
+
+---
+
 ## 2026-12-03 · Settings in one shape, like eZee's Configuration (lane R30)
 
 **Asked for:** the owner, 2 December (the Yanolja/eZee study): Configuration is its own place, sections on the left and the page on the right, every page the same shape; the setup screens moved in, not linked; reached from the user menu too; on a phone the list is a page.

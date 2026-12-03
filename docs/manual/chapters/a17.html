@@ -541,7 +541,8 @@
   <p><span class="ui">Documents</span>, last in the Property group, shows what the hotel prints and sends, one tab each: <span class="ui">Tax invoice</span>, <span class="ui">Proforma bill</span>, <span class="ui">Registration card</span>, <span class="ui">Booking voucher</span> and <span class="ui">Restaurant bill</span>. Each tab says when the document is printed, links to where that is set, and shows a sample: the real document with this hotel's name and address and a made-up guest, <span class="msg">“SAMPLE · NOT VALID”</span> across it and no GSTIN. Nothing on the page is saved or sent.</p>
   <ol class="steps">
     <li>Open <span class="ui">Settings</span> › <span class="ui">Documents</span> and pick the tab.</li>
-    <li>Click <span class="ui">Print a sample</span>. The print window opens: pick the printer to test it, or <span class="ui">Save as PDF</span> to keep a file. The tax invoice prints in the hotel's copies (A5.9). The booking voucher opens as its PDF in a new tab; print it from there.</li>
+    <li>Click <span class="ui">Print a sample</span>. The print window opens: pick the printer to test it, or <span class="ui">Save as PDF</span> to keep a file. The tax invoice prints in the copies check-out prints (A5.9). The booking voucher opens as its PDF in a new tab; print it from there.</li>
+    <li>On <span class="ui">Tax invoice</span>, choose the copies check-out prints: <span class="ui">1 copy at check-out</span> (the hotel starts on this, the owner 3 December), the guest's <span class="msg">“ORIGINAL FOR RECIPIENT”</span>, or <span class="ui">2 copies</span>, with <span class="msg">“DUPLICATE FOR SUPPLIER”</span>. It saves at once. A reprint from the invoice prints both; <span class="ui">Save PDF</span> keeps the one the guest is emailed (A4). CGST Rule 48(2) asks for two copies of a service's invoice; the hotel's CA should confirm that one printed copy, with the kept PDF as the hotel's record, is enough.</li>
     <li>On <span class="ui">Booking voucher</span>, click <span class="ui">Preview the confirmation email</span> to see the email the guest gets with the voucher, for the same sample booking (A10.7). <span class="ui">Show the voucher</span> goes back to the PDF.</li>
   </ol>
 
@@ -1073,11 +1074,11 @@
     <figcaption><b>Figure A17-54.</b> The tax invoice at check-out.</figcaption>
     <ol class="callouts">
       <li>What Check out does with the tax invoice</li>
-      <li>How many copies print</li>
+      <li>How many copies print: since 3 December on Documents (A17.4), not here</li>
     </ol>
   </figure>
   <ul>
-    <li><b>The tax invoice at check-out</b> (A5.9): <span class="ui">Issue it and print it, by itself</span> (the hotel starts on this), <span class="ui">Offer an Issue tax invoice button</span>, or <span class="ui">Nothing at check-out: issue it on Invoices</span>. And <span class="ui">2 copies</span> (the hotel starts on this) or <span class="ui">1 copy</span>: two print as <span class="msg">“ORIGINAL FOR RECIPIENT”</span> and <span class="msg">“DUPLICATE FOR SUPPLIER”</span>, wherever the invoice is printed. Who may issue an invoice does not change.</li>
+    <li><b>The tax invoice at check-out</b> (A5.9): <span class="ui">Issue it and print it, by itself</span> (the hotel starts on this), <span class="ui">Offer an Issue tax invoice button</span>, or <span class="ui">Nothing at check-out: issue it on Invoices</span>. How many copies check-out prints is on Documents (A17.4): one by default. Who may issue an invoice does not change.</li>
   </ul>
   <figure class="shot" id="fig-A17-39">
     <img src="img/A17-39.png" alt="Front desk rules, lower down: The restaurant's round-off set to Manual, and How the figures count with two switches">
@@ -1095,7 +1096,7 @@
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>The default guarantee and bill-to, the fields a booking must carry (never refusing a channel's booking), the housekeeping switches, the round-off for restaurant bills only, and the figures in plain words: <span class="d">D27-260</span>. The tax invoice issued and printed at check-out by default, in two copies, each hotel's choice: <span class="d">D27-344</span>. The fees live on Extra charges, and the way of paying on Payment methods: <span class="d">D27-259</span>.</p>
+    <p>The default guarantee and bill-to, the fields a booking must carry (never refusing a channel's booking), the housekeeping switches, the round-off for restaurant bills only, and the figures in plain words: <span class="d">D27-260</span>. The tax invoice issued and printed at check-out by default, each hotel's choice: <span class="d">D27-344</span>; one copy at check-out, a setting on Documents (the owner, 3 December). The fees live on Extra charges, and the way of paying on Payment methods: <span class="d">D27-259</span>.</p>
   </div>
 
   <!-- A17.12 -->
@@ -1118,6 +1119,7 @@
       <tr><td>Booking voucher</td><td>Once, when a booking is confirmed: the voucher PDF, on WhatsApp and by email. It carries the check-in link only while Online check-in is on.</td></tr>
       <tr><td>Online check-in</td><td>The guest's own check-in page: its link and QR code in the voucher, the desk's Send check-in link and the guest's page link. Off, the guest's page says online check-in is not offered here. Off until switched on; the same switch is under Property (A17.4).</td></tr>
       <tr><td>Tax invoice</td><td>When the invoice is issued, by email, if it is made out to the guest. Only invoices issued after it is switched on; one made out to a company, an agent or a booking site goes by Send invoice.</td></tr>
+      <tr><td>Tax invoice on WhatsApp</td><td>The tax invoice on WhatsApp as well, its PDF attached, to a guest who agreed to WhatsApp. Switch it on only once Meta has approved the tax_invoice template. Only invoices issued after it is switched on go by themselves. Off until switched on (the owner, 3 December).</td></tr>
       <tr><td>Review request</td><td>When a clerk presses Ask for a review, after check-out.</td></tr>
       <tr><td>New bookings send nothing unless switched on</td><td>Not a message <span class="d">(2 December)</span>. On: every new booking is saved as record only - no voucher, check-in link or invoice goes to the guest by itself - unless the clerk switches sending on for it. Off (as it starts): they go as above. New booking and Quick booking start their <span class="ui">Send nothing to the guest (record only)</span> switch on it (A2).</td></tr>
     </tbody>
@@ -1137,7 +1139,7 @@
       <li>Send to: one email address a line</li>
     </ol>
   </figure>
-  <p>Right after the night audit closes the day, each address gets <b>one email</b> with every report switched on for it: the subject is the hotel's name, "daily reports" and the date ("5 Elements Akkalkot daily reports - 26 Oct 2026"); each report's key figures are in the email under its name, and each report is attached as its own PDF. If one of an address's reports cannot be made that night, its whole email waits and goes, complete, once every report is ready. An address typed under one report only gets that report. There are five: <b>Night audit report</b> (on to start), <b>Manager report</b>, <b>Money owed</b>, <b>Restaurant and stock</b> and <b>Bar stock</b> (off to start; <span class="d">D27-354</span>). Type the addresses, set the switches, and tap <span class="ui">Save</span> at the foot. <b>Nobody gets anything until an address is typed.</b></p>
+  <p>Right after the night audit closes the day, each address gets <b>one email</b> with every report switched on for it: the subject is the hotel's name, "daily reports" and the date ("5 Elements Akkalkot daily reports - 26 Oct 2026"); each report's key figures are in the email under its name, and each report is attached as its own PDF. Under them, when there are any, <span class="msg">“Tax invoices not delivered”</span> lists the day's tax invoices still queued, retrying or failed, each way (A10.8). If one of an address's reports cannot be made that night, its whole email waits and goes, complete, once every report is ready. An address typed under one report only gets that report. There are five: <b>Night audit report</b> (on to start), <b>Manager report</b>, <b>Money owed</b>, <b>Restaurant and stock</b> and <b>Bar stock</b> (off to start; <span class="d">D27-354</span>). Type the addresses, set the switches, and tap <span class="ui">Save</span> at the foot. <b>Nobody gets anything until an address is typed.</b></p>
   <p><span class="ui">Scheduled reports</span>, beside it, sends any other report by email after the night audit: every day, once a week on a chosen day or once a month on a chosen date, for yesterday, last week, last month or the month so far, as a PDF or an Excel file. It is described in A7.6; any report can also be emailed from its own screen (A11.2).</p>
 
   <figure class="shot" id="fig-A17-63">

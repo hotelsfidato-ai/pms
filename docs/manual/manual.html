@@ -3317,8 +3317,8 @@ figure.shot.phone img { max-width: 72mm; }
     <li>A stay with two bills gets an invoice for each bill.</li>
     <li><b>Who it is made out to.</b> A company's bill: that company. The guest's bill: the company the booking is billed to (Bill to company), as before; with none, <b>the guest's own company when a GSTIN was typed for it</b> on the booking (A2.2) or on the booking's panel (A10.3) - its name, GSTIN and address - and otherwise the guest. With only a GSTIN typed and no company name, the guest's own name is printed with that GSTIN. The guest still pays the bill at the desk: nothing about who pays changes.</li>
     <li>Alcohol is under VAT: its own VAT bill is issued in the same step, from its own series.</li>
-    <li>The stay's row then shows the invoice's number. Click it to open the invoice on its own page, with <span class="ui">Print</span> and <span class="ui">Send invoice</span> (by email, with the PDF; the test hotel sends nothing).</li>
-    <li><span class="ui">Download the copy we kept</span> opens the PDF kept the moment the invoice (or a credit note) was issued: never changed afterwards, and kept for at least six years (CGST Rule 56). An invoice issued before copies were kept says <span class="msg">“No copy was kept of this one: it was issued before copies were kept.”</span> A test hotel's invoices are not kept.</li>
+    <li>The stay's row then shows the invoice's number. Click it to open the invoice on its own page, with <span class="ui">Print</span>, <span class="ui">Save PDF</span> and <span class="ui">Send invoice</span> (by email with the PDF, and on WhatsApp too where the hotel has switched that on, A10.7; the test hotel sends nothing). <span class="ui">Print</span> here prints both copies, <span class="msg">“ORIGINAL FOR RECIPIENT”</span> and <span class="msg">“DUPLICATE FOR SUPPLIER”</span>, whatever check-out prints (A5.9). <span class="ui">Send invoice</span> sends it each way it has not been delivered yet: a <b>Failed</b> one (A10.8) goes again; a delivered one is not sent twice.</li>
+    <li><span class="ui">Save PDF</span> saves the invoice as a PDF file, the same PDF the guest is emailed: the copy kept the moment the invoice (or a credit note) was issued, never changed afterwards and kept for at least six years (CGST Rule 56). For an invoice issued before copies were kept, the same PDF is drawn from the invoice's own stored figures. A test hotel's invoices are not kept, and its PDF says TEST · NOT VALID. The bill's tax invoice has <span class="ui">Save PDF</span> too, right after check-out (A5.9).</li>
     <li>The hotel's <span class="ui">Tax invoice</span> switch (A10.7, A17.12) sends an invoice by itself only when it is made out to the guest. One made out to a company, an agent or a booking site, for example Expedia, is not sent by itself: click <span class="ui">Send invoice</span> on its page. One made out to the guest's own company (typed on the booking) is the guest's bill, so it is sent to the guest by itself.</li>
     <li>It can also be issued on the guest's bill right after check-out (A5.9).</li>
   </ul>
@@ -3333,7 +3333,8 @@ figure.shot.phone img { max-width: 72mm; }
     <li><b>Remark</b>: blank on an invoice; on a credit note, why it was issued.</li>
     <li><b>At the foot</b>: a grey strip with <span class="ui">This invoice is in</span> ₹ (INR), who checked the guest in (<span class="ui">Reception (C/I)</span>) and out (<span class="ui">Cashier (C/O)</span>), who issued it and when it was <span class="ui">Printed</span>; <span class="ui">Page 1 of 1</span> in the bottom corner of each page; room to sign over two lines, labelled <span class="ui">Guest's signature</span> and <span class="ui">For 5 Elements Akkalkot · Authorised signatory</span> (the hotel's own name), kept on the page with the totals; then the group's name and office (address, phone, e-mail, website, Instagram) from Settings, Group (A17.4), or the hotel's own address until those are typed.</li>
     <li>A longer bill breaks between its lines, with the columns' names again at the top of the next page. The lines' totals, everything below them, the strip and the signatures stay together on the last page, and take at least the last line with them: no page holds the totals alone. A bill with so many payments that this cannot fit on one page carries its payments on to the next page, their header again, and the strip and the signatures stay together after them. On paper the group's office prints on one line under its name.</li>
-    <li>When the hotel prints two copies, the page count runs across both: the duplicate of a one-page invoice says <span class="ui">Page 2 of 2</span>.</li>
+    <li>When two copies print, the page count runs across both: the duplicate of a one-page invoice says <span class="ui">Page 2 of 2</span>.</li>
+    <li><b>Copies and the law.</b> CGST Rule 48(2) asks for a service's invoice in two copies, the original for the guest and the duplicate for the hotel. Check-out prints one copy by default, the guest's original (the owner, 3 December); the hotel's record is the PDF kept at issue (Save PDF). Ask the hotel's CA to confirm that one printed copy is enough; a hotel can print both at check-out (A17.4, Documents).</li>
     <li>A credit note is laid out the same way, titled CREDIT NOTE, with <span class="ui">Credit Note No</span> and <span class="ui">Date of Credit Note</span>, the invoice it cancels and that invoice's date in an orange-edged box (<span class="msg">“It cancels tax invoice … of 17 Oct 2026.”</span>, CGST Rule 53), and its figures negative.</li>
     <li>The e-mailed PDF can show a logo only if it was uploaded as a PNG picture. An SVG logo shows on the printed invoice only.</li>
   </ul>
@@ -3426,7 +3427,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>The window <span class="ui">Check … out?</span> asks you to be sure (A5.4). Click <span class="ui">Check out</span> again.</li>
     <li>Depending on the date and the hour, the window may first ask why the guest is leaving late (A5.5) or early (A5.6).</li>
   </ol>
-  <p>When it is done, a message says <span class="msg">“A5 Test Rane checked out”</span> (the guest's name) with <span class="msg">“Room 303 is now dirty and on housekeeping's board.”</span> The panel stays open on the bill, and the guest's tax invoice is issued and printed by itself, two copies, unless the hotel has chosen otherwise (A5.9).</p>
+  <p>When it is done, a message says <span class="msg">“A5 Test Rane checked out”</span> (the guest's name) with <span class="msg">“Room 303 is now dirty and on housekeeping's board.”</span> The panel stays open on the bill, and the guest's tax invoice is issued and printed by itself, one copy (the guest's original), unless the hotel has chosen otherwise (A5.9).</p>
 
   <figure class="shot" id="fig-A5-01">
     <img src="img/A1-T16.png" alt="The stay panel of a guest in the house: the orange Settle and check out, Print registration card, the Room line 205 Superior, and Charged, Paid and Due at the foot">
@@ -3775,7 +3776,7 @@ figure.shot.phone img { max-width: 72mm; }
   <h2 id="a5-9"><span class="n">A5.9</span>After check-out: the tax invoice</h2>
   <p>The proforma bill is not the tax invoice. Once the guest has left and the bill is settled, the numbered GST invoice is issued. What Check out does with it is the hotel's choice, on Settings › Front desk rules (A17.11):</p>
   <ul>
-    <li><b>Issue it and print it, by itself</b> (the hotel starts on this). Check out issues the invoice and opens the print window with it, in two copies: <span class="msg">“ORIGINAL FOR RECIPIENT”</span> for the guest and <span class="msg">“DUPLICATE FOR SUPPLIER”</span> for the hotel's file. Choose the desk's printer and print. A hotel may choose one copy.</li>
+    <li><b>Issue it and print it, by itself</b> (the hotel starts on this). Check out issues the invoice and opens the print window with it, in the copies the hotel prints at check-out (Settings › Documents, A17.4): <b>one</b>, <span class="msg">“ORIGINAL FOR RECIPIENT”</span>, for the guest (the hotel starts on this, the owner 3 December), or two, with <span class="msg">“DUPLICATE FOR SUPPLIER”</span> for the hotel's file. Choose the desk's printer and print. The invoice's own <span class="ui">Print</span> prints both later (A4).</li>
     <li><b>Offer an Issue tax invoice button</b>: the bill shows <span class="ui">Issue tax invoice</span> where Check out was, and nothing is issued until it is clicked.</li>
     <li><b>Nothing at check-out</b>: the bill says <span class="msg">“Not issued yet: this hotel issues the tax invoice on Invoices.”</span></li>
   </ul>
@@ -3783,8 +3784,8 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>At the desk, right after check-out (the hotel starts on this)</h3>
   <ol class="steps">
     <li>Check the guest out (A5.1). The panel stays open on the bill and says <span class="msg">“Issuing and printing the tax invoice…”</span> for a moment.</li>
-    <li>The print window opens with the invoice: the original and the duplicate, one after the other. Choose the desk's printer and click <span class="ui">Print</span>. It prints on the printer the computer already uses, on A4; nothing is set up for it in the PMS. In the Fidato Printer app there is no print window: both copies go straight to its A4 printer (A8.10).</li>
-    <li>Under <span class="ui">Tax invoice</span> the bill now shows <span class="ui">Print or send</span> with the invoice's number, for example <span class="ui">Print or send 5EL/2026-27/00004</span>, and the orange <span class="ui">Print again</span>. If the printer missed it, click <span class="ui">Print again</span>. To give it as a file, click <span class="ui">Print or send</span> and then <span class="ui">Send invoice</span> (A10.7), or choose <span class="ui">Save as PDF</span> in the print window.</li>
+    <li>The print window opens with the invoice: the original (and the duplicate after it, where the hotel prints two). Choose the desk's printer and click <span class="ui">Print</span>. It prints on the printer the computer already uses, on A4; nothing is set up for it in the PMS. In the Fidato Printer app there is no print window: the copies go straight to its A4 printer (A8.10).</li>
+    <li>Under <span class="ui">Tax invoice</span> the bill now shows <span class="ui">Print or send</span> with the invoice's number, for example <span class="ui">Print or send 5EL/2026-27/00004</span>, and the orange <span class="ui">Print again</span>. If the printer missed it, click <span class="ui">Print again</span>. To give it as a file, click <span class="ui">Save PDF</span> under it: the same PDF the guest is emailed (A4). <span class="ui">Print or send</span> opens the invoice, with <span class="ui">Send invoice</span> (A10.7). Where the hotel's Tax invoice message is on, the email goes by itself after the invoice is issued.</li>
   </ol>
   <p>A bill that still owes, or is overpaid, is not issued: the bill says why under <span class="ui">Issue tax invoice</span>; settle it and issue it there or on <span class="ui">Invoices</span>. A stay with two bills issues and prints each one, with who it is billed to (A4.8). Issuing is for reception, the hotel manager, the accountant, the GM, an Admin and the owner; anyone else sees <span class="msg">“Not issued yet.”</span> and who can. Cancelling an invoice with a credit note is only for the accountant, the GM, an Admin and the owner (A4.11).</p>
 
@@ -3917,7 +3918,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Before the departure date</td><td>Settle what is posted. Say why they are leaving early. The nights not stayed are not charged and go back on sale.</td><td>A5.6</td></tr>
       <tr><td>The bill is overpaid</td><td>Refund (owner, Admin, GM, accountant): the way paid, reference, why, Give refund. Print the receipt.</td><td>A5.7</td></tr>
       <tr><td>A guest from abroad</td><td>Type the Next destination first.</td><td>A5.8</td></tr>
-      <tr><td>Checked out</td><td>The tax invoice prints by itself, two copies; Print again if the printer missed it. Where the hotel chose otherwise: Issue tax invoice, or Invoices, Issue.</td><td>A5.9</td></tr>
+      <tr><td>Checked out</td><td>The tax invoice prints by itself, one copy unless the hotel prints two; Print again if the printer missed it; Save PDF for the file. Where the hotel chose otherwise: Issue tax invoice, or Invoices, Issue.</td><td>A5.9</td></tr>
       <tr><td>End of the day</td><td>Nobody left showing due out, or the night audit will not run.</td><td>A5.10</td></tr>
       <tr><td>The guest has left</td><td>Where the hotel asks, their page asks for feedback, once; the answers are on Guest feedback.</td><td>A5.11</td></tr>
     </tbody>
@@ -7657,7 +7658,7 @@ figure.shot.phone img { max-width: 72mm; }
     <tbody>
       <tr><td><b>Booking voucher</b></td><td>Once, when a booking is confirmed. A booking waiting for the hotel sends nothing until it is confirmed.</td><td>By <b>email</b> where the guest has an email, with the voucher PDF; and on <b>WhatsApp</b> where the booking is ticked <span class="ui">Agreed to WhatsApp</span> and has a phone, with the same PDF. Each way is its own message.</td></tr>
       <tr><td><b>The sign-in code</b></td><td>When the guest opens their own check-in page</td><td>By email to the booking's own email, only; never on WhatsApp (the owner, 2 December). No switch: it is how a guest gets in.</td></tr>
-      <tr><td><b>Tax invoice</b></td><td>When an invoice is issued, if the hotel's switch is on and the invoice is made out to the guest. One made out to a company, an agent or a booking site goes only with <span class="ui">Send invoice</span> (chapter A4)</td><td>By email only, with the invoice PDF. Never a credit note.</td></tr>
+      <tr><td><b>Tax invoice</b></td><td>When an invoice is issued, if the hotel's switch is on and the invoice is made out to the guest. One made out to a company, an agent or a booking site goes only with <span class="ui">Send invoice</span> (chapter A4)</td><td>By <b>email</b> with the invoice PDF; and on <b>WhatsApp</b> too, with the same PDF, where the hotel's <span class="ui">Tax invoice on WhatsApp</span> is on and the booking is ticked <span class="ui">Agreed to WhatsApp</span> with a phone (the owner, 3 December). Each way is its own message, queued until it is delivered (A10.8). Never a credit note.</td></tr>
       <tr><td><b>Review request</b></td><td>When a clerk asks, after check-out (A10.10), if the hotel's switch is on</td><td>WhatsApp or email, as the clerk chooses.</td></tr>
     </tbody>
   </table>
@@ -7683,6 +7684,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <h3>Which messages are switched on</h3>
   <p>Settings, <span class="ui">Messages</span>, <span class="ui">Guest messages on/off</span> (the owner, an Admin and the GM). One switch per message, for this hotel only. Nothing here sends anything. The <span class="ui">Tax invoice</span> row says when it goes: <span class="msg">“When the invoice is issued, by email, if it is made out to the guest. Only invoices issued after it is switched on; one made out to a company, an agent or a booking site goes by Send invoice.”</span></p>
+  <p><span class="ui">Tax invoice on WhatsApp</span> (off until switched on) sends the invoice on WhatsApp as well, as Meta's <span class="ui">tax_invoice</span> template with the PDF. Switch it on only once the owner says Meta has approved that template: until then nothing goes on WhatsApp. Only invoices issued after it is switched on go by themselves; <span class="ui">Send invoice</span> on an older one sends it on WhatsApp too.</p>
 
   <!-- A10-11 shows the Tax invoice row as it read before D27-316 (5): "When the invoice is issued, by email. Only invoices issued after it is switched on." The picture is to be retaken. -->
   <figure class="shot" id="fig-A10-11">
@@ -7709,7 +7711,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Fewer messages: the voucher is the confirmation, sent once, with the check-in link printed in its PDF; no day-before reminder; the desk's button stays to send it again: <span class="d">D27-264</span>. The voucher both ways, email and WhatsApp: <span class="d">D27-235</span>. WhatsApp through the central system's already-approved voucher template for now: <span class="d">D27-266</span>; online check-in on for every hotel (<span class="d">D27-281</span>) until the owner, 2 December: off unless a hotel is switched on, and the sign-in code by email only. The tax invoice by email only: <span class="d">D27-284</span>; by itself only when it is made out to the guest, never when it is made out to a booking site, an agent or a company: <span class="d">D27-313</span>. One voucher per group, to its lead guest: <span class="d">D22-41</span>, <span class="d">D22-52</span>. Every future booking confirmed on switch-on day, soonest arrival first, at the owner's pace: <span class="d">D21-33</span>, <span class="d">D21-34</span>; the catch-up only from 09:00 to 21:00: <span class="d">D22-42</span>. English only: <span class="d">D21-73</span>.</p>
+    <p>Fewer messages: the voucher is the confirmation, sent once, with the check-in link printed in its PDF; no day-before reminder; the desk's button stays to send it again: <span class="d">D27-264</span>. The voucher both ways, email and WhatsApp: <span class="d">D27-235</span>. WhatsApp through the central system's already-approved voucher template for now: <span class="d">D27-266</span>; online check-in on for every hotel (<span class="d">D27-281</span>) until the owner, 2 December: off unless a hotel is switched on, and the sign-in code by email only. The tax invoice by email only: <span class="d">D27-284</span>; on WhatsApp too, a hotel's switch once Meta approves the template, every invoice queued until delivered (the owner, 3 December: “nothing gets dropped”); by itself only when it is made out to the guest, never when it is made out to a booking site, an agent or a company: <span class="d">D27-313</span>. One voucher per group, to its lead guest: <span class="d">D22-41</span>, <span class="d">D22-52</span>. Every future booking confirmed on switch-on day, soonest arrival first, at the owner's pace: <span class="d">D21-33</span>, <span class="d">D21-34</span>; the catch-up only from 09:00 to 21:00: <span class="d">D22-42</span>. English only: <span class="d">D21-73</span>.</p>
   </div>
 
   <!-- A10.8 -->
@@ -7719,6 +7721,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li><b>Messages from guests</b>, when there are any (see below).</li>
     <li>A yellow notice while sending is not set up.</li>
     <li><b>The bookings no message can reach</b>, with what to add to each.</li>
+    <li><b>Tax invoices to guests</b>: each invoice, each way (email, WhatsApp), and its state (below).</li>
     <li><b>The record</b> of every message sent at this hotel, newest first (the last 200).</li>
   </ol>
 
@@ -7749,6 +7752,19 @@ figure.shot.phone img { max-width: 72mm; }
     </tbody>
   </table>
   <p>When the list is empty it says which of two things is true: <span class="msg">“Nothing has been sent yet”</span> (sending works, nothing has gone), or <span class="msg">“Nothing has been sent, because nothing can be yet”</span> with <span class="msg">“This is not a fault and nothing has failed. No message has been attempted, so there is nothing to show.”</span></p>
+
+  <h3>Tax invoices to guests</h3>
+  <p>Each tax invoice sent to a guest in the last 30 days, and every one still waiting, one row each way: its number (click it to open the invoice), the guest, where it goes and its state. The heading says how many are not delivered yet.</p>
+  <table>
+    <thead><tr><th style="width:22%">State</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td><span class="msg">“Queued”</span> (grey)</td><td>Waiting for the next send, within a minute, at the hotel's pace.</td></tr>
+      <tr><td><span class="msg">“Retrying”</span> (yellow)</td><td>A try failed, or no answer came back; it is tried again by itself, up to three tries. A try with no answer may have gone: the next try carries the same message, which is never sent twice.</td></tr>
+      <tr><td><span class="msg">“Delivered”</span> (green)</td><td>The mail server (or WhatsApp) took it; what it answered is under it, for example <span class="msg">“Delivered to the mail server, which answered: 250 2.0.0 OK”</span>. It is not sent again.</td></tr>
+      <tr><td><span class="msg">“Failed”</span> (red)</td><td>Three tries failed, or the desk's own <span class="ui">Send invoice</span> did. Nothing more goes by itself: open the invoice and click <span class="ui">Send invoice</span> to send it again, after fixing the guest's email or phone if that was why.</td></tr>
+    </tbody>
+  </table>
+  <p>The night audit's daily report email lists the day's invoices not delivered, under <span class="msg">“Tax invoices not delivered”</span>, when there are any (A17.12). A guest's own mail server can still return an email later (a wrong address); that comes back to the hotel's sending mailbox, not to this screen.</p>
 
   <h3>One booking's messages</h3>
   <p>The same screen for one booking reads <span class="msg">“What this system sent about this booking”</span>. For a room of a group it shows the group's messages, because the group's one voucher covers every room. It is opened from <span class="ui">Reply</span> on a guest's message (below).</p>
@@ -11736,7 +11752,8 @@ figure.shot.phone img { max-width: 72mm; }
   <p><span class="ui">Documents</span>, last in the Property group, shows what the hotel prints and sends, one tab each: <span class="ui">Tax invoice</span>, <span class="ui">Proforma bill</span>, <span class="ui">Registration card</span>, <span class="ui">Booking voucher</span> and <span class="ui">Restaurant bill</span>. Each tab says when the document is printed, links to where that is set, and shows a sample: the real document with this hotel's name and address and a made-up guest, <span class="msg">“SAMPLE · NOT VALID”</span> across it and no GSTIN. Nothing on the page is saved or sent.</p>
   <ol class="steps">
     <li>Open <span class="ui">Settings</span> › <span class="ui">Documents</span> and pick the tab.</li>
-    <li>Click <span class="ui">Print a sample</span>. The print window opens: pick the printer to test it, or <span class="ui">Save as PDF</span> to keep a file. The tax invoice prints in the hotel's copies (A5.9). The booking voucher opens as its PDF in a new tab; print it from there.</li>
+    <li>Click <span class="ui">Print a sample</span>. The print window opens: pick the printer to test it, or <span class="ui">Save as PDF</span> to keep a file. The tax invoice prints in the copies check-out prints (A5.9). The booking voucher opens as its PDF in a new tab; print it from there.</li>
+    <li>On <span class="ui">Tax invoice</span>, choose the copies check-out prints: <span class="ui">1 copy at check-out</span> (the hotel starts on this, the owner 3 December), the guest's <span class="msg">“ORIGINAL FOR RECIPIENT”</span>, or <span class="ui">2 copies</span>, with <span class="msg">“DUPLICATE FOR SUPPLIER”</span>. It saves at once. A reprint from the invoice prints both; <span class="ui">Save PDF</span> keeps the one the guest is emailed (A4). CGST Rule 48(2) asks for two copies of a service's invoice; the hotel's CA should confirm that one printed copy, with the kept PDF as the hotel's record, is enough.</li>
     <li>On <span class="ui">Booking voucher</span>, click <span class="ui">Preview the confirmation email</span> to see the email the guest gets with the voucher, for the same sample booking (A10.7). <span class="ui">Show the voucher</span> goes back to the PDF.</li>
   </ol>
 
@@ -12268,11 +12285,11 @@ figure.shot.phone img { max-width: 72mm; }
     <figcaption><b>Figure A17-54.</b> The tax invoice at check-out.</figcaption>
     <ol class="callouts">
       <li>What Check out does with the tax invoice</li>
-      <li>How many copies print</li>
+      <li>How many copies print: since 3 December on Documents (A17.4), not here</li>
     </ol>
   </figure>
   <ul>
-    <li><b>The tax invoice at check-out</b> (A5.9): <span class="ui">Issue it and print it, by itself</span> (the hotel starts on this), <span class="ui">Offer an Issue tax invoice button</span>, or <span class="ui">Nothing at check-out: issue it on Invoices</span>. And <span class="ui">2 copies</span> (the hotel starts on this) or <span class="ui">1 copy</span>: two print as <span class="msg">“ORIGINAL FOR RECIPIENT”</span> and <span class="msg">“DUPLICATE FOR SUPPLIER”</span>, wherever the invoice is printed. Who may issue an invoice does not change.</li>
+    <li><b>The tax invoice at check-out</b> (A5.9): <span class="ui">Issue it and print it, by itself</span> (the hotel starts on this), <span class="ui">Offer an Issue tax invoice button</span>, or <span class="ui">Nothing at check-out: issue it on Invoices</span>. How many copies check-out prints is on Documents (A17.4): one by default. Who may issue an invoice does not change.</li>
   </ul>
   <figure class="shot" id="fig-A17-39">
     <img src="img/A17-39.png" alt="Front desk rules, lower down: The restaurant's round-off set to Manual, and How the figures count with two switches">
@@ -12290,7 +12307,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>The default guarantee and bill-to, the fields a booking must carry (never refusing a channel's booking), the housekeeping switches, the round-off for restaurant bills only, and the figures in plain words: <span class="d">D27-260</span>. The tax invoice issued and printed at check-out by default, in two copies, each hotel's choice: <span class="d">D27-344</span>. The fees live on Extra charges, and the way of paying on Payment methods: <span class="d">D27-259</span>.</p>
+    <p>The default guarantee and bill-to, the fields a booking must carry (never refusing a channel's booking), the housekeeping switches, the round-off for restaurant bills only, and the figures in plain words: <span class="d">D27-260</span>. The tax invoice issued and printed at check-out by default, each hotel's choice: <span class="d">D27-344</span>; one copy at check-out, a setting on Documents (the owner, 3 December). The fees live on Extra charges, and the way of paying on Payment methods: <span class="d">D27-259</span>.</p>
   </div>
 
   <!-- A17.12 -->
@@ -12313,6 +12330,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Booking voucher</td><td>Once, when a booking is confirmed: the voucher PDF, on WhatsApp and by email. It carries the check-in link only while Online check-in is on.</td></tr>
       <tr><td>Online check-in</td><td>The guest's own check-in page: its link and QR code in the voucher, the desk's Send check-in link and the guest's page link. Off, the guest's page says online check-in is not offered here. Off until switched on; the same switch is under Property (A17.4).</td></tr>
       <tr><td>Tax invoice</td><td>When the invoice is issued, by email, if it is made out to the guest. Only invoices issued after it is switched on; one made out to a company, an agent or a booking site goes by Send invoice.</td></tr>
+      <tr><td>Tax invoice on WhatsApp</td><td>The tax invoice on WhatsApp as well, its PDF attached, to a guest who agreed to WhatsApp. Switch it on only once Meta has approved the tax_invoice template. Only invoices issued after it is switched on go by themselves. Off until switched on (the owner, 3 December).</td></tr>
       <tr><td>Review request</td><td>When a clerk presses Ask for a review, after check-out.</td></tr>
       <tr><td>New bookings send nothing unless switched on</td><td>Not a message <span class="d">(2 December)</span>. On: every new booking is saved as record only - no voucher, check-in link or invoice goes to the guest by itself - unless the clerk switches sending on for it. Off (as it starts): they go as above. New booking and Quick booking start their <span class="ui">Send nothing to the guest (record only)</span> switch on it (A2).</td></tr>
     </tbody>
@@ -12332,7 +12350,7 @@ figure.shot.phone img { max-width: 72mm; }
       <li>Send to: one email address a line</li>
     </ol>
   </figure>
-  <p>Right after the night audit closes the day, each address gets <b>one email</b> with every report switched on for it: the subject is the hotel's name, "daily reports" and the date ("5 Elements Akkalkot daily reports - 26 Oct 2026"); each report's key figures are in the email under its name, and each report is attached as its own PDF. If one of an address's reports cannot be made that night, its whole email waits and goes, complete, once every report is ready. An address typed under one report only gets that report. There are five: <b>Night audit report</b> (on to start), <b>Manager report</b>, <b>Money owed</b>, <b>Restaurant and stock</b> and <b>Bar stock</b> (off to start; <span class="d">D27-354</span>). Type the addresses, set the switches, and tap <span class="ui">Save</span> at the foot. <b>Nobody gets anything until an address is typed.</b></p>
+  <p>Right after the night audit closes the day, each address gets <b>one email</b> with every report switched on for it: the subject is the hotel's name, "daily reports" and the date ("5 Elements Akkalkot daily reports - 26 Oct 2026"); each report's key figures are in the email under its name, and each report is attached as its own PDF. Under them, when there are any, <span class="msg">“Tax invoices not delivered”</span> lists the day's tax invoices still queued, retrying or failed, each way (A10.8). If one of an address's reports cannot be made that night, its whole email waits and goes, complete, once every report is ready. An address typed under one report only gets that report. There are five: <b>Night audit report</b> (on to start), <b>Manager report</b>, <b>Money owed</b>, <b>Restaurant and stock</b> and <b>Bar stock</b> (off to start; <span class="d">D27-354</span>). Type the addresses, set the switches, and tap <span class="ui">Save</span> at the foot. <b>Nobody gets anything until an address is typed.</b></p>
   <p><span class="ui">Scheduled reports</span>, beside it, sends any other report by email after the night audit: every day, once a week on a chosen day or once a month on a chosen date, for yesterday, last week, last month or the month so far, as a PDF or an Excel file. It is described in A7.6; any report can also be emailed from its own screen (A11.2).</p>
 
   <figure class="shot" id="fig-A17-63">

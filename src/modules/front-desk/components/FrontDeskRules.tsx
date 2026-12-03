@@ -35,7 +35,7 @@ const START: DeskRules = {
   hkDirtyAfterMove: true, hkDirtyAfterUnblock: true, hkStayoverDirtyAtAudit: false,
   idTypesOff: [], statusColours: null, posRoundOff: "manual",
   kpiDayUseHalf: false, kpiCompAsSold: true, holidays: [],
-  invoiceAtCheckout: "print", invoiceCopies: 2,
+  invoiceAtCheckout: "print", invoiceCopies: 1,
   gmMayUndoCheckIn: true,
 };
 

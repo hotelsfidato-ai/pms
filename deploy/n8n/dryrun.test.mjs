@@ -185,7 +185,7 @@ it("the check-in code by email", () => {
   expect(out.json.text).toBe("Hello Asha Rao,\n\nYour code is 482913\n\nIt works for 10 minutes. Do not share it with anyone.\n\nBooking: 5EL-1001");
 });
 
-it("the tax invoice by email, its PDF attached; never on WhatsApp (D27-284)", () => {
+it("the tax invoice by email, its PDF attached; on WhatsApp as tax_invoice since 3 December", () => {
   const data = { guestName: "Asha Rao", hotelName: "5 Elements", invoiceNumber: "5EL/26-27/0042",
     invoiceDate: "06/10/2026", total: "INR 1,050.00", reference: "5EL-1001" };
   const out = read({ channel: "email", kind: "invoice", hotel, to: { email: "asha@example.com" },
@@ -195,9 +195,11 @@ it("the tax invoice by email, its PDF attached; never on WhatsApp (D27-284)", ()
   expect(out.binary.data.fileName).toBe("invoice.pdf");
   expect(out.json.text).toBe("Hello Asha Rao,\n\nYour tax invoice 5EL/26-27/0042, dated 06/10/2026, for INR 1,050.00 is attached.\n\n"
     + "Booking: 5EL-1001\n\nThank you for staying at 5 Elements.");
-  expect(read({ channel: "whatsapp", kind: "invoice", hotel, to: { phone: "9876543210" },
-    from: { phoneNumberId: "1234567890" }, data, file: pdf }).json)
-    .toEqual({ stop: true, statusCode: 422, answer: { ok: false, error: 'No WhatsApp template for "invoice" in this workflow.' } });
+  const wa = read({ channel: "whatsapp", kind: "invoice", hotel, to: { phone: "9876543210" },
+    from: { phoneNumberId: "1234567890" }, data: { ...data, hotelPhone: "-" }, file: pdf });
+  expect(wa.json).toMatchObject({ stop: false, upload: true, template: { name: "tax_invoice" } });
+  expect(build(wa).graphBody.template.components[0])
+    .toEqual({ type: "header", parameters: [{ type: "document", document: { id: "media-1", filename: "voucher.pdf" } }] });
 });
 
 /* 289: "Mark DEMO", after "Read the message" - a wrapper at send time around

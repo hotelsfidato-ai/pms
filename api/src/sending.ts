@@ -175,22 +175,45 @@ async function post(
     });
     /* THE RECEIVER'S ANSWER IS SHOWN TO A CLERK, so it is trimmed to a
        sentence rather than pasted whole. It is also UNTRUSTED: it goes
-       into a text column and is never parsed or executed. */
-    return answer.ok
-      ? { ok: true, detail: `The receiver took it (${answer.status}).` }
-      : {
-          ok: false,
-          detail: `The receiver refused it (${answer.status}). `
-            + (await answer.text().catch(() => "")).slice(0, 200).trim(),
-        };
+       into a text column and is never executed. */
+    const text = (await answer.text().catch(() => "")).slice(0, 2000);
+    if (!answer.ok) {
+      return { ok: false, detail: `The receiver refused it (${answer.status}). ${text.slice(0, 200).trim()}` };
+    }
+    return delivery(text, answer.status);
   } catch (error) {
     return {
       ok: false,
       detail: error instanceof Error && error.name === "TimeoutError"
-        ? `The receiver did not answer within ${inWords} seconds.`
-        : `Could not reach the receiver. ${(error as Error)?.message ?? ""}`.trim(),
+        ? `The receiver did not answer within ${inWords} seconds. ${MAY_HAVE_GONE}`
+        : `Could not reach the receiver. ${(error as Error)?.message ?? ""} ${MAY_HAVE_GONE}`.replace(/\s+/g, " ").trim(),
     };
   }
+}
+
+/** Said where no answer came: the next try carries the same message id, and
+    the workflow never sends an id twice (`messageIdFor`). */
+export const MAY_HAVE_GONE = "It may have gone: it is tried again with the same message id, which is never sent twice.";
+
+/* ── WHAT THE ANSWER MEANS (3 December, lane EQ) ───────────────────
+   The CRS's workflow answers only AFTER its email or WhatsApp step - an
+   error from that step answers 502 - so a 2xx is the mail server's (or
+   Meta's) own yes, not n8n's hand-over. Since the 3 December paste it also
+   says what that server answered (`mail`, or `whatsapp` with Meta's id), and
+   `duplicate` for a retry it had sent already. A 2xx that says `ok: false`
+   is not taken as sent. An older workflow answers `{ ok: true }`, which still
+   came after its send. */
+function delivery(text: string, status: number): { ok: boolean; detail: string } {
+  let said: { ok?: unknown; duplicate?: unknown; mail?: unknown; whatsapp?: unknown; error?: unknown } = {};
+  try { said = JSON.parse(text) ?? {}; } catch { /* a plain-text answer: the status is all */ }
+  const words = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").slice(0, 200).trim() : "");
+  if (said.ok === false) {
+    return { ok: false, detail: `The receiver answered ${status} but said it was not sent. ${words(said.error)}`.trim() };
+  }
+  if (said.duplicate === true) return { ok: true, detail: "Delivered on an earlier try: the workflow had sent it already." };
+  if (words(said.mail)) return { ok: true, detail: `Delivered to the mail server, which answered: ${words(said.mail)}` };
+  if (words(said.whatsapp)) return { ok: true, detail: `Delivered to WhatsApp (${words(said.whatsapp)}).` };
+  return { ok: true, detail: `The receiver took it (${status}).` };
 }
 
 /** The inbox is told first, and briefly: a guest who replies at once finds

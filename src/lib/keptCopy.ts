@@ -36,3 +36,30 @@ export async function openKeptCopy(
     return fail("The kept copy needs the connection to open.");
   }
 }
+
+/* SAVE PDF (the owner, 3 December): a tax invoice's PDF as the guest is
+   emailed it - the copy kept when it was issued, else drawn now by the same
+   renderer (api/src/modules/guest-messaging/invoices.ts). Saved to the
+   device as a file, named by the server. */
+export async function saveInvoicePdf(
+  hotelId: string, number: string,
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const headers = new Headers(await authHeaders());
+  headers.delete("content-type");
+  try {
+    const res = await fetch(
+      `${await apiBase()}/api/hotels/${encodeURIComponent(hotelId)}/invoice-pdf/${number}`, { headers });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: string; reason?: string } | null;
+      return { ok: false, reason: body?.error ?? body?.reason ?? "The PDF could not be made." };
+    }
+    const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "Tax-invoice.pdf";
+    const url = URL.createObjectURL(await res.blob());
+    const a = Object.assign(document.createElement("a"), { href: url, download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return { ok: true };
+  } catch {
+    return { ok: false, reason: "Saving the PDF needs the connection." };
+  }
+}

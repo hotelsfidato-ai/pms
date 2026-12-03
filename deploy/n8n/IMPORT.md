@@ -45,7 +45,7 @@ from its own settings.
    | `guest_page_code` | Authentication (Copy code, 10 minutes) | the check-in code |
    | `review_request` | Meta decides | the review request |
    | the owner's `booking_confirmation` (D27-281, with Meta again) | Utility | the voucher with its PDF and a **Check in online** button, once `OWN_TEMPLATE_READY` is `true` |
-   | ~~`tax_invoice`~~ | - | not used (D27-284): the tax invoice goes by email only |
+   | `tax_invoice` (3 December) | Utility, Document header | the tax invoice with its PDF on WhatsApp - the words and samples are in `.local/n8n/paste-3dec-invoice/META-TEMPLATE.md`; nothing goes until a hotel's **Tax invoice on WhatsApp** switch is on |
 
    **Not used since D27-264**: `stay_reminder` and `checkin_link`. The voucher is the confirmation, the check-in link is in
    its PDF, and there is no day-before reminder. Do not submit them.
@@ -101,9 +101,10 @@ In the CRS's n8n (the CRS's **Admin → Integrations** names its address):
      sentence the desk sees. WhatsApp messages do not need it.
    - `WHATSAPP` / `LANGUAGE`, only if Meta approved other names or another
      language.
-   - The tax invoice goes **by email only** (D27-284): the `invoice` draft in
-     `EMAILS`, its PDF attached, from the same mailbox. There is no WhatsApp
-     template for it, and the PMS never sends it on WhatsApp.
+   - The tax invoice goes by email - the `invoice` draft in `EMAILS`, its PDF
+     attached, from the same mailbox - and, since 3 December, on WhatsApp as
+     `INVOICE_TEMPLATE` (`tax_invoice`) with the PDF as its header, only for a
+     hotel whose **Tax invoice on WhatsApp** switch is on in the PMS.
    - `OWN_TEMPLATE_READY` stays `false` until Meta shows the owner's
      `booking_confirmation` Active (the 5 October paste, part C).
    - **`VOUCHER_TEMPLATE`** (D27-235, D27-241, D27-266) - already
@@ -144,6 +145,23 @@ the same file. When a connection on Settings → Modules and connections →
 Connection health turns red, the PMS emails that address once (at most once
 an hour per connection). Empty: no alert emails. It needs the
 `health-alert` draft in the workflow, below.
+
+### The 3 December paste: delivery you can see, and the tax invoice on WhatsApp
+
+**Three nodes, the whole code of each** - Read the message, Remember it and Build the voucher
+message - from `D:\fidato pms\.local\n8n\paste-3dec-invoice\` (`PASTE.md` there has the steps).
+Remember it now tells the PMS what the mail server answered (or WhatsApp's message id), and answers
+an address the mail server refused as **not sent**, so the PMS tries it again and shows it Failed
+after three tries (Guest messages, "Tax invoices to guests"). Read the message sends the tax
+invoice on WhatsApp as `tax_invoice` with its PDF (the voucher's upload path). It works with the PMS
+before or after its release: the PMS reads the extra words when it has them, and sends an invoice on
+WhatsApp only for a hotel switched on after Meta approves the template (`META-TEMPLATE.md`).
+
+**What the workflow's answer means** (checked 3 December): it answers only after its email or
+WhatsApp step - the webhook answers through the "Answer the PMS" node, after "Remember it" - and an
+error from that step answers 502. So the PMS's "Delivered" is the mail server's (or Meta's) own yes.
+A bounce that comes back later, from the guest's own mail server, goes to the CRS mailbox and is not
+seen by the PMS.
 
 ### The 2 December change: the training hotel's emails marked DEMO (288)
 

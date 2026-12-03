@@ -9,7 +9,7 @@ import { amountInWords, dateShort, moneyPrecise } from "@/lib/format";
 import { useUi } from "@/lib/ui";
 import { useSession } from "@/lib/session";
 import { useDocumentTitle } from "@/lib/documentTitle";
-import { openKeptCopy } from "@/lib/keptCopy";
+import { saveInvoicePdf } from "@/lib/keptCopy";
 import { printPage } from "@/lib/printPage";
 import { useGroupSettings, type GroupSettings } from "@/modules/admin";
 import {
@@ -198,7 +198,8 @@ export default function InvoicePage() {
      across its head, and NO GSTIN on it - the hotel's or the company's - so
      it can never pass for a tax invoice. A real hotel's is unchanged. */
   const test = useIsTestHotel(hotelId);
-  /* Print: the original, and the duplicate when the hotel prints 2 (D27-344). */
+  /* Print here: both copies, original and duplicate (the owner, 3 December:
+     check-out prints the hotel's setting, a reprint from the invoice both). */
   const printer = useInvoicePrinter(hotelId);
 
   if (isLoading) {
@@ -250,16 +251,15 @@ export default function InvoicePage() {
             )}
             {/* Not on a group's master bill: nothing sends it (D27-307 (4)). */}
             {data.creditsInvoiceId === null && !data.creditedBy && !data.masterBill && <SendInvoice hotelId={hotelId} number={data.number} />}
-            {/* The PDF kept when it was issued (2 December): never written over. */}
-            {data.id && (
-              <Button variant="ghost" data-kept-copy
-                onClick={() => void openKeptCopy(hotelId, "invoices", data.id!)
-                  .then((r) => { if (!r.ok) toast.error("No kept copy", r.reason); })}>
-                <FileDown className="size-4" />
-                Download the copy we kept
-              </Button>
-            )}
-            <Button onClick={() => void printer.print([data])} data-invoice-print-button>
+            {/* SAVE PDF (the owner, 3 December): the PDF the guest is emailed -
+                the copy kept when it was issued, else drawn by the same renderer. */}
+            <Button variant="ghost" data-invoice-save-pdf
+              onClick={() => void saveInvoicePdf(hotelId, data.number)
+                .then((r) => { if (!r.ok) toast.error("PDF not saved", r.reason); })}>
+              <FileDown className="size-4" />
+              Save PDF
+            </Button>
+            <Button onClick={() => void printer.print([data], INVOICE_COPIES)} data-invoice-print-button>
               <Printer className="size-4" />
               Print
             </Button>
@@ -280,17 +280,19 @@ export default function InvoicePage() {
     service's invoice is made in duplicate). */
 export const INVOICE_COPIES = ["ORIGINAL FOR RECIPIENT", "DUPLICATE FOR SUPPLIER"] as const;
 
-/** This hotel's copies: both, or the original alone (Settings › Front desk rules). */
+/** The copies check-out prints (Settings › Documents, 291): the original
+    alone (the default, the owner 3 December), or both. */
 export function useInvoiceCopies(hotelId: string): readonly string[] {
   const n = useSession((s) => s.hotels.find((h) => h.code === hotelId || h.id === hotelId))
-    ?.deskRules?.invoiceCopies ?? 2;
+    ?.deskRules?.invoiceCopies ?? 1;
   return INVOICE_COPIES.slice(0, n);
 }
 
 /* ── PRINTING TAX INVOICES (the owner's D27-344) ───────────────────────
-   One print of every invoice given, each in the hotel's copies (the
-   original, then the duplicate on a page of its own). Used by Print here
-   and by check-out on the Bill tab (flows/TaxInvoiceStep.tsx). Drawn into
+   One print of every invoice given, each in the hotel's check-out copies
+   (the original, then the duplicate on a page of its own) unless told which:
+   check-out on the Bill tab (flows/TaxInvoiceStep.tsx) prints the hotel's
+   setting, Print here both. Drawn into
    this page and printed through the browser - a new tab opened after
    check-out's wait is one a browser may block. Only the invoices reach the
    paper (the KOT station's way, pos/components/KotStation.tsx); theme.css's
@@ -300,25 +302,25 @@ const PRINT_CSS = `
   @media print { body > *:not(.invoice-print) { display: none !important; } }`;
 
 export function useInvoicePrinter(hotelId: string) {
-  const [docs, setDocs] = useState<InvoiceDetail[] | null>(null);
+  const [docs, setDocs] = useState<{ list: InvoiceDetail[]; copies: readonly string[] } | null>(null);
   const group = useGroupSettings(hotelId);
   const test = useIsTestHotel(hotelId);
-  const copies = useInvoiceCopies(hotelId);
+  const atCheckOut = useInvoiceCopies(hotelId);
   /* The UPI QR draws only once `qrcode` is here, and this prints at once. */
   useEffect(() => { void loadUpiQr(); }, []);
 
   /* In the Fidato Printer app the print is silent and comes back when the
      printer has it: the copies stay drawn until then (printPage). */
-  const print = async (list: InvoiceDetail[]) => {
+  const print = async (list: InvoiceDetail[], copies: readonly string[] = atCheckOut) => {
     if (list.length === 0) return;
-    flushSync(() => setDocs(list));
+    flushSync(() => setDocs({ list, copies }));
     try { await printPage(); } finally { setDocs(null); }
   };
 
   const node = docs && createPortal(
     <div className="invoice-print" data-invoice-print>
       <style>{PRINT_CSS}</style>
-      {docs.flatMap((d, n) => copies.map((copy, i) => (
+      {docs.list.flatMap((d, n) => docs.copies.map((copy, i) => (
         <div key={`${d.number}-${copy}`} className={n === 0 && i === 0 ? undefined : "break-before-page"}>
           {test && <TestDocumentMark />}
           <InvoiceSheet data={d} hotelId={hotelId} test={test} group={group} copy={copy} />

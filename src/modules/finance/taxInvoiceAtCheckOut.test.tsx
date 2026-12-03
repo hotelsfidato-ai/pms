@@ -33,7 +33,7 @@ let invoice: string | null = null;
 const calls: string[] = [];
 
 /* The hotel's setting (Settings › Front desk rules, 229). */
-const withSetting = (invoiceAtCheckout: "print" | "offer" | "invoices", invoiceCopies: 1 | 2 = 2) => {
+const withSetting = (invoiceAtCheckout: "print" | "offer" | "invoices", invoiceCopies: 1 | 2 = 1) => {
   /* The clerk works at 5 Elements (withDemoHotel), as at the desk. */
   withDemoHotel();
   useSession.setState((s) => ({
@@ -132,7 +132,7 @@ const tree = (qc: QueryClient, panel: boolean) => (
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 describe("the tax invoice where Check out was (D27-341, D27-344)", () => {
-  it("by default: check-out issues it and prints the original and the duplicate, in one print", async () => {
+  it("two copies: check-out issues it and prints the original and the duplicate, in one print", async () => {
     withSetting("print", 2);
     const pages: string[][] = [];
     vi.spyOn(window, "print").mockImplementation(() => {
@@ -153,8 +153,8 @@ describe("the tax invoice where Check out was (D27-341, D27-344)", () => {
     expect(pages).toHaveLength(2);
   });
 
-  it("one copy when the hotel prints one", async () => {
-    withSetting("print", 1);
+  it("by default one copy, the guest's original (291) - and Save PDF beside Print", async () => {
+    withSetting("print");
     const pages: string[][] = [];
     vi.spyOn(window, "print").mockImplementation(() => {
       pages.push([...document.querySelectorAll("[data-invoice-print] [data-invoice-copy]")].map((e) => e.textContent ?? ""));
@@ -163,6 +163,7 @@ describe("the tax invoice where Check out was (D27-341, D27-344)", () => {
     await checkOut();
     await found("[data-tax-invoice-print-again]");
     expect(pages).toEqual([["ORIGINAL FOR RECIPIENT"]]);
+    expect((await found("[data-tax-invoice-save-pdf]")).textContent).toMatch("Save PDF");
   });
 
   it("left to Invoices: nothing is issued at check-out", async () => {

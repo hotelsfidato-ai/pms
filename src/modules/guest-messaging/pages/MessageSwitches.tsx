@@ -77,7 +77,7 @@ function Row({ m, busy, onSave }: { m: MessageSwitch; busy: boolean; onSave: (is
         <div className="min-w-0">
           <p className="text-base font-medium text-ink-900">{m.label}</p>
           <p className="text-sm text-grey-600 mt-0.5">{m.when}</p>
-          {m.kind === "invoice" && m.isOn && m.switchedOnAt && (
+          {(m.kind === "invoice" || m.kind === "invoice-whatsapp") && m.isOn && m.switchedOnAt && (
             <p className="text-sm text-grey-600 mt-0.5">On since {new Date(m.switchedOnAt).toLocaleString("en-IN")}.</p>
           )}
           {m.changedBy && <p className="text-xs text-grey-500 mt-0.5">Last changed by {m.changedBy}</p>}

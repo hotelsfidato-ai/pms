@@ -372,7 +372,7 @@
     <tbody>
       <tr><td><b>Booking voucher</b></td><td>Once, when a booking is confirmed. A booking waiting for the hotel sends nothing until it is confirmed.</td><td>By <b>email</b> where the guest has an email, with the voucher PDF; and on <b>WhatsApp</b> where the booking is ticked <span class="ui">Agreed to WhatsApp</span> and has a phone, with the same PDF. Each way is its own message.</td></tr>
       <tr><td><b>The sign-in code</b></td><td>When the guest opens their own check-in page</td><td>By email to the booking's own email, only; never on WhatsApp (the owner, 2 December). No switch: it is how a guest gets in.</td></tr>
-      <tr><td><b>Tax invoice</b></td><td>When an invoice is issued, if the hotel's switch is on and the invoice is made out to the guest. One made out to a company, an agent or a booking site goes only with <span class="ui">Send invoice</span> (chapter A4)</td><td>By email only, with the invoice PDF. Never a credit note.</td></tr>
+      <tr><td><b>Tax invoice</b></td><td>When an invoice is issued, if the hotel's switch is on and the invoice is made out to the guest. One made out to a company, an agent or a booking site goes only with <span class="ui">Send invoice</span> (chapter A4)</td><td>By <b>email</b> with the invoice PDF; and on <b>WhatsApp</b> too, with the same PDF, where the hotel's <span class="ui">Tax invoice on WhatsApp</span> is on and the booking is ticked <span class="ui">Agreed to WhatsApp</span> with a phone (the owner, 3 December). Each way is its own message, queued until it is delivered (A10.8). Never a credit note.</td></tr>
       <tr><td><b>Review request</b></td><td>When a clerk asks, after check-out (A10.10), if the hotel's switch is on</td><td>WhatsApp or email, as the clerk chooses.</td></tr>
     </tbody>
   </table>
@@ -398,6 +398,7 @@
 
   <h3>Which messages are switched on</h3>
   <p>Settings, <span class="ui">Messages</span>, <span class="ui">Guest messages on/off</span> (the owner, an Admin and the GM). One switch per message, for this hotel only. Nothing here sends anything. The <span class="ui">Tax invoice</span> row says when it goes: <span class="msg">“When the invoice is issued, by email, if it is made out to the guest. Only invoices issued after it is switched on; one made out to a company, an agent or a booking site goes by Send invoice.”</span></p>
+  <p><span class="ui">Tax invoice on WhatsApp</span> (off until switched on) sends the invoice on WhatsApp as well, as Meta's <span class="ui">tax_invoice</span> template with the PDF. Switch it on only once the owner says Meta has approved that template: until then nothing goes on WhatsApp. Only invoices issued after it is switched on go by themselves; <span class="ui">Send invoice</span> on an older one sends it on WhatsApp too.</p>
 
   <!-- A10-11 shows the Tax invoice row as it read before D27-316 (5): "When the invoice is issued, by email. Only invoices issued after it is switched on." The picture is to be retaken. -->
   <figure class="shot" id="fig-A10-11">
@@ -424,7 +425,7 @@
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Fewer messages: the voucher is the confirmation, sent once, with the check-in link printed in its PDF; no day-before reminder; the desk's button stays to send it again: <span class="d">D27-264</span>. The voucher both ways, email and WhatsApp: <span class="d">D27-235</span>. WhatsApp through the central system's already-approved voucher template for now: <span class="d">D27-266</span>; online check-in on for every hotel (<span class="d">D27-281</span>) until the owner, 2 December: off unless a hotel is switched on, and the sign-in code by email only. The tax invoice by email only: <span class="d">D27-284</span>; by itself only when it is made out to the guest, never when it is made out to a booking site, an agent or a company: <span class="d">D27-313</span>. One voucher per group, to its lead guest: <span class="d">D22-41</span>, <span class="d">D22-52</span>. Every future booking confirmed on switch-on day, soonest arrival first, at the owner's pace: <span class="d">D21-33</span>, <span class="d">D21-34</span>; the catch-up only from 09:00 to 21:00: <span class="d">D22-42</span>. English only: <span class="d">D21-73</span>.</p>
+    <p>Fewer messages: the voucher is the confirmation, sent once, with the check-in link printed in its PDF; no day-before reminder; the desk's button stays to send it again: <span class="d">D27-264</span>. The voucher both ways, email and WhatsApp: <span class="d">D27-235</span>. WhatsApp through the central system's already-approved voucher template for now: <span class="d">D27-266</span>; online check-in on for every hotel (<span class="d">D27-281</span>) until the owner, 2 December: off unless a hotel is switched on, and the sign-in code by email only. The tax invoice by email only: <span class="d">D27-284</span>; on WhatsApp too, a hotel's switch once Meta approves the template, every invoice queued until delivered (the owner, 3 December: “nothing gets dropped”); by itself only when it is made out to the guest, never when it is made out to a booking site, an agent or a company: <span class="d">D27-313</span>. One voucher per group, to its lead guest: <span class="d">D22-41</span>, <span class="d">D22-52</span>. Every future booking confirmed on switch-on day, soonest arrival first, at the owner's pace: <span class="d">D21-33</span>, <span class="d">D21-34</span>; the catch-up only from 09:00 to 21:00: <span class="d">D22-42</span>. English only: <span class="d">D21-73</span>.</p>
   </div>
 
   <!-- A10.8 -->
@@ -434,6 +435,7 @@
     <li><b>Messages from guests</b>, when there are any (see below).</li>
     <li>A yellow notice while sending is not set up.</li>
     <li><b>The bookings no message can reach</b>, with what to add to each.</li>
+    <li><b>Tax invoices to guests</b>: each invoice, each way (email, WhatsApp), and its state (below).</li>
     <li><b>The record</b> of every message sent at this hotel, newest first (the last 200).</li>
   </ol>
 
@@ -464,6 +466,19 @@
     </tbody>
   </table>
   <p>When the list is empty it says which of two things is true: <span class="msg">“Nothing has been sent yet”</span> (sending works, nothing has gone), or <span class="msg">“Nothing has been sent, because nothing can be yet”</span> with <span class="msg">“This is not a fault and nothing has failed. No message has been attempted, so there is nothing to show.”</span></p>
+
+  <h3>Tax invoices to guests</h3>
+  <p>Each tax invoice sent to a guest in the last 30 days, and every one still waiting, one row each way: its number (click it to open the invoice), the guest, where it goes and its state. The heading says how many are not delivered yet.</p>
+  <table>
+    <thead><tr><th style="width:22%">State</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td><span class="msg">“Queued”</span> (grey)</td><td>Waiting for the next send, within a minute, at the hotel's pace.</td></tr>
+      <tr><td><span class="msg">“Retrying”</span> (yellow)</td><td>A try failed, or no answer came back; it is tried again by itself, up to three tries. A try with no answer may have gone: the next try carries the same message, which is never sent twice.</td></tr>
+      <tr><td><span class="msg">“Delivered”</span> (green)</td><td>The mail server (or WhatsApp) took it; what it answered is under it, for example <span class="msg">“Delivered to the mail server, which answered: 250 2.0.0 OK”</span>. It is not sent again.</td></tr>
+      <tr><td><span class="msg">“Failed”</span> (red)</td><td>Three tries failed, or the desk's own <span class="ui">Send invoice</span> did. Nothing more goes by itself: open the invoice and click <span class="ui">Send invoice</span> to send it again, after fixing the guest's email or phone if that was why.</td></tr>
+    </tbody>
+  </table>
+  <p>The night audit's daily report email lists the day's invoices not delivered, under <span class="msg">“Tax invoices not delivered”</span>, when there are any (A17.12). A guest's own mail server can still return an email later (a wrong address); that comes back to the hotel's sending mailbox, not to this screen.</p>
 
   <h3>One booking's messages</h3>
   <p>The same screen for one booking reads <span class="msg">“What this system sent about this booking”</span>. For a room of a group it shows the group's messages, because the group's one voucher covers every room. It is opened from <span class="ui">Reply</span> on a guest's message (below).</p>

@@ -35,6 +35,12 @@ export const SWITCHES = [
     when: "When the invoice is issued, by email, if it is made out to the guest. "
       + "Only invoices issued after it is switched on; one made out to a company, "
       + "an agent or a booking site goes by Send invoice." },
+  /* 291, the owner 3 December: on WhatsApp too - switched on only once Meta
+     has approved the tax_invoice template; until then nothing goes there. */
+  { kind: "invoice-whatsapp", label: "Tax invoice on WhatsApp", on: false,
+    when: "The tax invoice on WhatsApp as well, its PDF attached, to a guest who agreed to WhatsApp. "
+      + "Switch it on only once Meta has approved the tax_invoice template. Only invoices issued after "
+      + "it is switched on go by themselves." },
   { kind: "review", label: "Review request", on: false,
     when: "When a clerk presses Ask for a review, after check-out." },
   /* Not a message: New booking's "Send nothing to the guest" starts on this (288). */
@@ -68,7 +74,7 @@ messageSettings.get("/:code/guest-message-settings", async (c) => {
         return {
           kind: m.kind, label: m.label, when: m.when,
           isOn: s ? s.is_on : m.on,
-          ...(m.kind === "invoice" ? { switchedOnAt: s?.switched_on_at ?? null } : {}),
+          ...(m.kind === "invoice" || m.kind === "invoice-whatsapp" ? { switchedOnAt: s?.switched_on_at ?? null } : {}),
           changedBy: s?.changed_by ?? null, changedAt: s?.changed_at ?? null,
         };
       }),
@@ -92,11 +98,12 @@ messageSettings.put("/:code/guest-message-settings/:kind", async (c) => {
     await client.query(
       `insert into guest_message_settings
          (hotel_id, kind, is_on, switched_on_at, changed_by, changed_at)
-       values ($1, $2, $3, case when $2 = 'invoice' and $3 then now() end, $4, now())
+       values ($1, $2, $3, case when $2 in ('invoice', 'invoice-whatsapp') and $3 then now() end, $4, now())
        on conflict (hotel_id, kind) do update set
          is_on = excluded.is_on,
          switched_on_at = case
-           when excluded.kind = 'invoice' and excluded.is_on and not guest_message_settings.is_on then now()
+           when excluded.kind in ('invoice', 'invoice-whatsapp') and excluded.is_on
+                and not guest_message_settings.is_on then now()
            else guest_message_settings.switched_on_at end,
          changed_by = excluded.changed_by, changed_at = now()`,
       [hotelId, kind, input["isOn"], session.staffId]);
