@@ -6561,6 +6561,18 @@ copy will see of theirs.**
 
 ---
 
+### 492 · MINE: the local Postgres died mid-gate while I cleaned up helper copies (3 December)
+
+Releases 30-32's final gate run on cad3c869 started 10:58; at 11:02 Postgres died (0xC000013A, a console close,
+during `app.record_telemetry`) — while I was removing three merged helper copies' junctions (`cmd /c rmdir`) and
+recycling them, and four helper sessions had just ended. The API, database, replay and restore gates then failed
+with "is Postgres running on 55432?" and the run "finished" in 22 minutes; I read it only at the end. MEMORY 339 had
+the rule already: archive/recycle only BETWEEN gate runs, then pg_isready. Restarted under the keeper (`-t 900`,
+ready after 210 s) and reran. **The rule:** clean up copies and end helpers BEFORE starting a gate run, never
+during; after any clean-up, `pg_isready` before the gates start.
+
+---
+
 ### 491 · A migration replay that failed once a training hotel existed — caught before release 28 (2 December)
 
 Migration 212 dropped and re-added the check "a hotel is not a test of itself"; 285 (the training hotel) drops it

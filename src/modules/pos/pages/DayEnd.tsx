@@ -768,7 +768,7 @@ function Movements({ hotelId, day, onDone }: {
                       {/* The petty cash book (D27-370): a dash before it. */}
                       {m.kind === "expense" && ` · ${m.category ?? "-"}`}
                       {/* Who gave a Cash in (3 December): a dash before it. */}
-                      {m.kind === "top_up" && ` · from ${sourceLabel(m.source)}`} · {m.recordedBy ?? "-"} · {m.at}
+                      {m.kind === "top_up" && m.source && ` · from ${sourceLabel(m.source)}`} · {m.recordedBy ?? "-"} · {m.at}
                     </p>
                     {(m.kind === "expense" || m.kind === "top_up") && (
                       <div className="mt-1">
