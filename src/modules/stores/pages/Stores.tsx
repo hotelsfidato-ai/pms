@@ -411,8 +411,6 @@ export default function StoresPage() {
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            <ExportButtons screen="store" rows={q.data ? items : undefined} columns={itemExport}
-              facts={[["Place", picked?.name ?? "every place"], ["Showing", tile && TILES.find((t) => t.key === tile)?.label]]} />
             <StoreViews code={code} view="shelf" search={search} />
             {mayChange && (
               <>
@@ -429,14 +427,18 @@ export default function StoresPage() {
                     <ClipboardList className="size-4" /> Count a store
                   </Button>
                 )}
-                {/* The Store's one main action (STO-8). */}
-                <Button variant="primary" onClick={() => setAdding(true)}>
-                  <Plus className="size-4" /> Add an item
-                </Button>
               </>
             )}
           </div>
         }
+        /* The Store's one main action (STO-8). */
+        primary={mayChange && (
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <Plus className="size-4" /> Add an item
+          </Button>
+        )}
+        exports={<ExportButtons screen="store" rows={q.data ? items : undefined} columns={itemExport}
+          facts={[["Place", picked?.name ?? "every place"], ["Showing", tile && TILES.find((t) => t.key === tile)?.label]]} />}
       />
 
       {!mayChange && (

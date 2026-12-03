@@ -140,7 +140,7 @@ export default function FeedbackPage() {
     <Page>
       <PageHeader title="Guest feedback"
         description="What guests answered on their own page after check-out: scores out of 5 and their comments."
-        actions={<ExportButtons screen="feedback" rows={q.data?.answers} columns={ANSWER_EXPORT} />} />
+        exports={<ExportButtons screen="feedback" rows={q.data?.answers} columns={ANSWER_EXPORT} />} />
       {body}
     </Page>
   );

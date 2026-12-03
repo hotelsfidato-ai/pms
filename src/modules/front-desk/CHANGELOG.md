@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Arrivals and In house: the view switch's counts come from `Segmented`'s own `count` (the local `Count` is gone; a count not read yet is a "-"). Walk-ins: New walk-in in the `primary` slot. The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-12-02 · The check-in's ID: Photo or scan, or the number (lane V)
 
 **Shipped:** the check-in's ID offers "Photo or scan" (first where the hotel keeps ID photos) or "Type the number" for an Indian guest; the booker's photo or scan kept on the stay stands in for the number (the server's `express-check-in` answer says `idPhoto`). A foreign guest's numbers stay typed, their scan beside them. The server's check-in refuses by `idAtCheckInProblem` (api/src/validate.ts), the screen's rule, and notes "ID by photo or scan - <type>" on the stay. **Proved:** `idScanCheckIn.test.tsx` (5), `api/test/idScanCheckIn.test.ts` (6), `deskChecks`/`identity` API tests. **Commits:** branch dec02/id-scans.

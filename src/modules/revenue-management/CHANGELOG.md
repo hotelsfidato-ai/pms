@@ -12,6 +12,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Revenue outlook: PDF and Excel in the `exports` slot (no change on screen). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
 
 **Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Revenue outlook in the Back office's Sales and marketing (Rates is Setup's now). Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.

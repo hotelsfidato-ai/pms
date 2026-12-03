@@ -207,8 +207,8 @@ export default function GuestMessagesPage() {
         description={reservation
           ? "What this system sent about this booking"
           : "What this system sent guests, and whether it arrived"}
-        actions={<ExportButtons screen="guest-messages" rows={data?.messages} columns={MESSAGE_EXPORT}
-          facts={[["Booking", reservation && (data?.messages.find((m) => m.about?.reference)?.about?.reference ?? "one booking")]]} />}
+        exports={<ExportButtons screen="guest-messages" rows={data?.messages} columns={MESSAGE_EXPORT}
+                    facts={[["Booking", reservation && (data?.messages.find((m) => m.about?.reference)?.about?.reference ?? "one booking")]]} />}
       />
 
       {/* What guests wrote to the desk from their own page (D23-14). It

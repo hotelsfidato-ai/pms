@@ -136,8 +136,8 @@ export function PropertiesPage() {
             ? `${open.length} open${closed.length ? ` · ${closed.length} closed` : ""}`
             : "The properties you can reach."
         }
-        actions={<ExportButtons screen="properties" columns={PROPERTY_EXPORT}
-          rows={plain.data?.filter((p) => !testCodes.has(p.id))} />}
+        exports={<ExportButtons screen="properties" columns={PROPERTY_EXPORT}
+                    rows={plain.data?.filter((p) => !testCodes.has(p.id))} />}
       />
 
       {plain.error && !isAdmin ? (

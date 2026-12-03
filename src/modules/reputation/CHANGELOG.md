@@ -12,6 +12,12 @@ what it is, and what it still waits on, is in `MODULE.md`.
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Reviews and Guest feedback: PDF and Excel in the `exports` slot (no change on screen). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-11-07 · The feedback survey and Guest feedback (D27-383 item 10, built under D27-396)
 
 **Asked for:** after check-out, a short survey on the guest's own page (overall 1-5, room, cleanliness, food, staff, a comment), per hotel switched on in Settings, once a stay; offered through the guest's page and, where the hotel sends review requests, in the same message; results per hotel by month with the comments; a low score (1-2) to the GM in Notifications; never review gating.

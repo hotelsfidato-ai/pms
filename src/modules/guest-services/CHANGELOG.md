@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Guest requests, Wake-up calls, Lost property: the main action, then PDF and Excel (were PDF and Excel first). Guest requests' team switch shows each team's count. The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-12-02 · Guest requests, Wake-up calls and Lost property each a per-hotel module (lane O, the owner's 2 December)
 
 - `requests.ts`, `wakeAndLost.ts`: `moduleGate` on `/requests(/*)`, `/wake-up-calls(/*)`, `/lost-property(/*)` (283).

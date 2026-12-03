@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Scheduled reports: Add a schedule in the `primary` slot. The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-12-02 · Running columns are not added up; the cash reconciliation's start and its slips whole (lane F2)
 
 **Shipped:** (13) a column may say `sum: false` (both type copies); a search's "Shown" row leaves it "-". Set on Cash reconciliation's Not yet banked, the supplier statement's and the company statement's Balance. (14) Not yet banked starts on the first day whose every close kept its float - a day mixing a close from before the release with one after left every later day a dash. (16) Deposit slips shows each slip that banks any day of the window whole: its full amount and every day, those outside the window marked "(outside this report)"; By day's Deposited stays each day's own. Manual A11.6 and A11's search paragraph.

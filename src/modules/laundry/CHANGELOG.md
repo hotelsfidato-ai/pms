@@ -12,6 +12,12 @@ yet** (`MODULE.md`).
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Dockets and Price list: the main action, then PDF and Excel (were PDF and Excel first). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-12-02 · Print through the Fidato Printer app (lane W)
 
 **Shipped:** the docket's Print calls `src/lib/printPage.ts`: silent on the A4 printer in the Fidato Printer app 1.2.0, the browser's print screen elsewhere, as before. **Proved:** `src/lib/printPage.test.tsx`. **Commits:** branch dec02/print-a4.

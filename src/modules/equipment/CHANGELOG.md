@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Equipment register: CSV and Import, then Add an item, then PDF and Excel (was PDF and Excel first). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-09-16 (part 2) · S12–S16: the Inventory Manager, leaving the store, one inbox
 
 **Asked for:** the owner — merge cp6, rename the migration from 095 to 097,

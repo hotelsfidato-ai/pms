@@ -138,15 +138,13 @@ export function GuestsPage() {
         title="Guests"
         description={isLoading ? "Loading…" : "Grouped by name from every stay. Repeat guests rise to the top."}
         badge={data ? <StatusPill tone="neutral">{data.length} guests</StatusPill> : undefined}
-        actions={<>
-          {/* A leading search mark with the words (UXF-33): a search box, not a field. */}
-          <Input aria-label="Find a guest by name or phone" placeholder="Name or phone"
-                 leadingIcon={<Search className="size-4" />}
-                 value={search} onChange={(e) => setSearch(e.target.value)} className="w-64 max-w-full" />
-          <ExportButtons screen="guests" rows={data ? shown : undefined} columns={GUEST_EXPORT}
+        exports={<ExportButtons screen="guests" rows={data ? shown : undefined} columns={GUEST_EXPORT}
             facts={[["Search", search.trim()], ["Sorted", "repeat guests first"],
-              ...(onlyDupes ? [["Shown", "overlapping stays only"] as [string, string]] : [])]} />
-        </>}
+              ...(onlyDupes ? [["Shown", "overlapping stays only"] as [string, string]] : [])]} />}
+        /* A leading search mark with the words (UXF-33): a search box, not a field. */
+        search={<Input aria-label="Find a guest by name or phone" placeholder="Name or phone"
+                 leadingIcon={<Search className="size-4" />}
+                 value={search} onChange={(e) => setSearch(e.target.value)} className="sm:w-64 max-w-full" />}
       />
 
       {dupes.length > 0 && (
@@ -338,15 +336,13 @@ export function CompaniesPage() {
       <PageHeader
         title="Companies and agents"
         description="Where the business came from, and what each channel is worth."
-        actions={<>
-          <ExportButtons screen="companies" rows={data ? groups.flatMap((g) => g.rows) : undefined}
-            columns={COMPANY_EXPORT} facts={[["Grouped", "agents, direct, companies"]]} />
-          {mayAdd && (
+        primary={mayAdd && (
             <Button variant="primary" leadingIcon={<Plus />} onClick={() => setAdding(true)}>
               Add company
             </Button>
           )}
-        </>}
+        exports={<ExportButtons screen="companies" rows={data ? groups.flatMap((g) => g.rows) : undefined}
+            columns={COMPANY_EXPORT} facts={[["Grouped", "agents, direct, companies"]]} />}
       />
       <CompanyDialog hotelId={hotelId} open={adding} onOpenChange={setAdding} />
       {editing && (

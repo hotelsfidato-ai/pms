@@ -56,7 +56,7 @@ export default function ChecklistsPage() {
       <PageHeader
         title="Housekeeping checklists"
         description="What is done in a room for each job, and each room's record of who ticked it."
-        actions={data?.mayKeep ? (
+        primary={data?.mayKeep ? (
           <Button variant="primary" onClick={() => setEditing("new")}>
             <Plus className="size-4" /> Add a checklist
           </Button>

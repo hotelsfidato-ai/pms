@@ -55,7 +55,7 @@ export default function LoyaltyPage() {
         description={`${s.name ?? "No programme name yet"} · ${s.pointsPer100 === null
           ? "no earn rate set: stays earn nothing"
           : `${number(s.pointsPer100)} points per ₹100 before GST; 1 point is ₹1 off room charges`}`}
-        actions={<ExportButtons screen="loyalty" rows={s.stays} columns={STAY_EXPORT} facts={[["Showing", "in house"]]} />} />
+        exports={<ExportButtons screen="loyalty" rows={s.stays} columns={STAY_EXPORT} facts={[["Showing", "in house"]]} />} />
       <div className="space-y-3">
         {!s.isOn && (
           <Card><CardBody>

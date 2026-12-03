@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Payments, Company accounts and Cash deposits: the main action, then PDF and Excel, in PageHeader's slots (Company accounts' Record payment now comes before PDF and Excel). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-12-02 · The tax invoice polished: one logo, bold labels, even spacing, a compact address, the company once (lane Z2)
 
 **Asked for:** the owner, looking at lane Z's drafts: one logo, not two; the hotel's address compact, not one full-width line; the fact labels (Guest Name, Bill To, Bill To GSTIN No) bold with proper spacing; no Company row repeating the Bill To; ORIGINAL FOR RECIPIENT not a heading; uniform spacing all round; the Bill To address wrapping in its column; all on one A4 page. The same on the proforma bill, the credit note and the e-mailed PDF.

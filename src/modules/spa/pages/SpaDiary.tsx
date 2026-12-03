@@ -135,21 +135,21 @@ export default function SpaDiaryPage() {
         }
         actions={
           <>
-            <ExportButtons screen="spa-diary" columns={DIARY_EXPORT} facts={[["Day", from]]}
-              rows={therapists.flatMap((t) => t.appointments.map((a) => ({ ...a, therapist: t.name })))} />
             {SETS_THE_LIST.includes(role) && (
               <Button variant="secondary"
                       onClick={() => void navigate(`/h/${code}/spa/setup`)}>
                 <Settings2 className="size-4" /> Treatments and therapists
               </Button>
             )}
-            {mayBook && (
-              <Button variant="primary" onClick={() => setBooking(true)}>
-                <Plus className="size-4" /> Book a treatment
-              </Button>
-            )}
           </>
         }
+        primary={mayBook && (
+            <Button variant="primary" onClick={() => setBooking(true)}>
+              <Plus className="size-4" /> Book a treatment
+            </Button>
+          )}
+        exports={<ExportButtons screen="spa-diary" columns={DIARY_EXPORT} facts={[["Day", from]]}
+            rows={therapists.flatMap((t) => t.appointments.map((a) => ({ ...a, therapist: t.name })))} />}
       />
 
       <ReadStale className="mb-5" error={readError(diary)} loadedAt={diary.dataUpdatedAt}

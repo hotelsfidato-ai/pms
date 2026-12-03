@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Properties: PDF and Excel in PageHeader's `exports` slot (no change on screen). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-12-03 · The owner's reset to a chosen first day (release 29, item 3)
 
 **Asked for:** the owner's choice "B", 3 December: Fidato Xpress Viman Nagar reset so its first day is its real opening date, in the past; the past bookings entered as normal bookings, invoiced at check-out, Night audit run day by day up to today.

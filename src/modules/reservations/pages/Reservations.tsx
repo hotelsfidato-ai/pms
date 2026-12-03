@@ -121,10 +121,10 @@ export default function ReservationsPage() {
           ? "Every booking ever made that matches the search, in any state."
           : `Bookings leaving from ${dateLong(since)} on, and everything ahead, in any state. A search looks through every booking. Business date ${dateLong(BUSINESS_DATE)}.`}
         badge={data ? <StatusPill tone="neutral">{data.length} shown</StatusPill> : undefined}
-        /* The search sits in the title row, the filters under it. */
+        /* The search sits in the title row, the filters under it; the
+           page shape's order: the date, New booking, then Search. */
         actions={
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          {/* A visible label on the date (UXF-33): a bare date box said nothing. */}
+          /* A visible label on the date (UXF-33): a bare date box said nothing. */
           <label className="flex w-full items-center gap-2 text-sm text-grey-600 sm:w-auto">
             <span className="shrink-0">Leaving from</span>
             <Input
@@ -135,20 +135,21 @@ export default function ReservationsPage() {
               onChange={(e) => e.currentTarget.value && setSince(e.currentTarget.value)}
             />
           </label>
+        }
+        /* UXF-17: taking a booking starts where bookings are looked for. */
+        primary={mayBook && (
+          <Button asChild variant="primary" leadingIcon={<BookPlus className="size-4" />}>
+            <Link to={`/h/${hotelId}/book`}>New booking</Link>
+          </Button>
+        )}
+        search={
           <SearchInput
-            className="w-full sm:w-64"
+            className="sm:w-64"
             value={search}
             onChange={(e) => setSearch(e.currentTarget.value)}
             placeholder="Guest, reference or room"
             aria-label="Search bookings"
           />
-          {/* UXF-17: taking a booking starts where bookings are looked for. */}
-          {mayBook && (
-            <Button asChild variant="primary" leadingIcon={<BookPlus className="size-4" />}>
-              <Link to={`/h/${hotelId}/book`}>New booking</Link>
-            </Button>
-          )}
-          </div>
         }
       />
 

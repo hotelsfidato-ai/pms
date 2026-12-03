@@ -156,8 +156,8 @@ export default function OutlookPage() {
           "What the coming ninety nights look like, and what they suggest. "
           + "Nothing here changes a price - Rates does that."
         }
-        actions={<ExportButtons screen="revenue-outlook" rows={outlook.data ? days : undefined} columns={nightExport}
-          facts={[["From", today], ["Pickup", noPickup]]} />}
+        exports={<ExportButtons screen="revenue-outlook" rows={outlook.data ? days : undefined} columns={nightExport}
+                    facts={[["From", today], ["Pickup", noPickup]]} />}
       />
 
       {/* Pace - this month, against the same month last year. */}

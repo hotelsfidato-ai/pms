@@ -56,7 +56,7 @@ export default function CompanyContractsPage() {
         title={c.name}
         breadcrumbs={[{ label: "Contracts", to: "/contracts" }, { label: c.name }]}
         badge={<StatusPill tone="neutral">{KIND_LABEL[c.kind]}</StatusPill>}
-        actions={keeper && (
+        primary={keeper && (
           <Button variant="primary" leadingIcon={<Plus />} onClick={() => setContract("new")}>
             Add contract
           </Button>

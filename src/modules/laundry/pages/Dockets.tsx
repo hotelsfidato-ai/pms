@@ -235,16 +235,16 @@ export default function LaundryDocketsPage() {
         description="Every bag that has gone out - a guest's and the hotel's own - and what has come back."
         actions={
           <>
-            <ExportButtons screen="laundry-dockets" rows={q.data ? dockets : undefined} columns={DOCKET_EXPORT}
-              facts={[["Whose", whose === "all" ? "all" : whose === "guest" ? "guests'" : "the hotel's"]]} />
             <Button asChild variant="secondary" leadingIcon={<IndianRupee />}>
               <Link to={`/h/${code}/laundry/price-list`}>Price list</Link>
             </Button>
-            <Button variant="primary" leadingIcon={<Plus />} onClick={() => setCollecting(true)}>
-              Collect a bag
-            </Button>
           </>
         }
+        primary={<Button variant="primary" leadingIcon={<Plus />} onClick={() => setCollecting(true)}>
+            Collect a bag
+          </Button>}
+        exports={<ExportButtons screen="laundry-dockets" rows={q.data ? dockets : undefined} columns={DOCKET_EXPORT}
+            facts={[["Whose", whose === "all" ? "all" : whose === "guest" ? "guests'" : "the hotel's"]]} />}
       />
 
       {/* The filter row, 20px above the list. On a phone the switch is

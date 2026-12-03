@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · One page shape (lane R31)
+
+**Shipped:** Diary: Halls and packages, then Register a function, then PDF and Excel (was PDF and Excel first). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+
+---
+
 ## 2026-11-25 · The function bill's amount reads commas, and a greyed Take payment says why (UXF-25, D27-400 wave 1)
 
 `components/FunctionBill.tsx` `PayDialog`: the Amount is read by `lib/format`'s `parseAmount` ("43,000" is 43000, was 0), a dash placeholder, "Type the amount, like 1500" under an unreadable one, and a line under the form while Take payment is grey ("Type the amount." / "More than the bill: tick to hold it as the host's credit."). **Proved:** `banquet.test.tsx` 20 of 20 (the new case posts `amount: 43000`). **Commits:** `f3e44b6c`

@@ -83,8 +83,6 @@ export default function GroupsPage() {
               + `${groups.reduce((n, g) => n + g.rooms, 0)} rooms`
         }
         actions={<>
-          <ExportButtons screen="groups" rows={q.data} columns={GROUP_EXPORT}
-            facts={[["Showing", scope === "current" ? "here and coming" : "all"]]} />
           {/* A choice of view, so the view control. It was two buttons with
              the selected one drawn PRIMARY — the colour that means "this is
              the action to take", used to mean "this is selected". */}
@@ -98,6 +96,8 @@ export default function GroupsPage() {
             ]}
           />
         </>}
+        exports={<ExportButtons screen="groups" rows={q.data} columns={GROUP_EXPORT}
+            facts={[["Showing", scope === "current" ? "here and coming" : "all"]]} />}
       />
 
       {q.isLoading ? (

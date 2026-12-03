@@ -121,21 +121,19 @@ export default function WaitlistPage() {
       <PageHeader
         title="Waitlist"
         description="Guests waiting for a room type on nights that were full, oldest first. The desk decides; nobody is booked or told by the system."
-        actions={<>
-          <ExportButtons screen="waitlist" columns={WAITLIST_EXPORT}
-            rows={list.data ? [
-              ...free.map((e) => ({ ...e, part: "A room is free now" })),
-              ...full.map((e) => ({ ...e, part: "Still full" })),
-              ...passed.map((e) => ({ ...e, part: "Arrival has passed" })),
-            ] : undefined}
-            facts={[["Sorted", "oldest first"]]} />
-          {mayBook && (
+        primary={mayBook && (
             <Button variant="primary" leadingIcon={<Plus />} disabled={types.length === 0}
               onClick={() => setAdding(true)}>
               Put a guest on the waitlist
             </Button>
           )}
-        </>}
+        exports={<ExportButtons screen="waitlist" columns={WAITLIST_EXPORT}
+            rows={list.data ? [
+              ...free.map((e) => ({ ...e, part: "A room is free now" })),
+              ...full.map((e) => ({ ...e, part: "Still full" })),
+              ...passed.map((e) => ({ ...e, part: "Arrival has passed" })),
+            ] : undefined}
+            facts={[["Sorted", "oldest first"]]} />}
       />
       {list.isLoading ? <Skeleton className="h-60" />
         : list.isError ? <ErrorState title="The waitlist could not be read." onRetry={() => void list.refetch()} />

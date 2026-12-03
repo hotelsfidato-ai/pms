@@ -209,11 +209,6 @@ export default function EquipmentRegisterPage() {
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            {/* PDF and Excel of what the list shows, the register's own
-                export right (D27-383 item 1); CSV is every line, for a sheet. */}
-            <ExportButtons screen="equipment" rows={q.data ? shown : undefined} columns={ITEM_EXPORT}
-              facts={[["Where", place !== "all" && places.find(([id]) => id === place)?.[1]],
-                ["Status", status !== "all" && STATUS_LABEL[status]]]} />
             <Button variant="secondary" size="sm" disabled={!mayExport || exporting || items.length === 0}
                     onClick={() => void doExport()}>
               <Download className="size-4" /> {exporting ? "Saving…" : "CSV"}
@@ -222,12 +217,17 @@ export default function EquipmentRegisterPage() {
                     onClick={() => setImporting(true)}>
               <Upload className="size-4" /> Import
             </Button>
-            <Button variant="primary" disabled={!mayCreate}
-                    onClick={() => setAdding(true)}>
-              <Plus className="size-4" /> Add an item
-            </Button>
           </div>
         }
+        primary={<Button variant="primary" disabled={!mayCreate}
+                  onClick={() => setAdding(true)}>
+            <Plus className="size-4" /> Add an item
+          </Button>}
+        /* PDF and Excel of what the list shows, the register's own
+            export right (D27-383 item 1); CSV is every line, for a sheet. */
+        exports={<ExportButtons screen="equipment" rows={q.data ? shown : undefined} columns={ITEM_EXPORT}
+            facts={[["Where", place !== "all" && places.find(([id]) => id === place)?.[1]],
+              ["Status", status !== "all" && STATUS_LABEL[status]]]} />}
       >
         {/* Who may export is said beside PDF and Excel (ExportButtons), the same right as CSV. */}
         {!mayCreate && (

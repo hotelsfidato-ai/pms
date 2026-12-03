@@ -337,17 +337,6 @@ export default function HousekeepingPage() {
            in the title row (the owner, 27 September); the held changes are
            said under the title while there are some. */
         actions={<>
-          <ExportButtons screen="housekeeping" rows={rooms.data ? exported : undefined}
-            columns={[
-              { label: "Room", value: (r) => r.room.number },
-              { label: "Type", value: (r) => r.room.type },
-              { label: "Floor", value: (r) => r.room.floor, kind: "count" },
-              { label: "State", value: (r) => r.state },
-              { label: "Guest", value: (r) => r.room.guest },
-              { label: "Due out", value: (r) => (r.room.dueOut ? "Yes" : null) },
-              { label: "Housekeeper", value: (r) => assignedTo.get(r.room.number)?.staffName },
-            ]}
-            facts={[["Date", dateLong(BUSINESS_DATE)], ["Sheet", only === null ? "every room" : only === UNASSIGNED ? "rooms nobody has" : sheetOwner]]} />
           <span className={cn(
             "inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-semibold ring-1 ring-inset",
             online
@@ -358,6 +347,17 @@ export default function HousekeepingPage() {
             {online ? "Online" : "Offline"}
           </span>
         </>}
+        exports={<ExportButtons screen="housekeeping" rows={rooms.data ? exported : undefined}
+            columns={[
+              { label: "Room", value: (r) => r.room.number },
+              { label: "Type", value: (r) => r.room.type },
+              { label: "Floor", value: (r) => r.room.floor, kind: "count" },
+              { label: "State", value: (r) => r.state },
+              { label: "Guest", value: (r) => r.room.guest },
+              { label: "Due out", value: (r) => (r.room.dueOut ? "Yes" : null) },
+              { label: "Housekeeper", value: (r) => assignedTo.get(r.room.number)?.staffName },
+            ]}
+            facts={[["Date", dateLong(BUSINESS_DATE)], ["Sheet", only === null ? "every room" : only === UNASSIGNED ? "rooms nobody has" : sheetOwner]]} />}
       />
       {held.length > 0 && (
         <p className="-mt-3 mb-5 text-sm font-medium text-brand-yellow-800 tabular" data-queue-count>

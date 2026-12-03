@@ -75,14 +75,12 @@ export default function ContractsPage() {
       <PageHeader
         title="Contracts"
         description="Companies and agents, and the rates each has agreed with this hotel."
-        actions={<>
-          <ExportButtons screen="contracts" rows={data} columns={CONTRACT_EXPORT} />
-          {can(role, "create", "company") && (
-            <Button variant="primary" leadingIcon={<Plus />} onClick={() => setAdding(true)}>
-              Add company
-            </Button>
-          )}
-        </>}
+        primary={can(role, "create", "company") && (
+          <Button variant="primary" leadingIcon={<Plus />} onClick={() => setAdding(true)}>
+            Add company
+          </Button>
+        )}
+        exports={<ExportButtons screen="contracts" rows={data} columns={CONTRACT_EXPORT} />}
       />
       <Card>
         <DataTable<CompanyRow>

@@ -91,10 +91,10 @@ export default function LeadsPage() {
     <PageHeader
       title="Leads and WhatsApp"
       description="Enquiries from the leads app, read as you open this page. Staff reply in the leads app."
-      actions={<ExportButtons screen="leads" columns={LEAD_EXPORT}
-        rows={first?.connected && first.inApp ? shown : undefined}
-        facts={[["Showing", filter === "all" ? "all read so far" : filter === "open" ? "open" : statusWord(filter)],
-          ["More in the leads app", q.hasNextPage && "yes: Show older enquiries first, for every one"]]} />}
+      exports={<ExportButtons screen="leads" columns={LEAD_EXPORT}
+                rows={first?.connected && first.inApp ? shown : undefined}
+                facts={[["Showing", filter === "all" ? "all read so far" : filter === "open" ? "open" : statusWord(filter)],
+                  ["More in the leads app", q.hasNextPage && "yes: Show older enquiries first, for every one"]]} />}
     />
   );
 

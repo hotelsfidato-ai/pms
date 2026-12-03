@@ -110,7 +110,7 @@ export function PaymentsPage() {
       <PageHeader
         title="Payments"
         description="Every receipt against a folio, newest first. Reversed receipts stay on the list."
-        actions={<ExportButtons screen="payments" rows={rows.data} columns={PAYMENT_EXPORT}
+        exports={<ExportButtons screen="payments" rows={rows.data} columns={PAYMENT_EXPORT}
           facts={[["Showing", "every receipt, newest first"]]} />}
       />
 
@@ -246,15 +246,13 @@ export function PropertyCityLedgerPage() {
         title="Company accounts"
         description={`What each company or booking site owes and paid, ${dateLong(PTD_FROM)} to ${dateLong(BUSINESS_DATE)}.`}
         badge={data ? <StatusPill tone={owed > 0 ? "warning" : "success"}>{money(owed)} owed</StatusPill> : undefined}
-        actions={<>
-          <ExportButtons screen="company-accounts" rows={data ? rows : undefined} columns={LEDGER_EXPORT}
-            facts={[["Period", `${dateLong(PTD_FROM)} to ${dateLong(BUSINESS_DATE)}`]]} />
-          {mayRecord && paid.data && (
-            <Button variant="primary" className="h-11" onClick={() => setRecording(true)}>
-              <Plus className="size-4" /> Record payment
-            </Button>
-          )}
-        </>}
+        primary={mayRecord && paid.data && (
+          <Button variant="primary" className="h-11" onClick={() => setRecording(true)}>
+            <Plus className="size-4" /> Record payment
+          </Button>
+        )}
+        exports={<ExportButtons screen="company-accounts" rows={data ? rows : undefined} columns={LEDGER_EXPORT}
+          facts={[["Period", `${dateLong(PTD_FROM)} to ${dateLong(BUSINESS_DATE)}`]]} />}
       />
       <Card>
         <DataTable<LedgerRow>
