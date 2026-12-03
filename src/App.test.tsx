@@ -441,7 +441,12 @@ describe("the module switches", () => {
        visible in a diff. The page only: the menu marks the services
        that are not built yet "Not built yet" (D27-87), and banquet is not
        one of them. */
-    expect(within(screen.getByRole("main")).queryByText(/not built yet/i)).toBeNull();
+    /* Since R30 the Settings page list sits inside main and marks Room systems;
+       the page is everything in main but that list. */
+    const main = screen.getByRole("main");
+    const list = within(main).queryByRole("navigation", { name: "Settings pages" });
+    const stale = within(main).queryAllByText(/not built yet/i).filter((el) => !list?.contains(el));
+    expect(stale).toEqual([]);
   });
 });
 
