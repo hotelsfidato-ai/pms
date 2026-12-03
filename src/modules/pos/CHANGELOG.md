@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · Phone fit: Close restaurant day's three steps (lane R32)
+
+**Asked for:** the owner, 2 December: "The mobile version is not translating."
+**Found:** at 375px the three step buttons read "Ove... What ..." - the number, the name and the hint did not fit a third of a phone.
+**Shipped:** `pages/DayEnd.tsx` `Steps`: below 640px the number circle and the hint are hidden; the names stand alone. Tablet and desktop (the Terminal's sizes) unchanged.
+**Proved:** `pettyCash`, `readStates`, `wave3` tests pass; the page opened at 375x812 (`.local/shots/day-end-*.png` in the lane copy).
+**Left open:** nothing.
+
 ## 2026-12-02 · Fidato Printer 1.2.0: the desk's A4 documents print in the app (lane W)
 
 **Asked for:** the owner, 2 December: "The printer app is not picking up the printer and it opens in the browser ... when the app is connected, it just needs to work."

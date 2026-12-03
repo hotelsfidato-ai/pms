@@ -56,6 +56,14 @@ export function DialogContent({
           "bg-white rounded-lg shadow-overlay border border-grey-200",
           "flex flex-col max-h-[calc(100vh-4rem)] motion-pop",
           DIALOG_SIZES[size],
+          /* A PHONE GETS A SHEET (R32, the owner's "the mobile version is not
+             translating", 2 December): below 768px every dialog rises from
+             the foot, full width, over the bar at the foot, with the safe
+             area under its buttons. Quick booking's own sheet, made one
+             dialog at a time, is now every dialog's. */
+          "max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0",
+          "max-md:w-full max-md:max-w-none max-md:rounded-b-none max-md:max-h-[92dvh]",
+          "max-md:pb-[env(safe-area-inset-bottom)]",
           className,
         )}
       >
@@ -81,7 +89,7 @@ export function DialogContent({
         <div className="px-5 py-4 overflow-y-auto scrollbar-quiet">{children}</div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-grey-200 bg-grey-50 rounded-b-lg shrink-0">
+          <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-grey-200 bg-grey-50 rounded-b-lg max-md:rounded-b-none shrink-0">
             {footer}
           </div>
         )}

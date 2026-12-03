@@ -476,6 +476,16 @@
   to { transform: translateX(-100%); }
 }
 
+@keyframes fidato-sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes fidato-sheet-out {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+
 /* Toasts rise out of their corner by their own height, and go back down. */
 @keyframes fidato-toast-in {
   from { opacity: 0; transform: translateY(100%); }
@@ -508,6 +518,17 @@
   }
   .motion-pop[data-state="closed"] {
     animation: fidato-pop-out var(--duration-quick) var(--ease-out);
+  }
+
+  /* On a phone the dialog is a sheet (Overlays.tsx): it rises from the foot
+     on the sheet curve and goes back down. */
+  @media (width < 48rem) {
+    .motion-pop[data-state="open"] {
+      animation: fidato-sheet-in var(--duration-slow) var(--ease-drawer);
+    }
+    .motion-pop[data-state="closed"] {
+      animation: fidato-sheet-out var(--duration-base) var(--ease-drawer);
+    }
   }
 
   /* Menus, popovers, tooltips: from the trigger Radix measured. A tooltip

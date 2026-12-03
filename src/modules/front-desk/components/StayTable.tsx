@@ -427,8 +427,10 @@ export function StayTable({
 
   return (
     <>
-      <div className="flex items-center gap-2 mb-3">
-        {showFilter && <div className="relative flex-1 max-w-xs">
+      {/* On a phone the search has the row to itself (R32): beside PDF,
+          Excel and the count it was 95px wide and read "Guest,". */}
+      <div className="flex items-center gap-2 mb-3 max-sm:flex-wrap">
+        {showFilter && <div className="relative flex-1 max-w-xs max-sm:basis-full max-sm:max-w-none">
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}

@@ -221,7 +221,7 @@ function Steps({ current, onPick, blockers }: {
             type="button"
             onClick={() => onPick(s.id)}
             className={cn(
-              "press-tile min-h-14 px-3.5 py-3 rounded-lg border text-left cursor-pointer",
+              "press-tile min-h-14 px-3.5 max-sm:px-3 py-3 rounded-lg border text-left cursor-pointer",
               active
                 ? "bg-ink-900 border-ink-900 text-white"
                 : "bg-white border-grey-300 hover:border-grey-400",
@@ -229,7 +229,9 @@ function Steps({ current, onPick, blockers }: {
           >
             <span className="flex items-center gap-2">
               <span className={cn(
-                "size-6 rounded-full grid place-items-center text-xs font-semibold shrink-0",
+                /* On a phone the three names alone (R32): with the number
+                   and the hint they were cut to "Ove..." and "What ...". */
+                "size-6 rounded-full grid place-items-center text-xs font-semibold shrink-0 max-sm:hidden",
                 active ? "bg-white/20" : "bg-grey-100 text-grey-600",
               )}>
                 {i + 1}
@@ -242,7 +244,7 @@ function Steps({ current, onPick, blockers }: {
                   )}
                 </span>
                 <span className={cn(
-                  "block text-xs truncate",
+                  "block text-xs truncate max-sm:hidden",
                   active ? "text-white/70" : "text-grey-500",
                 )}>
                   {s.hint}

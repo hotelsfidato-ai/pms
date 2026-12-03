@@ -408,7 +408,7 @@ function ReportCard({
             }}
             aria-label={starred ? `Unstar ${report.title}` : `Star ${report.title}`}
             aria-pressed={starred}
-            className="p-2 -m-2 rounded-full text-grey-400 hover:text-brand-yellow transition-colors duration-150 shrink-0"
+            className="p-2 -m-2 pointer-coarse:p-3.5 pointer-coarse:-m-3.5 rounded-full text-grey-400 hover:text-brand-yellow transition-colors duration-150 shrink-0"
           >
             <Star className={cn("size-4", starred && "fill-brand-yellow text-brand-yellow")} />
           </button>

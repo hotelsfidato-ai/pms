@@ -69,6 +69,9 @@ export function Checkbox({
       disabled={disabled}
       className={cn(
         "size-4 shrink-0 rounded-xs border border-grey-300 bg-white",
+        /* 44px under a finger (R32): an invisible ring round the 16px box
+           takes the tap; the box itself does not grow. */
+        "relative pointer-coarse:before:absolute pointer-coarse:before:-inset-3.5",
         "transition-colors duration-150 ease-out",
         "hover:border-grey-400",
         "data-[state=checked]:bg-brand-orange data-[state=checked]:border-brand-orange",
@@ -111,6 +114,7 @@ export function Switch({
       disabled={disabled}
       className={cn(
         "relative h-5 w-9 shrink-0 rounded-full bg-grey-300",
+        "pointer-coarse:before:absolute pointer-coarse:before:-inset-x-1 pointer-coarse:before:-inset-y-3",
         "transition-colors duration-150 ease-out",
         "data-[state=checked]:bg-success",
         "disabled:opacity-50 disabled:cursor-not-allowed",
