@@ -130,6 +130,9 @@ async function invoiceableStay(): Promise<string> {
         where r.hotel_id = $1
           and fp.category not in ('payment','refund')
           and not exists (select 1 from invoices i where i.folio_id = f.id)
+          /* One bill only, as keptCopies: a split stay (Bill to company,
+             292) is invoiced one named bill at a time. */
+          and (select count(*) from folios o where o.reservation_id = r.id) = 1
         group by r.id
         having sum(fp.amount) > 0
         limit 1`,

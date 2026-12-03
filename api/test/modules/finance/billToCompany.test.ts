@@ -268,6 +268,8 @@ describe("changing it on a booking (292)", () => {
     const inHouse = await put(stay, { companyId: company, btcType: "room" });
     expect(inHouse.status).toBe(409);
     expect(await reasonOf(inHouse)).toMatch(/is in the house/);
+    /* Out of the house again: other files take "any checked-in 5EL stay". */
+    await sql("update reservations set status = 'confirmed' where id = $1", [stay]);
 
     const siteStay = await book("Site edit", { bookingSourceId: site });
     expect(await reasonOf(await put(siteStay, { companyId: company, btcType: "room" })))
