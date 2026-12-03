@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · Phone fit: the stay lists' search row (lane R32)
+
+**Asked for:** the owner, 2 December: "The mobile version is not translating."
+**Found:** on Arrivals, In house, Walk-ins and Folios at 375px the search box shared its row with PDF, Excel and the count, was 95px wide and read "Guest,".
+**Shipped:** `components/StayTable.tsx`: below 640px the row wraps and the search takes the whole first line.
+**Proved:** `front-desk.test.tsx` (16) and `wave3Front.test.tsx` pass; Arrivals at 375x812 (`.local/shots/arrivals-*.png` in the lane copy).
+**Left open:** nothing.
+
 ## 2026-12-02 · The check-in's ID: Photo or scan, or the number (lane V)
 
 **Shipped:** the check-in's ID offers "Photo or scan" (first where the hotel keeps ID photos) or "Type the number" for an Indian guest; the booker's photo or scan kept on the stay stands in for the number (the server's `express-check-in` answer says `idPhoto`). A foreign guest's numbers stay typed, their scan beside them. The server's check-in refuses by `idAtCheckInProblem` (api/src/validate.ts), the screen's rule, and notes "ID by photo or scan - <type>" on the stay. **Proved:** `idScanCheckIn.test.tsx` (5), `api/test/idScanCheckIn.test.ts` (6), `deskChecks`/`identity` API tests. **Commits:** branch dec02/id-scans.
