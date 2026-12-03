@@ -13,7 +13,7 @@ Work that touches the core or several services still goes in the root
 
 ## 2026-12-03 · One page shape (lane R31)
 
-**Shipped:** Equipment register: CSV and Import, then Add an item, then PDF and Excel (was PDF and Excel first). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
+**Shipped:** Equipment register: Import, then Add an item, then PDF, Excel and CSV together in the export place (was PDF and Excel, CSV, Import, Add an item). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.
 
 ---
 
