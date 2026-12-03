@@ -32,6 +32,10 @@ export function CardHeader({
     <div
       className={cn(
         "flex items-start justify-between gap-4 px-4 py-3.5 border-b border-grey-200",
+        /* On a phone the actions go under the heading when both do not fit,
+           and wrap among themselves: they ran off the card's edge and over
+           the heading (Spa set-up, R32). */
+        "max-md:flex-wrap max-md:gap-y-3",
         className,
       )}
       {...props}
@@ -42,7 +46,7 @@ export function CardHeader({
           {description && <p className="text-sm text-grey-500 mt-0.5">{description}</p>}
         </div>
       )}
-      {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+      {actions && <div className="flex items-center gap-2 shrink-0 max-md:shrink max-md:min-w-0 max-md:flex-wrap">{actions}</div>}
     </div>
   );
 }

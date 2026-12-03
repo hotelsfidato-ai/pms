@@ -113,3 +113,41 @@ describe("tabular figures", () => {
     expect(block).not.toContain("font-feature-settings");
   });
 });
+
+/* R32, phone fit (the owner, 2 December: "the mobile version is not
+   translating"). The kit does it once, so every screen inherits it. */
+describe("on a phone", () => {
+  it("a dialog is a sheet from the foot below 768px", async () => {
+    render(<Harness />);
+    await pause();
+    const cls = screen.getByRole("dialog").className;
+    for (const c of ["max-md:bottom-0", "max-md:top-auto", "max-md:w-full", "max-md:translate-y-0", "max-md:rounded-b-none"]) {
+      expect(cls).toContain(c);
+    }
+  });
+
+  it("the sheet rises from the foot, only there", () => {
+    const theme = readFileSync("src/styles/theme.css", "utf8");
+    expect(theme).toMatch(/@media \(width < 48rem\)\s*\{\s*\.motion-pop\[data-state="open"\]\s*\{\s*animation: fidato-sheet-in/);
+    expect(theme).toContain("@keyframes fidato-sheet-in");
+  });
+
+  it("a message sits above the bar at the foot", () => {
+    const toast = readFileSync("src/components/ui/Toast.tsx", "utf8");
+    expect(toast).toContain("max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))]");
+  });
+
+  it("a tick box and a switch take a 44px tap", () => {
+    const misc = readFileSync("src/components/ui/Misc.tsx", "utf8");
+    expect(misc).toContain("pointer-coarse:before:-inset-3.5");
+    expect(misc).toContain("pointer-coarse:before:-inset-y-3");
+  });
+
+  it("a card's actions go under its heading instead of off the card", async () => {
+    const { CardHeader } = await import("./Card");
+    const { container } = render(<CardHeader title="Treatments" actions={<button type="button">Add</button>} />);
+    const header = container.firstElementChild!;
+    expect(header.className).toContain("max-md:flex-wrap");
+    expect(header.lastElementChild!.className).toContain("max-md:flex-wrap");
+  });
+});
