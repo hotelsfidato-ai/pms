@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import App from "@/App";
+import { mayReach } from "@/components/app/navigation";
 import { go, startSignedIn, signedIn, AGRA_HOTEL } from "@/test/app";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -77,9 +78,9 @@ describe("CRS bookings", () => {
     await waitFor(() => expect(control.done).toEqual(["crsDocA1"]));
   });
 
-  it("shows the connection card to an administrator and not to the desk", async () => {
+  it("shows the connection to an administrator in Settings (R30), and not to the desk", async () => {
     as("admin");
-    go("/h/CR2/crs-bookings");
+    go("/settings/connections/crs");
     const { unmount } = render(<App />);
     expect(await screen.findByText("Connection to the CRS")).toBeTruthy();
     /* D27-275 (1): a CRS room type has no address of its own; its id is read
@@ -92,6 +93,8 @@ describe("CRS bookings", () => {
     render(<App />);
     expect((await screen.findAllByText(/The CRS dates are now/)).length).toBeGreaterThan(0);
     expect(screen.queryByText("Connection to the CRS")).toBeNull();
+    expect(mayReach("front_desk", "/settings/connections/crs")).toBe(false);
+    expect(mayReach("gm", "/settings/connections/crs")).toBe(false);
   });
 
   it("says nothing is read while the CRS login is missing", async () => {

@@ -8,6 +8,10 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · Booking sources in Settings (lane R30)
+
+**Shipped:** Booking sources is a Settings page, Lists → Booking sources (`sources.settings.ts`); /h/:code/booking-sources sends whoever has Settings there and stays for the Revenue Manager and the Accountant.
+
 ## 2026-12-02 · The ID's two ways (lane V)
 
 **Shipped:** `GuestIdFields` takes `photo` (the hotel keeps photos, the booker's is kept, the boxes to add it) and shows "Photo or scan" / "Type the number" for an Indian guest; `guestIdState(id, today, photo)` asks `idAtCheckInProblem` from api/src/validate.ts - the server's own rule; `guestIdPayload(id, photoKept)` sends the type alone by a photo. **Proved:** `front-desk/idScanCheckIn.test.tsx` ("the one rule"). **Commits:** branch dec02/id-scans.

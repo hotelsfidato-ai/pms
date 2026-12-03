@@ -1,6 +1,7 @@
 import { Route } from "react-router";
 import { PropertyScope } from "@/components/app/PropertyScope";
 import { RequireAccess } from "@/components/app/RequireAccess";
+import { ToConsole } from "@/components/app/ToConsole";
 import ChannelManagerPage from "@/modules/channel-manager/pages/ChannelManager";
 
 /* The channel manager's status page — under Distribution, marked "Not built
@@ -19,9 +20,12 @@ export const routes = (
       element={
         <>
           <PropertyScope />
-          <RequireAccess path="/h/:code/channels" resource="integration">
-            <ChannelManagerPage />
-          </RequireAccess>
+          {/* In Settings since R30 (channels.settings.ts). */}
+          <ToConsole page="/settings/connections/channels">
+            <RequireAccess path="/h/:code/channels" resource="integration">
+              <ChannelManagerPage />
+            </RequireAccess>
+          </ToConsole>
         </>
       }
     />

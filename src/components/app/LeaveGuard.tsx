@@ -17,7 +17,9 @@ import { Button, Dialog, DialogContent } from "@/components/ui";
    caught instead, as wave 1 did.
    ══════════════════════════════════════════════════════════════════ */
 
-export function LeaveGuard({ when }: { when: boolean }) {
+/** `what`: what is lost, in the question (a booking's words by default; a
+    Settings page says its own, SettingsSave). */
+export function LeaveGuard({ when, what = "What you typed in this booking is lost." }: { when: boolean; what?: string }) {
   const dataRouter = useContext(UNSAFE_DataRouterContext) !== null;
   useEffect(() => {
     if (!when) return;
@@ -25,14 +27,15 @@ export function LeaveGuard({ when }: { when: boolean }) {
     window.addEventListener("beforeunload", onUnload);
     return () => window.removeEventListener("beforeunload", onUnload);
   }, [when]);
-  return dataRouter ? <BlockerGuard when={when} /> : <LinkGuard when={when} />;
+  return dataRouter ? <BlockerGuard when={when} what={what} /> : <LinkGuard when={when} what={what} />;
 }
 
-function BlockerGuard({ when }: { when: boolean }) {
+function BlockerGuard({ when, what }: { when: boolean; what: string }) {
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     when && currentLocation.pathname !== nextLocation.pathname);
   return (
     <Ask
+      what={what}
       open={blocker.state === "blocked"}
       onStay={() => blocker.reset?.()}
       onLeave={() => blocker.proceed?.()}
@@ -40,7 +43,7 @@ function BlockerGuard({ when }: { when: boolean }) {
   );
 }
 
-function LinkGuard({ when }: { when: boolean }) {
+function LinkGuard({ when, what }: { when: boolean; what: string }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
@@ -73,15 +76,15 @@ function LinkGuard({ when }: { when: boolean }) {
     else if (a) navigate(a.pathname + a.search + a.hash);
   };
 
-  return <Ask open={asking} onStay={() => setAsking(false)} onLeave={leave} />;
+  return <Ask what={what} open={asking} onStay={() => setAsking(false)} onLeave={leave} />;
 }
 
-function Ask({ open, onStay, onLeave }: { open: boolean; onStay: () => void; onLeave: () => void }) {
+function Ask({ what, open, onStay, onLeave }: { what: string; open: boolean; onStay: () => void; onLeave: () => void }) {
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onStay(); }}>
       <DialogContent
         title="Leave without saving?"
-        description="What you typed in this booking is lost."
+        description={what}
         size="sm"
         footer={
           <>

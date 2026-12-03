@@ -1,6 +1,7 @@
 import { Route } from "react-router";
 import { PropertyScope } from "@/components/app/PropertyScope";
 import { RequireAccess } from "@/components/app/RequireAccess";
+import { ToConsole } from "@/components/app/ToConsole";
 import { GuestsPage, CompaniesPage } from "@/modules/guests/pages/Guests";
 import BookingSourcesPage from "@/modules/guests/pages/BookingSources";
 import FormCPage from "@/modules/guests/pages/FormC";
@@ -15,7 +16,8 @@ export const routes = (
         commission is this property's — the screen says so. */}
     <Route
       path="/h/:code/booking-sources"
-      element={<><PropertyScope /><BookingSourcesPage /></>}
+      element={<><PropertyScope />
+        <ToConsole page="/settings/lists/booking-sources"><BookingSourcesPage /></ToConsole></>}
     />
     <Route
       path="/h/:code/form-c"

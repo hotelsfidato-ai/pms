@@ -4,7 +4,6 @@ import { useParams } from "react-router";
 import { Network, Plus, Trash2 } from "lucide-react";
 import { dateShort, dateTime } from "@/lib/format";
 import { ApiError } from "@/lib/api";
-import { useRole } from "@/lib/session";
 import {
   Page, PageHeader, Card, CardHeader, CardBody, Skeleton, EmptyState, ErrorState,
   DataTable, StatusPill, Button, Field, Input, NativeSelect, Switch, fieldProps, toast,
@@ -15,6 +14,7 @@ import {
   type CrsBooking, type CrsBookings, type CrsSetup,
 } from "@/modules/crs/data/crs";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
+import { SettingsSave } from "@/components/app/SettingsSave";
 
 /* ══════════════════════════════════════════════════════════════════
    CRS BOOKINGS (D27-168, D27-171)
@@ -25,9 +25,9 @@ import { ExportButtons, type ExportColumn } from "@/modules/reports";
    Done; nothing is applied by itself. What the CRS's register was told
    (confirmed, refused, full) is shown once it was.
 
-   The owner and an administrator also see the mapping: the property's
-   CRS id, the source its bookings are filed under, each CRS room type's
-   match here, and the switch.
+   The mapping - the property's CRS id, the source its bookings are filed
+   under, each CRS room type's match here, and the switch - is the owner's
+   and an administrator's, in Settings → CRS connection (R30).
    ══════════════════════════════════════════════════════════════════ */
 
 const OUTCOME: Record<string, { words: string; tone: Tone }> = {
@@ -92,7 +92,8 @@ function Connection({ c }: { c: CrsBookings["connection"] }) {
   );
 }
 
-function Setup({ code }: { code: string }) {
+/** The connection's form: Settings → CRS connection's page (R30). */
+export function Setup({ code }: { code: string }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["crs-setup", code], queryFn: () => getCrsSetup(code) });
   const [form, setForm] = useState<{
@@ -100,16 +101,15 @@ function Setup({ code }: { code: string }) {
     roomTypes: Array<{ crsRoomTypeId: string; roomTypeId: string }>;
   } | null>(null);
 
+  const saved = q.data && {
+    crsHotelId: q.data.crsHotelId ?? "",
+    bookingSourceId: q.data.bookingSourceId ?? "",
+    isOn: q.data.isOn,
+    roomTypes: q.data.roomTypes,
+  };
   useEffect(() => {
-    if (q.data && form === null) {
-      setForm({
-        crsHotelId: q.data.crsHotelId ?? "",
-        bookingSourceId: q.data.bookingSourceId ?? "",
-        isOn: q.data.isOn,
-        roomTypes: q.data.roomTypes,
-      });
-    }
-  }, [q.data, form]);
+    if (saved && form === null) setForm(saved);
+  }, [saved, form]);
 
   const save = useMutation({
     mutationFn: () => saveCrsSetup(code, form!),
@@ -133,6 +133,7 @@ function Setup({ code }: { code: string }) {
     set({ roomTypes: form.roomTypes.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
 
   return (
+    <>
     <Card className="mb-5">
       <CardHeader
         title="Connection to the CRS"
@@ -203,19 +204,16 @@ function Setup({ code }: { code: string }) {
             : "No service account to read as yet: it is set up at go-live, and nothing is read until it is."}
         </p>
 
-        <div>
-          <Button variant="primary" onClick={() => save.mutate()} disabled={save.isPending}>
-            Save the connection
-          </Button>
-        </div>
       </CardBody>
     </Card>
+    <SettingsSave dirty={JSON.stringify(form) !== JSON.stringify(saved)} saving={save.isPending}
+      onSave={() => save.mutate()} label="Save the connection" />
+    </>
   );
 }
 
 export default function CrsBookingsPage() {
   const { code = "" } = useParams<{ code: string }>();
-  const role = useRole();
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["crs-bookings", code],
@@ -323,7 +321,6 @@ export default function CrsBookingsPage() {
       <PageHeader title="CRS bookings"
         description="Bookings the CRS sold for this hotel, and what became of each"
         actions={<ExportButtons screen="crs-bookings" rows={q.data?.bookings} columns={CRS_EXPORT} />} />
-      {(role === "owner" || role === "admin") && <Setup code={code} />}
       {q.data && <Connection c={q.data.connection} />}
       {body}
     </Page>

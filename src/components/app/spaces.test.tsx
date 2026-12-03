@@ -94,12 +94,21 @@ describe("each space's menu", () => {
     const people = owner.find((s) => s.label === "People and security")!.items;
     expect(people.map((i) => i.label)).toEqual(
       ["People", "Roles and permissions", "Audit log", "Activity", "Sign-ins and devices", "Signing in"]);
-    /* A link to another place's screen is marked with it and keeps its address;
-       Rates is Setup's own since 2 December, so it does not leave. */
+    /* R30: every setup screen is a console page, the moved ones once (their
+       old entries gone for whoever opens the page), and nothing leaves for
+       another place: the day's screens (Guest messages) are their own place's. */
     const all = owner.flatMap((s) => s.items);
-    expect(all.find((i) => i.label === "Rates")).toMatchObject({ to: "/h/5EL/rates" });
-    expect(all.find((i) => i.label === "Rates")!.leaves).toBeUndefined();
-    expect(all.find((i) => i.label === "Guest messages")!.leaves).toBe("front");
+    expect(all.filter((i) => i.label === "Rates")).toEqual([expect.objectContaining({ to: "/settings/rates/rates" })]);
+    expect(all.filter((i) => i.label === "People")).toEqual([expect.objectContaining({ to: "/settings/people/people" })]);
+    expect(all.filter((i) => i.leaves)).toEqual([]);
+    expect(all.find((i) => i.label === "Guest messages")).toBeUndefined();
+    expect(flatNavigationFor("owner", "5EL", ALL_ON).map((i) => i.to))
+      .not.toEqual(expect.arrayContaining(["/h/5EL/rates", "/people", "/admin/integrations"]));
+    /* The Hotel Manager has no Settings: Rates and People stay at their old addresses. */
+    expect(labels("hotel_manager", "settings")).toEqual(expect.arrayContaining(["Rates", "People"]));
+    expect(sidebarFor("hotel_manager", "5EL", ALL_ON, "settings").flatMap((s) => s.items.map((i) => i.to)))
+      .toEqual(expect.arrayContaining(["/h/5EL/rates", "/people"]));
+    expect(mayReach("hotel_manager", "/settings/people/people")).toBe(false);
     const roomTypes = owner.find((s) => s.label === "Rooms")!.items[0]!;
     expect(roomTypes).toMatchObject({ to: "/settings/rooms/room-types" });   // P3 took it over (D27-258)
     expect(owner.flatMap((s) => s.items).find((i) => i.label === "Taxes"))
@@ -178,6 +187,63 @@ describe("the addresses", () => {
   ])("sends Settings' old %s to %s", async (from, to) => {
     as("group-admin");
     await lands(from, to);
+  });
+
+  /* R30: each setup screen moved into the console; its old address sends
+     whoever may open the page there (ToConsole). */
+  it.each([
+    ["/h/5EL/rates", "/settings/rates/rates"],
+    ["/h/5EL/cancellation-terms", "/settings/property/cancellation-terms"],
+    ["/h/5EL/booking-sources", "/settings/lists/booking-sources"],
+    ["/h/5EL/channels", "/settings/connections/channels"],
+    ["/people", "/settings/people/people"],
+    ["/admin/integrations", "/settings/connections/integrations"],
+    ["/admin/system-health", "/settings/connections/system-health"],
+  ])("sends the moved-in %s to %s", async (from, to) => {
+    as("group-admin");
+    await lands(from, to);
+  });
+
+  it("keeps People at /people for the Hotel Manager, who has no Settings", async () => {
+    as("hotel_manager");
+    go("/people");
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: "People" }, { timeout: 10000 })).toBeTruthy();
+    expect(window.location.pathname).toBe("/people");
+  });
+
+  it("draws every console page in one shape: the section list, its search, the open page marked", async () => {
+    as("group-admin");
+    go("/settings/rates/taxes");
+    render(<App />);
+    const list = await screen.findByRole("navigation", { name: "Settings pages" }, { timeout: 10000 });
+    expect(within(list).getByRole("link", { name: "Taxes" }).getAttribute("aria-current")).toBe("page");
+    expect(within(list).getAllByRole("heading", { level: 2 }).map((h) => h.textContent))
+      .toEqual(expect.arrayContaining(["Property", "Rates and tax", "Modules and connections"]));
+    const find = within(list).getByRole("searchbox", { name: "Find a setting" });
+    fireEvent.change(find, { target: { value: "GSTIN" } });
+    expect(within(list).getAllByRole("link").map((a) => a.textContent)).toContain("Profile");
+    expect(within(list).queryByRole("link", { name: "Taxes" })).toBeNull();
+    fireEvent.change(find, { target: { value: "nothing like this" } });
+    expect(within(list).getByText("No setting called that.")).toBeTruthy();
+    /* The rail keeps only the way back: the list is the console's. */
+    const rail = screen.getAllByRole("complementary")[0]!;
+    expect(within(rail).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/"]);
+  });
+
+  it("on a phone, /settings is the list, and a page opens under a way back to it", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(max-width: 767px)", addEventListener() {}, removeEventListener() {},
+    }));
+    as("group-admin");
+    go("/settings");
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Settings" }, { timeout: 10000 })).toBeTruthy();
+    const list = screen.getByRole("navigation", { name: "Settings pages" });
+    expect(window.location.pathname).toBe("/settings");
+    fireEvent.click(within(list).getByRole("link", { name: "Taxes" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Taxes" }, { timeout: 10000 })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All settings" }).getAttribute("href")).toBe("/settings");
   });
 
   it("opens a console page, and sends the GM from one they may not see to their first", async () => {

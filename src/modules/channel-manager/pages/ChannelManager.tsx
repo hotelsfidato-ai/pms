@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router";
 import { Page, PageHeader, Card, CardBody, IconChip } from "@/components/ui";
 import { listBookingSources } from "@/modules/guests";
 import { useRole } from "@/lib/session";
+import { useUi } from "@/lib/ui";
 import { setsUpSu } from "../data/suRoles";
 import { suChannelName } from "../data/suChannels";
 import { SuSetup, ChannelBookings } from "../components/SuSetup";
@@ -61,7 +62,9 @@ const NEEDS = [
 ];
 
 export default function ChannelManagerPage() {
-  const { code } = useParams<{ code: string }>();
+  /* In Settings since R30: the hotel is the top bar's there. */
+  const topBar = useUi((s) => s.hotelId);
+  const code = useParams<{ code: string }>().code ?? topBar;
   const maySetUp = setsUpSu(useRole());
 
   const sources = useQuery({

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
-import { Check, ChevronDown, Compass, KeyRound, LogOut, ShieldCheck } from "lucide-react";
+import { Check, ChevronDown, Compass, KeyRound, LogOut, Settings, ShieldCheck } from "lucide-react";
 import { TwoStepDialog } from "@/modules/admin";
 import { cn } from "@/lib/cn";
 import {
@@ -17,7 +17,7 @@ import { ROLE_LABELS, type Role } from "@/lib/permissions";
 import { isTestHotel, plainName } from "@/lib/testHotel";
 import { START_HERE } from "./startHereCards";
 import { TestTag } from "./TestHotel";
-import { entryFor, flatNavigationFor, navItemFor, workingHomeFor } from "./navigation";
+import { entryFor, flatNavigationFor, mayReach, navItemFor, workingHomeFor } from "./navigation";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuItem, Avatar,
@@ -302,6 +302,16 @@ export function AccountMenu() {
         )}
 
         <DropdownMenuSeparator />
+
+        {/* eZee's way in to its Configuration (R30), beside the top bar's. */}
+        {mayReach(role, "/settings") && (
+          <DropdownMenuItem onSelect={() => navigate("/settings")} data-account-settings>
+            <span className="flex items-center gap-2 text-ink-900">
+              <Settings className="size-4 text-grey-400" />
+              Settings
+            </span>
+          </DropdownMenuItem>
+        )}
 
         {canBringBack && (
           <DropdownMenuItem onSelect={() => void bringBack()} data-start-here-back>

@@ -903,7 +903,11 @@ describe("D27-255 - sign-ins and devices", () => {
 describe("D27-255 - People and security in the Settings console", () => {
   it("registers roles, the audit log, activity and devices, devices for the owner and an Admin only", () => {
     expect(peoplePages.map((p) => `${p.group}/${p.slug}`))
-      .toEqual(["people/roles", "people/audit-log", "people/activity", "people/devices"]);
+      .toEqual(["people/people", "people/roles", "people/audit-log", "people/activity", "people/devices",
+        /* R30: moved in, each naming its old address. */
+        "connections/integrations", "connections/system-health"]);
+    expect(peoplePages.filter((p) => p.replaces).map((p) => p.replaces))
+      .toEqual(["/people", "/admin/integrations", "/admin/system-health"]);
     expect(consoleProblems(peoplePages)).toEqual([]);
     const devices = peoplePages.find((p) => p.slug === "devices")!;
     expect(["owner", "admin", "gm", "front_desk"].map((r) => devices.canSee!(r as Role)))

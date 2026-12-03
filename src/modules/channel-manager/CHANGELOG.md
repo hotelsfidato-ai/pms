@@ -13,6 +13,10 @@ the server's settings and the hotel is switched on.**
 
 ---
 
+## 2026-12-03 · In Settings (lane R30)
+
+**Shipped:** Channel manager is a Settings page, Modules and connections → Channel manager (`channels.settings.ts`); /h/:code/channels sends there (`ToConsole`). The page takes the top bar's hotel where the address names none.
+
 ## 2026-12-02 · A hidden hotel does nothing on its own (release 27, lane T)
 
 See `src/modules/admin/CHANGELOG.md`, 2026-12-02.

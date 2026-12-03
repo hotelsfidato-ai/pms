@@ -38,11 +38,11 @@ export const MODULE_GROUPS: readonly { title: string; line: string; modules: rea
       { module: "wake_up_calls", label: "Wake-up calls",
         note: "The desk sets them; guests ask from their own page. Off, the screen goes and the guest's page offers none." },
       { module: "lost_property", label: "Lost property",
-        note: "What was found, where it is kept, and to whom it went back." },
+        note: "What was found, where it is kept, and to whom it went back. Off, the screen goes and the API refuses it." },
       { module: "guest_requests", label: "Guest requests",
-        note: "Towels, room service, something broken - each to the team that does it." },
+        note: "Towels, room service, something broken - each to the team that does it. Off, the screen goes and the API refuses it." },
       { module: "work_orders", label: "Work orders",
-        note: "Repairs and maintenance, from reported to done." },
+        note: "Repairs and maintenance, from reported to done. Off, the screen goes and the API refuses it." },
       { module: "checklists", label: "Checklists",
         note: "A room's cleaning and inspection ticked item by item. Off, rooms are marked by a tap again." },
       { module: "feedback_survey", label: "Feedback survey",
@@ -102,7 +102,7 @@ export const MODULE_GROUPS: readonly { title: string; line: string; modules: rea
         note: "Bill a booking to a company, with its GSTIN; and the guest's own company name, GSTIN and address. " +
           "Off, every new booking is billed to the guest and those three fields are not shown." },
       { module: "booking_notes", label: "Notes section",
-        note: "A note kept on the booking." },
+        note: "A note kept on the booking. Off, New booking does not show the section." },
     ],
   },
 ];

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Button, Card, CardBody, Field, Page, PageHeader, ReadFailed, Switch, Textarea, fieldProps, toast,
+  Card, CardBody, Field, Page, PageHeader, ReadFailed, Switch, Textarea, fieldProps, toast,
 } from "@/components/ui";
+import { SettingsSave } from "@/components/app/SettingsSave";
 import { useUi } from "@/lib/ui";
 import { getReportEmails, setReportEmails } from "../data/settings";
 
@@ -27,9 +28,11 @@ export default function DailyReportEmails() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["report-emails", hotel], queryFn: () => getReportEmails(hotel), enabled: !!hotel });
   const [draft, setDraft] = useState<Draft>({});
+  const saved = (data = q.data): Draft =>
+    Object.fromEntries((data?.reports ?? []).map((r) => [r.key, { isOn: r.isOn, text: r.addresses.join("\n") }]));
   useEffect(() => {
-    if (q.data) setDraft(Object.fromEntries(q.data.reports.map((r) => [r.key, { isOn: r.isOn, text: r.addresses.join("\n") }])));
-  }, [q.data]);
+    if (q.data) setDraft(saved(q.data));
+  }, [q.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const change = (key: string, part: Partial<Draft[string]>) =>
     setDraft((d) => ({ ...d, [key]: { ...d[key]!, ...part } }));
   const save = useMutation({
@@ -84,10 +87,11 @@ export default function DailyReportEmails() {
               );
             })}
           </ul>
-          <div className="px-4 py-3 border-t border-grey-100">
-            <Button loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
-          </div>
         </Card>
+      )}
+      {q.data && (
+        <SettingsSave dirty={JSON.stringify(draft) !== JSON.stringify(saved())} saving={save.isPending}
+          onSave={() => save.mutate()} />
       )}
     </Page>
   );
