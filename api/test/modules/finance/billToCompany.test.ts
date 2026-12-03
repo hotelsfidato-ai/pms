@@ -184,6 +184,11 @@ describe("check-out with both bills, and their two invoices (292)", () => {
   it("the guest pays theirs, the company's goes to the city ledger, each invoiced to its own", async () => {
     const stay = await book("Out", { companyId: company, btcType: "room" });
     await chargeEverything(stay);
+    /* A room, as check-in gives one: a departed guest without one breaks the
+       lists that print it (FD-17's test). */
+    const [room] = await sql<{ number: string }>(
+      "select number from rooms where hotel_id = $1 and room_type_id = $2 order by number desc limit 1", [hotelId, typeId]);
+    expect((await call("POST", `/stays/${stay}/assign`, { roomNumber: room!.number })).status).toBe(200);
     await sql("update reservations set status = 'checked_in' where id = $1", [stay]);
     const folios = await sql<{ id: string; bill_to: string; owed: string }>(
       `select f.id::text, f.bill_to, app.folio_balance(f.id)::text as owed
@@ -224,6 +229,14 @@ describe("check-out with both bills, and their two invoices (292)", () => {
       `select 1 from app.guest_invoices_owed(3, $1) o join invoices i on i.id = o.invoice_id where i.number = $2`,
       [hotelId, issued["company"]]);
     expect(owedOut).toEqual([]);
+
+    /* The demo hotel's receipts total is calibrated (businessDate.test): this
+       test's two payments are reversed, the ledger's only undo. */
+    await sql(`insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount,
+                                           reverses_id, source_type)
+               select p.hotel_id, p.folio_id, p.business_date, p.category, 'BTC test undo', -p.amount, p.id, 'correction'
+                 from folio_postings p join folios f on f.id = p.folio_id
+                where f.reservation_id = $1 and p.category = 'payment' and p.reverses_id is null`, [stay]);
   });
 });
 
