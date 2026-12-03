@@ -20,7 +20,7 @@
     <li>The window <span class="ui">Check … out?</span> asks you to be sure (A5.4). Click <span class="ui">Check out</span> again.</li>
     <li>Depending on the date and the hour, the window may first ask why the guest is leaving late (A5.5) or early (A5.6).</li>
   </ol>
-  <p>When it is done, a message says <span class="msg">“A5 Test Rane checked out”</span> (the guest's name) with <span class="msg">“Room 303 is now dirty and on housekeeping's board.”</span> The panel stays open on the bill, and the guest's tax invoice is issued and printed by itself, two copies, unless the hotel has chosen otherwise (A5.9).</p>
+  <p>When it is done, a message says <span class="msg">“A5 Test Rane checked out”</span> (the guest's name) with <span class="msg">“Room 303 is now dirty and on housekeeping's board.”</span> The panel stays open on the bill, and the guest's tax invoice is issued and printed by itself, one copy (the guest's original), unless the hotel has chosen otherwise (A5.9).</p>
 
   <figure class="shot" id="fig-A5-01">
     <img src="img/A1-T16.png" alt="The stay panel of a guest in the house: the orange Settle and check out, Print registration card, the Room line 205 Superior, and Charged, Paid and Due at the foot">
@@ -369,7 +369,7 @@
   <h2 id="a5-9"><span class="n">A5.9</span>After check-out: the tax invoice</h2>
   <p>The proforma bill is not the tax invoice. Once the guest has left and the bill is settled, the numbered GST invoice is issued. What Check out does with it is the hotel's choice, on Settings › Front desk rules (A17.11):</p>
   <ul>
-    <li><b>Issue it and print it, by itself</b> (the hotel starts on this). Check out issues the invoice and opens the print window with it, in two copies: <span class="msg">“ORIGINAL FOR RECIPIENT”</span> for the guest and <span class="msg">“DUPLICATE FOR SUPPLIER”</span> for the hotel's file. Choose the desk's printer and print. A hotel may choose one copy.</li>
+    <li><b>Issue it and print it, by itself</b> (the hotel starts on this). Check out issues the invoice and opens the print window with it, in the copies the hotel prints at check-out (Settings › Documents, A17.4): <b>one</b>, <span class="msg">“ORIGINAL FOR RECIPIENT”</span>, for the guest (the hotel starts on this, the owner 3 December), or two, with <span class="msg">“DUPLICATE FOR SUPPLIER”</span> for the hotel's file. Choose the desk's printer and print. The invoice's own <span class="ui">Print</span> prints both later (A4).</li>
     <li><b>Offer an Issue tax invoice button</b>: the bill shows <span class="ui">Issue tax invoice</span> where Check out was, and nothing is issued until it is clicked.</li>
     <li><b>Nothing at check-out</b>: the bill says <span class="msg">“Not issued yet: this hotel issues the tax invoice on Invoices.”</span></li>
   </ul>
@@ -377,8 +377,8 @@
   <h3>At the desk, right after check-out (the hotel starts on this)</h3>
   <ol class="steps">
     <li>Check the guest out (A5.1). The panel stays open on the bill and says <span class="msg">“Issuing and printing the tax invoice…”</span> for a moment.</li>
-    <li>The print window opens with the invoice: the original and the duplicate, one after the other. Choose the desk's printer and click <span class="ui">Print</span>. It prints on the printer the computer already uses, on A4; nothing is set up for it in the PMS. In the Fidato Printer app there is no print window: both copies go straight to its A4 printer (A8.10).</li>
-    <li>Under <span class="ui">Tax invoice</span> the bill now shows <span class="ui">Print or send</span> with the invoice's number, for example <span class="ui">Print or send 5EL/2026-27/00004</span>, and the orange <span class="ui">Print again</span>. If the printer missed it, click <span class="ui">Print again</span>. To give it as a file, click <span class="ui">Print or send</span> and then <span class="ui">Send invoice</span> (A10.7), or choose <span class="ui">Save as PDF</span> in the print window.</li>
+    <li>The print window opens with the invoice: the original (and the duplicate after it, where the hotel prints two). Choose the desk's printer and click <span class="ui">Print</span>. It prints on the printer the computer already uses, on A4; nothing is set up for it in the PMS. In the Fidato Printer app there is no print window: the copies go straight to its A4 printer (A8.10).</li>
+    <li>Under <span class="ui">Tax invoice</span> the bill now shows <span class="ui">Print or send</span> with the invoice's number, for example <span class="ui">Print or send 5EL/2026-27/00004</span>, and the orange <span class="ui">Print again</span>. If the printer missed it, click <span class="ui">Print again</span>. To give it as a file, click <span class="ui">Save PDF</span> under it: the same PDF the guest is emailed (A4). <span class="ui">Print or send</span> opens the invoice, with <span class="ui">Send invoice</span> (A10.7). Where the hotel's Tax invoice message is on, the email goes by itself after the invoice is issued.</li>
   </ol>
   <p>A bill that still owes, or is overpaid, is not issued: the bill says why under <span class="ui">Issue tax invoice</span>; settle it and issue it there or on <span class="ui">Invoices</span>. A stay with two bills issues and prints each one, with who it is billed to (A4.8). Issuing is for reception, the hotel manager, the accountant, the GM, an Admin and the owner; anyone else sees <span class="msg">“Not issued yet.”</span> and who can. Cancelling an invoice with a credit note is only for the accountant, the GM, an Admin and the owner (A4.11).</p>
 
@@ -511,7 +511,7 @@
       <tr><td>Before the departure date</td><td>Settle what is posted. Say why they are leaving early. The nights not stayed are not charged and go back on sale.</td><td>A5.6</td></tr>
       <tr><td>The bill is overpaid</td><td>Refund (owner, Admin, GM, accountant): the way paid, reference, why, Give refund. Print the receipt.</td><td>A5.7</td></tr>
       <tr><td>A guest from abroad</td><td>Type the Next destination first.</td><td>A5.8</td></tr>
-      <tr><td>Checked out</td><td>The tax invoice prints by itself, two copies; Print again if the printer missed it. Where the hotel chose otherwise: Issue tax invoice, or Invoices, Issue.</td><td>A5.9</td></tr>
+      <tr><td>Checked out</td><td>The tax invoice prints by itself, one copy unless the hotel prints two; Print again if the printer missed it; Save PDF for the file. Where the hotel chose otherwise: Issue tax invoice, or Invoices, Issue.</td><td>A5.9</td></tr>
       <tr><td>End of the day</td><td>Nobody left showing due out, or the night audit will not run.</td><td>A5.10</td></tr>
       <tr><td>The guest has left</td><td>Where the hotel asks, their page asks for feedback, once; the answers are on Guest feedback.</td><td>A5.11</td></tr>
     </tbody>

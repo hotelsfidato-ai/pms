@@ -108,7 +108,7 @@ describe("the desk documents' Print", () => {
     } as InvoiceDetail;
     let printing: Promise<void> = Promise.resolve();
     act(() => { printing = printer!.print([doc]); });
-    expect(drawn, "the original and the duplicate, drawn when the app prints").toBe(2);
+    expect(drawn, "the check-out copy (one, the default since 291), drawn when the app prints").toBe(1);
     expect(document.querySelector("[data-invoice-print]")).not.toBeNull();
     await act(async () => { done({ ok: true, reason: null }); await printing; });
     expect(document.querySelector("[data-invoice-print]")).toBeNull();

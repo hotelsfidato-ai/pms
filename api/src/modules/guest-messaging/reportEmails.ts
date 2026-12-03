@@ -5,6 +5,7 @@ import {
   buildReport, runScheduledReports, type CellKind, type ReportDoc, type ReportSection,
 } from "../reports/index.ts";
 import { MOST_ATTEMPTS } from "./jobs.ts";
+import { invoiceStates, type InvoiceState } from "./invoices.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    DAILY REPORT EMAILS (the owner's D27-280, 5 October)
@@ -196,6 +197,11 @@ export async function reportsOwed(client: Client, hotelId: string | null = null)
   }));
 }
 
+export const NOT_DELIVERED = "Tax invoices not delivered";
+const STATE_WORDS = { queued: "Queued", retrying: "Retrying", failed: "Failed", delivered: "Delivered" } as const;
+const lateLine = (i: InvoiceState) =>
+  `${i.number} by ${i.channel === "email" ? "email" : "WhatsApp"}: ${STATE_WORDS[i.state]}${i.tries ? ` after ${i.tries} ${i.tries === 1 ? "try" : "tries"}` : ""}`;
+
 export async function runReportEmails(
   asNobody: <T>(fn: (c: Client) => Promise<T>) => Promise<T> = (fn) => withUser("", fn),
   asPerson: <T>(staffId: string, fn: (c: Client) => Promise<T>) => Promise<T> = (id, fn) => withUser(id, fn),
@@ -245,6 +251,11 @@ export async function runReportEmails(
     list.sort((a, b) => order(a) - order(b));
     const to = list[0]!;
     const reports = list.map((o) => built.get(buildKey(o))!);
+    /* THE DAY'S TAX INVOICES NOT DELIVERED (3 December, lane EQ): queued,
+       retrying or failed, by email or WhatsApp - after the reports' figures,
+       as one more titled table. Nothing when every one went. */
+    const late = await asPerson(to.builtBy, (c) => invoiceStates(c, to.hotelId, to.businessDate))
+      .then((all) => all.filter((i) => i.state !== "delivered"), () => [] as InvoiceState[]);
     const sent = await asNobody((client) => send(client, {
       /* Same reports, same id: the workflow drops a retry it has sent. A day
          run again after a cancel is a new email, so its id names the cancel. */
@@ -263,8 +274,10 @@ export async function runReportEmails(
         ...(to.corrected ? { corrected: "yes" } : {}),
         /* Each report: its title on a line, then one "Label: value" a line;
            a blank line between reports. The workflow sets each out as a table. */
-        keyFigures: reports.map((r) => [r.title, ...r.figures.map((f) => `${f.label}: ${f.value}`)].join("\n"))
-          .join("\n\n"),
+        keyFigures: [
+          ...reports.map((r) => [r.title, ...r.figures.map((f) => `${f.label}: ${f.value}`)].join("\n")),
+          ...(late.length ? [[NOT_DELIVERED, ...late.map(lateLine)].join("\n")] : []),
+        ].join("\n\n"),
       },
       files: reports.map((r) => ({
         name: `${r.title.replace(/[^A-Za-z0-9]+/g, "-")}-${to.hotelCode}-${to.businessDate}.pdf`,

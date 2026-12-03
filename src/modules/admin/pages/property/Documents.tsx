@@ -3,9 +3,9 @@ import { createPortal, flushSync } from "react-dom";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Mail, Printer } from "lucide-react";
-import { Button, Card, CardBody, Page, PageHeader, Skeleton, Tabs, TabsList, TabsTrigger, toast } from "@/components/ui";
+import { Button, Card, CardBody, Page, PageHeader, Segmented, Skeleton, Tabs, TabsList, TabsTrigger, toast } from "@/components/ui";
 import { TestDocumentMark } from "@/components/app/TestHotel";
-import { apiBase, authHeaders } from "@/lib/api";
+import { api, apiBase, authHeaders, getSession } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { useUi } from "@/lib/ui";
 import { getPropertyDetail } from "@/modules/admin/data/admin";
@@ -163,7 +163,8 @@ export default function Documents() {
         </div>
       ))}</>,
       when: `${AT_CHECKOUT[rules?.invoiceAtCheckout ?? "print"]} ${copies.length === 2
-        ? "Two copies: ORIGINAL FOR RECIPIENT and DUPLICATE FOR SUPPLIER." : "One copy."}`,
+        ? "Check-out prints two copies: ORIGINAL FOR RECIPIENT and DUPLICATE FOR SUPPLIER."
+        : "Check-out prints one copy, the guest's: ORIGINAL FOR RECIPIENT."} A reprint from the invoice prints both; Save PDF keeps the one the guest is emailed.`,
       where: { to: "/settings/front-desk/front-desk", label: "Front desk rules" },
     },
     proforma: {
@@ -216,6 +217,13 @@ export default function Documents() {
                 <Mail className="size-4" /> {mail ? "Show the voucher" : "Preview the confirmation email"}
               </Button>
             )}
+            {doc === "invoice" && (
+              /* Copies printed at check-out (the owner, 3 December; 291): 1 by default. */
+              <span data-invoice-copies>
+                <Segmented value={String(copies.length)} onChange={(v) => void saveCopies(code, Number(v))}
+                  options={[{ value: "1", label: "1 copy at check-out" }, { value: "2", label: "2 copies" }]} />
+              </span>
+            )}
             {where && (
               <Link to={where.to} className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-brand-orange-700 hover:underline">
                 Change it on {where.label} <ExternalLink className="size-3.5" />
@@ -232,6 +240,20 @@ export default function Documents() {
       {printer.portal}
     </Page>
   );
+}
+
+/* THE COPIES CHECK-OUT PRINTS (291): the hotel's desk setting, saved where
+   Front desk rules saves its own, then the hotel list read again. */
+async function saveCopies(code: string, invoiceCopies: number) {
+  try {
+    await api(`/api/hotels/${encodeURIComponent(code)}/desk-settings`,
+      { method: "PATCH", body: JSON.stringify({ invoiceCopies }) });
+    const { hotels } = await getSession();
+    if (hotels) useSession.setState({ hotels });
+    toast.success("Saved");
+  } catch (e) {
+    toast.error("Not saved", e instanceof Error ? e.message : undefined);
+  }
 }
 
 /* The voucher is the server's PDF: a sample made there (D27-348). */

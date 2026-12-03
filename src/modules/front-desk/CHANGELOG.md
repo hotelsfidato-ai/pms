@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · The invoice's copies moved to Documents (lane EQ, migration 291)
+
+**Shipped:** Front desk rules keeps what check-out does with the tax invoice; how many copies it prints is on Settings › Documents. The rules card's starting value is 1 copy. **Proved:** api deskSettings.test.ts (1 to start, changed to 2 and back).
+
+---
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** Arrivals and In house: the view switch's counts come from `Segmented`'s own `count` (the local `Count` is gone; a count not read yet is a "-"). Walk-ins: New walk-in in the `primary` slot. The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

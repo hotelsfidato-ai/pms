@@ -65,8 +65,8 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
     );
     await screen.findAllByText("Tax Invoice");
     await screen.findAllByText("by Fidato Hotels");
-    /* Two copies by default (D27-344): the original on screen; Print sends
-       the original and the duplicate, one print. */
+    /* The original on screen; Print here sends the original and the
+       duplicate, one print, whatever check-out prints (291). */
     expect([...document.querySelectorAll("[data-invoice-copy]")].map((e) => e.textContent))
       .toEqual(["ORIGINAL FOR RECIPIENT"]);
     expect(document.querySelectorAll("[data-invoice-sheet] header img").length, "one logo").toBe(1);

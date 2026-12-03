@@ -355,8 +355,9 @@ describe("the CRS workflow (every guest message, D27-186)", () => {
     expect(next("Uploaded?", 1)).toEqual(["Answer the PMS"]);
   });
 
-  /* D27-284: the tax invoice by email only, with the PDF - no WhatsApp, no
-     Meta template; a report by email to one of the hotel's people. */
+  /* The tax invoice by email with the PDF, and since 3 December on WhatsApp
+     too (291: the owner's tax_invoice template, the PDF its header); a report
+     by email to one of the hotel's people. */
   const pdf = { name: "Invoice-5EL-2026-27-0001.pdf", contentType: "application/pdf",
     base64: Buffer.from("%PDF-1.4 made up").toString("base64") };
   const invoice = (over: Json = {}) => message({
@@ -366,8 +367,48 @@ describe("the CRS workflow (every guest message, D27-186)", () => {
     ...over,
   });
 
-  it("refuses the invoice on WhatsApp: there is no template for it (D27-284)", () => {
-    expect(whatsapp(invoice())).toMatchObject({ stop: true, statusCode: 422, answer: { ok: false } });
+  it("sends the invoice on WhatsApp as tax_invoice: the PDF to Meta first, then six numbered fields (3 December)", () => {
+    const [read] = run(crs, "Read the message", { body: invoice({ data: {
+      guestName: "Asha Test", hotelName: "Test Hotel", invoiceNumber: "5EL/2026-27/0001",
+      invoiceDate: "03 Oct 2026", total: "INR 1,050.00", reference: "FH-5EL-2610-0001", hotelPhone: "-" } }) });
+    expect(read!.json).toMatchObject({ stop: false, email: false, upload: true, to: "919876543210" });
+    const [built] = run(crs, "Build the voucher message", { statusCode: 200, body: { id: "MEDIA-2" } },
+      { earlier: { "Read the message": read!.json } });
+    const graph = built!.json["graphBody"] as { template: { name: string; components: Json[] } };
+    expect(graph.template.name).toBe("tax_invoice");
+    expect(graph.template.components).toEqual([
+      { type: "header", parameters: [{ type: "document", document: { id: "MEDIA-2", filename: pdf.name } }] },
+      { type: "body", parameters: ["Asha Test", "Test Hotel", "5EL/2026-27/0001", "03 Oct 2026", "INR 1,050.00", "-"]
+        .map((text) => ({ type: "text", text })) },
+    ]);
+    const [refused] = run(crs, "Build the voucher message", { statusCode: 400, body: { error: { message: "Bad file" } } },
+      { earlier: { "Read the message": read!.json } });
+    expect(refused!.json["answer"]).toMatchObject({ ok: false, error: "Meta did not take the PDF (HTTP 400): Bad file" });
+
+    expect(run(edited('const INVOICE_TEMPLATE = "tax_invoice";', 'const INVOICE_TEMPLATE = "";'), "Read the message",
+      { body: invoice() })[0]!.json, "emptied: refused, with a sentence").toMatchObject({ stop: true, statusCode: 503 });
+    expect(run(crs, "Read the message", { body: invoice({ file: null }) })[0]!.json).toMatchObject({ stop: true, statusCode: 422 });
+  });
+
+  /* 3 December (lane EQ): the answer says what the mail server or WhatsApp
+     said, and an address the mail server refused is not "sent". */
+  it("answers with the mail server's reply or WhatsApp's id, and never remembers a refused address", () => {
+    const earlier = { "Read the message": { messageId: ID } };
+    const memory: Json = {};
+    const [mail] = run(crs, "Remember it",
+      { accepted: ["asha@example.com"], rejected: [], response: "250 2.0.0 OK 1701 - gsmtp" }, { earlier, memory });
+    expect(mail!.json).toEqual({ statusCode: 200, answer: { ok: true, mail: "250 2.0.0 OK 1701 - gsmtp" } });
+    const [wa] = run(crs, "Remember it", { statusCode: 200, body: { messages: [{ id: "wamid.X1" }] } }, { earlier, memory });
+    expect(wa!.json).toEqual({ statusCode: 200, answer: { ok: true, whatsapp: "wamid.X1" } });
+
+    const fresh: Json = {};
+    const [bounced] = run(crs, "Remember it",
+      { accepted: [], rejected: ["asha@example.com"], response: "550 5.1.1 No such user" }, { earlier, memory: fresh });
+    expect(bounced!.json).toMatchObject({ statusCode: 502, answer: { ok: false } });
+    expect(String((bounced!.json["answer"] as Json)["error"])).toContain("550 5.1.1 No such user");
+    expect(fresh["sent"], "tried again for real").toBeUndefined();
+    const [old] = run(crs, "Remember it", {}, { earlier, memory: fresh });
+    expect(old!.json, "an email node that says nothing more: sent, as before").toEqual({ statusCode: 200, answer: { ok: true } });
   });
 
   it("writes the invoice's email with the PDF attached, and the daily report's with its key figures (D27-280)", () => {

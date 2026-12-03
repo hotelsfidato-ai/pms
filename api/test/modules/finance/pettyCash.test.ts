@@ -188,7 +188,7 @@ describe("the restaurant's paid-out (Close restaurant day, Cash)", () => {
   });
 });
 
-type Doc = { sections: { key: string; rows: { kind: string; cells: Record<string, string | number | null> }[] }[] };
+type Doc = { sections: Section[] };
 
 type Row = { kind: string; cells: Record<string, string | number | null>; links?: Record<string, string> };
 type Section = { key: string; title: string; note?: string; rows: Row[] };

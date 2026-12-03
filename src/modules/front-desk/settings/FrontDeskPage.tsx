@@ -85,9 +85,10 @@ export default function FrontDeskPage() {
             label="The night audit sends every room with a guest staying on for its daily clean" />
         </Section>
 
-        {/* D27-344: the tax invoice at check-out, and its copies. */}
+        {/* D27-344: the tax invoice at check-out. Its copies are on Settings ›
+            Documents since 3 December (291). */}
         <Section title="The tax invoice at check-out"
-          why="What Check out does with the guest's tax invoice. Two copies print as ORIGINAL FOR RECIPIENT and DUPLICATE FOR SUPPLIER, as GST asks for a service's invoice.">
+          why="What Check out does with the guest's tax invoice. How many copies it prints is set on Documents, the Tax invoice tab.">
           <div className="flex flex-wrap gap-4" data-invoice-at-checkout>
             <NativeSelect value={r.invoiceAtCheckout ?? "print"} aria-label="The tax invoice at check-out"
               className="max-w-sm" onChange={(e) => void save({ invoiceAtCheckout: e.target.value })}>
@@ -95,8 +96,6 @@ export default function FrontDeskPage() {
               <option value="offer">Offer an Issue tax invoice button</option>
               <option value="invoices">Nothing at check-out: issue it on Invoices</option>
             </NativeSelect>
-            <Segmented value={String(r.invoiceCopies ?? 2)} onChange={(v) => void save({ invoiceCopies: Number(v) })}
-              options={[{ value: "2", label: "2 copies" }, { value: "1", label: "1 copy" }]} />
           </div>
         </Section>
 

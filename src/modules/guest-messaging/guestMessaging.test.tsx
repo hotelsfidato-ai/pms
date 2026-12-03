@@ -29,6 +29,7 @@ const control = vi.hoisted(() => ({
   list: "rows" as "rows" | "empty" | "unreachable",
   connected: false,
   nobodyToSendTo: false,
+  invoices: false,
 }));
 
 const THE_SERVERS_SENTENCE =
@@ -67,6 +68,19 @@ vi.mock("@/modules/guest-messaging/data/guestMessages", async (importOriginal) =
             checkIn: "2026-09-30", why: "No telephone number and no email address" },
           { id: "r8", reference: "FH-2609-5008", guest: "Mr Rao",
             checkIn: "2026-10-02", why: "Not agreed to WhatsApp, and no email address" },
+        ] : [],
+        /* 3 December: each tax invoice's state, each way. */
+        invoices: control.invoices ? [
+          { number: "AGR/2026-27/00007", channel: "email", state: "failed", guest: "Mr Sharma",
+            to: "sharma@example.com", tries: 3, at: "2026-12-03T10:00", issuedOn: "2026-12-03",
+            detail: "The receiver refused it (502). The email did not go: 421 try later" },
+          { number: "AGR/2026-27/00008", channel: "whatsapp", state: "retrying", guest: "Mr Rao",
+            to: "+919876500000", tries: 1, at: "2026-12-03T10:05", issuedOn: "2026-12-03", detail: null },
+          { number: "AGR/2026-27/00009", channel: "email", state: "delivered", guest: "Ms Iyer",
+            to: "iyer@example.com", tries: 0, at: "2026-12-03T10:06", issuedOn: "2026-12-03",
+            detail: "Delivered to the mail server, which answered: 250 2.0.0 OK" },
+          { number: "AGR/2026-27/00010", channel: "email", state: "queued", guest: "Mr Das",
+            to: "das@example.com", tries: 0, at: null, issuedOn: "2026-12-03", detail: null },
         ] : [],
         messages: control.list === "empty" ? [] : [
           message(),
@@ -108,6 +122,7 @@ beforeEach(() => {
   control.list = "rows";
   control.connected = false;
   control.nobodyToSendTo = false;
+  control.invoices = false;
 });
 
 describe("guest messages", () => {
@@ -289,5 +304,30 @@ describe("guest messages", () => {
 
     await screen.findByRole("table");
     expect(screen.queryByText(/no message can reach/)).toBeNull();
+  });
+
+  /* The owner, 3 December: "nothing gets dropped" - each invoice's state,
+     Failed in red, each linked to its invoice, where Send invoice is. */
+  it("shows each tax invoice's state each way - Failed in red - linked to its invoice", async () => {
+    as("front_desk");
+    control.invoices = true;
+    go("/h/GM13/guest-messages");
+    render(<App />);
+
+    expect(await screen.findByText("Tax invoices to guests")).toBeTruthy();
+    expect(screen.getByText(/3 not delivered yet/)).toBeTruthy();
+    const states = [...document.querySelectorAll("[data-invoice-state]")].map((e) => e.getAttribute("data-invoice-state"));
+    expect(states).toEqual(["failed", "retrying", "delivered", "queued"]);
+    const failed = screen.getByText("AGR/2026-27/00007").closest("li") as HTMLElement;
+    const pill = within(failed).getByText("Failed");
+    expect(pill.className).toMatch(/red/);
+    expect(within(failed).getByText("3 tries failed")).toBeTruthy();
+    expect(within(failed).getByText(/421 try later/)).toBeTruthy();
+    expect(screen.getByText("AGR/2026-27/00007").getAttribute("href")).toBe("/h/GM13/invoices/doc/AGR/2026-27/00007");
+    const wa = screen.getByText("AGR/2026-27/00008").closest("li") as HTMLElement;
+    expect(within(wa).getByText("Retrying")).toBeTruthy();
+    expect(within(wa).getByText("+919876500000")).toBeTruthy();
+    expect(within(screen.getByText("AGR/2026-27/00009").closest("li") as HTMLElement).getByText("Delivered")).toBeTruthy();
+    expect(within(screen.getByText("AGR/2026-27/00010").closest("li") as HTMLElement).getByText("Queued")).toBeTruthy();
   });
 });

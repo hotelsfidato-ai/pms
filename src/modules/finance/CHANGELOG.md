@@ -17,6 +17,13 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · One copy at check-out, both on a reprint; Save PDF (lane EQ, migration 291)
+
+**Shipped:** check-out prints the hotel's check-out copies - 1 (the guest's ORIGINAL) by default since 291, or 2 - and the invoice page's Print prints both (`useInvoicePrinter.print(list, copies)`). Save PDF on the invoice page (replacing "Download the copy we kept") and under the bill's tax invoice after check-out: the PDF the guest is emailed, the kept copy first (`src/lib/keptCopy.ts`, `saveInvoicePdf`). The invoice's layout is unchanged.
+**Proved:** taxInvoiceAtCheckOut, invoiceLayout, printPage tests.
+
+---
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** Payments, Company accounts and Cash deposits: the main action, then PDF and Excel, in PageHeader's slots (Company accounts' Record payment now comes before PDF and Excel). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

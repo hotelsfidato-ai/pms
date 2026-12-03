@@ -1026,6 +1026,8 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/billing-companies`]: BILLS,
   [`GET ${H}/invoices`]: BILLS,
   [`GET ${H}/invoices/:number{.+}`]: BILLS,
+  /* Save PDF (the owner, 3 December): the kept copy, else drawn as it is emailed. */
+  [`GET ${H}/invoice-pdf/:number{.+}`]: BILLS,
   [`GET ${H}/vat-bills`]: BILLS,
   [`GET ${H}/vat-bills/:number{.+}`]: BILLS,
   [`GET ${H}/invoice-series`]: see(["invoice", "setting"], "the invoice numbers"),

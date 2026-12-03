@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { MessageSquare, Mail, Phone } from "lucide-react";
 import { dateShort } from "@/lib/format";
 import { ApiError } from "@/lib/api";
@@ -8,7 +8,7 @@ import {
   DataTable, StatusPill, type Column, type Tone,
 } from "@/components/ui";
 import {
-  getGuestMessages, type SentMessage,
+  getGuestMessages, type InvoiceState, type SentMessage,
 } from "@/modules/guest-messaging/data/guestMessages";
 import { MessagesToTheDesk } from "@/modules/online-checkin";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
@@ -58,6 +58,51 @@ const STATUS_TONE: Record<string, Tone> = {
   sent: "success",
   failed: "danger",
 };
+
+/* THE TAX INVOICE'S STATE, EACH WAY (the owner, 3 December: "nothing gets
+   dropped"). Failed is red: three tries gone, or the desk's press failed -
+   Send invoice on the invoice sends it again. */
+const INVOICE_STATE: Record<InvoiceState["state"], [string, Tone]> = {
+  queued: ["Queued", "neutral"],
+  retrying: ["Retrying", "warning"],
+  delivered: ["Delivered", "success"],
+  failed: ["Failed", "danger"],
+};
+
+function InvoiceStates({ code, rows }: { code: string; rows: InvoiceState[] }) {
+  const notDelivered = rows.filter((r) => r.state !== "delivered").length;
+  return (
+    <Card className="mb-5" data-invoice-states>
+      <CardHeader
+        title="Tax invoices to guests"
+        description={notDelivered
+          ? `${notDelivered} not delivered yet. A failed one goes again from Send invoice on the invoice.`
+          : "Each one delivered: the mail server or WhatsApp took it."}
+      />
+      <CardBody className="py-0">
+        <ul className="divide-y divide-grey-100 text-sm">
+          {rows.map((r) => (
+            <li key={`${r.number}-${r.channel}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"
+              data-invoice-state={r.state}>
+              <Link to={`/h/${code}/invoices/doc/${r.number}`}
+                className="font-medium text-brand-orange-700 hover:underline tabular">{r.number}</Link>
+              <span className="text-ink-900">{r.guest ?? "-"}</span>
+              <span className="inline-flex items-center gap-1.5 text-grey-600">
+                {r.channel === "email"
+                  ? <Mail className="size-3.5 text-grey-400 shrink-0" aria-hidden />
+                  : <Phone className="size-3.5 text-grey-400 shrink-0" aria-hidden />}
+                {r.to ?? (r.channel === "email" ? "Email" : "WhatsApp")}
+              </span>
+              <StatusPill tone={INVOICE_STATE[r.state][1]}>{INVOICE_STATE[r.state][0]}</StatusPill>
+              {r.tries > 0 && <span className="text-grey-600">{r.tries === 1 ? "1 try failed" : `${r.tries} tries failed`}</span>}
+              {r.detail && <span className="basis-full text-grey-600">{r.detail}</span>}
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  );
+}
 
 const unreachable = (error: unknown) =>
   error instanceof ApiError && error.status === 0;
@@ -267,6 +312,8 @@ export default function GuestMessagesPage() {
           </CardBody>
         </Card>
       )}
+
+      {(data?.invoices?.length ?? 0) > 0 && <InvoiceStates code={code} rows={data!.invoices} />}
 
       {body}
     </Page>

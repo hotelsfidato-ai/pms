@@ -152,7 +152,9 @@ describe("each guest message, switched per hotel (D27-261, D27-264)", () => {
        hotels switched on. D27-266: the review request comes later - off,
        like the invoice. */
     expect(body.messages.map((m) => [m["kind"], m["isOn"]])).toEqual([
-      ["booking-voucher", true], ["online-checkin", false], ["invoice", false], ["review", false],
+      ["booking-voucher", true], ["online-checkin", false], ["invoice", false],
+      /* 291: the invoice on WhatsApp too, off until Meta approves its template. */
+      ["invoice-whatsapp", false], ["review", false],
       /* 289: not a message - New booking's record-only default, off = today. */
       ["record-only", false],
     ]);

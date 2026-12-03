@@ -11,6 +11,16 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · The tax invoice: delivered, never silently lost; on WhatsApp too (lane EQ, migration 291)
+
+**Asked for:** the owner, 3 December: "a transaction system, so that nothing gets dropped and everything that must be sent is in a queue"; the invoice on WhatsApp too (reversing D27-284), safe before Meta approves the template.
+**Found:** the CRS workflow already answers only AFTER its email / WhatsApp step (webhook in "responseNode" mode, Answer the PMS after Remember it; the email node's error output answers 502), so a 2xx was already the mail server's yes - but the PMS ignored the answer's body, a mail server that refused the address still counted as sent, and after three failed tries an invoice vanished from every screen and the desk's Send invoice refused it ("gone already").
+**Shipped:** `sending.ts` reads the answer (`ok:false` in a 2xx is failed; `mail` / `whatsapp` / `duplicate` written as the proof); a no-answer says it may have gone and is retried with the same id. `invoices.ts`: `invoiceStates` (queued / retrying / delivered / failed, each way), the desk's Send invoice no longer capped at three tries (a person's press), `GET /:code/invoice-pdf/:number` (Save PDF: the kept copy, else drawn by invoiceDocument.ts). Guest messages lists "Tax invoices to guests" with the states (Failed red). The daily report email adds "Tax invoices not delivered" for the day. The WhatsApp invoice: switch `invoice-whatsapp` (off), migration 291's `guest_invoices_owed`; the n8n paste in `.local/n8n/paste-3dec-invoice/` (Read the message, Remember it, Build the voucher message) and META-TEMPLATE.md.
+**Proved:** see the lane's report (API invoiceDelivery 10, messagesAndReports 20, workflows 37, demoAndRecordOnly 14, messages 19, sending 15, roleGate 80, deskSettings 9; web guestMessaging 13).
+**Left open:** a bounce after the mail server accepted (wrong address at the guest's end) reaches the CRS mailbox, not the PMS.
+
+---
+
 ## 2026-12-03 · Daily report emails: the console's Save (lane R30)
 
 **Shipped:** Daily report emails' Save is the Settings console's sticky one at the bottom right: it waits for a change, and leaving unsaved asks first. Guest messages, Reviews and Online check-in left the Settings list (the day's screens, their own places').

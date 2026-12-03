@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { FileText, Printer } from "lucide-react";
-import { Button } from "@/components/ui";
+import { FileDown, FileText, Printer } from "lucide-react";
+import { Button, toast } from "@/components/ui";
+import { saveInvoicePdf } from "@/lib/keptCopy";
 import { describeError } from "@/components/ui/States";
 import { useSession } from "@/lib/session";
 import { getInvoice, issueInvoice, listBillable, type BillableRow, type InvoiceDetail } from "../data/billing";
@@ -17,8 +18,9 @@ import { useInvoicePrinter } from "../pages/Invoice";
    out was. What check-out does is the hotel's setting (Settings › Front
    desk rules, 229):
      print     (the default) - right after a check-out here, each bill's
-               invoice is issued and printed, in the hotel's copies
-               (original for recipient, duplicate for supplier), one print;
+               invoice is issued and printed, in the hotel's check-out copies
+               (Settings › Documents: the original alone by default, or with
+               the duplicate), one print;
      offer     - "Issue tax invoice" (Invoices' own "are you sure"), then
                Print or send (D27-341);
      invoices  - nothing here: it is issued on Invoices.
@@ -107,12 +109,21 @@ export function TaxInvoiceStep({
             Tax invoice{split ? ` · ${b.billTo}` : ""}
           </p>
           {b.invoice ? (
-            <Button asChild variant={printed ? "secondary" : "primary"} className="w-full">
-              <Link to={`/h/${hotelId}/invoices/doc/${b.invoice}`} target="_blank" data-tax-invoice-open>
-                <Printer className="size-4" />
-                Print or send {b.invoice}
-              </Link>
-            </Button>
+            <>
+              <Button asChild variant={printed ? "secondary" : "primary"} className="w-full">
+                <Link to={`/h/${hotelId}/invoices/doc/${b.invoice}`} target="_blank" data-tax-invoice-open>
+                  <Printer className="size-4" />
+                  Print or send {b.invoice}
+                </Link>
+              </Button>
+              {/* The PDF the guest is emailed (the owner, 3 December). */}
+              <Button variant="secondary" className="w-full" data-tax-invoice-save-pdf
+                onClick={() => void saveInvoicePdf(hotelId, b.invoice!)
+                  .then((r) => { if (!r.ok) toast.error("PDF not saved", r.reason); })}>
+                <FileDown className="size-4" />
+                Save PDF
+              </Button>
+            </>
           ) : !mayIssue ? (
             <p className="text-sm text-grey-600">
               Not issued yet. Reception, the hotel manager, the accountant, the general manager, an administrator or the owner can issue it.
