@@ -6561,6 +6561,57 @@ copy will see of theirs.**
 
 ---
 
+### 495 · The website build refused the launch: the app bundle passed the 3 MiB offline-cache ceiling (3 December)
+
+After the release/r33 gates went green (627a0e48), `release.mjs` refused the website build. Workbox would not
+precache `index-*.js` at 3.15 MB, over `maximumFileSizeToCacheInBytes` (3 MiB). Release 32's bundle had been
+3,145,202 bytes, 526 bytes under, and nobody was watching the gap. Bill to company added a few KB. The gates never
+run the PWA build, so a green gate run cannot see this; only the release build does. Raised to 4 MiB in 3c9a33df
+(splitting routes with lazy() is the real fix, next job). Cost: a fourth full gate run.
+**The rule:** before a release's gates, run `npx vite build` in the release copy (2 minutes) and read the precache
+line. When the bundle is within 10% of the ceiling, the route split goes on the list.
+
+---
+
+### 494 · MINE: I started a helper during a full gate run, and the run failed under load (3 December)
+
+The second full run on release/r33 (627a0e48) started at 16:50. At 17:10 I sent lane GR's helper, the registration
+card, to work in its own copy. The helper ran web and API tests, two dev servers and screenshots on the same PC and
+the same Postgres while the gates ran. The API gate then failed 4 files:
+- `isolation`: 30 s hook timeout;
+- `kitchenTwo`: two 20 s timeouts;
+- `settingsP3`: a setup lookup came back empty;
+- `fssai`: no invoice number came back.
+
+All four passed alone right after (33 of 33). The first run with the same code had also passed them. Cost: a third
+full run, and the owner's launch file about an hour later. MEMORY 492 covered clean-up during a gate run; this is the
+same fault from the other side. **The rule:** while a full gate run is going, no helper that runs tests or servers
+starts. Write the brief, then start the helper when the run ends; or run the gates when no helper is working.
+
+---
+
+### 493 · MINE: a helper's new test left its stay in the demo hotel, and two other tests failed (3 December)
+
+The full gates on release/r33 (27d31d75, with lane BT's Bill to company) failed 2 of 3,521 API tests. The failures
+were `businessDate` (5EL's calibrated receipts total was ₹4,798.50 high) and `dayAndRoom` FD-17 (a departed guest
+in 5EL had no room). Both were caused by `billToCompany.test.ts`. Its check-out test took two real payments in 5EL
+and checked out a stay that had never been given a room, then left both behind. The helper ran only its own file
+and its neighbours, as briefed, so it could not see this. I merged on the helper's report and found it an hour later
+in the gate. Fixed in 627a0e48: the stay gets a room through `/assign`, and the payments are reversed at the end.
+Cost: one extra full gate run, about an hour. **The rule:** a helper brief whose tests check out or take payments
+in 5EL says so in plain words: give the stay a room, and reverse every payment (or use the test's own property, as
+`perBill` does). The master greps a new test file for `/payments` and `/check-out` on 5EL before merging it.
+
+**The same root, a second time (39a80d77):** `fssai.test` failed in 2 of 4 full runs. It invoices "any un-invoiced 5EL
+stay with a room line", `limit 1` with no order, and the BTC test's split stays sit in that pool. The route correctly
+refused an invoice without a named bill. `invoices.test`'s `invoiceableStay` had the same pick. Both now require one
+bill, as `keptCopies` already did. The BTC test's "Kept" stay also no longer stays checked in, because five finance
+tests take "any checked-in 5EL stay". **Add to the rule:** a new kind of stay left in 5EL (two bills, a new status)
+means grepping api/test for `limit 1` picks that could land on it. A test that fails only sometimes is a pick,
+not load, until shown otherwise.
+
+---
+
 ### 492 · MINE: the local Postgres died mid-gate while I cleaned up helper copies (3 December)
 
 Releases 30-32's final gate run on cad3c869 started 10:58; at 11:02 Postgres died (0xC000013A, a console close,

@@ -48,6 +48,16 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **3 December, 20:45: THE LAUNCH IS RELEASE r33 = 39a80d77**
+> - It is releases 30-32 plus Bill to company three ways (292): `release/r33`, copy `.claude/worktrees/release-r33`, website `index-Dc7MSmCa.js`.
+> - Gates are green: web 281/1,925, API 281/3,521, db 2,119 on 292, replay, PG16, restore, to minute.
+> - Steps: `.local/LAUNCH-30-32-with-BTC.md`, sent to the owner. `LAUNCH-30-32.md` and `release-r32` are superseded.
+> - **RELEASE 34** = `release/r34` at 53c9f54c: the registration card like eZee's (lane GR, no migration).
+>   - Its gates were running at 20:45; the result goes here.
+>   - Steps: `.local/LAUNCH-34-registration-card.md`. `@@` fill-ins: commit, bundle, counts.
+>   - It goes only after the r33 launch.
+> - Next: the picture retake; splitting routes with lazy() (bundle 3.15 MB of the 4 MiB precache ceiling, MEMORY 495).
+
 > **3 December, 13:00: RELEASE 29 IS LIVE (e663845e; checked) and Viman Nagar restarts from 2 Dec (business date
 > 2 Dec, 0 bookings, the owner entering stays). RELEASES 30-32 READY AT dc8eb03d (`release/r32`, copy
 > `.claude/worktrees/release-r32`), website `index-C4hdmn9B.js`, with petty cash (290) and the invoice email/WhatsApp

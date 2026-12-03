@@ -50,6 +50,66 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-03 · Bill to company three ways, in the 30-32 launch; the registration card like eZee's (release 34)
+
+**Asked for:**
+- BTC three ways, chosen per booking:
+  - Room + taxes to the company and the rest on a guest bill;
+  - Room + taxes + travel;
+  - Entire bill.
+- On New booking: Advance | Full payment | Bill to company, then the company, then the type; the Company section removed.
+- Into the 30-32 launch, as one launch.
+- Then the registration card "like this" (eZee's printed card).
+- "Who issued the tax invoice" on the bill: already printed in the strip; the owner said that is enough.
+
+**Shipped**
+- Lane BT, migration 292 (`reservations.btc_type`; trigger `folio_postings_btc_bill` routes every charge to its
+  bill; `app.btc_set`). Covers BookingPage's payment row, More options › Bill to company, the Bill tab's labels,
+  city ledger refused on the guest's own bill, and `folioFor` guest bill first.
+- Offline cache ceiling raised from 3 to 4 MiB (`vite.config.ts`; the bundle had passed 3 MiB).
+- Lane GR: `RegistrationCard.tsx` box for box as eZee's:
+  - Folio No.;
+  - real check-in and check-out date and time;
+  - "202 - Superior";
+  - Adults | Children;
+  - tariff in plan words;
+  - Direct Billing Company with its voucher and GSTIN;
+  - Printed On;
+  - eZee's masthead.
+  Aadhaar stays at its last four.
+- `release/r33` = 39a80d77, website `index-Dc7MSmCa.js`; launch file `.local/LAUNCH-30-32-with-BTC.md`, sent; the old
+  `LAUNCH-30-32.md` is marked superseded.
+- `release/r34` = 53c9f54c (adds lane GR), with `.local/LAUNCH-34-registration-card.md`.
+
+**Found**
+- MEMORY 493: the BTC test left a roomless checked-out stay and payments in 5EL; its split stays were also picked by
+  `fssai` and `invoices`' "any 5EL stay", `limit 1`.
+- MEMORY 494: I started a helper during a gate run, and 4 API files failed under load.
+- MEMORY 495: the PWA precache ceiling refused the build; release 32 had been 526 bytes under it.
+- Five full gate runs to one green.
+
+**Proved**
+- Full gates on 39a80d77:
+  - web 281/1,925;
+  - API 281/3,521;
+  - db 2,119 on 292;
+  - replay 292, PG16, restore 42, to minute.
+- `release.mjs` ok (fast-forward from e663845e).
+- The card's picture opened and checked (long address, 3 companions, one page).
+- Release 34's gates: see HANDOVER § 2.
+
+**Left open**
+- Pictures: A2-04, A2-16, A4 split-bill, A3-P1, plus the earlier ones.
+- Splitting routes with lazy() (bundle 3.15 MB of a 4 MiB ceiling).
+- The owner:
+  - the launch (A1-A8), then release 34;
+  - Viman Nagar's Night audit and messages back on;
+  - the Meta template, CA questions, B1/B2/D1.
+
+**Commits:** `304bd822 … 39a80d77`, lane GR `3b906afd 1fe2f69f`, cp6 `53c9f54c`.
+
+---
+
 ## 2026-12-03 · Releases 30-32 in one: Settings like eZee, one page layout, phones, petty cash, the invoice email
 
 **Asked for:** releases 30-32 built here and completed (the owner launches); then petty cash money in and every
