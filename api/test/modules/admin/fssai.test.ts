@@ -96,11 +96,15 @@ describe("the FSSAI licence number", () => {
         where exists (select 1 from folio_postings fp where fp.folio_id = f.id and fp.category = 'room')
           and not exists (select 1 from folio_postings fp where fp.folio_id = f.id and fp.category = 'tax')
           and not exists (select 1 from invoices i where i.folio_id = f.id)
+          /* One bill only: a split stay (Bill to company, 292) is invoiced
+             one named bill at a time, and limit 1 could pick one. */
+          and (select count(*) from folios f2 where f2.reservation_id = r.id) = 1
         limit 1`);
     expect(stay, "the demo has an un-invoiced stay").toBeTruthy();
     const issued = await call(people.gm, "POST", `/stays/${stay!.id}/invoice`);
-    const { number } = (await issued.json()) as { number: string };
-    expect(number, "an invoice was issued").toBeTruthy();
+    const answer = (await issued.json()) as { number: string };
+    const { number } = answer;
+    expect(number, `an invoice was issued: ${JSON.stringify(answer)}`).toBeTruthy();
     invoiced = number;
     const res = await call(people.gm, "GET", `/invoices/${number}`);
     expect(res.status, await res.clone().text()).toBe(200);
