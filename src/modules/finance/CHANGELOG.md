@@ -8,6 +8,15 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-03 · Petty cash: money in, the proof, and Cash deposits ten slips a page (lane PC)
+
+**Asked for:** the owner, 3 December: "Petty cash: where its credit is added, and all expenses recorded with proof, like an image." Then: Cash deposits paginated, 10 slips a page, newest first, the server reading only that page.
+**Shipped:** migration 290 (`source` on both movement tables, checked to owner/office/bank/other on a Cash in only; `hotels.expense_photo_required`, off; the test hotel copies it). `expenses.ts`: `sourceProblem`, `movementInput` (JSON, or a form with the photo in the same request), `photoMissing` (the switch's refusal, before anything is written), `storePhoto`; a Cash in's slip takes the expense's photo door. Cashiering: Cash in asks Who gave it and takes the slip's photo; an expense with a photo goes in ONE request; where the switch is on, Record waits for the photo and the server refuses without it. Settings › Money › Petty cash (`money.ts` GET/PATCH `/petty-cash-rules`, MONEY_SETTING). Cash deposits: `?page=` (10 slips a page by the slip's batch, newest first, a slip whole on its page), `?slip=` filtered on the server, `slips` the total; the page draws the kit's `Pagination`.
+**Proved:** API, scratch databases through dbq: `pettyCash` 21, `depositPages` 3, `cashDeposits` 16, `roleGate` 80, `money` 9 (129 passed); `cashExpenses` 6, `cashOpens` 6, `pos/till` 87, `listFiles` 16 (115 passed). Web: finance `pettyCash` 7, `cashDeposits` 6, `moneySettings` 4, `cashExpenses` 1, pos `pettyCash` 1, reports `pettyCash` 3, `settingsConsole` 5, manual 3. Web tsc clean; API tsc clean but for `guest-messaging/voucher.ts` (two Uint8Array errors in a file this lane did not touch). Screens opened at 1280x720 and 375x812 (`.local/shots/` in the lane copy).
+**Left open:** PDF/Excel on Cash deposits save the page shown, not every slip.
+
+---
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** Payments, Company accounts and Cash deposits: the main action, then PDF and Excel, in PageHeader's slots (Company accounts' Record payment now comes before PDF and Excel). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

@@ -390,6 +390,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`DELETE ${H}/payment-methods/:id`]: MONEY_SETTING,
   [`POST ${H}/payment-methods/:id/default`]: MONEY_SETTING,
   [`PUT ${H}/payment-methods/order`]: MONEY_SETTING,
+  /* The petty cash switch: an expense needs its bill's photo (3 December, 290). */
+  [`PATCH ${H}/petty-cash-rules`]: MONEY_SETTING,
   [`POST ${H}/extra-charges`]: MONEY_SETTING,
   [`PATCH ${H}/extra-charges/:id`]: MONEY_SETTING,
   [`DELETE ${H}/extra-charges/:id`]: MONEY_SETTING,
@@ -1036,6 +1038,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   /* What companies paid: whoever reads Company accounts (D27-145, `invoice`). */
   [`GET ${H}/company-payments`]: see("invoice", "what companies paid"),
   [`GET ${H}/payment-methods`]: see("setting", "the money settings"),
+  [`GET ${H}/petty-cash-rules`]: see("setting", "the money settings"),
   [`GET ${H}/extra-charges`]: see("setting", "the money settings"),
   [`GET ${H}/discounts`]: see("setting", "the money settings"),
   [`GET ${H}/commission`]: see("setting", "the money settings"),

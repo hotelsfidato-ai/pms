@@ -17,7 +17,9 @@ import {
 import { getDayEnd, recordMovement, openDay, countDrawer, closeDay, type DayEnd, type MovementKind } from "@/modules/pos/data/till";
 import { ReadFailed, ReadStale } from "@/components/ui";
 import { AskDialog, type Ask } from "@/modules/pos/components/AskDialog";
-import { ExpenseFields, ExpensePhoto, attachExpensePhoto, expensePhotoPath } from "@/modules/finance";
+import {
+  ExpenseFields, ExpensePhoto, MoneyInFields, expensePhotoPath, movementsPath, recordWithPhoto, sourceLabel,
+} from "@/modules/finance";
 
 /* ══════════════════════════════════════════════════════════════════
    THE DAY END
@@ -69,7 +71,7 @@ const MOVEMENTS: { kind: MovementKind; label: string; hint: string;
   { kind: "expense",        label: "Expense",    sign: -1, icon: ArrowUpRight,
     hint: "Paid out of the drawer - a delivery of vegetables, a repair" },
   { kind: "top_up",         label: "Cash in",    sign: 1,  icon: ArrowDownLeft,
-    hint: "Change brought from the safe" },
+    hint: "Petty cash received - from the owner, the office, the bank" },
   { kind: "withdrawal",     label: "To the safe", sign: -1, icon: Lock,
     hint: "Cash taken out mid-shift" },
   { kind: "due_collection", label: "Due paid",   sign: 1,  icon: HandCoins,
@@ -705,25 +707,29 @@ function Movements({ hotelId, day, onDone }: {
   const [reason, setReason] = useState("");
   /* The petty cash book (D27-370): a paid-out's category and bill. */
   const [category, setCategory] = useState("");
+  /* Who gave a Cash in (3 December). */
+  const [source, setSource] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
   const closed = Boolean(day.closedAt);
   const chosen = MOVEMENTS.find((m) => m.kind === kind)!;
   const expense = kind === "expense";
+  const moneyIn = kind === "top_up";
+  const photoRequired = Boolean(day.photoRequired);
 
+  /* With a photo, the movement and its photo go in one request (290). */
   const submit = async () => {
     setSaving(true);
-    const res = await recordMovement(hotelId, {
-      kind, amount: Number(amount), reason, ...(expense ? { category } : {}),
-    });
-    if (!res.ok) { setSaving(false); return toast.error("Not recorded", res.reason); }
-    const photo = expense && file && res.id
-      ? await attachExpensePhoto(expensePhotoPath(hotelId, "till", res.id), file) : { ok: true as const };
+    const input = { kind, amount: Number(amount), reason,
+                    ...(expense ? { category } : {}), ...(moneyIn ? { source } : {}) };
+    const res = file && (expense || moneyIn)
+      ? await recordWithPhoto(movementsPath(hotelId, "till"), input, file)
+      : await recordMovement(hotelId, input);
     setSaving(false);
-    setOpen(false); setAmount(""); setReason(""); setCategory(""); setFile(null);
-    if (photo.ok) toast.success("Recorded", `${chosen.label} - ${money(Number(amount))}`);
-    else toast.error("Recorded, without its photo", photo.reason);
+    if (!res.ok) return toast.error("Not recorded", res.reason);
+    setOpen(false); setAmount(""); setReason(""); setCategory(""); setSource(""); setFile(null);
+    toast.success("Recorded", `${chosen.label} - ${money(Number(amount))}`);
     onDone();
   };
 
@@ -760,12 +766,15 @@ function Movements({ hotelId, day, onDone }: {
                     <p className="text-sm text-grey-500">
                       {spec?.label ?? m.kind}
                       {/* The petty cash book (D27-370): a dash before it. */}
-                      {m.kind === "expense" && ` · ${m.category ?? "-"}`} · {m.recordedBy ?? "-"} · {m.at}
+                      {m.kind === "expense" && ` · ${m.category ?? "-"}`}
+                      {/* Who gave a Cash in (3 December): a dash before it. */}
+                      {m.kind === "top_up" && ` · from ${sourceLabel(m.source)}`} · {m.recordedBy ?? "-"} · {m.at}
                     </p>
-                    {m.kind === "expense" && (
+                    {(m.kind === "expense" || m.kind === "top_up") && (
                       <div className="mt-1">
                         <ExpensePhoto path={expensePhotoPath(hotelId, "till", m.id)} photo={Boolean(m.photo)}
-                          title={`Bill: ${m.reason}`} onAdded={onDone} />
+                          label={m.kind === "expense" ? "Photo of the bill" : "Photo of the slip"}
+                          title={`${m.kind === "expense" ? "Bill" : "Slip"}: ${m.reason}`} onAdded={onDone} />
                       </div>
                     )}
                     {/* A paid-out waits for the GM's or owner's yes (D27-242). */}
@@ -795,7 +804,7 @@ function Movements({ hotelId, day, onDone }: {
                 <NativeSelect
                   {...fieldProps(f)}
                   value={kind}
-                  onChange={(e) => setKind(e.target.value as MovementKind)}
+                  onChange={(e) => { setKind(e.target.value as MovementKind); setFile(null); }}
                   className="h-12 text-base"
                 >
                   {MOVEMENTS.map((m) => (
@@ -831,7 +840,9 @@ function Movements({ hotelId, day, onDone }: {
               )}
             </Field>
 
-            {expense && <ExpenseFields category={category} onCategory={setCategory} onFile={setFile} />}
+            {expense && <ExpenseFields category={category} onCategory={setCategory} onFile={setFile}
+                                       photoRequired={photoRequired} />}
+            {moneyIn && <MoneyInFields source={source} onSource={setSource} onFile={setFile} />}
 
             <div className="flex gap-2">
               <DialogClose asChild>
@@ -839,7 +850,8 @@ function Movements({ hotelId, day, onDone }: {
               </DialogClose>
               <Button variant="primary"
                 onClick={submit}
-                disabled={saving || !amount || !reason.trim() || (expense && !category)}
+                disabled={saving || !amount || !reason.trim() || (expense && !category)
+                          || (expense && photoRequired && !file) || (moneyIn && !source)}
                 className="h-12 flex-1"
               >
                 Record

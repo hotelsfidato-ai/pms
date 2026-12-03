@@ -13,7 +13,7 @@ import { TestDocumentMark } from "@/components/app/TestHotel";
 import {
   Page, PageHeader, Card, CardBody, CardHeader, Button, Skeleton, toast, EmptyState,
   Dialog, DialogContent, DialogClose, Field, fieldProps, Input, Textarea, NativeSelect,
-  StatusPill, DatePicker, ReadFailed, Segmented, Checkbox,
+  StatusPill, DatePicker, ReadFailed, Segmented, Checkbox, Pagination,
   DocMasthead, DocFacts, DocTotals, DocSignature, DOC_TH, DOC_TD,
 } from "@/components/ui";
 import {
@@ -76,9 +76,12 @@ export default function CashDepositsPage() {
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
   const only = params.get("slip");
+  /* Ten slips a page, newest first, read a page at a time (the owner, 3 December). */
+  const [page, setPage] = useState(1);
   const view = useQuery({
-    queryKey: ["cash-deposits", hotelId],
-    queryFn: () => getCashDeposits(hotelId),
+    queryKey: ["cash-deposits", hotelId, page, only],
+    queryFn: () => getCashDeposits(hotelId, page, only),
+    placeholderData: (previous) => previous,
   });
   const refresh = () => void qc.invalidateQueries({ queryKey: ["cash-deposits", hotelId] });
   const printer = useSlipPrinter(hotelId);
@@ -110,7 +113,7 @@ export default function CashDepositsPage() {
     );
   }
   const d = view.data;
-  const slips = slipsOf(d.deposits).filter((ls) => !only || ls[0]!.slipNo === only);
+  const slips = slipsOf(d.deposits);
 
   return (
     <Page>
@@ -144,7 +147,7 @@ export default function CashDepositsPage() {
         <CardHeader title={only ? `Slip ${only}` : "Deposits"}
           description="Newest first. A wrong line is reversed, never edited."
           actions={only && (
-            <Button variant="secondary" className="h-11" onClick={() => setParams({}, { replace: true })}>
+            <Button variant="secondary" className="h-11" onClick={() => { setPage(1); setParams({}, { replace: true }); }}>
               Every deposit
             </Button>
           )} />
@@ -160,6 +163,7 @@ export default function CashDepositsPage() {
               ))}
             </ul>
           )}
+          <Pagination page={d.page} pageSize={d.pageSize} total={d.slips} onPageChange={setPage} className="pt-3" />
         </CardBody>
       </Card>
 

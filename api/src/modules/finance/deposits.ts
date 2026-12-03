@@ -175,6 +175,8 @@ async function loadDays(client: Client, hotelId: string, today: string): Promise
   return days;
 }
 
+const SLIPS_A_PAGE = 10;
+
 deposits.get("/:code/cash-deposits", async (c) => {
   const body = await withSession(c.get("subject"), async (client) => {
     const hotelId = await hotelIdFor(client, c.req.param("code"));
@@ -186,6 +188,12 @@ deposits.get("/:code/cash-deposits", async (c) => {
     }
     const today = await businessDateFor(client, hotelId);
 
+    /* TEN SLIPS A PAGE, NEWEST FIRST (the owner, 3 December): only that page
+       is read - a slip whole, every day on it, however many lines that is.
+       `slip` asks for one slip number (a report's link). */
+    const page = Math.max(1, Math.floor(Number(c.req.query("page") ?? 1)) || 1);
+    const slipNo = c.req.query("slip")?.trim() || null;
+
     const { rows } = await client.query<{
       id: string; d: string; amount: string; deposited_on: string | null;
       bank: string | null; slip_no: string | null; reverses_id: string | null;
@@ -193,7 +201,13 @@ deposits.get("/:code/cash-deposits", async (c) => {
       verified_by: string | null; verified_at: string | null;
       reversed: boolean; slip: string | null; batch: string;
     }>(
-      `select d.id::text, d.business_date::text as d, d.amount::text, ${BATCH} as batch,
+      `with lines as (
+         select d.*, ${BATCH} as batch from cash_deposits d
+          where d.hotel_id = $1 and ($4::text is null or d.slip_no = $4)),
+       pick as (
+         select batch, max(recorded_at) as at from lines
+          group by batch order by at desc, batch limit $2 offset $3)
+       select d.id::text, d.business_date::text as d, d.amount::text, d.batch,
               d.deposited_on::text, d.bank, d.slip_no, d.reverses_id::text, d.reason,
               coalesce(rs.full_name, rh.full_name) as recorded_by,
               app.hotel_clock(d.hotel_id, d.recorded_at, 'DD Mon, HH24:MI') as recorded_at,
@@ -203,14 +217,17 @@ deposits.get("/:code/cash-deposits", async (c) => {
               (select a.id::text from attachments a
                 where a.hotel_id = d.hotel_id and a.subject_table = 'cash_deposits'
                   and a.subject_id = d.id order by a.uploaded_at desc limit 1) as slip
-         from cash_deposits d
+         from lines d
+         join pick p on p.batch = d.batch
          left join staff rs on rs.id = d.recorded_by
          left join app.hotel_people($1) rh on rh.id = d.recorded_by
          left join staff vs on vs.id = d.verified_by
          left join app.hotel_people($1) vh on vh.id = d.verified_by
-        where d.hotel_id = $1
-        order by d.recorded_at desc`,
-      [hotelId]);
+        order by p.at desc, p.batch, d.business_date`,
+      [hotelId, SLIPS_A_PAGE, (page - 1) * SLIPS_A_PAGE, slipNo]);
+    const { rows: [count] } = await client.query<{ n: number }>(
+      `select count(distinct ${BATCH})::int as n from cash_deposits d
+        where d.hotel_id = $1 and ($2::text is null or d.slip_no = $2)`, [hotelId, slipNo]);
 
     return {
       ok: true as const,
@@ -218,6 +235,8 @@ deposits.get("/:code/cash-deposits", async (c) => {
       canRecord: RECORD.includes(role),
       canVerify: VERIFY.includes(role),
       days: await loadDays(client, hotelId, today),
+      /* The slips on this page, and how many there are in all. */
+      page, pageSize: SLIPS_A_PAGE, slips: count!.n,
       deposits: rows.map((r) => ({
         id: r.id, businessDate: r.d, amount: Number(r.amount),
         depositedOn: r.deposited_on, bank: r.bank, slipNo: r.slip_no,

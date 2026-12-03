@@ -39,7 +39,7 @@ const drawer = async (who: string) => (await sql<{ id: string; opening: string }
   [who]))[0];
 /** Money in: the smallest act that needs a drawer, so it opens one. */
 const cashIn = (who: string, amount = 10) =>
-  as(who, "POST", "/cashier-shift/movements", { kind: "top_up", amount, reason: `${TAG} change` });
+  as(who, "POST", "/cashier-shift/movements", { kind: "top_up", amount, reason: `${TAG} change`, source: "other" });
 /** Counts `notes` x ₹500 and closes, keeping `kept` for `to`. */
 async function close(who: string, notes: number, kept: number, to?: string) {
   expect((await as(who, "POST", "/cashier-shift/count",

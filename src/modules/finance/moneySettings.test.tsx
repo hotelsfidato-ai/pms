@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import * as apiModule from "@/lib/api";
@@ -7,6 +7,7 @@ import { startSignedIn } from "@/test/app";
 import { payingWays } from "@/lib/rules";
 import PaymentMethodsPage from "./pages/money/PaymentMethods";
 import ExtraChargesPage from "./pages/money/ExtraCharges";
+import PettyCashSettingsPage from "./pages/money/PettyCash";
 
 /* ══════════════════════════════════════════════════════════════════
    MONEY IN THE SETTINGS CONSOLE - the owner's D27-259 (191)
@@ -74,5 +75,21 @@ describe("Money › Extra charges and Pickup and drop", () => {
     show(<ExtraChargesPage transport />);
     expect(await screen.findByRole("button", { name: "Edit Airport pickup" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit Welcome drink" })).toBeNull();
+  });
+});
+
+describe("Money › Petty cash (the owner, 3 December)", () => {
+  it("starts off, and the switch asks the server to require the bill's photo", async () => {
+    const sent: { url: string; method?: string; body?: unknown }[] = [];
+    vi.spyOn(apiModule, "api").mockImplementation(async (url: string, init?: RequestInit) => {
+      sent.push({ url, method: init?.method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      return (init?.method ? { ok: true } : { photoRequired: false }) as never;
+    });
+    show(<PettyCashSettingsPage />);
+    const toggle = await screen.findByRole("switch", { name: /A photo of the bill is required/ });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(sent.find((x) => x.method === "PATCH")).toEqual(
+      { url: "/api/hotels/5EL/petty-cash-rules", method: "PATCH", body: { photoRequired: true } }));
   });
 });

@@ -55,6 +55,11 @@ export { CASH_REFUND_CEILING } from "./refunds.ts";
    door, for the restaurant's tin as for the desk's drawer - one copy. The
    till wraps the two handlers in its own route (MEMORY 436). */
 export { EXPENSE_CATEGORIES, categoryProblem, putExpensePhoto, serveExpensePhoto } from "./expenses.ts";
+/* Money in says who gave it, and the hotel's switch asking for the bill's
+   photo with every expense (the owner, 3 December; 290). */
+export {
+  MONEY_IN_SOURCES, sourceProblem, movementInput, photoMissing, photoRequired, storePhoto,
+} from "./expenses.ts";
 /* D27-195: a room rate that includes GST, split for the booking (reservations). */
 export { roomRateBeforeGst } from "./tax.ts";
 export type { ChargeToPost } from "./postings.ts";

@@ -540,15 +540,17 @@
   </figure>
 
   <h3>Petty cash</h3>
-  <p><span class="ui">Petty cash</span> (<code>/reports/petty-cash</code>) is every expense paid out of a restaurant's tin (A8.9) and the front desk's drawer (A4.10), together. It opens on the 1st of the month to the business date; change the two dates above it to see other days.</p>
+  <p><span class="ui">Petty cash</span> (<code>/reports/petty-cash</code>) is the petty cash book of each cash point - the front desk's drawer (A4.10) and each restaurant's tin (A8.9): the money that came in and every expense paid out. It opens on the 1st of the month to the business date; change the two dates above it to see other days. <b>Expenses without a photo</b>, at the top, counts the expenses in those days with no photo of the bill.</p>
   <ul>
-    <li><b>Expenses, by day</b>: one line per expense - the date, where (the outlet, or Front desk), its category, what it was for, the amount, who recorded it, its approval (<b>Approved</b>, <b>Waiting</b>, <b>Asked for more</b>, <b>Refused</b>, or <b>Not asked</b> for one from before approvals began) and <b>Yes</b> under Photo when the bill's photo is on it. Each day ends with its total, and the report with the total of all.</li>
+    <li><b>All cash points</b>: each cash point's opening balance, money in, paid out and closing balance, and all of them added up.</li>
+    <li><b>Front desk: the petty cash book</b>, then one for each tin: the <b>Opening balance</b>, then one line per Cash in (<b>Money in</b>, and who gave it) and per expense (<b>Paid out</b>, and its category), in date order - what it was for, the amount, the <b>Balance</b> after it, who recorded it, an expense's approval (<b>Approved</b>, <b>Waiting</b>, <b>Asked for more</b>, <b>Refused</b>, or <b>Not asked</b> for one from before approvals began) and <b>Yes</b> or <b>No</b> under Photo. <b>Yes</b> is a link: it opens the photo over the report. The last line is the <b>Closing balance</b> with the money in and paid out over the days.</li>
     <li><b>By category</b>: Kitchen, Housekeeping, Maintenance, Office and Other - how many expenses, and how much is <b>Counted</b>, <b>Waiting for a yes</b> and <b>Refused</b>.</li>
   </ul>
+  <p>The balance takes off an expense once it is approved; one waiting for a yes or refused is listed and leaves the balance as it was. <b>A book starts at its first Cash in that says who gave it</b> (from 3 December 2026): before it no petty cash was recorded as given, so those lines show a dash for the balance and nothing is assumed. Where the book starts inside the days shown, or has not started yet, a line under its heading says so, and the opening balance is a dash.</p>
 
   <figure class="shot" id="fig-A11-27">
     <img src="img/A11-27.png" alt="The Petty cash report: From and To, Expenses by day with category, what it was for, amount, who recorded it and its approval, the total, and By category">
-    <figcaption><b>Figure A11-27.</b> Petty cash: every expense, by day and by category.</figcaption>
+    <figcaption><b>Figure A11-27.</b> Petty cash: the book of each cash point, and by category.</figcaption>
     <ol class="callouts"><li>The days shown</li><li>One day</li><li>An expense and its approval</li><li>The day's total: approved expenses only</li><li>By category</li></ol>
   </figure>
 

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { dateShort } from "@/lib/format";
 import { api } from "@/lib/api";
 import { useUi } from "@/lib/ui";
-import { Input, NativeSelect, Switch } from "@/components/ui";
+import { Dialog, DialogContent, Input, NativeSelect, Switch } from "@/components/ui";
+import { expensePhoto, expensePhotoPath } from "@/modules/finance";
 import { DocumentReport } from "@/modules/reports/components/DocumentReport";
 import { getReport } from "@/modules/reports/data/document";
 import { monthOf } from "@/modules/reports/data/statistics";
@@ -206,13 +207,38 @@ export function SupplierStatementPage() {
 
 /* ── Petty cash (D27-370) ─────────────────────────────────────────── */
 
-/* Every paid-out, the restaurant's and the front desk's, from the 1st of the
-   month to the business date, or the days chosen. */
+/* The petty cash book per cash point - money in, expenses, the balance - from
+   the 1st of the month to the business date, or the days chosen. A line's
+   Photo "Yes" links here with ?photo=desk.<id> or till.<id>, and the photo
+   opens over the report (the server's own door decides who may see it). */
 export function PettyCashPage() {
   const [from, setFrom] = useState(monthOf(BUSINESS_DATE).from);
   const [to, setTo] = useState(BUSINESS_DATE);
   const ok = Boolean(from && to && from <= to);
+  const code = useUi((s) => s.hotelId);
+  const [params, setParams] = useSearchParams();
+  const asked = /^(desk|till)\.([0-9a-f-]{36})$/i.exec(params.get("photo") ?? "");
+  const [shown, setShown] = useState<{ url: string } | { problem: string } | null>(null);
+  useEffect(() => {
+    if (!asked || !code) return void setShown(null);
+    let live = true;
+    void expensePhoto(expensePhotoPath(code, asked[1] as "desk" | "till", asked[2]!)).then((got) => {
+      if (live) setShown(got.ok ? { url: got.url } : { problem: got.reason });
+    });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the address's photo is the question
+  }, [params.get("photo"), code]);
+  const close = () => setParams((prev) => { const next = new URLSearchParams(prev); next.delete("photo"); return next; },
+    { replace: true });
   return (
+    <>
+    <Dialog open={Boolean(asked)} onOpenChange={(o) => { if (!o) close(); }}>
+      <DialogContent title="The photo" className="max-w-3xl">
+        {!shown ? <p className="text-grey-500">Opening…</p>
+          : "url" in shown ? <img src={shown.url} alt="The photo of the bill or slip" className="w-full rounded-md" />
+            : <p className="text-grey-600">{shown.problem}</p>}
+      </DialogContent>
+    </Dialog>
     <DocumentReport
       report="petty-cash"
       title="Petty cash"
@@ -226,6 +252,7 @@ export function PettyCashPage() {
         </div>
       }
     />
+    </>
   );
 }
 

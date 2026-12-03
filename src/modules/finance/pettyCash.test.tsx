@@ -32,19 +32,24 @@ const DRAWER = {
 type Call = { path: string; method: string; body: unknown };
 let calls: Call[] = [];
 let uploads: string[] = [];
+let forms: Record<string, string>[] = [];
+let photoRequired = false;
 
 beforeEach(() => {
   startSignedIn();
-  calls = []; uploads = [];
+  calls = []; uploads = []; forms = []; photoRequired = false;
   vi.spyOn(apiModule, "api").mockImplementation(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     calls.push({ path: url, method, body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined });
-    return (method === "POST" ? { ok: true, id: "new-1" } : DRAWER) as never;
+    return (method === "POST" ? { ok: true, id: "new-1" } : { ...DRAWER, photoRequired }) as never;
   });
   vi.spyOn(apiModule, "apiBase").mockResolvedValue("https://api.example.test");
   vi.spyOn(apiModule, "authHeaders").mockResolvedValue({});
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     uploads.push(`${init?.method ?? "GET"} ${url}`);
+    if (init?.body instanceof FormData) {
+      forms.push(Object.fromEntries([...init.body.entries()].map(([k, v]) => [k, typeof v === "string" ? v : "(file)"])));
+    }
     return new Response(JSON.stringify({ ok: true, id: "att-1" }), { status: 200 });
   });
 });
@@ -77,7 +82,7 @@ describe("Cashiering: a paid-out in the petty cash book (D27-370)", () => {
       ["POST https://api.example.test/api/hotels/5EL/cashier-shift/movements/m1/photo"]));
   });
 
-  it("will not record a paid-out until its category is chosen, then sends it with the photo", async () => {
+  it("will not record a paid-out until its category is chosen, then sends it and its photo in one request", async () => {
     renderPage();
     fireEvent.click((await screen.findAllByRole("button", { name: /Record/ }))[0]!);
     fireEvent.change(screen.getByLabelText("How much"), { target: { value: "150" } });
@@ -92,11 +97,55 @@ describe("Cashiering: a paid-out in the petty cash book (D27-370)", () => {
     expect(record().disabled).toBe(false);
     fireEvent.click(record());
     await waitFor(() => expect(uploads).toEqual(
-      ["POST https://api.example.test/api/hotels/5EL/cashier-shift/movements/new-1/photo"]));
-    expect(calls.find((c) => c.method === "POST")).toEqual({
+      ["POST https://api.example.test/api/hotels/5EL/cashier-shift/movements"]));
+    expect(forms).toEqual([{ kind: "expense", amount: "150", reason: "Light bulbs", category: "Maintenance", file: "(file)" }]);
+    expect(calls.find((c) => c.method === "POST")).toBeUndefined();
+  });
+
+  it("records a paid-out without a photo as before, where the hotel does not ask for one", async () => {
+    renderPage();
+    fireEvent.click((await screen.findAllByRole("button", { name: /Record/ }))[0]!);
+    fireEvent.change(screen.getByLabelText("How much"), { target: { value: "40" } });
+    fireEvent.change(screen.getByLabelText("What was it for"), { target: { value: "Tea" } });
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "Other" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Record" }).at(-1)!);
+    await waitFor(() => expect(calls.find((c) => c.method === "POST")).toEqual({
       path: "/api/hotels/5EL/cashier-shift/movements", method: "POST",
-      body: { kind: "expense", amount: 150, reason: "Light bulbs", category: "Maintenance" },
-    });
+      body: { kind: "expense", amount: 40, reason: "Tea", category: "Other" },
+    }));
+  });
+
+  it("will not record a paid-out without its photo where the hotel asks for one (3 December)", async () => {
+    photoRequired = true;
+    renderPage();
+    fireEvent.click((await screen.findAllByRole("button", { name: /Record/ }))[0]!);
+    fireEvent.change(screen.getByLabelText("How much"), { target: { value: "40" } });
+    fireEvent.change(screen.getByLabelText("What was it for"), { target: { value: "Tea" } });
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "Other" } });
+    const record = () => screen.getAllByRole("button", { name: "Record" }).at(-1)! as HTMLButtonElement;
+    expect(record().disabled).toBe(true);
+    expect(screen.getByText(/Required at this hotel/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Photo of the bill"),
+      { target: { files: [new File(["x"], "bill.jpg", { type: "image/jpeg" })] } });
+    expect(record().disabled).toBe(false);
+  });
+
+  it("records money in with who gave it, and its slip's photo with it (3 December)", async () => {
+    renderPage();
+    fireEvent.click((await screen.findAllByRole("button", { name: /Record/ }))[0]!);
+    fireEvent.change(screen.getByLabelText("What happened"), { target: { value: "top_up" } });
+    fireEvent.change(screen.getByLabelText("How much"), { target: { value: "5000" } });
+    fireEvent.change(screen.getByLabelText("What was it for"), { target: { value: "Petty cash for the week" } });
+    const record = () => screen.getAllByRole("button", { name: "Record" }).at(-1)! as HTMLButtonElement;
+    expect(record().disabled, "who gave it is asked").toBe(true);
+    expect([...(screen.getByLabelText("Who gave it") as HTMLSelectElement).options].map((o) => o.value))
+      .toEqual(["", "owner", "office", "bank", "other"]);
+    fireEvent.change(screen.getByLabelText("Who gave it"), { target: { value: "owner" } });
+    fireEvent.change(screen.getByLabelText("Photo of the slip or voucher"),
+      { target: { files: [new File(["x"], "slip.jpg", { type: "image/jpeg" })] } });
+    fireEvent.click(record());
+    await waitFor(() => expect(forms).toEqual(
+      [{ kind: "top_up", amount: "5000", reason: "Petty cash for the week", source: "owner", file: "(file)" }]));
   });
 
   it("asks no category of money in", async () => {

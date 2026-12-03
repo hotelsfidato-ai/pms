@@ -37,5 +37,8 @@ export { issueGroupInvoice } from "./data/billing";
 export { RefundStep } from "./flows/RefundStep";
 /* D27-370, the petty cash book: a paid-out's category and photo, for the
    restaurant's Cash step as for Cashiering - one copy. */
-export { ExpenseFields, ExpensePhoto } from "./flows/ExpenseFields";
-export { EXPENSE_CATEGORIES, attachExpensePhoto, expensePhotoPath } from "./data/expenses";
+export { ExpenseFields, ExpensePhoto, MoneyInFields } from "./flows/ExpenseFields";
+export {
+  EXPENSE_CATEGORIES, attachExpensePhoto, expensePhotoPath, movementsPath, recordWithPhoto, sourceLabel,
+  expensePhoto,
+} from "./data/expenses";

@@ -386,3 +386,29 @@ money.get("/:code/commission", async (c) => {
   });
   return body ? c.json(body) : c.json({ error: "No such property." }, 404);
 });
+
+/* ── Petty cash (the owner, 3 December; 290) ─────────────────────── */
+
+/* One switch: an expense from the desk's drawer or a restaurant's tin needs
+   its bill's photo. Off by default - what every hotel did before. */
+money.get("/:code/petty-cash-rules", async (c) => {
+  const body = await withSession(c.get("subject"), async (client) => {
+    const { rows } = await client.query<{ on: boolean }>(
+      "select expense_photo_required as on from hotels where code = upper($1) and is_active",
+      [c.req.param("code")]);
+    return rows[0] ? { photoRequired: rows[0].on } : null;
+  });
+  return body ? c.json(body) : c.json({ error: "No such property." }, 404);
+});
+
+money.patch("/:code/petty-cash-rules", async (c) => {
+  const input = await c.req.json<{ photoRequired?: unknown }>().catch(() => ({}) as { photoRequired?: unknown });
+  if (typeof input.photoRequired !== "boolean") return c.json(refuse("A switch is on or off."), 409);
+  return answer(c, await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelIdFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    await client.query("update hotels set expense_photo_required = $2 where id = $1",
+      [hotelId, input.photoRequired]);
+    return { ok: true as const };
+  }));
+});
