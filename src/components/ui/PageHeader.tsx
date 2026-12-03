@@ -87,9 +87,14 @@ export function PageHeader({
       )}
 
       {/* The fidato-design large title: the title at 28 (26 on a phone),
-          its description under it at 14, the actions level with its foot. */}
+          its description under it at 14, the actions level with its foot.
+          ONE LINE WHERE IT FITS (R31, small monitors): the words give way
+          first - they wrap down to 20rem - so the buttons stay beside the
+          title at 1280 and 1366 instead of dropping under a long
+          description; only when even that does not fit do they wrap, and
+          then to the right. */}
       <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-80">
           {eyebrow && (
             <p className="text-2xs font-semibold uppercase tracking-[0.03em] text-grey-500 mb-0.5">
               {eyebrow}
@@ -113,7 +118,7 @@ export function PageHeader({
             there is room, so nothing wraps. Found by opening the banquet
             diary on a phone, not by a gate. */}
         {right && (
-          <div className="flex items-center gap-2 shrink-0 max-w-full flex-wrap justify-end max-sm:w-full max-sm:justify-start">
+          <div className="flex items-center gap-2 shrink-0 max-w-full flex-wrap justify-end ml-auto max-sm:w-full max-sm:justify-start">
             {actions}
             {primary}
             {exports}

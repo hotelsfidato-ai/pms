@@ -113,7 +113,7 @@ export default function WorkOrdersPage() {
       <PageHeader
         title="Work orders"
         description="What needs fixing. Most of it does not take a room out of service."
-        primary={<Button variant="primary" className="h-11" onClick={() => setRaising(true)}>
+        primary={<Button variant="primary" onClick={() => setRaising(true)}>
             <Plus className="size-4" /> Raise one
           </Button>}
         exports={<ExportButtons screen="work-orders" rows={work.data?.orders} columns={ORDER_EXPORT}

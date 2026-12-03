@@ -67,7 +67,7 @@ export default function WakeUpCallsPage() {
       <PageHeader
         title="Wake-up calls"
         description="Calls to make, on the hotel's clock. Due from fifteen minutes before."
-        primary={<Button variant="primary" className="h-11" onClick={() => setSetting(true)}>
+        primary={<Button variant="primary" onClick={() => setSetting(true)}>
             <Plus className="size-4" /> Set a call</Button>}
         exports={<ExportButtons screen="wake-up-calls" rows={list.data?.calls} columns={CALL_EXPORT}
             facts={[["Showing", view === "open" ? "to make" : "done, last 24 h"]]} />}

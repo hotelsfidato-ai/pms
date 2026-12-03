@@ -247,7 +247,7 @@ export function PropertyCityLedgerPage() {
         description={`What each company or booking site owes and paid, ${dateLong(PTD_FROM)} to ${dateLong(BUSINESS_DATE)}.`}
         badge={data ? <StatusPill tone={owed > 0 ? "warning" : "success"}>{money(owed)} owed</StatusPill> : undefined}
         primary={mayRecord && paid.data && (
-          <Button variant="primary" className="h-11" onClick={() => setRecording(true)}>
+          <Button variant="primary" onClick={() => setRecording(true)}>
             <Plus className="size-4" /> Record payment
           </Button>
         )}

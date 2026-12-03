@@ -57,7 +57,7 @@ export default function LostPropertyPage() {
       <PageHeader
         title="Lost property"
         description="What was found, kept until it goes back to its owner or is disposed of."
-        primary={<Button variant="primary" className="h-11" onClick={() => setLogging(true)}>
+        primary={<Button variant="primary" onClick={() => setLogging(true)}>
             <Plus className="size-4" /> Log an item</Button>}
         exports={<ExportButtons screen="lost-property" rows={list.data?.items} columns={LOST_EXPORT}
             facts={[["Showing", view === "kept" ? "kept" : "returned or disposed of"]]} />}

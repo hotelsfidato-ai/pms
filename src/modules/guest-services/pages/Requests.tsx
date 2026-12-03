@@ -91,7 +91,7 @@ export default function RequestsPage() {
       <PageHeader
         title="Guest requests"
         description="What guests in house have asked for, and who is doing it."
-        primary={<Button variant="primary" className="h-11" onClick={() => setRaising(true)}>
+        primary={<Button variant="primary" onClick={() => setRaising(true)}>
             <Plus className="size-4" /> New request
           </Button>}
         exports={<ExportButtons screen="requests" rows={list.data ? shown : undefined} columns={REQUEST_EXPORT}
