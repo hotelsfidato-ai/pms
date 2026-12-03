@@ -9,6 +9,7 @@ import type { PoolClient as Client } from "pg";
 import { whyNotAttachable } from "../banquet/index.ts";
 import {
   overCashLimit, panFor, CASH_REFUND_CEILING, categoryProblem, putExpensePhoto, serveExpensePhoto,
+  sourceProblem, movementInput, photoMissing, photoRequired, storePhoto,
 } from "../finance/index.ts";
 /* The one way an outlet row is made (Restaurant setup, D22-6). */
 import { addOutlet } from "./pos.ts";
@@ -4674,11 +4675,11 @@ till.get("/:code/till/day-end", async (c) => {
       id: string; kind: string; amount: string; reason: string;
       recorded_by_name: string | null; recorded_at: string;
       approval: string | null; approval_note: string | null;
-      category: string | null; photo: boolean;
+      category: string | null; photo: boolean; source: string | null;
     }>(
       /* A LEFT join (D27-9): a name the reader may not see - the group
          owner's, to a GM (MEMORY 283) - is null, not the whole movement. */
-      `select m.id::text, m.kind, m.amount::text, m.reason, m.category,
+      `select m.id::text, m.kind, m.amount::text, m.reason, m.category, m.source,
               exists (select 1 from attachments a where a.subject_table = 'pos_cash_movements'
                          and a.subject_id = m.id) as photo,
               s.full_name as recorded_by_name,
@@ -4766,7 +4767,11 @@ till.get("/:code/till/day-end", async (c) => {
         approval: m.approval, approvalNote: m.approval_note,
         /* The petty cash book (D27-370): null on one from before it. */
         category: m.category, photo: m.photo,
+        /* Who gave a Cash in (290): null on one from before it. */
+        source: m.source,
       })),
+      /* The hotel's switch (290): an expense needs its bill's photo. */
+      photoRequired: await photoRequired(client, hotelId),
       cash: {
         opening: opening ?? 0,
         expected: expectedCash,
@@ -4837,9 +4842,11 @@ till.post("/:code/till/day-end/open", async (c) => {
 
 till.post("/:code/till/day-end/movements", async (c) => {
   type MoveBody = {
-    outlet?: string; kind?: string; amount?: number; reason?: string; category?: string;
+    outlet: string; kind: string; amount: number; reason: string; category: string; source: string;
   };
-  const input = await c.req.json<MoveBody>().catch(() => ({}) as MoveBody);
+  /* JSON, or a form with the photo of the bill or slip in it (290). */
+  const { input, photo, problem } = await movementInput<MoveBody>(c);
+  if (problem) return c.json(refuse(problem), 409);
 
   const KINDS = ["expense", "top_up", "withdrawal", "due_collection"];
   if (!input.kind || !KINDS.includes(input.kind)) {
@@ -4858,10 +4865,16 @@ till.post("/:code/till/day-end/movements", async (c) => {
   /* The petty cash book's category (D27-370): one of five, on a paid-out. */
   const noCategory = categoryProblem(input.kind, input.category);
   if (noCategory) return c.json(refuse(noCategory), 409);
+  /* Money in says who gave it (the owner, 3 December). */
+  const noSource = sourceProblem(input.kind, input.source);
+  if (noSource) return c.json(refuse(noSource), 409);
 
   const result = await withSession(c.get("subject"), async (client, session) => {
     const hotelId = await hotelFor(client, c.req.param("code"));
     if (!hotelId) return null;
+    /* The hotel's switch: an expense comes with its bill's photo (290). */
+    const noPhoto = await photoMissing(client, hotelId, input.kind!, photo);
+    if (noPhoto) return refuse(noPhoto);
 
     const { rows: outlet } = await client.query<{ id: string; name: string }>(
       `select id::text, name from pos_outlets
@@ -4885,13 +4898,15 @@ till.post("/:code/till/day-end/movements", async (c) => {
 
     const { rows: made } = await client.query<{ id: string }>(
       `insert into pos_cash_movements
-         (hotel_id, outlet_id, business_date, kind, amount, reason, recorded_by, category)
-       values ($1,$2,$3,$4,$5,$6,$7,$8)
+         (hotel_id, outlet_id, business_date, kind, amount, reason, recorded_by, category, source)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
        returning id::text`,
       [hotelId, outlet[0].id, businessDate, input.kind,
        Number(input.amount).toFixed(2), reason, session.staffId,
-       input.kind === "expense" ? input.category : null],
+       input.kind === "expense" ? input.category : null,
+       input.kind === "top_up" ? input.source : null],
     );
+    if (photo) await storePhoto(client, hotelId, "pos_cash_movements", made[0]!.id, photo, session.staffId);
     /* A paid-out waits for the GM's or the owner's yes (D27-242); it counts
        in the tin only once given (app.cash_expense_counts, 189). */
     if (input.kind === "expense") {

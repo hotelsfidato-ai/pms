@@ -11,6 +11,15 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · Petty cash: money in and the proof at Close restaurant day (lane PC)
+
+**Asked for:** the owner, 3 December: petty cash's credit, and every expense with proof.
+**Shipped:** `till.ts` day-end movements: a Cash in needs who gave it (`source`, 290), the photo may come in the same request (finance's `movementInput`/`storePhoto`), and an expense is refused without its photo where the hotel's switch is on; the day's read carries `source` and `photoRequired`. `DayEnd.tsx`: Cash in's Who gave it and slip photo, the expense's photo in one request, Record waits for the photo where required.
+**Proved:** `src/modules/pos/pettyCash.test.tsx`; API `test/modules/finance/pettyCash.test.ts` (both cash points).
+**Left open:** nothing.
+
+---
+
 ## 2026-12-03 · Phone fit: Close restaurant day's three steps (lane R32)
 
 **Asked for:** the owner, 2 December: "The mobile version is not translating."

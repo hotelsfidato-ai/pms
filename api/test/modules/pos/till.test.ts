@@ -2173,7 +2173,7 @@ describe("day end", () => {
     await post("/api/hotels/5EL/till/day-end/movements",
       { kind: "expense", amount: 300, reason: "vegetables", category: "Kitchen" });
     await post("/api/hotels/5EL/till/day-end/movements",
-      { kind: "top_up", amount: 500, reason: "change from the safe" });
+      { kind: "top_up", amount: 500, reason: "change from the safe", source: "other" });
 
     const after = await dayEnd();
     /* The paid-out waits for the GM's or the owner's yes before it comes
@@ -2188,7 +2188,7 @@ describe("day end", () => {
     /* The owner is on no property's roster, so a GM may not read their staff
        row; the list's inner join to staff dropped the movement altogether. */
     expect((await post("/api/hotels/5EL/till/day-end/movements",
-      { kind: "top_up", amount: 700, reason: "D27-9 owner's paid-in" })).status).toBe(200);
+      { kind: "top_up", amount: 700, reason: "D27-9 owner's paid-in", source: "owner" })).status).toBe(200);
     const db = await admin();
     const gmId = (await db.query<{ id: string }>(
       `insert into staff (email, full_name, firebase_uid)

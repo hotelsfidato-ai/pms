@@ -43,19 +43,24 @@ const VIEW: CashDeposits = {
     line("b", "2026-08-19", 1200, "4471", "b1"),
     line("x", "2026-08-18", 1000, "4471", "b1"),
   ],
+  page: 1, pageSize: 10, slips: 2,
 };
 
 let posted: { url: string; body: unknown }[] = [];
+let read: string[] = [];
 beforeEach(() => {
   startSignedIn();
   withDemoHotel();
-  posted = [];
+  posted = []; read = [];
   vi.spyOn(apiModule, "api").mockImplementation(async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
       posted.push({ url, body: JSON.parse(String(init.body)) });
       return { ok: true, id: "new" } as never;
     }
-    return VIEW as never;
+    read.push(url);
+    /* The server picks one slip number's lines (3 December). */
+    const slip = new URL(url, "http://x").searchParams.get("slip");
+    return (slip ? { ...VIEW, deposits: VIEW.deposits.filter((x) => x.slipNo === slip), slips: 1 } : VIEW) as never;
   });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -74,6 +79,19 @@ function pickDate(dialog: HTMLElement) {
   fireEvent.click(screen.getAllByRole("button", { name: "15" })[0]!);
 }
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
+
+describe("the slips, ten a page (the owner, 3 December)", () => {
+  it("asks the server for one page at a time, and says how many slips there are", async () => {
+    VIEW.slips = 25;
+    try {
+      open();
+      expect(await screen.findByText("1–10 of 25")).toBeTruthy();
+      expect(read.at(-1)).toBe("/api/hotels/5EL/cash-deposits?page=1");
+      fireEvent.click(screen.getByRole("button", { name: "3" }));
+      await waitFor(() => expect(read.at(-1)).toBe("/api/hotels/5EL/cash-deposits?page=3"));
+    } finally { VIEW.slips = 2; }
+  });
+});
 
 describe("cash deposits: the two ways, the slip as one row, the slip on paper (2 December)", () => {
   it("lists a collective slip as one row that opens to its days, and a day-by-day deposit as its own", async () => {

@@ -11,6 +11,15 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-03 · The petty cash book (lane PC)
+
+**Asked for:** the owner, 3 December: petty cash's credit, and expenses with proof - a book per cash point.
+**Shipped:** `builders/pettyCash.ts` is the book: All cash points (opening, in, out, closing), then per cash point every Cash in and expense in date order with who gave it or its category, who recorded it, its approval, Photo Yes/No (Yes links to `/reports/petty-cash?photo=desk|till.<id>`, which opens it over the report), the running balance, opening and closing; By category kept. A book starts at its first Cash in that says who gave it; before it the balance is a dash, and a note says so. Fact: Expenses without a photo. `Ledgers.tsx` PettyCashPage opens the photo.
+**Proved:** `src/modules/reports/pettyCash.test.tsx` (3); API `pettyCash.test.ts`.
+**Left open:** picture A11-27 is stale (the retake after every lane).
+
+---
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** Scheduled reports: Add a schedule in the `primary` slot. The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

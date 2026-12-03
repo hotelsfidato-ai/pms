@@ -40,6 +40,8 @@ export interface CashierMovement {
       before it; whether its bill's photo is on it. */
   category?: string | null;
   photo?: boolean;
+  /** Who gave a Cash in (the owner, 3 December): null on one from before it. */
+  source?: string | null;
 }
 
 export interface CashierDrawer {
@@ -65,6 +67,8 @@ export interface CashierDrawer {
 
 export interface CashierDrawerView {
   businessDate: string;
+  /** The hotel asks for the bill's photo with every expense (Settings › Money › Petty cash). */
+  photoRequired?: boolean;
   /** Null when no drawer is open. That is a real state, not an error:
       the shift has not started. */
   shift: CashierDrawer | null;
@@ -103,7 +107,7 @@ export async function openCashierShift(
 
 export async function recordCashierMovement(
   hotelId: string,
-  input: { kind: "expense" | "top_up" | "withdrawal"; amount: number; reason: string; category?: string },
+  input: { kind: "expense" | "top_up" | "withdrawal"; amount: number; reason: string; category?: string; source?: string },
 ): Promise<ShiftResult<{ id?: string }>> {
   return shiftCall(hotelId, "movements", input);
 }

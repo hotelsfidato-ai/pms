@@ -94,3 +94,8 @@ export const setEarlyLateFees = (hotelId: string, fees: {
 /** A source's commission here (082): null clears it - "not agreed", not 0. */
 export const setSourceCommission = (hotelId: string, sourceId: string, commissionPct: number | null) =>
   send(`${base(hotelId)}/booking-sources/${sourceId}/commission`, "PUT", { commissionPct });
+
+/* Petty cash (the owner, 3 December): an expense needs its bill's photo. */
+export const getPettyCashRules = (h: string) => api<{ photoRequired: boolean }>(`${base(h)}/petty-cash-rules`);
+export const setPettyCashRules = (hotelId: string, photoRequired: boolean) =>
+  send(`${base(hotelId)}/petty-cash-rules`, "PATCH", { photoRequired });

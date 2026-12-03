@@ -52,7 +52,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("Close restaurant day, Cash: an expense in the petty cash book (D27-370)", () => {
-  it("shows the category, and records a new one only with a category, its photo after it", async () => {
+  it("shows the category, and records a new one only with a category, its photo with it", async () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter initialEntries={[`/pos/${HOTEL}/day-end`]}>
@@ -73,9 +73,9 @@ describe("Close restaurant day, Cash: an expense in the petty cash book (D27-370
     fireEvent.change(screen.getByLabelText("Photo of the bill"),
       { target: { files: [new File(["x"], "bill.png", { type: "image/png" })] } });
     fireEvent.click(record());
+    /* The expense and its photo in one request (3 December). */
     await waitFor(() => expect(uploads).toEqual(
-      ["POST https://api.example.test/api/hotels/5EL/till/day-end/movements/new-2/photo"]));
-    expect(posts).toEqual([{ path: `/api/hotels/${HOTEL}/till/day-end/movements`,
-      body: { kind: "expense", amount: 120, reason: "Gas cylinder", category: "Kitchen" } }]);
+      ["POST https://api.example.test/api/hotels/5EL/till/day-end/movements"]));
+    expect(posts).toEqual([]);
   });
 });

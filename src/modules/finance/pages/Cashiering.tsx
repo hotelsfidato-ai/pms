@@ -11,8 +11,8 @@ import {
   NativeSelect,
 } from "@/components/ui";
 import { getCashierDrawer, openCashierShift, recordCashierMovement, countCashierDrawer, closeCashierShift, type CashierDrawer } from "@/modules/finance/data/cashier";
-import { attachExpensePhoto, expensePhotoPath } from "@/modules/finance/data/expenses";
-import { ExpenseFields, ExpensePhoto } from "@/modules/finance/flows/ExpenseFields";
+import { expensePhotoPath, movementsPath, recordWithPhoto, sourceLabel } from "@/modules/finance/data/expenses";
+import { ExpenseFields, ExpensePhoto, MoneyInFields } from "@/modules/finance/flows/ExpenseFields";
 
 /* ══════════════════════════════════════════════════════════════════
    CASHIERING — the front desk shift
@@ -49,7 +49,7 @@ const MOVEMENTS = [
   { kind: "expense" as const, label: "Paid out",
     hint: "A taxi, a courier - money that left the drawer", sign: -1 },
   { kind: "top_up" as const, label: "Cash in",
-    hint: "Change brought from the safe", sign: 1 },
+    hint: "Petty cash received - from the owner, the office, the bank", sign: 1 },
   { kind: "withdrawal" as const, label: "To the safe",
     hint: "Cash taken out mid-shift", sign: -1 },
 ];
@@ -95,7 +95,7 @@ export default function CashieringPage() {
         <OpenDrawer hotelId={hotelId} previous={data?.previous ?? null}
                     waiting={data?.waiting ?? 0} onDone={refresh} />
       ) : (
-        <Shift hotelId={hotelId} shift={data.shift}
+        <Shift hotelId={hotelId} shift={data.shift} photoRequired={Boolean(data.photoRequired)}
                colleagues={data.colleagues} onDone={refresh} />
       )}
     </Page>
@@ -167,8 +167,8 @@ function OpenDrawer({ hotelId, previous, waiting, onDone }: {
 }
 
 /* ── The shift ────────────────────────────────────────────────── */
-function Shift({ hotelId, shift, colleagues, onDone }: {
-  hotelId: string; shift: CashierDrawer;
+function Shift({ hotelId, shift, colleagues, onDone, photoRequired }: {
+  hotelId: string; shift: CashierDrawer; photoRequired: boolean;
   colleagues: { id: string; name: string }[];
   onDone: () => void;
 }) {
@@ -281,12 +281,15 @@ function Shift({ hotelId, shift, colleagues, onDone }: {
                         <p className="text-sm text-grey-500">
                           {spec?.label ?? m.kind}
                           {/* The petty cash book (D27-370): a dash before it. */}
-                          {m.kind === "expense" && ` · ${m.category ?? "-"}`} · {m.recordedBy} · {m.at}
+                          {m.kind === "expense" && ` · ${m.category ?? "-"}`}
+                          {/* Who gave a Cash in (3 December): a dash before it. */}
+                          {m.kind === "top_up" && ` · from ${sourceLabel(m.source)}`} · {m.recordedBy} · {m.at}
                         </p>
-                        {m.kind === "expense" && (
+                        {(m.kind === "expense" || m.kind === "top_up") && (
                           <div className="mt-1">
                             <ExpensePhoto path={expensePhotoPath(hotelId, "desk", m.id)} photo={Boolean(m.photo)}
-                              title={`Bill: ${m.reason}`} onAdded={onDone} />
+                              label={m.kind === "expense" ? "Photo of the bill" : "Photo of the slip"}
+                              title={`${m.kind === "expense" ? "Bill" : "Slip"}: ${m.reason}`} onAdded={onDone} />
                           </div>
                         )}
                         {/* A paid-out waits for the GM's or owner's yes (D27-242). */}
@@ -369,7 +372,7 @@ function Shift({ hotelId, shift, colleagues, onDone }: {
       </Card>
 
       {movementOpen && (
-        <MovementDialog hotelId={hotelId}
+        <MovementDialog hotelId={hotelId} photoRequired={photoRequired}
                         onClose={() => setMovementOpen(false)} onDone={onDone} />
       )}
       {closeOpen && (
@@ -467,29 +470,33 @@ function Variance({ amount, waiting = 0 }: { amount: number | null; waiting?: nu
   );
 }
 
-function MovementDialog({ hotelId, onClose, onDone }: {
-  hotelId: string; onClose: () => void; onDone: () => void;
+function MovementDialog({ hotelId, onClose, onDone, photoRequired }: {
+  hotelId: string; onClose: () => void; onDone: () => void; photoRequired: boolean;
 }) {
   const [kind, setKind] = useState<"expense" | "top_up" | "withdrawal">("expense");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   /* The petty cash book (D27-370): a paid-out's category and bill. */
   const [category, setCategory] = useState("");
+  /* Who gave a Cash in (3 December). */
+  const [source, setSource] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const chosen = MOVEMENTS.find((m) => m.kind === kind)!;
   const expense = kind === "expense";
+  const moneyIn = kind === "top_up";
 
+  /* With a photo, the movement and its photo go in one request (290). */
   const submit = async () => {
     setBusy(true);
-    const res = await recordCashierMovement(hotelId,
-      { kind, amount: Number(amount), reason, ...(expense ? { category } : {}) });
-    if (!res.ok) { setBusy(false); return toast.error("Not recorded", res.reason); }
-    const photo = expense && file && res.id
-      ? await attachExpensePhoto(expensePhotoPath(hotelId, "desk", res.id), file) : { ok: true as const };
+    const input = { kind, amount: Number(amount), reason,
+                    ...(expense ? { category } : {}), ...(moneyIn ? { source } : {}) };
+    const res = file && (expense || moneyIn)
+      ? await recordWithPhoto(movementsPath(hotelId, "desk"), input, file)
+      : await recordCashierMovement(hotelId, input);
     setBusy(false);
-    if (photo.ok) toast.success("Recorded", `${chosen.label} - ${money(Number(amount))}`);
-    else toast.error("Recorded, without its photo", photo.reason);
+    if (!res.ok) return toast.error("Not recorded", res.reason);
+    toast.success("Recorded", `${chosen.label} - ${money(Number(amount))}`);
     onClose();
     onDone();
   };
@@ -501,7 +508,7 @@ function MovementDialog({ hotelId, onClose, onDone }: {
           <Field label="What happened">
             {(f) => (
               <NativeSelect {...fieldProps(f)} value={kind}
-                onChange={(e) => setKind(e.target.value as "expense")}
+                onChange={(e) => { setKind(e.target.value as "expense"); setFile(null); }}
                 className="h-12 text-base">
                 {MOVEMENTS.map((m) => (
                   <option key={m.kind} value={m.kind}>{m.label}</option>
@@ -529,14 +536,17 @@ function MovementDialog({ hotelId, onClose, onDone }: {
             )}
           </Field>
 
-          {expense && <ExpenseFields category={category} onCategory={setCategory} onFile={setFile} />}
+          {expense && <ExpenseFields category={category} onCategory={setCategory} onFile={setFile}
+                                     photoRequired={photoRequired} />}
+          {moneyIn && <MoneyInFields source={source} onSource={setSource} onFile={setFile} />}
 
           <div className="flex gap-2">
             <DialogClose asChild>
               <Button variant="secondary" className="h-12 flex-1">Cancel</Button>
             </DialogClose>
             <Button variant="primary" className="h-12 flex-1"
-                    disabled={busy || !amount || !reason.trim() || (expense && !category)}
+                    disabled={busy || !amount || !reason.trim() || (expense && !category)
+                              || (expense && photoRequired && !file) || (moneyIn && !source)}
                     onClick={() => void submit()}>
               Record
             </Button>

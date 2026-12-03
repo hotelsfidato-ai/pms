@@ -43,11 +43,19 @@ export interface CashDeposits {
   canRecord: boolean;
   canVerify: boolean;
   days: DepositDay[];
+  /** The lines of this page's slips (ten slips a page, newest first - the owner, 3 December). */
   deposits: Deposit[];
+  page: number;
+  pageSize: number;
+  /** How many slips there are in all (or with the slip number asked). */
+  slips: number;
 }
 
-export async function getCashDeposits(hotelId: string): Promise<CashDeposits> {
-  return api<CashDeposits>(`/api/hotels/${hotelId}/cash-deposits`);
+export async function getCashDeposits(
+  hotelId: string, page = 1, slip: string | null = null,
+): Promise<CashDeposits> {
+  const q = new URLSearchParams({ page: String(page), ...(slip ? { slip } : {}) });
+  return api<CashDeposits>(`/api/hotels/${hotelId}/cash-deposits?${q}`);
 }
 
 type Result = { ok: true; id?: string } | { ok: false; reason: string };

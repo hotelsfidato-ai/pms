@@ -2,7 +2,10 @@ import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { businessDateFor } from "../../businessDate.ts";
-import { categoryProblem, putExpensePhoto, serveExpensePhoto } from "./expenses.ts";
+import {
+  categoryProblem, sourceProblem, movementInput, photoMissing, photoRequired, storePhoto,
+  putExpensePhoto, serveExpensePhoto,
+} from "./expenses.ts";
 
 /* Split out of api/src/routes/operations.ts on 15 September in the
    service-folder move (docs/SERVICE-FOLDERS-PLAN.md). Service: finance.
@@ -153,6 +156,7 @@ cashier.get("/:code/cashier-shift", async (c) => {
         [hotelId, session.staffId]);
       return {
         businessDate,
+        photoRequired: await photoRequired(client, hotelId),
         shift: null,
         /* What the drawer opens on when this person first takes cash: the
            float handed to them by name, 0 for anyone else (D27-201). */
@@ -201,9 +205,9 @@ cashier.get("/:code/cashier-shift", async (c) => {
     const { rows: movements } = await client.query<{
       id: string; kind: string; amount: string; reason: string;
       recorded_by: string; at: string; approval: string | null; approval_note: string | null;
-      category: string | null; photo: boolean;
+      category: string | null; photo: boolean; source: string | null;
     }>(
-      `select m.id::text, m.kind, m.amount::text, m.reason, m.category,
+      `select m.id::text, m.kind, m.amount::text, m.reason, m.category, m.source,
               exists (select 1 from attachments a where a.subject_table = 'cashier_movements'
                          and a.subject_id = m.id) as photo,
               s.full_name as recorded_by, app.hotel_clock(m.hotel_id, m.recorded_at, 'HH24:MI') as at,
@@ -250,6 +254,8 @@ cashier.get("/:code/cashier-shift", async (c) => {
 
     return {
       businessDate,
+      /* The hotel's switch (290): an expense needs its bill's photo. */
+      photoRequired: await photoRequired(client, hotelId),
       shift: {
         id: shiftId,
         openedAt: open[0].opened_at,
@@ -266,6 +272,8 @@ cashier.get("/:code/cashier-shift", async (c) => {
           approval: m.approval, approvalNote: m.approval_note,
           /* The petty cash book (D27-370): null on one from before it. */
           category: m.category, photo: m.photo,
+          /* Who gave a Cash in (290): null on one from before it. */
+          source: m.source,
         })),
         /* Paid-outs waiting for a yes: not in Expected yet. */
         waiting: Number(waiting!.waiting),
@@ -331,8 +339,10 @@ cashier.post("/:code/cashier-shift/open", async (c) => {
 });
 
 cashier.post("/:code/cashier-shift/movements", async (c) => {
-  type Body = { kind?: string; amount?: number; reason?: string; category?: string };
-  const input = await c.req.json<Body>().catch(() => ({}) as Body);
+  type Body = { kind: string; amount: number; reason: string; category: string; source: string };
+  /* JSON, or a form with the photo of the bill or slip in it (290). */
+  const { input, photo, problem } = await movementInput<Body>(c);
+  if (problem) return c.json(refuse(problem), 409);
 
   const KINDS = ["expense", "top_up", "withdrawal"];
   if (!input.kind || !KINDS.includes(input.kind)) {
@@ -349,10 +359,16 @@ cashier.post("/:code/cashier-shift/movements", async (c) => {
   /* The petty cash book's category (D27-370): one of five, on a paid-out. */
   const noCategory = categoryProblem(input.kind, input.category);
   if (noCategory) return c.json(refuse(noCategory), 409);
+  /* Money in says who gave it (the owner, 3 December). */
+  const noSource = sourceProblem(input.kind, input.source);
+  if (noSource) return c.json(refuse(noSource), 409);
 
   const result = await withSession(c.get("subject"), async (client, session) => {
     const hotelId = await hotelIdFor(client, c.req.param("code"));
     if (!hotelId) return null;
+    /* The hotel's switch: an expense comes with its bill's photo (290). */
+    const noPhoto = await photoMissing(client, hotelId, input.kind!, photo);
+    if (noPhoto) return refuse(noPhoto);
 
     /* Money in or out is cash in hand: it opens the drawer as a payment
        does (D27-200). Every refusal is above this. */
@@ -365,11 +381,13 @@ cashier.post("/:code/cashier-shift/movements", async (c) => {
 
     const { rows: made } = await client.query<{ id: string }>(
       `insert into cashier_movements (hotel_id, shift_id, kind, amount,
-                                      reason, recorded_by, category)
-       values ($1,$2,$3,$4,$5,$6,$7)
+                                      reason, recorded_by, category, source)
+       values ($1,$2,$3,$4,$5,$6,$7,$8)
        returning id::text`,
       [hotelId, shift[0].id, input.kind, Number(input.amount).toFixed(2),
-       reason, session.staffId, input.kind === "expense" ? input.category : null]);
+       reason, session.staffId, input.kind === "expense" ? input.category : null,
+       input.kind === "top_up" ? input.source : null]);
+    if (photo) await storePhoto(client, hotelId, "cashier_movements", made[0]!.id, photo, session.staffId);
     /* A paid-out waits for the GM's or the owner's yes (D27-242). */
     if (input.kind === "expense") {
       await client.query(

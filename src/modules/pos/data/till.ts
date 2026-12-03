@@ -2079,7 +2079,7 @@ export async function claimBill(hotelId: string, jobId: string, device: string):
 
 export type MovementKind =
   | "expense"        // paid out: vegetables, a repair
-  | "top_up"         // put in: change from the safe
+  | "top_up"         // put in: petty cash received, who gave it (3 December)
   | "withdrawal"     // taken out: cash to the safe mid-shift
   | "due_collection"; // a bill settled to an account, paid later in cash
 
@@ -2130,7 +2130,11 @@ export interface DayEnd {
     /** The petty cash book (D27-370): a paid-out's category, null on one
         from before it; whether its bill's photo is on it. */
     category?: string | null; photo?: boolean;
+    /** Who gave a Cash in (the owner, 3 December): null on one from before it. */
+    source?: string | null;
   }[];
+  /** The hotel asks for the bill's photo with every expense (Settings › Money › Petty cash). */
+  photoRequired?: boolean;
   cash: {
     opening: number;
     /** Opening + cash taken + money in − money out. CASH ONLY: a card
@@ -2160,7 +2164,7 @@ export async function getDayEnd(
 
 export async function recordMovement(
   hotelId: string,
-  input: { outlet?: string; kind: MovementKind; amount: number; reason: string; category?: string },
+  input: { outlet?: string; kind: MovementKind; amount: number; reason: string; category?: string; source?: string },
 ): Promise<Refusal<{ id?: string }>> {
   return till(hotelId, "day-end/movements", input);
 }

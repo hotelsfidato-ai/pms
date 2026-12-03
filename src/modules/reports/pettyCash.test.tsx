@@ -64,6 +64,25 @@ describe("the Petty cash report (D27-370)", () => {
       `/api/hotels/5EL/reports/petty-cash?asOn=${BUSINESS_DATE}&from=${monthOf(BUSINESS_DATE).from}`));
   });
 
+  it("opens a line's photo from its link, through the photo's own door (3 December)", async () => {
+    const got: string[] = [];
+    vi.spyOn(apiModule, "apiBase").mockResolvedValue("https://api.example.test");
+    vi.spyOn(apiModule, "authHeaders").mockResolvedValue({});
+    vi.stubGlobal("fetch", async (url: string) => { got.push(url); return new Response("x", { headers: { "content-type": "image/png" } }); });
+    Object.assign(URL, { createObjectURL: () => "blob:photo" });
+    const id = "0b8f2f9e-5a4e-4c1a-9a65-0d6c5f0f1a11";
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={[`/reports/petty-cash?photo=till.${id}`]}>
+          <Routes><Route path="/reports/petty-cash" element={<PettyCashPage />} /></Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(((await screen.findByAltText("The photo of the bill or slip")) as HTMLImageElement).src).toBe("blob:photo");
+    expect(got).toEqual([`https://api.example.test/api/hotels/5EL/till/day-end/movements/${id}/photo`]);
+    vi.unstubAllGlobals();
+  });
+
   it("is reached by who reads Cashier shift, and not by the revenue manager", () => {
     for (const role of ROLES) {
       expect(mayReach(role, "/reports/petty-cash"), role).toBe(mayReach(role, "/reports/cashier-shift"));

@@ -31,7 +31,9 @@ const as = (who: string, method: string, path: string, body?: unknown) =>
 const people: Record<string, string> = {};
 const move = (who: string, kind: string, amount: number, reason: string) =>
   as(who, "POST", "/cashier-shift/movements",
-    { kind, amount, reason: `${TAG} ${reason}`, ...(kind === "expense" ? { category: "Office" } : {}) });
+    { kind, amount, reason: `${TAG} ${reason}`, ...(kind === "expense" ? { category: "Office" } : {}),
+      /* Money in says who gave it (3 December, 290). */
+      ...(kind === "top_up" ? { source: "other" } : {}) });
 const drawer = async (who: string) => (await (await as(who, "GET", "/cashier-shift")).json()) as {
   shift: { id: string; expected: number; waiting: number;
            movements: { reason: string; approval: string | null; approvalNote: string | null }[] } | null;
