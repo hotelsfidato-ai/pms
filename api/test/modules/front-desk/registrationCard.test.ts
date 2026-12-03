@@ -64,7 +64,7 @@ beforeAll(async () => {
                          check_out_time = '23:59',
                          house_policies = array['Photo ID at check-in.', 'No smoking in the rooms.']
         where id = $1`, [hotelId]);
-    await db.query("select app.bulk_create_rooms($1,'STD',1::smallint,101,106)", [hotelId]);
+    await db.query("select app.bulk_create_rooms($1,'STD',1::smallint,101,107)", [hotelId]);
     await db.query(
       `insert into tax_rules (hotel_id, kind, over_amount, rate, note)
        values ($1, 'room', 0, 5, 'Test')`, [hotelId]);
@@ -169,7 +169,7 @@ describe("the registration card", () => {
     expect(before.stay).toMatchObject({ arrival: "25/08/2026", departure: "27/08/2026" });
     expect(before.printedAt).toMatch(MOMENT);
     await sql("update hotels set pin = '413216' where id = $1", [hotelId]);
-    expect((await checkIn(id, "101")).status).toBe(200);
+    expect((await checkIn(id, "107")).status).toBe(200);
     const after = await read();
     /* The moment, on the hotel's clock, as eZee prints it. */
     const [at] = await sql<{ t: string }>(
