@@ -6,6 +6,7 @@ import { can, type Role } from "../../permissions.ts";
 import {
   makeBooking, alreadyReceived, answerRepeat, fingerprintOf, isUniqueViolation,
   type BookingRequest, type BookingLineInput, type BookingDiscount, type BookingAddress, type GuestCompany,
+  type BtcType,
 } from "./book.ts";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -394,6 +395,8 @@ groups.post("/:code/bookings", async (c) => {
     /* The desk's, from Phase 1 (D27-33): each checked in makeBooking. */
     tentative?: boolean; expectedDeparture?: string; salesPerson?: string;
     companyId?: string; discount?: BookingDiscount;
+    /* 292: Bill to company, which way - checked in makeBooking. */
+    btcType?: string;
     /* D27-275: a GM's "allow, with reason" over the company's credit limit. */
     overLimitReason?: string;
     title?: string; nationality?: string; address?: BookingAddress;
@@ -458,6 +461,7 @@ groups.post("/:code/bookings", async (c) => {
     ...(typeof input.expectedDeparture === "string" ? { expectedDeparture: input.expectedDeparture } : {}),
     ...(typeof input.salesPerson === "string" ? { salesPerson: input.salesPerson } : {}),
     ...(typeof input.companyId === "string" && input.companyId ? { companyId: input.companyId } : {}),
+    ...(typeof input.btcType === "string" && input.btcType ? { btcType: input.btcType as BtcType } : {}),
     ...(typeof input.overLimitReason === "string" ? { overLimitReason: input.overLimitReason } : {}),
     ...(input.discount && typeof input.discount === "object" ? { discount: input.discount } : {}),
     ...(typeof input.title === "string" ? { title: input.title } : {}),

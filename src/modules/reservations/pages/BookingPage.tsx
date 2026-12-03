@@ -13,7 +13,7 @@ import {
   Page, PageHeader, Card, CardBody, CardHeader, Button, Field, fieldProps,
   Input, NativeSelect, Skeleton, toast, Checkbox, Segmented, Switch, Textarea, Combobox,
 } from "@/components/ui";
-import { listAllRooms, getModules } from "@/data/repositories";
+import { listAllRooms, getModules, type BtcType } from "@/data/repositories";
 import { getInventory } from "@/modules/inventory";
 import { createBooking } from "@/modules/reservations/data/groups";
 import { listOf } from "@/modules/front-desk";
@@ -83,6 +83,8 @@ function useHotel(): string {
 }
 
 const OTHER = "__other";
+/** The payment row (the owner, 2 and 3 December). */
+type PayKind = "advance" | "full" | "company";
 const ROOM_STATE: Record<string, string> = {
   clean: "clean", inspected: "inspected", dirty: "needs cleaning",
 };
@@ -153,9 +155,10 @@ export default function BookingPage() {
   const [marketSegment, setMarketSegment] = useState("");
   const [salesPick, setSalesPick] = useState("");
   const [salesOther, setSalesOther] = useState("");
-  /* The hotel's defaults (192, the owner's D27-260 Q1). */
-  const [billTo, setBillTo] = useState<"guest" | "company">(rules?.defaultBillTo ?? "guest");
   const [companyId, setCompanyId] = useState("");
+  /* BILL TO COMPANY, WHICH WAY (292, the owner 3 December): nothing chosen
+     until the desk chooses, as a charge's category (D27-400 wave 2). */
+  const [btcType, setBtcType] = useState<BtcType | "">("");
   /* OVER THE COMPANY'S CREDIT LIMIT (D27-275): the server's sentence, and
      which button was pressed; the owner, an administrator or the GM may
      allow it with a reason. */
@@ -178,9 +181,10 @@ export default function BookingPage() {
   const [specialRequest, setSpecialRequest] = useState("");
   const [advance, setAdvance] = useState("");
   const [advanceBy, setAdvanceBy] = useState(rules?.defaultPaymentMethod ?? "Cash");
-  /* ADVANCE OR FULL PAYMENT (the owner, 2 December), and the ways after the
-     first when it is paid several ways (Cash ₹500 + UPI ₹500). */
-  const [payKind, setPayKind] = useState<"advance" | "full">("advance");
+  /* ADVANCE, FULL PAYMENT OR BILL TO COMPANY (the owner, 2 and 3 December),
+     and the ways after the first when it is paid several ways (Cash ₹500 +
+     UPI ₹500). The hotel's default bill-to starts it (192, D27-260 Q1). */
+  const [payKind, setPayKind] = useState<PayKind>(rules?.defaultBillTo === "company" ? "company" : "advance");
   const [moreWays, setMoreWays] = useState<WayLine[]>([]);
   const [earlyReason, setEarlyReason] = useState("");
   const [waiveEarly, setWaiveEarly] = useState(false);
@@ -231,6 +235,8 @@ export default function BookingPage() {
     company: modules.data?.["booking_company"] !== false,
     notes: modules.data?.["booking_notes"] !== false,
   };
+  /* Bill to company only where the hotel's Company section is on (D27-372). */
+  const billTo = show.company && payKind === "company" ? "company" : "guest";
   /* D27-392: Companies and agents, for the GSTIN typed and Business source. */
   const companyList = useQuery({
     queryKey: ["company-records", hotelId],
@@ -351,7 +357,7 @@ export default function BookingPage() {
       const night = a.nights.find((n) => !n.released && n.held > 0 && n.night >= a.today)?.night ?? a.firstNight;
       setFrom(night); setTo(addDays(night, 1));
       setLines([newLine(a.roomTypeId, 0)]);
-      setBillTo("company"); setCompanyId(a.companyId);
+      setPayKind("company"); setCompanyId(a.companyId);
       setMadeFrom({ allotmentId: a.id });
     } else if (entry) {
       setGuestName(entry.guestName); setPhone(entry.phone ?? "");
@@ -488,7 +494,8 @@ export default function BookingPage() {
     gstin: !companyGstin.trim() ? "Type the company's GSTIN." : gstinProblem(companyGstin),
     companyName: !companyName.trim() ? "Type the company's name." : null,
     source: !bookingSourceId ? "Choose the booking source." : null,
-    billCompany: show.company && billTo === "company" && !companyId ? "Choose the company." : null,
+    billCompany: billTo === "company" && !companyId ? "Choose the company." : null,
+    btcType: billTo === "company" && !btcType ? "Choose what the company pays." : null,
     salesOther: salesPick === OTHER && !salesOther.trim() ? "Type the sales person's name." : null,
     address: need("address"), expectedArrival: need("expectedArrival"),
     marketSegment: need("marketSegment"), businessSource: need("businessSource"), salesPerson: need("salesPerson"),
@@ -528,7 +535,8 @@ export default function BookingPage() {
     lines.length === 0 ? "Add a room." : null,
     dayUse && lines.some((l) => !l.comp && !(Number(l.rate) > 0)) ? "Type the day-use price." : null,
     discountProblem,
-    show.company && billTo === "company" && !companyId ? "Choose the company." : null,
+    billTo === "company" && !companyId ? "Choose the company." : null,
+    billTo === "company" && !btcType ? "Choose what the company pays." : null,
     salesPick === OTHER && !salesOther.trim() ? "Type the sales person's name." : null,
     ...lines.map((l, i) => {
       const s = splits[i]?.data;
@@ -559,11 +567,11 @@ export default function BookingPage() {
     setAddressLine(""); setCity(""); setStateName(""); setPincode(""); setCountry("");
     setGuestId(deskGuestId(rules)); setIdChosen(NO_ID_CHOSEN);
     setBookingSourceId(""); setBusinessSource(null); setMarketSegment("");
-    setSalesPick(""); setSalesOther(""); setBillTo(rules?.defaultBillTo ?? "guest"); setCompanyId("");
+    setSalesPick(""); setSalesOther(""); setCompanyId(""); setBtcType("");
     setWaiting(rules?.defaultGuarantee === "tentative"); setExpected(""); setExpectedOut(""); setGroupName("");
     setLines([]); setSeeded(false); setDiscountMode("none"); setDiscountPct(""); setDiscountReason("");
     setPromotionId(""); setNotes(""); setAdvance(""); setAdvanceBy(rules?.defaultPaymentMethod ?? "Cash"); setPrepaid(true);
-    setPayKind("advance"); setMoreWays([]);
+    setPayKind(rules?.defaultBillTo === "company" ? "company" : "advance"); setMoreWays([]);
     setEarlyReason(""); setWaiveEarly(false); setCampaign("");
     setTouched(new Set()); setTried(false);
     /* Not from the allotment or the entry any more, and not filled from them again. */
@@ -594,7 +602,7 @@ export default function BookingPage() {
       ...(recordOnly !== null ? { messagesOff: recordOnly } : {}),
       offersAgreed,
       tentative: waiting,
-      ...(show.company && billTo === "company" && companyId ? { companyId } : {}),
+      ...(billTo === "company" && companyId ? { companyId, ...(btcType ? { btcType } : {}) } : {}),
       ...(discountMode === "hand" && discountPct.trim()
         ? { discount: { percent: handPct, reason: discountReason.trim() } } : {}),
       ...(discountMode === "rupees" && discountPct.trim()
@@ -972,43 +980,100 @@ export default function BookingPage() {
 
           <Card>
             <CardHeader title="Payment"
-              description="Held as the guest's credit until the nights are charged." />
+              description={billTo === "company"
+                ? "The company's bill goes to the city ledger at check-out."
+                : "Held as the guest's credit until the nights are charged."} />
             <CardBody className="space-y-3">
-              <Segmented<"advance" | "full"> value={payKind}
+              <Segmented<PayKind> value={billTo === "company" ? "company" : payKind}
                 onChange={(k) => {
                   setPayKind(k); setMoreWays([]);
                   setAdvance(k === "full" && total !== null ? String(total) : "");
                 }}
-                options={[{ value: "advance", label: "Advance" }, { value: "full", label: "Full payment" }]} />
-              {payKind === "full" && (
+                options={[{ value: "advance", label: "Advance" },
+                  { value: "full", label: "Full payment" },
+                  /* D27-372: the Company section switched off, no Bill to company. */
+                  ...(show.company ? [{ value: "company" as const, label: "Bill to company" }] : [])]} />
+              {payKind === "full" && billTo === "guest" && (
                 <p className="text-sm text-grey-600" data-full-payment>
                   {total === null
                     ? "The booking's total is not known yet, so nothing is filled in: price every room first, or type the amount."
                     : `The booking's total, tax in: ${moneyPrecise(total)}.`}
                 </p>
               )}
-              <div className="grid gap-3 grid-cols-2">
-                <Field label="Amount" error={said("advance")}>
+              {/* BILL TO COMPANY (292, the owner 3 December): the company, then
+                  what it pays. The separate Company section went into here. */}
+              {billTo === "company" && <>
+                <Field label="Company" required error={said("billCompany")}>
+                  {/* Searchable (PAT-05, D27-400): the GSTIN under each
+                      name, so the bill goes to the right company. */}
                   {(f) => (
-                    <Input {...fieldProps(f)} numeric inputMode="decimal" onBlur={leave("advance")}
-                      value={advance} placeholder="-" onChange={(e) => setAdvance(e.target.value)}
-                      className="h-12 text-base tabular" />
+                    <Combobox id={f.id} invalid={f.invalid} value={companyId}
+                      onChange={(v) => { setCompanyId(v); leave("billCompany")(); }}
+                      placeholder="Choose one…" searchPlaceholder="Search companies" className="h-12"
+                      loading={billable.isLoading} error={billable.error}
+                      options={(billable.data ?? []).map((cmp) => ({ value: cmp.id, label: cmp.name, description: cmp.gstin ?? undefined }))} />
                   )}
                 </Field>
-                <Field label="Paid by">
-                  {(f) => (
-                    <NativeSelect {...fieldProps(f)} value={advanceBy}
-                      onChange={(e) => setAdvanceBy(e.target.value)}
-                      className="h-12 text-base">
-                      {/* Money received at the desk; Bill to company is not an advance. */}
-                      {payingWays(rules, false).map((m) => <option key={m} value={m}>{m}</option>)}
-                    </NativeSelect>
+                {/* Its GSTIN, read-only (D27-163, D27-193): from the company's
+                    record, which the tax invoice prints. Nothing is stored here. */}
+                {company && (
+                  <p className="text-base text-grey-600" data-gstin>
+                    {company.gstin
+                      ? <>GSTIN <span className="tabular text-ink-900 font-medium">{company.gstin}</span>, from {company.name}'s record. The tax invoice prints it.</>
+                      : `${company.name} has no GSTIN on its record.`}
+                  </p>
+                )}
+                <Field label="The company pays" required error={said("btcType")}>
+                  {() => (
+                    <div data-btc-type>
+                      <Segmented<BtcType | ""> value={btcType} className="flex-wrap"
+                        onChange={(t) => {
+                          setBtcType(t); leave("btcType")();
+                          /* The entire bill is the company's: no advance from the guest. */
+                          if (t === "all") { setAdvance(""); setMoreWays([]); }
+                        }}
+                        options={[
+                          { value: "room", label: "Room + taxes" },
+                          { value: "room_travel", label: "Room + taxes + travel" },
+                          { value: "all", label: "Entire bill" },
+                        ]} />
+                    </div>
                   )}
                 </Field>
-              </div>
-              <MoreWays ways={payingWays(rules, false)} first={{ method: advanceBy, amount: advance }}
-                more={moreWays} onChange={setMoreWays} fieldClass="h-12 text-base"
-                target={payKind === "full" ? total : null} />
+                {btcType && (
+                  <p className="text-sm text-grey-600" data-btc-words>
+                    {btcType === "all"
+                      ? `One bill, the company's: the room, food, travel and everything else.`
+                      : `The room and its GST${btcType === "room_travel" ? ", and a pickup or drop," : ""} go to the company's bill by themselves; food, laundry and the rest to the guest's own bill.`}
+                  </p>
+                )}
+              </>}
+              {/* An advance from the guest for their own bill (292): not with
+                  the entire bill to the company. */}
+              {(billTo === "guest" || btcType === "room" || btcType === "room_travel") && <>
+                <div className="grid gap-3 grid-cols-2">
+                  <Field label={billTo === "company" ? "Guest's own advance" : "Amount"} error={said("advance")}>
+                    {(f) => (
+                      <Input {...fieldProps(f)} numeric inputMode="decimal" onBlur={leave("advance")}
+                        value={advance} placeholder="-" onChange={(e) => setAdvance(e.target.value)}
+                        className="h-12 text-base tabular" />
+                    )}
+                  </Field>
+                  <Field label="Paid by">
+                    {(f) => (
+                      <NativeSelect {...fieldProps(f)} value={advanceBy}
+                        onChange={(e) => setAdvanceBy(e.target.value)}
+                        className="h-12 text-base">
+                        {/* Money received at the desk; Bill to company is not an advance. */}
+                        {payingWays(rules, false).map((m) => <option key={m} value={m}>{m}</option>)}
+                      </NativeSelect>
+                    )}
+                  </Field>
+                </div>
+                <MoreWays ways={payingWays(rules, false)} first={{ method: advanceBy, amount: advance }}
+                  more={moreWays} onChange={setMoreWays} fieldClass="h-12 text-base"
+                  target={payKind === "full" ? total : null} />
+              </>}
             </CardBody>
           </Card>
 
@@ -1154,44 +1219,6 @@ export default function BookingPage() {
               problem={discountProblem}
             />
           </Fold>
-
-          {show.company && (
-            <Fold title="Company" open={!!said("billCompany")}>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Bill to">
-                  {() => (
-                    <Segmented value={billTo} onChange={setBillTo}
-                      options={[
-                        { value: "guest", label: "Guest" },
-                        { value: "company", label: "Company" },
-                      ]} />
-                  )}
-                </Field>
-                {billTo === "company" && (
-                  <Field label="Company" required error={said("billCompany")}>
-                    {/* Searchable (PAT-05, D27-400): the GSTIN under each
-                        name, so the bill goes to the right company. */}
-                    {(f) => (
-                      <Combobox id={f.id} invalid={f.invalid} value={companyId}
-                        onChange={(v) => { setCompanyId(v); leave("billCompany")(); }}
-                        placeholder="Choose one…" searchPlaceholder="Search companies" className="h-12"
-                        loading={billable.isLoading} error={billable.error}
-                        options={(billable.data ?? []).map((cmp) => ({ value: cmp.id, label: cmp.name, description: cmp.gstin ?? undefined }))} />
-                    )}
-                  </Field>
-                )}
-              </div>
-              {/* Its GSTIN, read-only (D27-163, D27-193): from the company's
-                  record, which the tax invoice prints. Nothing is stored here. */}
-              {billTo === "company" && company && (
-                <p className="text-base text-grey-600" data-gstin>
-                  {company.gstin
-                    ? <>GSTIN <span className="tabular text-ink-900 font-medium">{company.gstin}</span>, from {company.name}'s record. The tax invoice prints it.</>
-                    : `${company.name} has no GSTIN on its record.`}
-                </p>
-              )}
-            </Fold>
-          )}
 
           {/* D27-347: the guest's own request, printed on the voucher; Notes
               stay the hotel's own. */}

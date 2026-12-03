@@ -17,7 +17,10 @@ export async function folioFor(
   client: Client, hotelId: string, stayId: string,
 ): Promise<string | null> {
   const { rows: existing } = await client.query<{ id: string }>(
-    "select id from folios where hotel_id = $1 and reservation_id = $2 limit 1",
+    /* The guest's own bill first, then the oldest (292): a Bill-to-company
+       stay has two, and a payment with no bill named is the guest's. */
+    `select id from folios where hotel_id = $1 and reservation_id = $2
+      order by bill_to = 'company', opened_at, id limit 1`,
     [hotelId, stayId],
   );
   if (existing[0]) return existing[0].id;

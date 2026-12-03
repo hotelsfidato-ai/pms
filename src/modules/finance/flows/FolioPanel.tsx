@@ -22,7 +22,7 @@ import {
 } from "@/components/ui";
 import { getFolioPostings, getFolioBalance, postCharge, reverseCharge, settle, reverseChargeAllowed, editCharge, changeRate, changePaymentMethod, type BillLine, type SettleInput } from "@/modules/finance/data/postings";
 import { checkOut, earlyArrival, expressCheckIn, leavingEarly, LeavingEarlyStep, type StayRow } from "@/modules/front-desk";
-import { type OperationResult, type Posting, type Stay } from "@/data/repositories";
+import { type OperationResult, type Posting, type Stay, BTC_WORDS } from "@/data/repositories";
 import { listStayFolios, openFolio, transferPosting, listBillingCompanies, type StayFolio } from "@/modules/finance/data/folios";
 import { LateCheckOutFlow } from "@/modules/front-desk";
 import { getStayBill } from "@/modules/finance/data/bill";
@@ -326,6 +326,16 @@ export function FolioPanel({
           open={more === "rate"} onOpenChange={shutMore} />}
       </div>
 
+      {/* BILL TO COMPANY (292): which way, said once above the bills. */}
+      {stay.btc && (
+        <p className="text-sm text-grey-600" data-btc-note>
+          <span className="font-medium text-ink-900">Bill to company, {BTC_WORDS[stay.btc.type]}.</span>{" "}
+          {stay.btc.type === "all"
+            ? `Everything goes on ${stay.btc.company ?? "the company"}'s bill, settled with Bill to company.`
+            : `The room and its GST${stay.btc.type === "room_travel" ? ", and a pickup or drop," : ""} go on `
+              + `${stay.btc.company ?? "the company"}'s bill, settled with Bill to company; the rest is the guest's own bill.`}
+        </p>
+      )}
       <FolioStrip folios={folios} active={only} onPick={setOnly} />
 
       <LedgerList
@@ -1160,6 +1170,9 @@ function AddChargeDialog({
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
   const [taxable, setTaxable] = useState(true);
+  /* The list's row it was picked from (292): a pickup or drop is travel on a
+     Bill-to-company stay's Room + taxes + travel. */
+  const [picked, setPicked] = useState("");
   /* ONE PRESS, ONE CHARGE (28 September): the button waits while it is
      sent, and a repeat carries the same key until one has landed. */
   const [saving, setSaving] = useState(false);
@@ -1222,6 +1235,7 @@ function AddChargeDialog({
                   onChange={(e) => {
                     const pick = listed.find((i) => i.id === e.target.value);
                     if (!pick) return;
+                    setPicked(pick.id);
                     setDescription(pick.name);
                     setAmount(String(pick.rate));
                     setCategory(FROM_LIST[pick.category] ?? "Miscellaneous");
@@ -1332,6 +1346,7 @@ function AddChargeDialog({
                 try {
                   const res = await postCharge(hotelId, stay.id, {
                     category, description, amount: value, taxable, businessDate,
+                    ...(picked ? { inclusionId: picked } : {}),
                     ...(overLimit && allowReason.trim() ? { overLimitReason: allowReason.trim() } : {}),
                   }, pressKey);
                   if (res.ok) {
@@ -1339,7 +1354,7 @@ function AddChargeDialog({
                     /* What was STORED, not the preview (FI-11). */
                     toast.success("Charge posted", `${res.data
                       ? money(res.data.amount + res.data.tax) : money(value + (tax ?? 0))} on room ${stay.roomNumber}`);
-                    setCategory(""); setDescription(""); setAmount(""); setOverLimit(null); setAllowReason("");
+                    setCategory(""); setDescription(""); setAmount(""); setOverLimit(null); setAllowReason(""); setPicked("");
                     setOpen(false);
                     onDone();
                   } else if (res.needs === "credit-limit") {
@@ -1938,7 +1953,7 @@ function Row({
 /** A bill's name at the desk: its company, or "Guest" - a guest's bill has
     no company and that is not a gap. */
 const billName = (f: StayFolio | undefined) =>
-  !f ? "-" : f.billTo === "company" ? f.company ?? "Company" : "Guest";
+  !f ? "-" : f.billTo === "company" ? `${f.company ?? "Company"} (company)` : "Guest's own";
 
 function FolioStrip({
   folios, active, onPick,
@@ -1960,8 +1975,9 @@ function FolioStrip({
       {folios.map((f) => (
         <FolioTab
           key={f.id}
-          /* A guest folio has no company and that is not a gap. */
-          label={f.billTo === "company" ? f.company ?? "Company" : "Guest"}
+          /* A guest folio has no company and that is not a gap. Which is
+             whose, said plainly (292). */
+          label={billName(f)}
           balance={f.balance}
           active={active === f.id}
           onClick={() => onPick(f.id)}
@@ -2125,7 +2141,7 @@ function TransferButton({
         <DropdownMenuLabel>Move to</DropdownMenuLabel>
         {targets.map((f) => (
           <DropdownMenuItem key={f.id} onSelect={() => void move(f.id)}>
-            {f.billTo === "company" ? f.company ?? "Company" : "Guest"}
+            {billName(f)}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

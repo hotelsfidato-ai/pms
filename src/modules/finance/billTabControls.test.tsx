@@ -53,7 +53,7 @@ async function offered(role: Role) {
     </QueryClientProvider>,
   );
   await screen.findByText("Two coffees");
-  await screen.findAllByText("Acme");
+  await screen.findAllByText("Acme (company)"); // the bill named as the company's (292)
   const has = (name: string) => !!screen.queryByRole("button", { name });
   const buttons = {
     charge: has("Add charge"), settle: has("Settle"), checkOut: has("Check out"),

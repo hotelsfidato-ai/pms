@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  CalendarRange, ArrowLeftRight, Ban, Repeat, Gift, Check, FileText, IndianRupee, Undo2, BedDouble, Send,
+  CalendarRange, ArrowLeftRight, Ban, Repeat, Gift, Check, FileText, IndianRupee, Undo2, BedDouble, Send, Building2,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { getModules } from "@/data/repositories";
 import { Menu, MenuItem, MenuLabel, MenuSeparator, toast } from "@/components/ui";
-import { confirmWaiting, viewVoucher, CancelWaitingFlow, CancelConfirmedFlow } from "@/modules/reservations";
+import { confirmWaiting, viewVoucher, CancelWaitingFlow, CancelConfirmedFlow, BillToFlow } from "@/modules/reservations";
 import { AmendStayFlow } from "@/modules/front-desk/flows/AmendStayFlow";
 import { MoveRoomFlow } from "@/modules/front-desk/flows/MoveRoomFlow";
 import { AssignRoomFlow } from "@/modules/front-desk/flows/AssignRoomFlow";
@@ -44,6 +46,11 @@ export function StayActions({ hotelId, stay, businessDate }: {
   const [retype, setRetype] = useState(false);
   const [asking, setAsking] = useState<AskKind | null>(null);
   const [assigning, setAssigning] = useState(false);
+  const [billing, setBilling] = useState(false);
+  /* Bill to company only where the Company section is on (D27-372, 292). */
+  const companyOn = useQuery({
+    queryKey: ["modules", hotelId], queryFn: () => getModules(hotelId),
+  }).data?.["booking_company"] !== false;
   /* Due in with no room yet: the server's assign takes it (one already
      placed is refused there, "Move them from the room"). */
   const placeable = stay.status === "due-in" && !stay.roomNumber;
@@ -180,6 +187,14 @@ export function StayActions({ hotelId, stay, businessDate }: {
           <MenuItem icon={Gift} onSelect={() => setInclusions(true)}>
             What this booking includes
           </MenuItem>
+          {/* 292: the company and its way, before check-in; in the house the
+              Bill tab moves lines between the bills. */}
+          {companyOn && (stay.status === "due-in" || waiting || arrived) && (
+            <MenuItem icon={Building2} onSelect={() => setBilling(true)} disabled={arrived}
+              reason="They have arrived: move a line between the guest's bill and the company's on the Bill tab.">
+              Bill to company
+            </MenuItem>
+          )}
           {/* D27-187: after confirmation, before check-in; nothing is posted,
               the agreed rate changes. In house too (D27-397), as on the bill;
               the front desk asks the GM. */}
@@ -254,6 +269,7 @@ export function StayActions({ hotelId, stay, businessDate }: {
         hotelId={hotelId} stay={stay}
         open={voiding} onOpenChange={setVoiding}
       />
+      {billing && <BillToFlow hotelId={hotelId} stay={stay} open onOpenChange={setBilling} />}
       {waiting && (
         <CancelWaitingFlow
           hotelId={hotelId} stayId={stay.id} reference={stay.reference}

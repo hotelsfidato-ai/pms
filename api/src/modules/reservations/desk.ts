@@ -3,7 +3,7 @@ import { withSession } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { folioFor } from "../../folio.ts";
 import { gstinProblem } from "../../validate.ts";
-import { COMP_ROLES, holdsRoleAt } from "./book.ts";
+import { BTC_TYPES, COMP_ROLES, holdsRoleAt } from "./book.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE NEW BOOKING SCREEN'S TWO LISTS, AND CONFIRMING A WAITING BOOKING
@@ -185,6 +185,61 @@ desk.put("/:code/stays/:id/guest-company", async (c) => {
         where id = $1::uuid and hotel_id = $2`,
       [c.req.param("id"), hotelId, name, gstin, address]);
     return rowCount ? { ok: true as const, name, gstin, address } : refuse("No such booking.");
+  });
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
+});
+
+/* ── Bill to company, changed on a booking (292, the owner 3 December) ──
+   Edit booking's company and its way - Room + taxes, Room + taxes + travel,
+   Entire bill - or none (the guest pays). BEFORE CHECK-IN ONLY: once the
+   guest is in, charges are on the bills, and the desk moves a line between
+   them on the Bill tab instead. Not a booking site's booking: it is billed
+   as the site arranged. The rate stays as booked (Change rate changes it).
+   app.btc_set opens and drops the empty bills to match (292). */
+desk.put("/:code/stays/:id/bill-to", async (c) => {
+  const input = await c.req.json<{ companyId?: unknown; btcType?: unknown }>()
+    .catch(() => ({}) as { companyId?: unknown; btcType?: unknown });
+  const companyId = typeof input.companyId === "string" && input.companyId ? input.companyId : null;
+  const btcType = typeof input.btcType === "string" && input.btcType ? input.btcType : null;
+  const wrong = (!A_UUID.test(c.req.param("id")) ? "No such booking." : null)
+    ?? (companyId !== null && !A_UUID.test(companyId) ? "That company is not on the list." : null)
+    ?? (btcType !== null && !(BTC_TYPES as readonly string[]).includes(btcType)
+      ? "Bill to company is Room + taxes, Room + taxes + travel or Entire bill." : null)
+    ?? ((companyId === null) !== (btcType === null)
+      ? (companyId ? "Choose what the company pays." : "Choose the company the bill goes to.") : null);
+  if (wrong) return c.json(refuse(wrong), 409);
+
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const { rows: [stay] } = await client.query<{ status: string; guest: string; site: boolean }>(
+      `select r.status, g.full_name as guest, coalesce(bs.kind = 'ota', false) as site
+         from reservations r join guests g on g.id = r.guest_id
+         left join booking_sources bs on bs.id = r.booking_source_id
+        where r.id = $1::uuid and r.hotel_id = $2`, [c.req.param("id"), hotelId]);
+    if (!stay) return refuse("No such booking.");
+    if (stay.site) return refuse("A booking site's booking is billed as the site arranged.");
+    if (stay.status === "checked_in") {
+      return refuse(`${stay.guest} is in the house, so the bills are already running. `
+        + "Move a line between the guest's bill and the company's on the Bill tab instead.");
+    }
+    if (!["confirmed", "tentative"].includes(stay.status)) {
+      return refuse("Only a booking still to arrive changes who pays.");
+    }
+    if (companyId) {
+      const { rows } = await client.query("select 1 from companies where id = $1 and is_active", [companyId]);
+      if (!rows.length) return refuse("That company is not on the list any more.");
+    }
+    try {
+      await client.query("select app.btc_set($1, $2::uuid, $3::uuid, $4)",
+        [hotelId, c.req.param("id"), companyId, btcType]);
+    } catch (error) {
+      const e = error as { code?: string; message?: string };
+      if (e.code === "P0001" && e.message) return refuse(e.message);
+      throw error;
+    }
+    return { ok: true as const, companyId, btcType };
   });
   if (!result) return c.json({ error: "No such property." }, 404);
   return c.json(result, result.ok ? 200 : 409);

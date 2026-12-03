@@ -83,10 +83,12 @@ const bookForTheCompany = async () => {
   fireEvent.change(screen.getByLabelText((t) => t === "Full name" || t === "Full name*",
     { selector: "input" }), { target: { value: "Anna Smith" } });
   fireEvent.change(screen.getByLabelText(/Booking source/, { selector: "select" }), { target: { value: "src-1" } });
-  fireEvent.click(screen.getByRole("tab", { name: "Company" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Bill to company" }));
   /* A searchable picker since PAT-05 (D27-400). */
   fireEvent.click(screen.getByLabelText(/^Company/, { selector: "button" }));
   fireEvent.click(await screen.findByRole("option", { name: /^Tata Motors/ }));
+  /* What the company pays (292). */
+  fireEvent.click(screen.getByRole("tab", { name: "Entire bill" }));
   const save = screen.getByRole("button", { name: "Save booking" });
   await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(save);
@@ -108,6 +110,6 @@ describe("a booking over the company's credit limit", () => {
     fireEvent.change(screen.getByLabelText("Why it is allowed"), { target: { value: "Cleared by the owner" } });
     fireEvent.click(allow);
     await waitFor(() => expect(posted).toHaveLength(2));
-    expect(posted[1]).toMatchObject({ companyId: "co-1", overLimitReason: "Cleared by the owner" });
+    expect(posted[1]).toMatchObject({ companyId: "co-1", btcType: "all", overLimitReason: "Cleared by the owner" });
   });
 });

@@ -391,14 +391,15 @@ describe("the Settings switches", () => {
     const folds = () => [...document.querySelectorAll("summary")].map((s) => s.textContent);
     await waitFor(() => expect(folds()).not.toContain("Notes"));
     /* GST folded into Company and Extras left the page (D27-187, D27-193). */
-    /* D27-347: the special request, a box of its own, never switched off. */
-    expect(folds()).toEqual(["More about the guest", "Booking details", "Company", "Special request"]);
+    /* D27-347: the special request, a box of its own, never switched off.
+       292: the Company section went into Payment, as Bill to company. */
+    expect(folds()).toEqual(["More about the guest", "Booking details", "Special request"]);
   });
 
   it("show a company's GSTIN under the company picked, and call the tax GST", async () => {
     open();
     await screen.findByRole("heading", { name: "Guest" });
-    fireEvent.click(screen.getByRole("tab", { name: "Company" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Bill to company" }));
     /* A searchable picker since PAT-05 (D27-400): typed, then Enter. */
     fireEvent.click(screen.getByLabelText(/^Company/, { selector: "button" }));
     await screen.findByRole("option", { name: /^Tata Motors/ });
@@ -406,8 +407,50 @@ describe("the Settings switches", () => {
     fireEvent.change(search, { target: { value: "tata" } });
     fireEvent.keyDown(search, { key: "Enter" });
     const gstin = await screen.findByText("27AAACT2727Q1ZW");
-    expect(gstin.closest("details")?.querySelector("summary")?.textContent).toBe("Company");
+    expect(gstin.closest("[data-gstin]")).toBeTruthy();
     expect(screen.getByText("GST", { selector: "dt" })).toBeTruthy();
+  });
+});
+
+describe("Bill to company, three ways (292, the owner 3 December)", () => {
+  it("sits on the payment row: the company, then what it pays, and the booking sends both", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    type(/^Full name/, "Anna Smith");
+    pick(/^Booking source/, "src-1");
+    const row = () => screen.getAllByRole("tab").map((t) => t.textContent)
+      .filter((t) => ["Advance", "Full payment", "Bill to company"].includes(t ?? ""));
+    expect(row()).toEqual(["Advance", "Full payment", "Bill to company"]);
+    fireEvent.click(screen.getByRole("tab", { name: "Bill to company" }));
+    await waitFor(() => expect(reasons()).toBe("2 things to fix · Choose the company."));
+    fireEvent.click(screen.getByLabelText(/^Company/, { selector: "button" }));
+    fireEvent.click(await screen.findByRole("option", { name: /^Tata Motors/ }));
+    await waitFor(() => expect(reasons()).toBe("Choose what the company pays."));
+    /* No way chosen for the desk; the three, in the owner's words. */
+    const ways = within(document.querySelector("[data-btc-type]") as HTMLElement).getAllByRole("tab");
+    expect(ways.map((t) => t.textContent)).toEqual(["Room + taxes", "Room + taxes + travel", "Entire bill"]);
+    expect(ways.some((t) => t.getAttribute("aria-selected") === "true")).toBe(false);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Room + taxes" }));
+    /* The guest may still pay an advance for their own bill. */
+    expect(screen.getByLabelText("Guest's own advance", { selector: "input" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Entire bill" }));
+    expect(screen.queryByLabelText("Guest's own advance", { selector: "input" })).toBeNull();
+    expect(document.querySelector("[data-btc-words]")!.textContent).toMatch(/^One bill, the company's/);
+
+    await waitFor(() => expect(button("Save booking").disabled).toBe(false));
+    fireEvent.click(button("Save booking"));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith("/bookings"))).toBe(true));
+    expect(calls.find((c) => c.path.endsWith("/bookings"))!.body).toMatchObject({ companyId: "co-1", btcType: "all" });
+    expect(calls.some((c) => c.path.endsWith("/payments"))).toBe(false);
+  });
+
+  it("is not offered where the hotel's Company section is off", async () => {
+    modules = { booking_company: false };
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    await waitFor(() => expect(screen.queryByRole("tab", { name: "Bill to company" })).toBeNull());
+    expect(screen.getByRole("tab", { name: "Full payment" })).toBeTruthy();
   });
 });
 

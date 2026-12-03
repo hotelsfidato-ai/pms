@@ -1,5 +1,5 @@
 import { api, ApiError } from "@/lib/api";
-import type { Stay } from "@/data/repositories/types";
+import type { Stay, BtcType } from "@/data/repositories/types";
 import { fetchStays } from "@/modules/front-desk";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -192,6 +192,8 @@ export async function createBooking(
     salesPerson?: string;
     /** Bill to this company. */
     companyId?: string;
+    /** Which way (292): the room and its tax, with travel, or the entire bill. */
+    btcType?: BtcType;
     /** A GM's allow over the company's credit limit, with why (D27-275). */
     overLimitReason?: string;
     discount?: { percent?: number; amount?: number; reason?: string; promotionId?: string };
@@ -289,4 +291,22 @@ export async function listGroupMembers(
   groupId: string,
 ): Promise<Stay[]> {
   return clone((await fetchStays(hotelId)).filter((s) => s.groupId === groupId));
+}
+
+/** Bill to company on a booking still to arrive (292): the company and its
+    way, or both null - the guest pays. The server's sentence on a refusal. */
+export async function saveBillTo(
+  hotelId: string, stayId: string, billTo: { companyId: string | null; btcType: BtcType | null },
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  try {
+    return await api(`/api/hotels/${hotelId}/stays/${stayId}/bill-to`, {
+      method: "PUT", body: JSON.stringify(billTo),
+    });
+  } catch (error) {
+    if (error instanceof ApiError) {
+      const p = error.body as { reason?: string } | undefined;
+      return { ok: false, reason: p?.reason ?? error.message };
+    }
+    throw error;
+  }
 }

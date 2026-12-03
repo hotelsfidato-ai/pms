@@ -14,3 +14,5 @@ export { CancelConfirmedFlow } from "./flows/CancelConfirmedFlow";
    anywhere (lane N's phone bar and top bar too) - and the pages' primary
    "New booking" button (Dashboard, Calendar, Rooms). */
 export { QuickBookingProvider, useQuickBooking, NewBookingButton, type QuickStart } from "./flows/QuickBooking";
+/* Bill to company and its way, changed before check-in (292). */
+export { BillToFlow } from "./flows/BillToFlow";
