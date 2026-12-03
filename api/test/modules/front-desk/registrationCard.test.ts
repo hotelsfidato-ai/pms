@@ -64,7 +64,7 @@ beforeAll(async () => {
                          check_out_time = '23:59',
                          house_policies = array['Photo ID at check-in.', 'No smoking in the rooms.']
         where id = $1`, [hotelId]);
-    await db.query("select app.bulk_create_rooms($1,'STD',1::smallint,101,106)", [hotelId]);
+    await db.query("select app.bulk_create_rooms($1,'STD',1::smallint,101,107)", [hotelId]);
     await db.query(
       `insert into tax_rules (hotel_id, kind, over_amount, rate, note)
        values ($1, 'room', 0, 5, 'Test')`, [hotelId]);
@@ -153,6 +153,43 @@ describe("the registration card", () => {
       "insert into companies (name, kind, gstin) values ('FGR Corp', 'corporate', '27AABCU9603R1ZM') returning id::text");
     await sql("update reservations set company_id = $2 where id = $1", [id, co!.id]);
     expect(await read()).toMatchObject({ name: "FGR Corp", gstin: "27AABCU9603R1ZM" });
+  });
+
+  /* eZee's card (the owner, 3 December, lane GR): Folio No. as the tax
+     invoice numbers the stay's first bill; arrival and departure as eZee
+     prints them - the moment once it happened, on the hotel's clock, else the
+     booked day alone; Printed On the same clock. */
+  it("carries the Folio No., the check-in moment or the booked day, and Printed On", async () => {
+    const id = await booking(`${CODE}-9`);
+    const MOMENT = /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} [AP]M$/;
+    type Card = { folioNo: number | null; printedAt: string; stay: { arrival: string; departure: string };
+                  hotel: { pincode: string | null } };
+    const read = async () => await (await call(`/stays/${id}/registration-card`)).json() as Card;
+    const before = await read();
+    expect(before.stay).toMatchObject({ arrival: "25/08/2026", departure: "27/08/2026" });
+    expect(before.printedAt).toMatch(MOMENT);
+    await sql("update hotels set pin = '413216' where id = $1", [hotelId]);
+    expect((await checkIn(id, "107")).status).toBe(200);
+    const after = await read();
+    /* The moment, on the hotel's clock, as eZee prints it. */
+    const [at] = await sql<{ t: string }>(
+      `select app.hotel_clock($2, a.at, 'DD/MM/YYYY HH12:MI:SS AM') as t from audit_log a
+        where a.table_name = 'reservations' and a.row_id = $1 and a.after->>'status' = 'checked_in'
+        order by a.at desc limit 1`, [id, hotelId]);
+    expect(after.stay.arrival).toBe(at!.t);
+    expect(after.stay.arrival).toMatch(MOMENT);
+    expect(after.stay.departure, "not checked out: the booked day only").toBe("27/08/2026");
+    expect(after.hotel.pincode).toBe("413216");
+    /* No bill before check-in; then the number the tax invoice prints for the guest's bill. */
+    expect(before.folioNo).toBeNull();
+    expect(after.folioNo).toBe(1);
+  });
+
+  it("is refused for another hotel's stay", async () => {
+    const id = await booking(`${CODE}-10`);
+    const res = await app.request(`/api/hotels/5EL/stays/${id}/registration-card`, {
+      headers: { "x-dev-staff-id": "dev-owner" } });
+    expect(res.status).toBe(404);
   });
 
   it("is refused to a role that may not read guests' IDs", async () => {

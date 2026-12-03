@@ -57,6 +57,9 @@ const day = (offset: number) => {
   return { iso: d.toISOString().slice(0, 10), words: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) };
 };
 
+/** "2026-12-03" as eZee's card prints it, "03/12/2026". */
+const dmy = (iso: string) => iso.split("-").reverse().join("/");
+
 /* Only the sample reaches the paper, as the invoice printer does
    (finance/pages/Invoice.tsx). */
 const PRINT_CSS = `
@@ -126,10 +129,12 @@ export default function Documents() {
   };
   const card: RegistrationCard = {
     hotel: { name: p.name, address: p.addressLine, city: p.city, state: p.state, phone: p.phone, email: p.email,
-             website: p.website, gstin: null },
-    housePolicies: p.housePolicies ?? [], grCardNo: 1,
+             website: p.website, gstin: null, pincode: p.pin },
+    housePolicies: p.housePolicies ?? [], grCardNo: 1, folioNo: 1,
+    /* As eZee prints them: checked in at a moment, checking out on a day. */
     stay: { reference: "SAMPLE", roomType: stay.roomType, room: "101", adults: 2, children: 0, plan: "CP", nights: 2,
-            arrival: stay.arrival, departure: day(0).words },
+            arrival: `${dmy(arrive.iso)} 02:05:00 PM`, departure: dmy(leave.iso) },
+    printedAt: `${dmy(leave.iso)} 09:00:00 AM`,
     rate: "3000.00",
     guest: { title: "Mr", name: GUEST, email: "guest@example.com", phone: "+91 90000 00000", nationality: "IN",
              address: { line: "1 Sample Road", city: "Pune", state: "Maharashtra", pincode: "411001", country: "IN" },

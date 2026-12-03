@@ -207,11 +207,18 @@ export async function listVacant(hotelId: string, date = BUSINESS_DATE) {
     checked in before the cards were numbered. */
 export interface RegistrationCard {
   hotel: { name: string; address: string | null; city: string | null; state: string | null;
-           phone: string | null; email: string | null; website: string | null; gstin: string | null };
+           phone: string | null; email: string | null; website: string | null; gstin: string | null;
+           pincode: string | null };
   housePolicies: string[];
   grCardNo: number | null;
+  /** "Folio No.": the number the tax invoice prints for the stay's first bill; null with no bill yet. */
+  folioNo: number | null;
+  /** Arrival and departure as eZee prints them, "02/12/2026 02:29:40 PM" on the
+      hotel's clock once checked in or out, else the booked day "02/12/2026". */
   stay: { reference: string; roomType: string; room: string | null; adults: number; children: number;
           plan: string | null; nights: number; arrival: string; departure: string };
+  /** "Printed On", the hotel's clock when the card was read. */
+  printedAt: string;
   /** The agreed rate a night, before GST. */
   rate: string | null;
   guest: { title: string | null; name: string; email: string | null; phone: string | null; nationality: string | null;
