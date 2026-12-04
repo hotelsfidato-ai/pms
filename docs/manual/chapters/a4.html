@@ -510,6 +510,7 @@
     <li><b>There is no step to open.</b> Your drawer opens by itself the first time you take cash.</li>
     <li>If the last person handed you a float by name, the line says so (<span class="msg">“₹… was handed to you: your drawer opens on it.”</span>) and your drawer opens on it. Otherwise it opens at ₹0.</li>
     <li>Only when a float is given to you <b>by hand</b>, count it here: type how many of each note. The button becomes <span class="ui">Open the drawer - ₹…</span>; click it.</li>
+    <li>While somebody else's drawer is still open, a drawer is not opened by hand: <span class="msg">“Ravi Kumar's drawer is still open (since 18:03). Ravi Kumar counts it and hands the cash over to you; or a manager closes it for them.”</span> Their close hands you the float by name, and your drawer opens on it with your first cash. Taking a payment is never refused for this: your drawer still opens by itself.</li>
   </ul>
 
   <h3>During the shift</h3>
@@ -538,6 +539,15 @@
     <li><span class="ui">Float kept for the next shift</span>: always typed, from ₹0 up to what you counted. Above ₹0 it needs the next person's name. The rest is to deposit.</li>
     <li>Click <span class="ui">Close the shift</span>.</li>
   </ol>
+  <h3>A drawer somebody left open (GM, owner)</h3>
+  <p>A drawer left open stops the night audit (A7.3), and its holder may have gone home. The GM or the owner closes it for them. Their Cashiering lists <span class="ui">Other people's drawers still open</span>, each with <span class="ui">Close for them</span>; the Night audit's Run card has the same link under the open-drawer sentence.</p>
+  <ol class="steps">
+    <li>Click <span class="ui">Close for them</span>. The drawer opens as its holder sees it, headed <b>…'s drawer · you are closing it for them</b>. Money in and out cannot be recorded on it.</li>
+    <li>Count the cash under <span class="ui">Count the drawer</span> and click <span class="ui">Save the count</span>.</li>
+    <li>Click <span class="ui">Close it for …</span>. Type <span class="ui">Why you are closing it for …</span> (always), the <span class="ui">Why</span> of a difference, the float kept and who takes it, as at any close.</li>
+    <li>Click <span class="ui">Close the shift</span>. The drawer records you as the person who closed it, with your reason; the Night audit's Cash section shows both.</li>
+  </ol>
+
   <p>The cash to deposit is banked from <b>Cash deposits</b>: the GM records each deposit (amount, date, bank, slip number and the slip's photo), and the owner or the accountant verifies it.</p>
 
   <h3>Cash deposits: day by day, or several days on one slip</h3>
@@ -553,7 +563,7 @@
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Each cash point counts in and counts out, and the deposits are logged and verified: <span class="d">D27-190</span>. The drawer opens by itself with the first cash: <span class="d">D27-200</span>. A float kept waits for the person named: <span class="d">D27-201</span>; it is always typed, and the rest goes to deposit: <span class="d">D27-202</span>. A paid-out counts only once the GM or the owner says yes: <span class="d">D27-242</span>.</p>
+    <p>Each cash point counts in and counts out, and the deposits are logged and verified: <span class="d">D27-190</span>. The drawer opens by itself with the first cash: <span class="d">D27-200</span>. A float kept waits for the person named: <span class="d">D27-201</span>; it is always typed, and the rest goes to deposit: <span class="d">D27-202</span>. A paid-out counts only once the GM or the owner says yes: <span class="d">D27-242</span>. A drawer is opened by hand only when nobody else's is open, and the GM or the owner closes a drawer left open, with the reason: the owner, 4 December 2026, after the same notes were counted into two drawers overnight.</p>
   </div>
 
   <!-- A4.11 -->

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { app } from "../../../src/server.ts";
 import { closePool, withUser } from "../../../src/db.ts";
 import * as storage from "../../../src/storage.ts";
+import { openDrawer } from "../../drawer.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE FLOAT KEPT AND THE CASH DEPOSITS LOG - D27-190, D27-191
@@ -211,7 +212,9 @@ describe("the float kept at every close (D27-191)", () => {
   it("is typed at the desk's close, with a name or without, and only that much is kept (D27-202)", async () => {
     const clerk = people["front_desk"]!;
     await sql("delete from cashier_shifts where staff_id = $1 and closed_at is null", [clerk]);
-    expect((await as(clerk, "POST", "/cashier-shift/open", { opening: 0 })).status).toBe(200);
+    /* Opened directly, not by hand: a hand open is refused while anybody
+       else's drawer is open (4 December), and 5EL's other files hold some. */
+    await openDrawer("5EL", clerk);
     expect((await as(clerk, "POST", "/cashier-shift/count",
       { denominations: [{ value: 500, count: 2 }] })).status).toBe(200);
     const blank = await as(clerk, "POST", "/cashier-shift/close", { varianceReason: `${TAG} found` });

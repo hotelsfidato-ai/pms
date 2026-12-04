@@ -66,7 +66,7 @@ All hang from `/api/hotels`, in two files mounted by
 
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/:code/night-audit` | the pre-flight checklist the screen reads, and whether the audit may run |
+| GET | `/:code/night-audit` | the pre-flight checklist the screen reads, and whether the audit may run; the open-drawer blocker carries each drawer's id (for Close for them), and `cash` is every front-desk drawer of the day (finance's `drawersOfDay`, read only; 4 December) |
 
 **Since 2 November (D27-389, D27-390)**, also in `nightAudit.ts`:
 

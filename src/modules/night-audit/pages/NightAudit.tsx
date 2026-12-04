@@ -16,7 +16,7 @@ import {
 import { describeError } from "@/components/ui/States";
 import {
   getNightAudit, runNightAudit, listClosedDays, listUndos,
-  type NightAuditResult, type ClosedDay,
+  type NightAuditResult, type ClosedDay, type CashDrawer,
 } from "@/modules/night-audit/data/nightAudit";
 import { CorrectDay } from "@/modules/night-audit/components/CorrectDay";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
@@ -97,6 +97,10 @@ export default function NightAuditPage() {
      `invoice` create). A role without it - the Revenue Manager, the Viewer -
      is not shown Run at all (the owner's D27-305). */
   const mayClose = can(useRole(), "create", "invoice");
+  /* Closing another person's drawer for them (the owner, 4 December): the GM
+     and the owner - the same three as correcting a day, which is exactly the
+     server's app.manages_hotel. */
+  const closesForThem = canCorrect;
 
   const run = useMutation({
     /* A day already closed comes back refused WITH its record (D17-12).
@@ -213,6 +217,9 @@ export default function NightAuditPage() {
           </ul>
           </Card>
 
+          {/* The desk's cash, drawer by drawer (the owner, 4 December). */}
+          {data.cash && <CashSection drawers={data.cash} />}
+
           <Card>
             <CardBody className="flex flex-col sm:flex-row sm:items-center gap-4">
               <IconChip><MoonStar /></IconChip>
@@ -223,6 +230,18 @@ export default function NightAuditPage() {
                 <p className="text-sm text-grey-600 mt-0.5 leading-relaxed">
                   {data.canRun.reason}
                 </p>
+                {/* A drawer left open: the GM or the owner closes it for its
+                    holder, counted, with the reason (the owner, 4 December). */}
+                {closesForThem && (data.canRun.blockers ?? [])
+                  .flatMap((b) => b.drawers ?? []).map((d) => (
+                  <p key={d.id} className="mt-1.5 flex items-center gap-3 text-sm text-grey-700">
+                    {d.who}'s drawer, open since {d.opened}
+                    <Link to={`/h/${hotelId}/cashiering?drawer=${d.id}`}
+                      className="inline-flex items-center gap-1 text-brand-orange-700 hover:underline pointer-coarse:min-h-11">
+                      Close for them <ArrowRight className="size-3.5" />
+                    </Link>
+                  </p>
+                ))}
                 <p className="text-2xs text-grey-500 mt-1.5">
                   Last run: {data.lastRun ?? "never - this property has not closed a date in this system"}
                 </p>
@@ -574,6 +593,87 @@ function closedDayColumns(
       },
     },
   ];
+}
+
+/* ── Cash at the front desk (the owner, 4 December) ─────────────────
+   Every front-desk drawer of the day closing - and any still open from
+   before it - from opening float to what was kept and for whom. Read only;
+   Expected is the server's one definition. The till is counted at its own
+   day end and is never added to these. A figure nobody counted is a dash. */
+type CashRow = CashDrawer & { total?: true };
+
+function CashSection({ drawers }: { drawers: CashDrawer[] }) {
+  const sum = (f: (d: CashDrawer) => number) => drawers.reduce((s, d) => s + f(d), 0);
+  /* A total of figures some of which nobody counted is no figure: a dash. */
+  const sumAll = (f: (d: CashDrawer) => number | null) =>
+    drawers.some((d) => f(d) === null) ? null : sum((d) => f(d) ?? 0);
+  const total: CashRow = {
+    total: true, id: "total", person: "Total", openedAt: "", closedAt: null,
+    opening: sum((d) => d.opening), floatFrom: [], cashTaken: sum((d) => d.cashTaken),
+    cashRefunded: sum((d) => d.cashRefunded), moneyIn: sum((d) => d.moneyIn), moneyOut: sum((d) => d.moneyOut),
+    expected: sum((d) => d.expected), counted: sumAll((d) => d.counted), difference: sumAll((d) => d.difference),
+    varianceReason: null, kept: sumAll((d) => d.kept), handedTo: null, closedBy: null, closedForReason: null,
+  };
+  const columns: Column<CashRow>[] = [
+    {
+      key: "person", header: "Drawer",
+      cell: (d) => d.total ? <b>Total</b> : (
+        <div className="min-w-0">
+          <p className="font-medium text-ink-900">{d.person ?? "-"}</p>
+          <p className="text-2xs text-grey-500">{d.openedAt} to {d.closedAt ?? "still open"}</p>
+          {d.closedBy && (
+            <p className="text-2xs text-grey-600">Closed for them by {d.closedBy}: {d.closedForReason ?? "-"}</p>
+          )}
+          {d.varianceReason && <p className="text-2xs text-grey-600">Difference: {d.varianceReason}</p>}
+        </div>
+      ),
+    },
+    {
+      key: "opening", header: "Opening float", numeric: true,
+      cell: (d) => (
+        <span>
+          {money(d.opening)}
+          {d.floatFrom.length > 0 && <span className="block text-2xs text-grey-500">from {d.floatFrom.join(", ")}</span>}
+        </span>
+      ),
+    },
+    { key: "taken", header: "Cash taken", numeric: true, cell: (d) => money(d.cashTaken) },
+    { key: "refunded", header: "Refunded", numeric: true, hideBelow: "lg", cell: (d) => money(d.cashRefunded) },
+    { key: "in", header: "In", numeric: true, hideBelow: "lg", cell: (d) => money(d.moneyIn) },
+    { key: "out", header: "Out", numeric: true, hideBelow: "lg", cell: (d) => money(d.moneyOut) },
+    { key: "expected", header: "Expected", numeric: true, cell: (d) => money(d.expected) },
+    { key: "counted", header: "Counted", numeric: true, cell: (d) => moneyOrDash(d.counted) },
+    {
+      key: "difference", header: "Difference", numeric: true,
+      cell: (d) => d.difference === null ? "-" : (
+        <span className={cn(Math.abs(d.difference) >= 0.01 && "text-brand-red-700 font-medium")}>
+          {d.difference > 0 ? "+" : d.difference < 0 ? "−" : ""}{money(Math.abs(d.difference))}
+        </span>
+      ),
+    },
+    {
+      key: "kept", header: "Kept", numeric: true, hideBelow: "md",
+      cell: (d) => (
+        <span>
+          {moneyOrDash(d.kept)}
+          {d.handedTo && (d.kept ?? 0) > 0 && <span className="block text-2xs text-grey-500">for {d.handedTo}</span>}
+        </span>
+      ),
+    },
+  ];
+  return (
+    <Card className="mb-5">
+      <CardHeader title="Cash at the front desk"
+        description="Every drawer of the day, from its opening float to what was kept and for whom. In is cash put in; Out is approved paid-outs and cash to the safe. The till is counted at its own day end and is never added to these." />
+      <DataTable<CashRow>
+        className="border-0 rounded-t-none"
+        columns={columns}
+        rows={drawers.length ? [...drawers, total] : []}
+        rowKey={(d) => d.id}
+        empty={<EmptyState compact title="No drawer today" description="Nobody took cash at the front desk on this day." />}
+      />
+    </Card>
+  );
 }
 
 /* One counted drawer. A variance is shown as a COUNT of shifts that had

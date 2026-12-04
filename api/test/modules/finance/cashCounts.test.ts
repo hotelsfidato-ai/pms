@@ -82,10 +82,9 @@ describe("the desk's drawer opens on a counted float", () => {
     expect(n!.n).toBe(0);
   });
 
-  it("opens on 0 when 0 is what was counted", async () => {
-    const res = await post("/cashier-shift/open", { opening: 0 });
-    expect(res.status, await res.clone().text()).toBe(200);
-  });
+  /* "Opens on 0 when 0 is what was counted" moved to cashOpens.test.ts (4
+     December): a drawer opened by hand is refused while anybody else's is
+     open, and in 5EL other files' drawers are open at any moment. */
 });
 
 describe("an outlet's first-ever day opens on a counted float (D27-190, D27-200)", () => {

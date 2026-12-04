@@ -12,11 +12,17 @@ import { closePool } from "../../../src/db.ts";
    one drawer, once: cashier_float_claims' primary key is the rule. A
    handover to somebody whose drawer is already open adds to it.
    Everything is tagged CASHOPEN and put away afterwards.
+
+   ITS OWN HOTEL, CSO (4 December): a drawer opened by hand is refused while
+   anybody else's is open at the hotel, and 5EL has other files' drawers
+   open at any moment (MEMORY 493). Made here, removed afterwards.
    ══════════════════════════════════════════════════════════════════ */
 
 const SUPER =
   process.env["SUPER_DATABASE_URL"] ?? "postgres://postgres:pw@127.0.0.1:55432/fidato";
 const TAG = "CASHOPEN";
+const CODE = "CSO";
+let hotel = "";
 
 async function sql<T>(text: string, values: unknown[] = []): Promise<T[]> {
   const db = new (await import("pg")).default.Pool({ connectionString: SUPER });
@@ -24,7 +30,7 @@ async function sql<T>(text: string, values: unknown[] = []): Promise<T[]> {
 }
 
 const as = (who: string, method: string, path: string, body?: unknown) =>
-  app.request(`/api/hotels/5EL${path}`, {
+  app.request(`/api/hotels/${CODE}${path}`, {
     method,
     headers: { "x-dev-staff-id": who, "content-type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -49,7 +55,14 @@ async function close(who: string, notes: number, kept: number, to?: string) {
 }
 
 beforeAll(async () => {
-  for (const key of ["anil", "bina", "chitra"]) {
+  const [owner] = await sql<{ id: string }>("select id::text from staff where email = 'owner@fidato.in'");
+  const db = new (await import("pg")).default.Pool({ connectionString: SUPER });
+  try {
+    await db.query("select set_config('app.user_id', $1, false)", [owner!.id]);
+    hotel = (await db.query("select app.provision_property_unchecked($1, 'Cash Opens Test', 'Nowhere')::text as id",
+      [CODE])).rows[0].id as string;
+  } finally { await db.end(); }
+  for (const key of ["anil", "bina", "chitra", "gm"]) {
     const [p] = await sql<{ id: string }>(
       `insert into staff (email, full_name, firebase_uid) values ($1, $2, $3)
        on conflict (email) do update set is_active = true returning id::text`,
@@ -57,16 +70,24 @@ beforeAll(async () => {
     people[key] = p!.id;
     await sql("delete from staff_hotels where staff_id = $1", [p!.id]);
     await sql(
-      "insert into staff_hotels (staff_id, hotel_id, role) select $1, id, 'front_desk' from hotels where code = '5EL'",
-      [p!.id]);
+      "insert into staff_hotels (staff_id, hotel_id, role) values ($1, $2, $3)",
+      [p!.id, hotel, key === "gm" ? "gm" : "front_desk"]);
   }
   await sql("delete from cashier_shifts where staff_id = any($1) or handed_to = any($1)", [ids()]);
 });
 
 afterAll(async () => {
-  await sql("delete from cashier_shifts where staff_id = any($1) or handed_to = any($1)", [ids()]);
-  await sql("delete from staff_hotels where staff_id = any($1)", [ids()]);
+  await sql("delete from cashier_shifts where staff_id = any($1) or handed_to = any($1) or hotel_id = $2", [ids(), hotel]);
+  await sql("delete from staff_hotels where staff_id = any($1) or hotel_id = $2", [ids(), hotel]);
   await sql("update staff set is_active = false where id = any($1)", [ids()]);
+  const db = new (await import("pg")).default.Pool({ connectionString: SUPER });
+  try {
+    await db.query("alter table hotels disable trigger hotels_no_delete");
+    await db.query("delete from hotels where id = $1", [hotel]);
+  } finally {
+    await db.query("alter table hotels enable trigger hotels_no_delete");
+    await db.end();
+  }
   await closePool();
 });
 
@@ -150,7 +171,133 @@ describe("a kept float names the next person, and is carried once (D27-201)", ()
     expect(open.status, await open.clone().text()).toBe(200);
     expect(Number((await drawer(anil!))!.opening)).toBe(500);
     const after = await sql<{ waiting: string }>(
-      `select app.cashier_float_waiting(h.id, $1)::text as waiting from hotels h where h.code = '5EL'`, [anil]);
+      `select app.cashier_float_waiting(h.id, $1)::text as waiting from hotels h where h.code = '${CODE}'`, [anil]);
     expect(Number(after[0]!.waiting)).toBe(0);
+  });
+});
+
+/* ══════════════════════════════════════════════════════════════════
+   VIMAN NAGAR, 3-4 DECEMBER - the owner's three decisions of 4 December
+
+   A drawer opened by a payment was left open overnight; the night man
+   counted the same notes into a drawer of his own by hand and handed them
+   back into the open one, and the night audit stood still because only the
+   drawer's holder could close it. Anil's drawer is open (500, counted in by
+   hand above) when these start.
+   ══════════════════════════════════════════════════════════════════ */
+
+const reason = async (res: Response) => ((await res.json()) as { reason?: string; error?: string });
+
+describe("a drawer opened by hand waits for everybody else's (the owner, 4 December)", () => {
+  it("is refused while another person's drawer is open, naming them and since when", async () => {
+    const { chitra } = people;
+    const res = await as(chitra!, "POST", "/cashier-shift/open", { opening: 2000 });
+    expect(res.status).toBe(409);
+    expect((await reason(res)).reason).toMatch(new RegExp(
+      `^${TAG} anil's drawer is still open \\(since \\d\\d:\\d\\d\\)\\. ${TAG} anil counts it and hands the cash `
+      + "over to you; or a manager closes it for them\\.$"));
+    expect(await drawer(chitra!), "nothing opened").toBeUndefined();
+  });
+
+  it("says so when it is the person's own drawer that is open", async () => {
+    const res = await as(people["anil"]!, "POST", "/cashier-shift/open", { opening: 0 });
+    expect(res.status).toBe(409);
+    expect((await reason(res)).reason).toMatch(/You already have a drawer open/);
+  });
+
+  it("never stops money being taken: a drawer still opens by itself", async () => {
+    const { chitra } = people;
+    expect((await cashIn(chitra!)).status).toBe(200);
+    expect(Number((await drawer(chitra!))!.opening)).toBe(0);
+  });
+});
+
+describe("the GM or the owner closes another person's drawer for them (the owner, 4 December)", () => {
+  it("is refused to anybody else, and shows them nothing", async () => {
+    const { anil, bina } = people;
+    const shiftId = (await drawer(anil!))!.id;
+    const count = await as(bina!, "POST", "/cashier-shift/count", { shiftId, denominations: [{ value: 500, count: 1 }] });
+    expect(count.status).toBe(409);
+    expect((await reason(count)).reason).toMatch(/Only the GM or the owner/);
+    const close = await as(bina!, "POST", "/cashier-shift/close", { shiftId, keptCash: 0, closeReason: "x" });
+    expect((await reason(close)).reason).toMatch(/Only the GM or the owner/);
+    expect((await as(bina!, "GET", `/cashier-shift?shift=${shiftId}`)).status).toBe(403);
+    expect(await drawer(anil!), "still open").toBeTruthy();
+  });
+
+  it("lists the others' open drawers for the GM, and opens one to count", async () => {
+    const { anil, gm } = people;
+    const shiftId = (await drawer(anil!))!.id;
+    const mine = (await (await as(gm!, "GET", "/cashier-shift")).json()) as { others: { id: string; name: string }[] };
+    expect(mine.others.map((o) => o.name)).toEqual([`${TAG} anil`, `${TAG} chitra`]);
+    const view = (await (await as(gm!, "GET", `/cashier-shift?shift=${shiftId}`)).json()) as {
+      holder: string; shift: { id: string; expected: number }; colleagues: { name: string }[] };
+    expect(view.holder).toBe(`${TAG} anil`);
+    expect(view.shift.id).toBe(shiftId);
+    expect(view.shift.expected).toBe(500);
+    const names = view.colleagues.map((p) => p.name);
+    expect(names).not.toContain(`${TAG} anil`);
+    expect(names).toContain(`${TAG} gm`);
+  });
+
+  it("counts it, asks the reason, and closes it on the normal close's rules, recording the manager", async () => {
+    const { anil, chitra, gm } = people;
+    const shiftId = (await drawer(anil!))!.id;
+    expect((await as(gm!, "POST", "/cashier-shift/count",
+      { shiftId, denominations: [{ value: 500, count: 1 }] })).status).toBe(200);
+    expect(await drawer(gm!), "counting somebody's drawer opens none for the GM").toBeUndefined();
+
+    const unsaid = await as(gm!, "POST", "/cashier-shift/close", { shiftId, keptCash: 500, handOverTo: chitra });
+    expect(unsaid.status).toBe(409);
+    expect((await reason(unsaid)).reason).toMatch(new RegExp(`Say why you are closing ${TAG} anil's drawer`));
+    const nameless = await as(gm!, "POST", "/cashier-shift/close", { shiftId, keptCash: 500, closeReason: "went home" });
+    expect((await reason(nameless)).reason).toMatch(/who takes/i);
+
+    const closed = await as(gm!, "POST", "/cashier-shift/close",
+      { shiftId, keptCash: 500, handOverTo: chitra, closeReason: `${TAG} went home without closing` });
+    expect(closed.status, await closed.clone().text()).toBe(200);
+    const [row] = await sql<{ by: string; why: string; kept: string }>(
+      "select closed_by::text as by, closed_for_reason as why, kept_cash::text as kept from cashier_shifts where id = $1",
+      [shiftId]);
+    expect([row!.by, row!.why, Number(row!.kept)]).toEqual([gm, `${TAG} went home without closing`, 500]);
+    /* Chitra's drawer is open: the float goes into it, as at a normal close. */
+    expect(Number((await drawer(chitra!))!.opening)).toBe(500);
+  });
+});
+
+describe("the night audit's Cash section (the owner, 4 December)", () => {
+  type Row = { id: string; person: string; floatFrom: string[]; moneyIn: number; expected: number;
+               counted: number | null; difference: number | null; kept: number | null; handedTo: string | null;
+               closedBy: string | null; closedForReason: string | null };
+  it("lists every drawer of the day, where its float came from, and who closed it for whom", async () => {
+    const { anil, chitra, gm } = people;
+    const res = await as(gm!, "GET", "/night-audit");
+    expect(res.status, await res.clone().text()).toBe(200);
+    const audit = (await res.json()) as {
+      cash: Row[]; canRun: { blockers: { id: string; drawers?: { id: string }[] }[] } };
+    const forHim = audit.cash.filter((d) => d.person === `${TAG} anil` && d.closedBy !== null);
+    expect(forHim).toHaveLength(1);
+    expect(forHim[0]).toMatchObject({
+      closedBy: `${TAG} gm`, closedForReason: `${TAG} went home without closing`,
+      floatFrom: [`${TAG} chitra`], expected: 500, counted: 500, difference: 0, kept: 500, handedTo: `${TAG} chitra`,
+    });
+    const hers = audit.cash.filter((d) => d.person === `${TAG} chitra` && d.counted === null);
+    expect(hers).toHaveLength(1);
+    expect(hers[0]).toMatchObject({ floatFrom: [`${TAG} anil`], moneyIn: 10, expected: 510, difference: null, kept: null });
+
+    /* Her open drawer stops the audit, with the id the GM's "Close for them" needs. */
+    const blocker = audit.canRun.blockers.find((b) => b.id === "front-desk-drawer")!;
+    expect(blocker.drawers!.map((d) => d.id)).toEqual([(await drawer(chitra!))!.id]);
+    expect(await drawer(anil!)).toBeUndefined();
+  });
+});
+
+describe("with every other drawer closed, a float is counted in by hand (D27-190)", () => {
+  it("opens on 0 when 0 is what was counted", async () => {
+    const { bina, chitra } = people;
+    expect((await close(chitra!, 1, 0)).status).toBe(200);
+    const res = await as(bina!, "POST", "/cashier-shift/open", { opening: 0 });
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(Number((await drawer(bina!))!.opening)).toBe(0);
   });
 });
