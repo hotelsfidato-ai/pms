@@ -3,6 +3,7 @@ import { withSession } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import { blockersFor, earlyAudit, earlyRefusal, POSTS_TONIGHT } from "./nightAudit.ts";
+import { drawersOfDay } from "../finance/index.ts";
 
 /* Split out of api/src/routes/billing.ts on 15 September in the
    service-folder move (docs/SERVICE-FOLDERS-PLAN.md). Service: night audit.
@@ -174,6 +175,10 @@ checklist.get("/:code/night-audit", async (c) => {
       calendarDate: last[0]?.today ?? null,
       lastCompletedAt: last[0]?.at ? last[0].at.toISOString() : null,
       early,
+      /* The Cash section (the owner, 4 December): every front-desk drawer of
+         the day closing, read only. The till's is its own day end's - never
+         added to this. */
+      cash: await drawersOfDay(client, hotelId, asOn),
     };
   });
 

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { app } from "../../../src/server.ts";
 import { closePool } from "../../../src/db.ts";
+import { openDrawer } from "../../drawer.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    WHOM THE DRAWER CAN BE HANDED TO - the owner's D27-97, 28 September
@@ -59,8 +60,9 @@ afterAll(async () => {
 
 describe("the drawer's hand-over list (D27-97)", () => {
   it("offers reception the other people at the hotel, and never themselves", async () => {
-    const open = await call(clerk, "/cashier-shift/open", "POST", { opening: 0 });
-    expect(open.status, await open.clone().text()).toBe(200);
+    /* Opened directly, not by hand: a hand open is refused while anybody
+       else's drawer is open (4 December), and 5EL's other files hold some. */
+    await openDrawer("5EL", clerk);
     const res = await call(clerk, "/cashier-shift");
     expect(res.status).toBe(200);
     const names = ((await res.json()) as { colleagues: { name: string }[] }).colleagues.map((p) => p.name);

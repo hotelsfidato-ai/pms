@@ -123,11 +123,11 @@ of the old `inventorySetup.ts` (`3ca215d`).
 
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/:code/cashier-shift` | the drawer this person is holding (`app.cashier_expected_cash`), with `received` - the kept floats it took up and from whose close; with none open, `waiting` - the float handed to them by name (`app.cashier_float_waiting`) - and their last close's count, float kept and for whom (D27-202). A read opens nothing |
-| POST | `/:code/cashier-shift/open` | open it BY HAND on a counted float - blank refused, 0 only when typed (D27-190, FIN-21). How a desk's first float gets in; every other drawer opens by itself (D27-200). What was handed to the person is taken up by it, never added on top |
+| GET | `/:code/cashier-shift` | `?shift=<id>`: another person's open drawer, for the GM or the owner only (`app.manages_hotel`; 403 otherwise), with `holder`; the GM's or owner's own read lists `others`, the other open drawers (4 December). Otherwise the drawer this person is holding (`app.cashier_expected_cash`), with `received` - the kept floats it took up and from whose close; with none open, `waiting` - the float handed to them by name (`app.cashier_float_waiting`) - and their last close's count, float kept and for whom (D27-202). A read opens nothing |
+| POST | `/:code/cashier-shift/open` | open it BY HAND on a counted float - blank refused, 0 only when typed (D27-190, FIN-21); refused while anybody else's drawer at the hotel is open, naming them and since when (the owner, 4 December) - the open by itself never is. How a desk's first float gets in; every other drawer opens by itself (D27-200). What was handed to the person is taken up by it, never added on top |
 | POST | `/:code/cashier-shift/movements` | money in or out of the drawer; opens the drawer by itself if none is open (D27-200). A paid-out (`expense`) is raised in the approvals inbox (kind `cash_expense`) and counts only once the GM or the owner says yes (D27-242); GET shows each one's decision and `waiting`, and the close asks a reason only beyond what waits |
-| POST | `/:code/cashier-shift/count` | count it, by denomination |
-| POST | `/:code/cashier-shift/close` | close and hand over, with `keptCash` - the float kept, always typed, 0 to counted; above 0 it needs `handOverTo`, the next person's name (D27-201, D27-202); the rest is to deposit. If that person's drawer is already open the float is added to its opening and taken up at once |
+| POST | `/:code/cashier-shift/count` | count it, by denomination; `shiftId`: another person's, by the GM or the owner (4 December) |
+| POST | `/:code/cashier-shift/close` | `shiftId` and `closeReason` (required): the GM or the owner closing another person's drawer for them, `closed_by` them, the reason in `closed_for_reason` (293; 4 December). Close and hand over, with `keptCash` - the float kept, always typed, 0 to counted; above 0 it needs `handOverTo`, the next person's name (D27-201, D27-202); the rest is to deposit. If that person's drawer is already open the float is added to its opening and taken up at once |
 
 **`api/src/modules/finance/companyPayments.ts`** (2 October, D27-239, D27-242)
 

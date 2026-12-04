@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-04 · Cash at the front desk, and Close for them on a drawer left open
+
+**Asked for:** the owner, 4 December (after Viman Nagar, see finance's CHANGELOG): the GM or the owner closes a drawer left open from the open-drawer blocker; a Cash section listing every front-desk drawer of the day, read only, the till kept apart.
+**Shipped:** `blockersFor`'s "front-desk-drawer" carries `drawers` (id, who, opened). `checklist.ts` answers `cash` - finance's `drawersOfDay` through its front door. The screen: a **Cash at the front desk** card under the checks (each drawer, a Total row; a column with an uncounted drawer totals to a dash), and under the Run card's reason, for the GM and the owner (`approve` on a booking, the same three as `app.manages_hotel`), each open drawer with **Close for them** to `/h/:code/cashiering?drawer=<id>`. Manual A7.2, A7.3.
+**Proved:** `nightAudit.test.tsx` (12, two new): the rows, the dash totals, the link for the GM and none for reception; API `cashOpens.test.ts`'s night audit case.
+**Left open:** picture A7-01 does not show the Cash card.
+**Commits:** see the master's merge.
+
+---
+
 ## 2026-12-02 · The five places: this service's menu entries regrouped (lane N)
 
 **Asked for:** the owner's plan of 2 December (.local/dec02/structure-plan.md § 3): five places, each its own menu. **Shipped:** Night audit is the Front office's last group, its own. Only `section`/`order` in `nav.ts` changed: no address, no permission. **Proved:** `src/components/app/navigation.test.ts` (the five places). **Left open:** pictures retaken with the full retake. **Commits:** branch dec02/five-places.

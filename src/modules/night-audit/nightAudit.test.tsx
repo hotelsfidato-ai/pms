@@ -372,3 +372,58 @@ describe("while the night audit runs (UXF-30, 2 December)", TEST_LIMIT, () => {
     expect(stages.textContent).toContain("The restaurant's day");
   });
 });
+
+/* ══════════════════════════════════════════════════════════════════
+   THE DESK'S CASH, AND A DRAWER LEFT OPEN (the owner, 4 December)
+   ══════════════════════════════════════════════════════════════════ */
+
+const drawerRow = (over: Partial<NonNullable<NightAuditState["cash"]>[number]>) => ({
+  id: "d1", person: "Ravi Kumar", openedAt: "03 Dec, 18:03", closedAt: "04 Dec, 08:10", opening: 0,
+  floatFrom: [], cashTaken: 2000, cashRefunded: 0, moneyIn: 0, moneyOut: 0, expected: 2000,
+  counted: 2000, difference: 0, varianceReason: null, kept: 0, handedTo: null,
+  closedBy: "Test GM", closedForReason: "Went home without closing", ...over,
+});
+
+const withOpenDrawer: NightAuditState = {
+  ...checklist,
+  /* No `reason`: Run's Tooltip would then need the app's TooltipProvider,
+     which this file's render does not have; the blocker is what is tried. */
+  canRun: {
+    allowed: false,
+    blockers: [{ id: "front-desk-drawer", reason: "A front-desk drawer is still open.",
+                 rooms: ["Asha Rao · opened 07:33"], drawers: [{ id: "d2", who: "Asha Rao", opened: "07:33" }] }],
+  },
+  cash: [
+    drawerRow({}),
+    drawerRow({ id: "d2", person: "Asha Rao", openedAt: "04 Dec, 07:33", closedAt: null, opening: 500,
+                floatFrom: ["Ravi Kumar"], cashTaken: 0, expected: 500, counted: null, difference: null,
+                kept: null, closedBy: null, closedForReason: null }),
+  ],
+};
+
+describe("the Cash section and a drawer left open (4 December)", TEST_LIMIT, () => {
+  it("lists every drawer, with a dash for what nobody counted, and offers the GM Close for them", async () => {
+    asGm();
+    server({ closedDays: [], state: withOpenDrawer });
+    renderScreen();
+
+    expect(await screen.findByText("Cash at the front desk", {}, SLOW)).toBeTruthy();
+    const link = await screen.findByRole("link", { name: /Close for them/ }, SLOW);
+    expect(link.getAttribute("href")).toBe(`/h/${HOTEL}/cashiering?drawer=d2`);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Closed for them by Test GM: Went home without closing");
+    expect(text).toContain("from Ravi Kumar");
+    /* The total of a column with an uncounted drawer is no figure: a dash. */
+    const total = Array.from(document.querySelectorAll("tr")).find((tr) => tr.textContent?.startsWith("Total"))!;
+    const cells = Array.from(total.querySelectorAll("td")).map((td) => td.textContent?.trim());
+    expect(cells[1]).toMatch(/₹\s?500/);
+    expect(cells.slice(-3)).toEqual(["-", "-", "-"]);
+  });
+
+  it("does not offer Close for them to reception", async () => {
+    server({ closedDays: [], state: withOpenDrawer });
+    renderScreen();
+    expect(await screen.findByText("Cash at the front desk", {}, SLOW)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Close for them/ })).toBeNull();
+  });
+});

@@ -24,8 +24,13 @@ export interface NightAuditState {
   businessDate: string;
   nextBusinessDate: string;
   checks: AuditCheck[];
-  /** Rule 6 — refused, with the reason on screen rather than hidden. */
-  canRun: { allowed: boolean; reason?: string };
+  /** Rule 6 — refused, with the reason on screen rather than hidden.
+      `blockers`: what stops it, each; the open front-desk drawers carry
+      their ids, for the GM's or the owner's "Close for them" (4 December). */
+  canRun: { allowed: boolean; reason?: string; blockers?: AuditBlocker[] };
+  /** The Cash section (the owner, 4 December): every front-desk drawer of
+      the day closing, read only. Absent from a server before it. */
+  cash?: CashDrawer[];
   lastRun: string | null;
   /** The hotel's own today, and when the last audit finished: the window
       before Run shows both (D27-389). Absent from a server before it. */
@@ -33,6 +38,39 @@ export interface NightAuditState {
   lastCompletedAt?: string | null;
   /** The 16 hours, for this person: null when they do not apply. */
   early?: EarlyAudit | null;
+}
+
+export interface AuditBlocker {
+  id: string;
+  reason: string;
+  rooms: string[];
+  drawers?: { id: string; who: string; opened: string }[];
+}
+
+/** One front-desk drawer of the day (finance's drawersOfDay). A figure
+    nobody counted is null, shown as a dash. The till is never in here. */
+export interface CashDrawer {
+  id: string;
+  person: string | null;
+  openedAt: string;
+  closedAt: string | null;
+  opening: number;
+  /** Whose closes the opening float came from. */
+  floatFrom: string[];
+  cashTaken: number;
+  cashRefunded: number;
+  moneyIn: number;
+  /** Approved paid-outs and cash to the safe. */
+  moneyOut: number;
+  expected: number;
+  counted: number | null;
+  difference: number | null;
+  varianceReason: string | null;
+  kept: number | null;
+  handedTo: string | null;
+  /** Only when somebody else closed it for its holder, and why. */
+  closedBy: string | null;
+  closedForReason: string | null;
 }
 
 /** Today closed under 16 hours after the last audit (D27-389): the owner or

@@ -63,6 +63,9 @@ interface Blocker {
   id: string;
   reason: string;
   rooms: string[];
+  /** "front-desk-drawer" only: each open drawer, for the GM's or the owner's
+      "Close for them" (the owner, 4 December). */
+  drawers?: { id: string; who: string; opened: string }[];
 }
 
 /** Rule 6 — a refusal always names itself and what to do about it. */
@@ -208,9 +211,9 @@ export async function blockersFor(
      Named separately, because "the cash is not counted" sends somebody
      to the wrong drawer half the time. */
   const { rows: openShifts } = await client.query<{
-    who: string; opened: string;
+    id: string; who: string; opened: string;
   }>(
-    `select coalesce(s.full_name, 'somebody') as who,
+    `select cs.id::text, coalesce(s.full_name, 'somebody') as who,
             app.hotel_clock(cs.hotel_id, cs.opened_at, 'HH24:MI') as opened
        from cashier_shifts cs
        left join staff s on s.id = cs.staff_id
@@ -229,6 +232,7 @@ export async function blockersFor(
         + " still open. Count the cash and close the shift - the audit"
         + " cannot say what was taken at the desk until somebody has.",
       rooms: openShifts.map((x) => `${x.who} · opened ${x.opened}`),
+      drawers: openShifts,
     });
   }
 

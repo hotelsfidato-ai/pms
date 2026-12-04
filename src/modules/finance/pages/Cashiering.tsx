@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { Wallet, Lock, Check, AlertTriangle, ArrowRightLeft, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { money, moneyPrecise, dateShort } from "@/lib/format";
@@ -63,10 +63,15 @@ const METHOD_LABEL: Record<string, string> = {
 export default function CashieringPage() {
   const hotelId = useHotel();
   const qc = useQueryClient();
+  /* `?drawer=<id>`: another person's open drawer, which the GM or the owner
+     counts and closes for them (the owner, 4 December) - from the Night
+     audit's open-drawer blocker, or from the list below. */
+  const [search] = useSearchParams();
+  const drawerId = search.get("drawer");
 
   const view = useQuery({
-    queryKey: ["cashier-drawer", hotelId],
-    queryFn: () => getCashierDrawer(hotelId),
+    queryKey: ["cashier-drawer", hotelId, drawerId],
+    queryFn: () => getCashierDrawer(hotelId, drawerId),
   });
 
   const refresh = () =>
@@ -83,6 +88,28 @@ export default function CashieringPage() {
 
   const data = view.data;
 
+  if (drawerId) {
+    return (
+      <Page>
+        <PageHeader title="Cashiering"
+          description={data?.shift ? `${data.holder ?? "-"}'s drawer · you are closing it for them` : "Another person's drawer"} />
+        {data?.shift ? (
+          <Shift hotelId={hotelId} shift={data.shift} photoRequired={Boolean(data.photoRequired)}
+                 colleagues={data.colleagues} onDone={refresh} forOther={data.holder ?? "-"} />
+        ) : (
+          <Card className="max-w-lg">
+            <CardHeader title="This drawer is not open"
+              description="It has been closed, or it is not yours to close: only the GM or the owner closes another person's drawer." />
+            <CardBody className="flex flex-wrap gap-2">
+              <Button asChild variant="secondary"><Link to={`/h/${hotelId}/cashiering`}>Your drawer</Link></Button>
+              <Button asChild variant="secondary"><Link to={`/h/${hotelId}/night-audit`}>Night audit</Link></Button>
+            </CardBody>
+          </Card>
+        )}
+      </Page>
+    );
+  }
+
   return (
     <Page>
       <PageHeader
@@ -97,6 +124,26 @@ export default function CashieringPage() {
       ) : (
         <Shift hotelId={hotelId} shift={data.shift} photoRequired={Boolean(data.photoRequired)}
                colleagues={data.colleagues} onDone={refresh} />
+      )}
+      {/* The GM's and the owner's only (the server sends it to nobody else). */}
+      {(data?.others ?? []).length > 0 && (
+        <Card className="mt-6 max-w-lg">
+          <CardHeader title="Other people's drawers still open"
+            description="A drawer left open stops the night audit. Count it and close it for them, with the reason." />
+          <ul className="divide-y divide-grey-200 px-4">
+            {data!.others!.map((o) => (
+              <li key={o.id} className="flex items-center gap-3 py-3">
+                <p className="min-w-0 flex-1 text-base">
+                  {o.name ?? "-"}
+                  <span className="ml-2 text-sm text-grey-500">open since {o.openedAt}</span>
+                </p>
+                <Button asChild variant="secondary" size="sm">
+                  <Link to={`/h/${hotelId}/cashiering?drawer=${o.id}`}>Close for them</Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
     </Page>
   );
@@ -167,10 +214,12 @@ function OpenDrawer({ hotelId, previous, waiting, onDone }: {
 }
 
 /* ── The shift ────────────────────────────────────────────────── */
-function Shift({ hotelId, shift, colleagues, onDone, photoRequired }: {
+function Shift({ hotelId, shift, colleagues, onDone, photoRequired, forOther }: {
   hotelId: string; shift: CashierDrawer; photoRequired: boolean;
   colleagues: { id: string; name: string }[];
   onDone: () => void;
+  /** The holder's name, when the GM or the owner is closing it for them. */
+  forOther?: string;
 }) {
   const [movementOpen, setMovementOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
@@ -195,7 +244,7 @@ function Shift({ hotelId, shift, colleagues, onDone, photoRequired }: {
       .map((v) => ({ value: v, count: Number(counts[v]) || 0 }))
       /* Everything typed, a mistake included, so the server can refuse it
          (QA FI-10: a −3 was dropped here and saved as nothing). */
-      .filter((d) => d.count !== 0));
+      .filter((d) => d.count !== 0), forOther ? shift.id : undefined);
     setSaving(false);
     if (!res.ok) return toast.error("Not saved", res.reason);
     toast.success("Count saved", `${money(counted)} in the drawer.`);
@@ -258,7 +307,8 @@ function Shift({ hotelId, shift, colleagues, onDone, photoRequired }: {
           <CardHeader
             title="In and out of the drawer"
             description="Money that was not a receipt."
-            actions={
+            /* Money in or out is recorded by the drawer's own holder only. */
+            actions={forOther ? undefined :
               <Button variant="secondary" className="h-11"
                       onClick={() => setMovementOpen(true)}>
                 <Plus className="size-4" /> Record
@@ -361,7 +411,7 @@ function Shift({ hotelId, shift, colleagues, onDone, photoRequired }: {
                   disabled={shift.counted === null}
                   onClick={() => setCloseOpen(true)}>
             <ArrowRightLeft className="size-4" />
-            Close and hand over
+            {forOther ? `Close it for ${forOther}` : "Close and hand over"}
           </Button>
           {shift.counted === null && (
             <p className="mt-2 text-center text-sm text-grey-500">
@@ -376,7 +426,7 @@ function Shift({ hotelId, shift, colleagues, onDone, photoRequired }: {
                         onClose={() => setMovementOpen(false)} onDone={onDone} />
       )}
       {closeOpen && (
-        <CloseDialog hotelId={hotelId} shift={shift} colleagues={colleagues}
+        <CloseDialog hotelId={hotelId} shift={shift} colleagues={colleagues} forOther={forOther}
                      onClose={() => setCloseOpen(false)} onDone={onDone} />
       )}
     </div>
@@ -557,12 +607,15 @@ function MovementDialog({ hotelId, onClose, onDone, photoRequired }: {
   );
 }
 
-function CloseDialog({ hotelId, shift, colleagues, onClose, onDone }: {
+function CloseDialog({ hotelId, shift, colleagues, onClose, onDone, forOther }: {
   hotelId: string; shift: CashierDrawer;
   colleagues: { id: string; name: string }[];
   onClose: () => void; onDone: () => void;
+  forOther?: string;
 }) {
   const [why, setWhy] = useState(shift.varianceReason ?? "");
+  /* Why the GM or the owner closes it for them: always written (4 December). */
+  const [forWhy, setForWhy] = useState("");
   const [handOverTo, setHandOverTo] = useState("");
   const [kept, setKept] = useState("");
   const [busy, setBusy] = useState(false);
@@ -586,6 +639,7 @@ function CloseDialog({ hotelId, shift, colleagues, onClose, onDone }: {
       varianceReason: why,
       handOverTo: handOverTo || null,
       keptCash: keptNum!,
+      ...(forOther ? { shiftId: shift.id, closeReason: forWhy } : {}),
     });
     setBusy(false);
     if (!res.ok) return toast.error("Not closed", res.reason);
@@ -599,9 +653,19 @@ function CloseDialog({ hotelId, shift, colleagues, onClose, onDone }: {
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent title="Close and hand over">
+      <DialogContent title={forOther ? `Close ${forOther}'s drawer` : "Close and hand over"}>
         <div className="space-y-4">
           <Variance amount={variance} waiting={shift.waiting ?? 0} />
+
+          {forOther && (
+            <Field label={`Why you are closing it for ${forOther}`}
+                   hint="Kept with the drawer, with your name as the person who closed it.">
+              {(f) => (
+                <Textarea {...fieldProps(f)} rows={2} value={forWhy}
+                  onChange={(e) => setForWhy(e.target.value)} />
+              )}
+            </Field>
+          )}
 
           {needsReason && (
             <Field label="Why"
@@ -647,7 +711,7 @@ function CloseDialog({ hotelId, shift, colleagues, onClose, onDone }: {
               <Button variant="secondary" className="h-12 flex-1">Not yet</Button>
             </DialogClose>
             <Button variant="primary" className="h-12 flex-1"
-                    disabled={busy || !keptOk || (needsReason && !why.trim())}
+                    disabled={busy || !keptOk || (needsReason && !why.trim()) || (Boolean(forOther) && !forWhy.trim())}
                     onClick={() => void submit()}>
               <Lock className="size-4" />
               Close the shift

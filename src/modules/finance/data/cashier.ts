@@ -83,15 +83,21 @@ export interface CashierDrawerView {
       whom - so the rest, what went to deposit (D27-202). `kept` is null on
       a close from before the float was recorded. */
   previous: { closedAt: string; counted: number; kept?: number | null; handedTo: string | null } | null;
+  /** Whose drawer it is, when the GM or the owner opened another person's to
+      close it for them (the owner, 4 December); null for one's own. */
+  holder?: string | null;
+  /** For the GM or the owner: the other people's drawers still open here. */
+  others?: { id: string; name: string | null; openedAt: string }[];
 }
 
+/** `shiftId`: another person's open drawer, for the GM or the owner. */
 export async function getCashierDrawer(
-  hotelId: string,
+  hotelId: string, shiftId?: string | null,
 ): Promise<CashierDrawerView | null> {
   if (!hotelId) return null;
   try {
     return await api<CashierDrawerView>(
-      `/api/hotels/${hotelId}/cashier-shift`);
+      `/api/hotels/${hotelId}/cashier-shift${shiftId ? `?shift=${encodeURIComponent(shiftId)}` : ""}`);
   } catch {
     return null;
   }
@@ -116,9 +122,9 @@ export async function recordCashierMovement(
     and counts it; merging a new count into an old one leaves
     denominations nobody typed this time. */
 export async function countCashierDrawer(
-  hotelId: string, denominations: { value: number; count: number }[],
+  hotelId: string, denominations: { value: number; count: number }[], shiftId?: string,
 ): Promise<ShiftResult> {
-  return shiftCall(hotelId, "count", { denominations });
+  return shiftCall(hotelId, "count", { denominations, ...(shiftId ? { shiftId } : {}) });
 }
 
 /**
@@ -127,10 +133,13 @@ export async function countCashierDrawer(
  * A difference does not stop the close — the money is already whatever
  * it is, and a desk that cannot hand over is worse than a difference
  * written down. It does have to say why.
+ *
+ * `shiftId` and `closeReason`: the GM or the owner closing another person's
+ * drawer for them, and why - always written (the owner, 4 December).
  */
 export async function closeCashierShift(
   hotelId: string,
-  input: { varianceReason?: string; handOverTo?: string | null; keptCash: number },
+  input: { varianceReason?: string; handOverTo?: string | null; keptCash: number; shiftId?: string; closeReason?: string },
 ): Promise<ShiftResult> {
   return shiftCall(hotelId, "close", input);
 }
