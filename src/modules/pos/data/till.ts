@@ -288,6 +288,8 @@ export interface Order {
   hotelName: string;
   hotelCity: string | null;
   hotelGstin: string | null;
+  /** The name on the GST certificate (296); null or absent: none set. */
+  hotelLegalName?: string | null;
   /** The hotel's FSSAI licence number (A16), null until typed. */
   hotelFssai?: string | null;
   /** The HSN/SAC codes of the kinds its lines sell under (D27-344), null until set. */

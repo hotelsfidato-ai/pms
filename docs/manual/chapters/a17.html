@@ -77,7 +77,7 @@
     <img src="img/A17-02.png" alt="Profile: the checklist Before 5 Elements Akkalkot can take a guest, 7 of 10 settled, A real GSTIN, Cancellation terms not blocking, and the Profile card with Edit">
     <figcaption><b>Figure A17-02.</b> The checklist, and the profile.</figcaption>
     <ol class="callouts">
-      <li>How many of the ten checks are settled</li>
+      <li>How many of the eleven checks are settled</li>
       <li>A check that blocks: A real GSTIN</li>
       <li>A check that does not block: Cancellation terms · not blocking</li>
       <li>Edit the hotel's details</li>
@@ -91,6 +91,7 @@
     <thead><tr><th style="width:52%">The check</th><th>Blocks?</th></tr></thead>
     <tbody>
       <tr><td>A real GSTIN (not missing, and not the standard dummy number)</td><td>Yes</td></tr>
+      <tr><td>The legal name, as on the GST certificate (A17.2, below)</td><td>No</td></tr>
       <tr><td>A GST rule for rooms</td><td>Yes</td></tr>
       <tr><td>Room types</td><td>Yes</td></tr>
       <tr><td>A tariff on every room type</td><td>Yes</td></tr>
@@ -390,7 +391,7 @@
   <h3>To change the hotel's details</h3>
   <ol class="steps">
     <li>On the <span class="ui">Profile</span> card, tap <span class="ui">Edit</span>. The window <span class="ui">Edit 5 Elements Akkalkot</span> opens: <span class="msg">“These print on this property's invoices.”</span></li>
-    <li>Change what is wrong: <span class="ui">City</span>, <span class="ui">State</span>, <span class="ui">Address</span>, <span class="ui">Address line 2</span>, <span class="ui">PIN code</span> (six digits), <span class="ui">GSTIN</span>, <span class="ui">Phone</span>, <span class="ui">Email</span>, and further down <span class="ui">Property type</span>, <span class="ui">Stars</span>, <span class="ui">Latitude</span> and <span class="ui">Longitude</span> (the map point: both, or neither), <span class="ui">Reservations contact</span>, <span class="ui">Reservations phone</span>, <span class="ui">Website</span> and <span class="ui">PAN</span>.</li>
+    <li>Change what is wrong: <span class="ui">City</span>, <span class="ui">State</span>, <span class="ui">Address</span>, <span class="ui">Address line 2</span>, <span class="ui">PIN code</span> (six digits), <span class="ui">GSTIN</span>, <span class="ui">Legal name (as on the GST certificate)</span>, <span class="ui">Phone</span>, <span class="ui">Email</span>, and further down <span class="ui">Property type</span>, <span class="ui">Stars</span>, <span class="ui">Latitude</span> and <span class="ui">Longitude</span> (the map point: both, or neither), <span class="ui">Reservations contact</span>, <span class="ui">Reservations phone</span>, <span class="ui">Website</span> and <span class="ui">PAN</span>.</li>
     <li>Tap <span class="ui">Save</span>.</li>
   </ol>
 
@@ -407,7 +408,9 @@
 
   <ul>
     <li><b>The hotel's name is a group administrator's to change</b> (the owner, or another person who reaches every property). For anybody else the <span class="ui">Name</span> box is locked and says <span class="msg">“A group administrator changes the name.”</span></li>
-    <li><span class="ui">Reservations contact</span> prints on the booking voucher as “Contact”. <span class="ui">Reservations phone</span>, <span class="ui">Website</span> and <span class="ui">PAN</span> are kept here and print on no document.</li>
+    <li><b>Each hotel is its own business.</b> <span class="ui">Legal name (as on the GST certificate)</span> is the name the hotel is registered under, typed exactly as the certificate has it. When it is set, the tax invoice and the credit note print <span class="msg">“Legal name: …”</span> above the GSTIN, and the hotel's signature line names the legal name; the hotel's own name stays at the top (A4.11). The restaurant bill, the booking voucher and the refund receipt print the legal name beside the GSTIN too. Left blank, every document prints as before. The checklist above lists it until it is set, without stopping anything.</li>
+    <li><b>An invoice already issued does not change.</b> It keeps the hotel's name, legal name and GSTIN it was issued with; a later change here reaches only the invoices issued after it. Invoices issued before the legal name existed print no legal name, ever.</li>
+    <li><span class="ui">Reservations contact</span> prints on the booking voucher as “Contact”. <span class="ui">PAN</span> prints on the tax invoice beside the GSTIN. <span class="ui">Reservations phone</span> and <span class="ui">Website</span> are kept here and print on no document.</li>
   </ul>
 
   <h3>The FSSAI number and more registration numbers</h3>

@@ -367,6 +367,8 @@ export interface PropertyProfile {
   pin: string | null;
   website: string | null;
   pan: string | null;
+  /** The name on the GST certificate (296): the tax invoice's supplier when set. */
+  legalName: string | null;
   reservationsPhone: string | null;
   propertyType: string | null;
   starRating: number | null;

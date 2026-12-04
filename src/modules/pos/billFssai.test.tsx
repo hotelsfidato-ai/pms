@@ -51,3 +51,18 @@ describe("the FSSAI licence number", () => {
     expect(await screen.findByText("FSSAI licence -")).toBeTruthy();
   });
 });
+
+/* The hotel's legal name, as on its GST certificate (migration 296), with
+   its GSTIN; nothing when none is set. */
+describe("the legal name on a restaurant bill", () => {
+  it("is printed over the GSTIN when set, and not at all when not", async () => {
+    const withGstin = { ...order(FSSAI), hotelGstin: "27AABCL1234M1Z5" };
+    open("/pos/5EL/bill/o-1", "/pos/:code/bill/:id", <BillPage />, { ...withGstin, hotelLegalName: "Test Hotels LLP" });
+    expect((await screen.findByText("Test Hotels LLP")).hasAttribute("data-bill-legal-name")).toBe(true);
+    cleanup();
+    vi.restoreAllMocks();
+    open("/pos/5EL/bill/o-1", "/pos/:code/bill/:id", <BillPage />, withGstin);
+    await screen.findByText(`FSSAI licence ${FSSAI}`);
+    expect(document.querySelector("[data-bill-legal-name]")).toBeNull();
+  });
+});

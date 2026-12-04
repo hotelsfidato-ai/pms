@@ -273,12 +273,16 @@ export async function issueFolioInvoice(
   const { rows: made } = await client.query<{ id: string }>(
     `insert into invoices
        (hotel_id, folio_id, fin_year, number, gstin, fssai_number,
+        supplier_name, supplier_legal_name,
         recipient_name, recipient_gstin, recipient_address,
         place_of_supply, taxable_value, cgst_total, sgst_total,
         tax_total, total, business_date, issued_by, sac_by_kind${sac ? ", sac_code" : ""})
      values ($1,$2,$3,$4,
              (select gstin from hotels where id = $1),
              (select fssai_number from hotels where id = $1),
+             /* The supplier as it stands now, frozen with the GSTIN (296). */
+             (select name from hotels where id = $1),
+             (select nullif(btrim(legal_name), '') from hotels where id = $1),
              $5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
              app.current_user_id(),
              /* Each kind's SAC as it is now, frozen with the invoice (D27-258 Q6, 197). */
@@ -515,7 +519,12 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
             i.folio_id::text,
             -- D27-307 (4): a group's master bill's, which nothing sends.
             (select f.group_id is not null from folios f where f.id = i.folio_id) as master_bill,
-            h.name as hotel_name, h.address_line as hotel_address,
+            -- The supplier's names as issued (296). An invoice issued before
+            -- 296 has neither and prints as it always did: the hotel's name as
+            -- it is now, and NO legal name - never hotels.legal_name (the
+            -- owner, 4 December: an issued invoice is never changed).
+            coalesce(i.supplier_name, h.name) as hotel_name, i.supplier_legal_name,
+            h.address_line as hotel_address,
             h.city as hotel_city, h.state as hotel_state,
             h.phone as hotel_phone, h.email::text as hotel_email, h.website as hotel_website,
             h.pan as hotel_pan,
@@ -609,6 +618,9 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
     supplier: {
       name: i["hotel_name"], address: i["hotel_address"],
       city: i["hotel_city"], state: i["hotel_state"], gstin: i["gstin"],
+      /* The name on the GST certificate, as issued (296): printed beside the
+         GSTIN and over the signature. Null: none was set; the name stands. */
+      legalName: i["supplier_legal_name"],
       /* A16: printed when the invoice carries food - the number the
          invoice was issued with, frozen like the GSTIN (D27-3). */
       fssai: i["fssai_number"],
@@ -878,12 +890,15 @@ invoices.post("/:code/invoices/:number{.+}/credit-note", async (c) => {
     const { rows: note } = await client.query<{ id: string }>(
       `insert into invoices
          (hotel_id, folio_id, fin_year, number, gstin, fssai_number,
+          supplier_name, supplier_legal_name,
           recipient_name, recipient_gstin, recipient_address,
           place_of_supply, taxable_value, cgst_total, sgst_total,
           tax_total, total, business_date, credits_id, reason, issued_by)
        values ($1,$2,$3,$4,
                (select gstin from hotels where id = $1),
                (select fssai_number from hotels where id = $1),
+               (select name from hotels where id = $1),
+               (select nullif(btrim(legal_name), '') from hotels where id = $1),
                $5,$6,$7,$8,$9,$10,$11,$12,$13,
                app.business_date($1), $14::uuid, $15,
                app.current_user_id())

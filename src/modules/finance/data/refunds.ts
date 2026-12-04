@@ -46,7 +46,9 @@ export interface RefundReceipt {
   method: string; reference: string | null; reason: string; givenBy: string | null;
   guest: string; booking: string; room: string | null; takenBack: boolean;
   hotel: { name: string; address: string | null; city: string | null; state: string | null;
-           phone: string | null; gstin: string | null };
+           phone: string | null; gstin: string | null;
+           /** The name on the GST certificate (296); null or absent: none set. */
+           legalName?: string | null };
 }
 
 export const getRefundReceipt = (hotelId: string, stayId: string, postingId: string) =>

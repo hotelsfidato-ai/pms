@@ -824,6 +824,26 @@ describe("D27-214 - the hotel's profile", () => {
     });
   });
 
+  it("shows the legal name as on the GST certificate, a dash until set, and Edit sends it (296)", async () => {
+    as("gm");
+    profileServer();
+    renderSettings("property/profile");
+    const profile = (await screen.findByRole("button", { name: "Edit" })).closest(".rounded-lg") as HTMLElement;
+    await within(profile).findByText("413216");
+    expect(within(profile).getByText("Legal name (as on the GST certificate)").parentElement!.lastElementChild!.textContent)
+      .toBe("-");
+    fireEvent.click(within(profile).getByRole("button", { name: "Edit" }));
+    const field = screen.getByLabelText(/^Legal name \(as on the GST certificate\)/) as HTMLInputElement;
+    expect(field.value).toBe("");
+    fireEvent.change(field, { target: { value: "Five Elements Hospitality LLP" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      const write = vi.mocked(apiModule.api).mock.calls.find(([, init]) => init?.method === "PATCH");
+      expect(write, "nothing was saved").toBeDefined();
+      expect(JSON.parse(String(write![1]!.body))).toMatchObject({ legalName: "Five Elements Hospitality LLP" });
+    });
+  });
+
   it("Edit on the Properties cards neither shows nor sends the profile, so it stays as it is", async () => {
     as("group-admin");
     const { pin: _pin, propertyType: _type, ...card } = PROPERTY;

@@ -189,6 +189,8 @@ export interface InvoiceDetail {
     fssai?: string | null;
     /** How to reach the hotel, and its PAN (D27-342). */
     phone?: string | null; email?: string | null; website?: string | null; pan?: string | null;
+    /** The name on the GST certificate as issued (296); null or absent: none set. */
+    legalName?: string | null;
   };
   /** The stay the bill is for (D27-342); null on a group's or a function's bill. */
   stay?: {

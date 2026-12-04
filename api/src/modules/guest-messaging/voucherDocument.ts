@@ -77,6 +77,8 @@ export interface VoucherFacts {
     name: string; address: string | null; city: string | null; state: string | null;
     phone: string | null; email: string | null; gstin: string | null;
     checkInTime: string | null; checkOutTime: string | null;
+    /** The name on the GST certificate (296), printed beside its GSTIN. */
+    legalName?: string | null;
   };
   groupName: string | null;
   logoPng: string | null;
@@ -291,7 +293,7 @@ export function voucherBlocks(f: VoucherFacts, figures: VoucherFigures = voucher
     ? { name: (g!.name ?? f.groupName ?? f.hotel.name).toUpperCase(), address: g!.address,
         lines: [g!.phone, g!.email, g!.website, gstin(g!.gstin)].filter((x): x is string => Boolean(x)) }
     : { name: (f.groupName ?? f.hotel.name).toUpperCase(), address: hotelAddress,
-        lines: [f.hotel.phone, f.hotel.email, gstin(f.hotel.gstin)].filter((x): x is string => Boolean(x)) };
+        lines: [f.hotel.phone, f.hotel.email, f.hotel.legalName, gstin(f.hotel.gstin)].filter((x): x is string => Boolean(x)) };
 
   const rows = (pairs: [string, string | null | undefined][]) =>
     pairs.filter((pair): pair is [string, string] => Boolean(pair[1]));
@@ -313,6 +315,7 @@ export function voucherBlocks(f: VoucherFacts, figures: VoucherFigures = voucher
       ["Phone", f.hotel.phone], ["Email", f.hotel.email], ["Contact", f.contact],
       /* Printed only in the footer before: with the group's office there, it
          moves here so it does not leave the voucher. */
+      ["Legal name", office ? f.hotel.legalName : null],
       ["GSTIN", office ? f.hotel.gstin : null],
     ]),
     guestRows: rows([["Email", f.guest.email], ["Phone", f.guest.phone], ["Booked by", f.bookedBy]]),
@@ -767,6 +770,10 @@ export async function voucherFacts(client: Client, reservationId: string): Promi
   const { rows: firm } = await client.query<{ co: { name: string | null; gstin: string | null } | null }>(
     "select app.voucher_company($1::uuid) as co", [reservationId]);
   const co = firm[0]?.co ?? null;
+  /* The hotel's legal name beside its GSTIN (296); none on a test hotel's. */
+  const { rows: legal } = await client.query<{ name: string | null }>(
+    "select app.voucher_legal_name($1::uuid) as name", [reservationId]);
+  facts.hotel = { ...facts.hotel, legalName: facts.test ? null : legal[0]?.name ?? null };
   const extras = (m?.extras ?? []).map((e) => ({
     name: e.name, quantity: Number(e.quantity),
     rate: e.rate === null ? null : Number(e.rate), gstRate: e.gstRate === null ? null : Number(e.gstRate),

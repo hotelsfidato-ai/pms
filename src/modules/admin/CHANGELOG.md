@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-04 · The legal name, as on the GST certificate, in Settings › Property (migration 296)
+
+**Asked for:** the owner, 4 December: each hotel is its own entity; its tax invoice names it by its registered legal name.
+**Shipped:** `hotels.legal_name` (296). `PATCH /api/admin/hotels/:code` takes `legalName` as a profile field (blank clears, over 200 characters refused) - the same permission as the GSTIN (app.manages_hotel); `GET /api/admin/hotels/:code` answers it. Profile card: "Legal name (as on the GST certificate)", a dash until set; the Edit window: the field under GSTIN. The PAN's hint said "it prints on no document"; it prints on the tax invoice (D27-342), and now says so. The setup checklist: "The legal name, as on the GST certificate", not blocking, not asked of a test hotel. Manual A17.2 and A4.11.
+**Proved:** API `legalName.test.ts` (6, finance's folder: the settings route, the read, the 200 limit, the checklist); web `admin.test.tsx` (the row's dash, the field, the PATCH): 46/46.
+**Left open:** pictures A17-02 (the checklist and the card) and A17-03 (the Edit window) do not show the legal name.
+**Commits:** see the master's merge.
+
 ## 2026-12-04 · A person's shift at a hotel (the owner, 4 December; migration 294)
 
 **Asked for:** after Viman Nagar's drawer left open overnight: each person's shift at each hotel they work at, optional, set under People by whoever may edit that roster line.

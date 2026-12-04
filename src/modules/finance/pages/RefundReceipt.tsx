@@ -41,6 +41,7 @@ export default function RefundReceiptPage() {
             <p className="text-lg font-semibold">{r.hotel.name}</p>
             <p className="text-sm text-grey-700">{placeLine(r.hotel.address, r.hotel.city, r.hotel.state)}</p>
             {r.hotel.phone && <p className="text-sm text-grey-700">{r.hotel.phone}</p>}
+            {r.hotel.gstin && r.hotel.legalName && <p className="text-sm text-grey-700" data-receipt-legal-name>{r.hotel.legalName}</p>}
             {r.hotel.gstin && <p className="text-sm text-grey-700">GSTIN {r.hotel.gstin}</p>}
           </header>
           <h1 className="text-xl font-semibold">Refund receipt</h1>

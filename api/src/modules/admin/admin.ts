@@ -384,7 +384,7 @@ admin.get("/admin/hotels/:code", async (c) => {
       is_active: boolean; rooms: string; room_types: string | null;
       checked_in: string; fssai_number: string | null;
       address_line_2: string | null; pin: string | null; website: string | null;
-      pan: string | null; reservations_phone: string | null;
+      pan: string | null; legal_name: string | null; reservations_phone: string | null;
       property_type: string | null; star_rating: number | null;
       latitude: string | null; longitude: string | null;
       reservations_contact: string | null; house_policies: string[];
@@ -400,7 +400,7 @@ admin.get("/admin/hotels/:code", async (c) => {
                 where res.hotel_id = h.id
                   and res.status = 'checked_in')::text as checked_in,
               h.fssai_number,
-              h.address_line_2, h.pin, h.website, h.pan, h.reservations_phone,
+              h.address_line_2, h.pin, h.website, h.pan, h.legal_name, h.reservations_phone,
               h.property_type, h.star_rating,
               h.latitude::text, h.longitude::text,
               h.reservations_contact, h.house_policies
@@ -445,6 +445,8 @@ admin.get("/admin/hotels/:code", async (c) => {
         /* The profile (D27-214, migration 168): null is "nobody has said". */
         addressLine2: h.address_line_2, pin: h.pin, website: h.website,
         pan: h.pan, reservationsPhone: h.reservations_phone,
+        /* The name on the GST certificate (296): the invoice's supplier when set. */
+        legalName: h.legal_name,
         propertyType: h.property_type, starRating: h.star_rating,
         latitude: h.latitude, longitude: h.longitude,
         /* What the voucher prints (D27-215, migration 169). */
@@ -530,6 +532,15 @@ function profileFields(input: Record<string, unknown>):
       return { reason: "A PAN is ten characters: five letters, four digits, then a letter." };
     }
     set["pan"] = pan || null;
+  }
+
+  /* The name on the GST certificate (296), printed beside the GSTIN. */
+  const legalName = sent("legalName");
+  if (legalName !== undefined) {
+    if (legalName.length > 200) {
+      return { reason: `The legal name is ${legalName.length} characters. The most is 200.` };
+    }
+    set["legal_name"] = legalName || null;
   }
 
   const website = sent("website");

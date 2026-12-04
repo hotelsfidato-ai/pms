@@ -14,9 +14,30 @@ entries stay here: they are the reason the fault does not come back.
 
 ## Open — not fixed
 
-Nothing open.
+### FIN-41 · An issued invoice's supplier address and PAN are read live from the hotel - OPEN, the owner's question (4 December)
+
+**Found** - 4 December, building the legal name (FIN-40): `invoiceFacts` reads `hotels.address_line`,
+`city`, `state`, `phone`, `email`, `website` and `pan` at every print. Contact details live is a
+decision (D27-342: "how to reach it, not what it billed"); the address and the PAN are part of who
+the supplier is (CGST Rule 46(a)), so a corrected PAN or a moved address rewrites invoices already
+issued, beside a GSTIN that does not change. **Not changed:** freezing them is the owner's call.
+
 
 ## Fixed
+
+### FIN-40 · An issued invoice's supplier name followed the hotel's name - FIXED 4 December (migration 296)
+
+**Found** - 4 December, the owner's "each hotel is its own entity": the invoice froze its GSTIN (025)
+and FSSAI number (145), but `invoiceFacts` read `hotels.name` at every print, so renaming a hotel
+renamed every invoice and credit note it had issued - while the sheet's header comment said every
+fact came "from the invoice row". **Done:** `invoices.supplier_name` and `supplier_legal_name`,
+copied at issue and at the credit note, from 296 on. Invoices issued before are NOT backfilled (the
+owner, 4 December: an issued tax invoice is never changed, and invoices_immutable is never lifted):
+they keep printing the hotel's name live, as they always did, and never a legal name.
+**Rule:** a fact that says WHO billed is copied onto the invoice when it is issued, never joined in
+at print. Old invoices are never rewritten to fix it: a null column means "as it always printed".
+(A draft backfill also tripped `invoices_staff_scope` (012) on a row issued by somebody since
+switched off - one more reason an `update invoices` is never the answer.)
 
 ### FIN-39 · A printed credit note's stored totals read positive under negative lines - FIXED 2 December (lane I)
 

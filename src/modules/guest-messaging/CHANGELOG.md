@@ -11,6 +11,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-04 · The hotel's legal name on the e-mailed invoice and the booking voucher (migration 296)
+
+**Asked for:** the owner, 4 December: each hotel its own entity, named on its documents by the name on its GST certificate.
+**Shipped:** `invoicePdf`: "Legal name: ..." above "GSTIN No" and over the hotel's signature when the invoice was issued with one (finance's `invoiceFacts`, frozen at issue); unset, as before; none on a test hotel's. The voucher: `app.voucher_legal_name` (296, a definer as voucher_company: the sweep has nobody signed in); printed in the footer before the hotel's GSTIN, or as a "Legal name" row beside the GSTIN row when the group's office takes the footer; none on a test hotel's.
+**Proved:** API `legalName.test.ts` (finance's folder): the voucher's lines carry it, and lose it when cleared.
+**Commits:** see the master's merge.
+
 ## 2026-12-03 · The tax invoice: delivered, never silently lost; on WhatsApp too (lane EQ, migration 291)
 
 **Asked for:** the owner, 3 December: "a transaction system, so that nothing gets dropped and everything that must be sent is in a queue"; the invoice on WhatsApp too (reversing D27-284), safe before Meta approves the template.

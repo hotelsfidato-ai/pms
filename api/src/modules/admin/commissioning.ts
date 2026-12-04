@@ -82,9 +82,10 @@ inventorySetup.get("/:code/commissioning", async (c) => {
 export async function commissioningChecks(client: Client, hotelId: string) {
     const { rows: h } = await client.query<{
       gstin: string | null; address: string | null; phone: string | null;
-      email: string | null; name: string;
+      email: string | null; name: string; legal_name: string | null;
     }>(
-      `select gstin, address_line as address, phone, email::text as email, name
+      `select gstin, address_line as address, phone, email::text as email, name,
+              nullif(btrim(legal_name), '') as legal_name
          from hotels where id = $1`,
       [hotelId],
     );
@@ -133,6 +134,17 @@ export async function commissioningChecks(client: Client, hotelId: string) {
               + "a document with a made-up tax number on it."
             : null,
         blocking: true,
+        to: "/settings/property",
+      } as Check, {
+        /* The name on the GST certificate (296). Not blocking: until it is
+           set the invoice names the hotel by its name, as it always has. */
+        id: "legal-name",
+        label: "The legal name, as on the GST certificate",
+        done: !!hotel.legal_name,
+        detail: hotel.legal_name ? null
+          : `Not set. The tax invoice names the supplier as "${hotel.name}"; `
+            + "a hotel registered under another name prints that name beside its GSTIN.",
+        blocking: false,
         to: "/settings/property",
       } as Check]),
       {
