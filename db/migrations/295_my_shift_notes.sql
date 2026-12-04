@@ -53,6 +53,20 @@ drop trigger if exists shift_notes_audit on shift_notes;
 create trigger shift_notes_audit after insert or update or delete on shift_notes
   for each row execute function app.write_audit();
 
+-- A test hotel's notes are its trade: its Reset clears them (212's classes,
+-- db/tests/modules/test-hotels.sql). Added beside an entry every version
+-- carries, as 269 and 274 do.
+do $$
+declare d text := pg_get_functiondef('app.test_hotel_classes()'::regprocedure);
+begin
+  if position('shift_notes' in d) = 0 then
+    if position($q$('waitlist', 'trading')$q$ in d) = 0 then
+      raise exception 'test_hotel_classes has changed: patch it by hand';
+    end if;
+    execute replace(d, $q$('waitlist', 'trading')$q$, $q$('waitlist', 'trading'), ('shift_notes', 'trading')$q$);
+  end if;
+end $$;
+
 -- ── My shift as a first screen ──────────────────────────────────────────────
 alter table staff drop constraint if exists staff_home_screen_known;
 alter table staff add constraint staff_home_screen_known
