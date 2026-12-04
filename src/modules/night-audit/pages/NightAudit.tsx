@@ -91,12 +91,13 @@ export default function NightAuditPage() {
   /* Correcting a closed day (D22-18): the owner, an administrator and the GM
      (D24-3), this month and last (D24-5). Anybody else sees a day's
      corrections, not the form. */
-  const canCorrect = can(useRole(), "approve", "reservation");
+  const role = useRole();
+  const canCorrect = can(role, "approve", "reservation");
   const [correcting, setCorrecting] = useState<string | null>(null);
   /* Closing the day is the right the server's gate asks (roleGate CLOSE_DAY:
      `invoice` create). A role without it - the Revenue Manager, the Viewer -
      is not shown Run at all (the owner's D27-305). */
-  const mayClose = can(useRole(), "create", "invoice");
+  const mayClose = can(role, "create", "invoice");
   /* Closing another person's drawer for them (the owner, 4 December): the GM
      and the owner - the same three as correcting a day, which is exactly the
      server's app.manages_hotel. */
@@ -218,7 +219,9 @@ export default function NightAuditPage() {
           </Card>
 
           {/* The desk's cash, drawer by drawer (the owner, 4 December). */}
-          {data.cash && <CashSection drawers={data.cash} />}
+          {/* Only for a role that reads payments (Q3); the server sends
+              nothing to anyone else. */}
+          {data.cash && can(role, "view", "payment") && <CashSection drawers={data.cash} />}
 
           <Card>
             <CardBody className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -236,6 +239,9 @@ export default function NightAuditPage() {
                   .flatMap((b) => b.drawers ?? []).map((d) => (
                   <p key={d.id} className="mt-1.5 flex items-center gap-3 text-sm text-grey-700">
                     {d.who}'s drawer, open since {d.opened}
+                    {d.shiftEnded && (
+                      <span className="text-brand-red-700">shift ended {d.shiftEnded}, drawer still open</span>
+                    )}
                     <Link to={`/h/${hotelId}/cashiering?drawer=${d.id}`}
                       className="inline-flex items-center gap-1 text-brand-orange-700 hover:underline pointer-coarse:min-h-11">
                       Close for them <ArrowRight className="size-3.5" />
@@ -613,6 +619,7 @@ function CashSection({ drawers }: { drawers: CashDrawer[] }) {
     cashRefunded: sum((d) => d.cashRefunded), moneyIn: sum((d) => d.moneyIn), moneyOut: sum((d) => d.moneyOut),
     expected: sum((d) => d.expected), counted: sumAll((d) => d.counted), difference: sumAll((d) => d.difference),
     varianceReason: null, kept: sumAll((d) => d.kept), handedTo: null, closedBy: null, closedForReason: null,
+    shiftEnded: null,
   };
   const columns: Column<CashRow>[] = [
     {
@@ -621,6 +628,9 @@ function CashSection({ drawers }: { drawers: CashDrawer[] }) {
         <div className="min-w-0">
           <p className="font-medium text-ink-900">{d.person ?? "-"}</p>
           <p className="text-2xs text-grey-500">{d.openedAt} to {d.closedAt ?? "still open"}</p>
+          {d.shiftEnded && (
+            <p className="text-2xs text-brand-red-700">Shift ended {d.shiftEnded}, drawer still open</p>
+          )}
           {d.closedBy && (
             <p className="text-2xs text-grey-600">Closed for them by {d.closedBy}: {d.closedForReason ?? "-"}</p>
           )}

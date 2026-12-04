@@ -5,6 +5,7 @@ import type { Client } from "../../db.ts";
 import { POSTING_NIGHTS } from "../reports/index.ts";
 import { roomNightsDue, postRoomNight } from "./roomNight.ts";
 import { struckAfterKitchen, voidedBills, noChargeBills, serviceAndTips } from "../pos/index.ts";
+import { SHIFT_ENDED } from "../finance/index.ts";
 
 /* Who is charged for a night, what the charge is and the insert that writes
    it are in roomNight.ts, which check-in calls too (D27-204). */
@@ -65,7 +66,7 @@ interface Blocker {
   rooms: string[];
   /** "front-desk-drawer" only: each open drawer, for the GM's or the owner's
       "Close for them" (the owner, 4 December). */
-  drawers?: { id: string; who: string; opened: string }[];
+  drawers?: { id: string; who: string; opened: string; shiftEnded: string | null }[];
 }
 
 /** Rule 6 — a refusal always names itself and what to do about it. */
@@ -211,10 +212,12 @@ export async function blockersFor(
      Named separately, because "the cash is not counted" sends somebody
      to the wrong drawer half the time. */
   const { rows: openShifts } = await client.query<{
-    id: string; who: string; opened: string;
+    id: string; who: string; opened: string; shiftEnded: string | null;
   }>(
+    /* The holder's shift has ended and the drawer is still open (294). */
     `select cs.id::text, coalesce(s.full_name, 'somebody') as who,
-            app.hotel_clock(cs.hotel_id, cs.opened_at, 'HH24:MI') as opened
+            app.hotel_clock(cs.hotel_id, cs.opened_at, 'HH24:MI') as opened,
+            ${SHIFT_ENDED} as "shiftEnded"
        from cashier_shifts cs
        left join staff s on s.id = cs.staff_id
       where cs.hotel_id = $1
@@ -231,7 +234,8 @@ export async function blockersFor(
         `${openShifts.length === 1 ? "A front-desk drawer is" : `${openShifts.length} front-desk drawers are`}`
         + " still open. Count the cash and close the shift - the audit"
         + " cannot say what was taken at the desk until somebody has.",
-      rooms: openShifts.map((x) => `${x.who} · opened ${x.opened}`),
+      rooms: openShifts.map((x) => `${x.who} · opened ${x.opened}`
+        + (x.shiftEnded ? ` · shift ended ${x.shiftEnded}, drawer still open` : "")),
       drawers: openShifts,
     });
   }

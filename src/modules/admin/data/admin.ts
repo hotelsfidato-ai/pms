@@ -80,7 +80,9 @@ export interface AdminStaff {
   /** Two-step sign-in on (D27-396) - told only to whoever may switch it off. */
   twoStepOn?: boolean;
   mayTwoStepOff?: boolean;
-  access: { code: string; role: string }[];
+  /** `shift`: their shift at that hotel, HH:MM hotel time - an end before
+      the start runs past midnight; null when none is set (294). */
+  access: { code: string; role: string; shift?: { start: string; end: string } | null }[];
 }
 
 /** A property the signed-in person may roster somebody at, and the roles
@@ -522,6 +524,14 @@ export async function revokeAccess(
 
 
 /** The GM (or an admin) setting where somebody starts. */
+/** Sets their shift at a hotel, or clears it with nulls (the owner, 4
+    December): whoever may edit that roster line. */
+export function setShift(
+  staffId: string, code: string, start: string | null, end: string | null,
+): Promise<AdminResult<{ start: string | null; end: string | null }>> {
+  return put(`/api/admin/staff/${staffId}/access/${code}/shift`, { start, end });
+}
+
 export function setHomeScreen(
   staffId: string, homeScreen: HomeScreen,
 ): Promise<AdminResult<{ homeScreen: HomeScreen }>> {

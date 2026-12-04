@@ -4,6 +4,7 @@ import type { Client } from "../../db.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import { blockersFor, earlyAudit, earlyRefusal, POSTS_TONIGHT } from "./nightAudit.ts";
 import { drawersOfDay } from "../finance/index.ts";
+import { can, type Role } from "../../permissions.ts";
 
 /* Split out of api/src/routes/billing.ts on 15 September in the
    service-folder move (docs/SERVICE-FOLDERS-PLAN.md). Service: night audit.
@@ -178,9 +179,21 @@ checklist.get("/:code/night-audit", async (c) => {
       /* The Cash section (the owner, 4 December): every front-desk drawer of
          the day closing, read only. The till's is its own day end's - never
          added to this. */
-      cash: await drawersOfDay(client, hotelId, asOn),
+      /* Q3 (the owner, 4 December): only for a role that reads payments -
+         the figures are not sent to anybody else, not merely hidden. */
+      ...(await readsPayments(client, hotelId, session)
+        ? { cash: await drawersOfDay(client, hotelId, asOn) } : {}),
     };
   });
 
   return body ? c.json(body) : c.json({ error: "No such property." }, 404);
 });
+
+/** The role here reads payments: a group administrator counts as the owner, as the bell reads it. */
+async function readsPayments(client: Client, hotelId: string, session: { staffId: string; isGroupAdmin: boolean }) {
+  const role: Role | null = session.isGroupAdmin ? "owner"
+    : ((await client.query<{ role: Role }>(
+        "select role from staff_hotels where staff_id = $1 and hotel_id = $2",
+        [session.staffId, hotelId])).rows[0]?.role ?? null);
+  return role !== null && can(role, "view", "payment");
+}

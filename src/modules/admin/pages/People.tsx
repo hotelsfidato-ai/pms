@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserPlus, X, ShieldCheck, Building2, Info } from "lucide-react";
+import { UserPlus, X, ShieldCheck, Building2, Info, Clock } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   ASSIGNABLE_ROLES, ROLE_LABELS, type Role,
@@ -10,7 +10,7 @@ import {
   Dialog, DialogContent, Field, fieldProps, Input, NativeSelect,
   StatusPill, toast, Segmented, Switch,
 } from "@/components/ui";
-import { listPeople, createStaff, grantAccess, revokeAccess, deactivateStaff, amendStaff, reactivateStaff, setStaffPassword, setHomeScreen, minPasswordFor, type AdminStaff, type HomeScreen, type RosterPlace } from "@/modules/admin/data/admin";
+import { listPeople, createStaff, grantAccess, revokeAccess, deactivateStaff, amendStaff, reactivateStaff, setStaffPassword, setHomeScreen, setShift, minPasswordFor, type AdminStaff, type HomeScreen, type RosterPlace } from "@/modules/admin/data/admin";
 import { useSession, useRole } from "@/lib/session";
 import { useUi } from "@/lib/ui";
 import { dateTime } from "@/lib/format";
@@ -346,6 +346,8 @@ function PersonCard({ person, places, testCodes, onGrant, onChanged }: {
   const [twoStepOff, setTwoStepOff] = useState(false);
   /* D27-117: the ✕ asks first. */
   const [taking, setTaking] = useState<string | null>(null);
+  /* Their shift at one hotel (the owner, 4 December). */
+  const [shiftAt, setShiftAt] = useState<AdminStaff["access"][number] | null>(null);
 
   const bringBack = async () => {
     if (busy) return;
@@ -506,8 +508,20 @@ function PersonCard({ person, places, testCodes, onGrant, onChanged }: {
                   <span className="text-sm text-ink-900">
                     <span className="tabular font-medium">{a.code}</span>
                     <span className="text-grey-500"> · {roleLabel(a.role)}</span>
+                    {a.shift && <span className="text-grey-500 tabular"> · {a.shift.start}–{a.shift.end}</span>}
                   </span>
                   {testCodes.has(a.code) && <TestTag />}
+                  {/* Their shift here, set by whoever may edit this line (4 December). */}
+                  {mayTake(a) && <button
+                    type="button"
+                    aria-label={`Shift at ${a.code} for ${person.name}`}
+                    title="Shift"
+                    onClick={() => setShiftAt(a)}
+                    className="press size-6 pointer-coarse:size-11 grid place-items-center rounded-full
+                               text-grey-500 hover:text-ink-900 hover:bg-grey-200 cursor-pointer"
+                  >
+                    <Clock className="size-3.5" />
+                  </button>}
                   {mayTake(a) && <button
                     type="button"
                     aria-label={`Remove ${a.code} from ${person.name}`}
@@ -533,11 +547,73 @@ function PersonCard({ person, places, testCodes, onGrant, onChanged }: {
         <PasswordDialog person={person} onClose={() => setPassword(false)}
                         onSaved={onChanged} />
       )}
+      {shiftAt && (
+        <ShiftDialog person={person} line={shiftAt} onClose={() => setShiftAt(null)}
+                     onSaved={onChanged} />
+      )}
       {twoStepOff && (
         <TwoStepOffDialog staffId={person.id} name={person.name}
                           onClose={() => setTwoStepOff(false)} onDone={onChanged} />
       )}
     </li>
+  );
+}
+
+/* ── Their shift at a hotel (the owner, 4 December 2026) ─────────────
+   Viman Nagar's drawer was left open overnight because the PMS knew nobody's
+   shift. With one set, the bell reminds them in its last 30 minutes to count
+   and close their drawer, and tells the GM and the owner if it outlives the
+   shift. Optional: no shift, no reminder. */
+function ShiftDialog({ person, line, onClose, onSaved }: {
+  person: AdminStaff; line: AdminStaff["access"][number];
+  onClose: () => void; onSaved: () => void;
+}) {
+  const [start, setStart] = useState(line.shift?.start ?? "");
+  const [end, setEnd] = useState(line.shift?.end ?? "");
+  const [busy, setBusy] = useState(false);
+  const save = async (s: string | null, e: string | null) => {
+    setBusy(true);
+    const res = await setShift(person.id, line.code, s, e);
+    setBusy(false);
+    if (!res.ok) return toast.error("Not saved", res.reason);
+    toast.success(s ? `${person.name}: ${s}–${e} at ${line.code}` : `${person.name}: no shift at ${line.code}`);
+    onSaved();
+    onClose();
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent
+        title={`${person.name}'s shift at ${line.code}`}
+        description="Hotel time. An end before the start runs past midnight - Night, 21:00 to 09:00. In its last 30 minutes they are reminded to count and close their drawer; if it is still open after, the GM and the owner are told."
+        size="sm"
+        footer={
+          <>
+            {line.shift && (
+              <Button variant="ghost" size="lg" disabled={busy} onClick={() => void save(null, null)}>
+                No shift
+              </Button>
+            )}
+            <Button variant="secondary" size="lg" onClick={onClose}>Cancel</Button>
+            <Button variant="primary" size="lg" loading={busy}
+                    disabled={!start || !end || start === end}
+                    onClick={() => void save(start, end)}>
+              Save
+            </Button>
+          </>
+        }
+      >
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Starts" required>
+            {(f) => <Input {...fieldProps(f)} type="time" value={start} autoFocus
+                           onChange={(e) => setStart(e.target.value)} />}
+          </Field>
+          <Field label="Ends" required>
+            {(f) => <Input {...fieldProps(f)} type="time" value={end}
+                           onChange={(e) => setEnd(e.target.value)} />}
+          </Field>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

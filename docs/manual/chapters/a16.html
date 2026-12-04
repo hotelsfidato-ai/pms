@@ -331,7 +331,7 @@
 
   <ul>
     <li><b>Every property</b>: <span class="msg">“A group administrator reaches every property, including ones added later. Property grants do not apply to them.”</span> This screen cannot make one.</li>
-    <li>Each property chip reads the code and the role there: <span class="msg">“5EL · Reception”</span>. A test hotel's chip carries <b>TEST</b>.</li>
+    <li>Each property chip reads the code and the role there: <span class="msg">“5EL · Reception”</span>, and their shift there once one is set: <span class="msg">“5EL · Reception · 21:00–09:00”</span>. A test hotel's chip carries <b>TEST</b>.</li>
     <li><span class="msg">“No password yet”</span> in red: <span class="msg">“No sign-in account yet - they cannot get in at all. Set a password and they can.”</span></li>
     <li><b>Two-step on</b> in green: they sign in with a code from their phone as well (A0.1). Only the owner, and an Admin for the people at their hotel, see it, with <span class="ui">Two-step off</span> beside it for a lost phone: it asks why, the reason goes into the audit log, and they set it up again (A17.13).</li>
     <li><span class="ui">User ID</span> is what they sign in with (A16.7). Somebody with only an email signs in with the email, as before.</li>
@@ -357,6 +357,15 @@
     </ol>
   </figure>
 
+  <h3>To set somebody's shift at a property</h3>
+  <p>A shift is a start and an end, on the hotel's clock. An end before the start runs past midnight: Night, 21:00 to 09:00. It is optional; somebody with no shift works as before. Whoever may take the property away from them may set it, and nobody sets their own.</p>
+  <ol class="steps">
+    <li>Click the clock on the property's chip.</li>
+    <li>The window, <b>…'s shift at 5EL</b>, asks <span class="ui">Starts</span> and <span class="ui">Ends</span>.</li>
+    <li>Click <span class="ui">Save</span>. The chip shows the times. <span class="ui">No shift</span> clears it.</li>
+  </ol>
+  <p>With a shift set, in its last 30 minutes the bell reminds them to count and close their cash drawer and hand over by name (A4.10, A12.8). If their drawer is still open after the shift, the GM and the owner are told, and the Night audit says <span class="msg">“shift ended 09:00, drawer still open”</span> beside it (A7.3).</p>
+
   <h3>To switch somebody off</h3>
   <p>Click <span class="ui">Deactivate</span> on their card. They can no longer sign in, and their name stays on everything they did. Their card fades, reads <b>Switched off</b> and moves under <b>Switched off</b>; <span class="ui">Bring them back</span> lets them sign in again. In <span class="ui">Every property</span>, <span class="ui">Everybody</span> / <span class="ui">Switched off</span> shows the switched-off people on their own.</p>
 
@@ -371,7 +380,7 @@
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>The activity log names people, so deleting one would leave entries nobody can read: they are switched off instead. Removing a person's access asks first: <span class="d">D27-117</span>. Nobody switches their own access off: <span class="d">D24-19</span>. Nobody runs somebody above them: the owner, 24 September. The Switched off filter: <span class="d">D27-243</span>. The property's own people first, apart from those without a login: the owner, 2 December.</p>
+    <p>The activity log names people, so deleting one would leave entries nobody can read: they are switched off instead. Removing a person's access asks first: <span class="d">D27-117</span>. Nobody switches their own access off: <span class="d">D24-19</span>. Nobody runs somebody above them: the owner, 24 September. The Switched off filter: <span class="d">D27-243</span>. The property's own people first, apart from those without a login: the owner, 2 December. Shifts, and the drawer reminders they bring: the owner, 4 December 2026, after a drawer was left open overnight.</p>
   </div>
 
   <!-- A16.7 -->

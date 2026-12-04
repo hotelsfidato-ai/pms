@@ -8,6 +8,13 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-04 · "Shift ended, drawer still open", and the Cash card for payment readers only
+
+**Asked for:** the owner, 4 December (C, Q3).
+**Shipped:** the "front-desk-drawer" blocker's drawers carry `shiftEnded` (finance's `SHIFT_ENDED`, migration 294) and its line reads "… · opened 07:33 · shift ended 09:00, drawer still open"; the Run card's Close for them line and the Cash card's row say it in red. `checklist.ts` sends `cash` only to a role with `payment` view (a group administrator as the owner); the screen also asks `can(role, "view", "payment")`.
+**Proved:** API `drawerShifts.test.ts` (the blocker, the Cash row, `cash` absent for the Revenue Manager); web `nightAudit.test.tsx` (two new).
+**Left open:** pictures A7-01/A7-02.
+
 ## 2026-12-04 · Cash at the front desk, and Close for them on a drawer left open
 
 **Asked for:** the owner, 4 December (after Viman Nagar, see finance's CHANGELOG): the GM or the owner closes a drawer left open from the open-drawer blocker; a Cash section listing every front-desk drawer of the day, read only, the till kept apart.

@@ -29,7 +29,8 @@ export interface NightAuditState {
       their ids, for the GM's or the owner's "Close for them" (4 December). */
   canRun: { allowed: boolean; reason?: string; blockers?: AuditBlocker[] };
   /** The Cash section (the owner, 4 December): every front-desk drawer of
-      the day closing, read only. Absent from a server before it. */
+      the day closing, read only. Absent from a server before it, and for a
+      role that does not read payments (Q3) - the server does not send it. */
   cash?: CashDrawer[];
   lastRun: string | null;
   /** The hotel's own today, and when the last audit finished: the window
@@ -44,7 +45,8 @@ export interface AuditBlocker {
   id: string;
   reason: string;
   rooms: string[];
-  drawers?: { id: string; who: string; opened: string }[];
+  /** `shiftEnded`: HH:MM the holder's shift ended, the drawer still open (294). */
+  drawers?: { id: string; who: string; opened: string; shiftEnded?: string | null }[];
 }
 
 /** One front-desk drawer of the day (finance's drawersOfDay). A figure
@@ -71,6 +73,8 @@ export interface CashDrawer {
   /** Only when somebody else closed it for its holder, and why. */
   closedBy: string | null;
   closedForReason: string | null;
+  /** Open after its holder's shift ended: HH:MM (294). Null otherwise. */
+  shiftEnded?: string | null;
 }
 
 /** Today closed under 16 hours after the last audit (D27-389): the owner or

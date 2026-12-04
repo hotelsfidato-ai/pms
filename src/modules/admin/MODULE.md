@@ -322,6 +322,7 @@ GET    /api/admin/staff/:id/sign-ins     time and device, 90 days (5.4): app.sig
 GET    /api/me/password                  the signed-in person's own: is a longer password due (D27-245)
 POST   /api/admin/staff/:id/access           give a property and a role
 DELETE /api/admin/staff/:id/access/:code
+PUT    /api/admin/staff/:id/access/:code/shift   their shift there, {start,end} HH:MM or nulls (294; 4 December)
 POST   /api/admin/staff/:id/deactivate
 POST   /api/admin/staff/:id/reactivate
 PUT    /api/admin/staff/:id/home-screen      the first screen, set by the GM

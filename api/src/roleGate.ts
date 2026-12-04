@@ -640,6 +640,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST /api/admin/sign-ins/:id/sign-out`]: own("admin/admin.ts: app.sign_out_device"),
   [`POST /api/admin/staff/:id/access`]: own("admin/admin.ts: app.require_hotel_admin and the grantable roles"),
   [`DELETE /api/admin/staff/:id/access/:code`]: own("admin/admin.ts: app.require_hotel_admin"),
+  [`PUT /api/admin/staff/:id/access/:code/shift`]: own("admin/admin.ts: app.require_hotel_admin and the grantable roles (the owner, 4 December)"),
   [`POST /api/admin/staff/:id/deactivate`]: own("admin/admin.ts: app.may_switch_person (D22-3)"),
   /* D27-396: two-step sign-in - a person's own, and the owner's or an Admin's switches. */
   [`POST /api/me/two-step/setup`]: SELF,
