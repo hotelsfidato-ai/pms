@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-04 · Shift times and the drawer: a reminder, a drawer that outlives its shift, no float into yesterday's drawer (migration 294)
+
+**Asked for:** the owner, 4 December (after Viman Nagar; the master's brief A-E): a shift per person per hotel; the bell reminds the holder in its last 30 minutes; a drawer still open after the shift is told to the GM/owner and named in the Night audit; Q1 - no kept float handed into a drawer open from an earlier business day; Q3 - the Cash card only for `payment` view, and not sent otherwise.
+**Shipped:** `staff_hotels.shift_start/shift_end` and `app.drawer_shift_end(shift)` (294): the first shift end after the drawer opened, hotel clock; computed on read against now(), no job (none exists to hang it on). `cashier.ts`: the close refuses a kept float to a person whose open drawer's business date is before the closing drawer's - "<name>'s drawer is still open from 3 Dec. Have it closed first (<name>, or a manager with Close for them), then hand over."; same-day overlap unchanged. `SHIFT_ENDED` (SQL fragment) and `drawerShiftAlerts` through the front door; `drawersOfDay` carries `shiftEnded`. The bell (core `routes/notifications.ts`) reads `drawerShiftAlerts`.
+**Proved:** API `drawerShifts.test.ts` on its own hotel DSH (9 tests), with `cashOpens.test.ts` (14): 23/23.
+**Left open:** the holder's reminder also stays after the shift ends while the drawer is open (a choice for the owner, see the master's report). Pictures A4-20, A7-01/A7-02, A12-08 not retaken.
+**Commits:** see the master's merge.
+
 ## 2026-12-04 · A drawer left open: refused by hand, closed for them by the GM, and read by the night audit (migration 293)
 
 **Asked for:** the owner, 4 December, after Viman Nagar 3-4 December (a drawer opened by a 18:03 cash payment was left open; the night man counted the same Rs 2,000 into a drawer of his own by hand and handed it back into the open one, which then expected 4,000 holding 2,000; the audit stood still because only the holder could close it). Three decisions: (1) a drawer opened by hand is refused while another person's is open; (2) the GM or the owner counts and closes another person's drawer, with a written reason, on the normal close's rules; (3) the Night audit's Cash section, every drawer of the day.

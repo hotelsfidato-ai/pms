@@ -427,3 +427,42 @@ describe("the Cash section and a drawer left open (4 December)", TEST_LIMIT, () 
     expect(screen.queryByRole("link", { name: /Close for them/ })).toBeNull();
   });
 });
+
+/* ══════════════════════════════════════════════════════════════════
+   A DRAWER PAST ITS HOLDER'S SHIFT, AND WHO SEES THE CASH (4 December)
+   ══════════════════════════════════════════════════════════════════ */
+
+describe("a drawer past its shift, and the Cash card's readers (4 December)", TEST_LIMIT, () => {
+  const pastShift: NightAuditState = {
+    ...withOpenDrawer,
+    canRun: {
+      allowed: false,
+      blockers: [{ ...withOpenDrawer.canRun.blockers![0]!,
+                   drawers: [{ id: "d2", who: "Asha Rao", opened: "07:33", shiftEnded: "09:00" }] }],
+    },
+    cash: [drawerRow({ id: "d2", person: "Asha Rao", closedAt: null, counted: null, difference: null,
+                       kept: null, closedBy: null, closedForReason: null, shiftEnded: "09:00" })],
+  };
+
+  it("says the shift ended beside Close for them, and on the drawer's row", async () => {
+    asGm();
+    server({ closedDays: [], state: pastShift });
+    renderScreen();
+    expect(await screen.findByText("shift ended 09:00, drawer still open", {}, SLOW)).toBeTruthy();
+    expect(screen.getAllByText("Shift ended 09:00, drawer still open").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: /Close for them/ })).toBeTruthy();
+  });
+
+  it("is not shown to a role that does not read payments", async () => {
+    signedIn({
+      scope: {
+        staffId: "44444444-4444-4444-4444-444444444444", email: "rm@fidato.in",
+        fullName: "Test RM", isGroupAdmin: false, hotels: [{ hotelId: AGRA_HOTEL, role: "revenue_manager" }],
+      },
+    });
+    server({ closedDays: [], state: pastShift });
+    renderScreen();
+    expect(await screen.findByText(/Run the audit and roll to/, {}, SLOW)).toBeTruthy();
+    expect(screen.queryByText("Cash at the front desk")).toBeNull();
+  });
+});

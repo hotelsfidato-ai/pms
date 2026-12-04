@@ -618,6 +618,28 @@ cashier.post("/:code/cashier-shift/close", async (c) => {
        by the next person's opening or added to the drawer they hold. */
     if (kept > 0) await drawerTurn(client, hotelId);
 
+    /* NOT INTO A DRAWER LEFT OPEN FROM AN EARLIER DAY (the owner, 4 December,
+       Q1): the float would be added to a drawer whose holder has gone home -
+       Viman Nagar's ₹2,000 counted twice. A same-day overlap still takes it,
+       below. */
+    if (kept > 0) {
+      const { rows: [stale] } = await client.query<{ name: string | null; day: string }>(
+        `select coalesce(s.full_name, hp.full_name) as name, to_char(t.business_date, 'FMDD Mon') as day
+           from cashier_shifts t
+           join cashier_shifts me on me.id = $3::uuid
+           left join staff s on s.id = t.staff_id
+           left join app.hotel_people($1) hp on hp.id = t.staff_id
+          where t.hotel_id = $1 and t.staff_id = $2::uuid and t.closed_at is null
+            and t.business_date < me.business_date`,
+        [hotelId, input.handOverTo, held.id]);
+      if (stale) {
+        const who = stale.name ?? "Their";
+        return refuse(
+          `${who}'s drawer is still open from ${stale.day}. Have it closed first (${stale.name ?? "them"}, `
+          + "or a manager with Close for them), then hand over.");
+      }
+    }
+
     await client.query(
       `update cashier_shifts
           set variance_reason = $1, handed_to = $2, closed_by = $3,
@@ -686,7 +708,15 @@ export interface DayDrawer {
   /** Set only when somebody else closed it for its holder (293). */
   closedBy: string | null;
   closedForReason: string | null;
+  /** Still open after its holder's shift ended (294): the end, HH:MI, hotel
+      time. Null when closed, still within the shift, or no shift is set. */
+  shiftEnded: string | null;
 }
+
+/** An open drawer `cs` whose holder's shift has ended (294): the end, HH:MI
+    on the hotel's clock; null otherwise. Read against now() - no job. */
+export const SHIFT_ENDED = `(select app.hotel_clock(cs.hotel_id, t.e, 'HH24:MI')
+    from app.drawer_shift_end(cs.id) as t(e) where cs.closed_at is null and t.e <= now())`;
 
 export async function drawersOfDay(client: Client, hotelId: string, day: string): Promise<DayDrawer[]> {
   const { rows } = await client.query<{
@@ -694,6 +724,7 @@ export async function drawersOfDay(client: Client, hotelId: string, day: string)
     float_from: string[]; taken: string; refunded: string; money_in: string; money_out: string;
     expected: string; counted: string | null; variance_reason: string | null; kept: string | null;
     handed_to: string | null; closed_by: string | null; closed_for_reason: string | null;
+    shift_ended: string | null;
   }>(
     /* Names through app.hotel_people (149): `staff` shows a clerk only their
        own row; and `staff` for a group administrator, who is on no roster. */
@@ -731,7 +762,8 @@ export async function drawersOfDay(client: Client, hotelId: string, day: string)
             (select full_name from name where id = cs.handed_to) as handed_to,
             case when cs.closed_by <> cs.staff_id
                  then coalesce((select full_name from name where id = cs.closed_by), '-') end as closed_by,
-            cs.closed_for_reason
+            cs.closed_for_reason,
+            ${SHIFT_ENDED} as shift_ended
        from cashier_shifts cs
       where cs.hotel_id = $1
         and (cs.business_date = $2::date or (cs.closed_at is null and cs.business_date < $2::date))
@@ -746,6 +778,35 @@ export async function drawersOfDay(client: Client, hotelId: string, day: string)
     expected: Number(r.expected), counted: n(r.counted),
     difference: r.counted === null ? null : Math.round((Number(r.counted) - Number(r.expected)) * 100) / 100,
     varianceReason: r.variance_reason, kept: n(r.kept), handedTo: r.handed_to,
-    closedBy: r.closed_by, closedForReason: r.closed_for_reason,
+    closedBy: r.closed_by, closedForReason: r.closed_for_reason, shiftEnded: r.shift_ended,
+  }));
+}
+
+/**
+ * Open drawers at this hotel in, or past, the last 30 minutes of their
+ * holder's shift (the owner, 4 December), for the bell: the holder is
+ * reminded to count, close and hand over; once the shift has ended, the GM
+ * and the owner are told. Computed on read against now(), no job; only a
+ * holder with a shift set (294) is here.
+ */
+export async function drawerShiftAlerts(client: Client, hotelId: string): Promise<{
+  id: string; staffId: string; person: string | null; ends: string; ended: boolean; from: Date;
+}[]> {
+  const { rows } = await client.query<{
+    id: string; staff_id: string; person: string | null; ends: string; ended: boolean; from: Date;
+  }>(
+    `select cs.id::text, cs.staff_id::text, coalesce(s.full_name, hp.full_name) as person,
+            app.hotel_clock(cs.hotel_id, t.e, 'HH24:MI') as ends, t.e <= now() as ended,
+            t.e - interval '30 minutes' as "from"
+       from cashier_shifts cs
+       cross join lateral app.drawer_shift_end(cs.id) as t(e)
+       left join staff s on s.id = cs.staff_id
+       left join app.hotel_people($1) hp on hp.id = cs.staff_id
+      where cs.hotel_id = $1 and cs.closed_at is null
+        and t.e - interval '30 minutes' <= now()
+      order by t.e`,
+    [hotelId]);
+  return rows.map((r) => ({
+    id: r.id, staffId: r.staff_id, person: r.person, ends: r.ends, ended: r.ended, from: r.from,
   }));
 }

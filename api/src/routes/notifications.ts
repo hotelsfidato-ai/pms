@@ -8,6 +8,7 @@ import { setupReminders, STEP_TITLES } from "../modules/admin/index.ts";
 import { expiryAlerts } from "../modules/stores/index.ts";
 import { FEEDBACK_ROLES, lowScore } from "../modules/reputation/index.ts";
 import { allows, WRITE_RULES } from "../roleGate.ts";
+import { drawerShiftAlerts } from "../modules/finance/index.ts";
 
 /* Split out of billing.ts on 15 September in the service-folder move
    (docs/SERVICE-FOLDERS-PLAN.md). The core's: the bell reads arrivals,
@@ -395,6 +396,36 @@ notifications.get("/:code/notifications", async (c) => {
           title: `${waiting!.n} request${waiting!.n === 1 ? "" : "s"} waiting for your approval`,
           body: "A void, a discount, an NC, a paid-out or a purchase sent to you. Approve or reject each, with a reason.",
           isRead: false, at, link: `/h/${code}/approvals`, actionRequired: true,
+        });
+      }
+    }
+
+    /* A DRAWER AND ITS HOLDER'S SHIFT (the owner, 4 December, after Viman
+       Nagar's drawer left open overnight; 294): in the last 30 minutes of
+       their shift the holder is reminded to count, close and hand over, and
+       still after it while the drawer is open; once the shift has ended the
+       GM and the owner (app.manages_hotel) are told, with the way to close
+       it for them. Read against now() - no job. */
+    const shiftDrawers = await drawerShiftAlerts(client, hotelId);
+    const manages = shiftDrawers.some((d) => d.ended && d.staffId !== session.staffId)
+      && (await client.query<{ yes: boolean }>("select app.manages_hotel($1) as yes", [hotelId])).rows[0]!.yes;
+    for (const d of shiftDrawers) {
+      if (d.staffId === session.staffId) {
+        out.push({
+          id: `drawer-shift-${d.id}`, hotelId: code, category: "payment",
+          title: d.ended
+            ? `Your shift ended at ${d.ends} and your drawer is still open`
+            : `Your shift ends at ${d.ends}: count and close your drawer`,
+          body: "Count the cash, close the drawer and hand the float over to the next person by name.",
+          isRead: false, at: d.from.toISOString(), link: `/h/${code}/cashiering`, actionRequired: true,
+        });
+      } else if (d.ended && manages) {
+        out.push({
+          id: `drawer-left-open-${d.id}`, hotelId: code, category: "payment",
+          title: `${d.person ?? "Somebody"}'s shift ended ${d.ends}, drawer still open`,
+          body: "Ask them to count it and close it, or count it yourself and close it for them, with the reason.",
+          isRead: false, at: d.from.toISOString(), link: `/h/${code}/cashiering?drawer=${d.id}`,
+          actionRequired: true,
         });
       }
     }

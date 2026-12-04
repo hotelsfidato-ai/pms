@@ -1044,7 +1044,11 @@ admin.get("/admin/staff", async (c) => {
               /* code:role:testOf - testOf the real hotel's code for a test
                  hotel (D27-296), empty for a real one. */
               (select string_agg(h.code || ':' || sh.role || ':'
-                                 || coalesce(app.real_hotel_code(h.id), ''), ',' order by h.code)
+                                 || coalesce(app.real_hotel_code(h.id), '')
+                                 /* :HH:MI~HH:MI, the shift (294); nothing when none. */
+                                 || coalesce(':' || to_char(sh.shift_start, 'HH24:MI') || '~'
+                                             || to_char(sh.shift_end, 'HH24:MI'), ''),
+                                 ',' order by h.code)
                  from staff_hotels sh join hotels h on h.id = sh.hotel_id
                 where sh.staff_id = s.id) as hotels,
               /* What THIS caller may do to them (D22-3): the same three
@@ -1095,8 +1099,10 @@ admin.get("/admin/staff", async (c) => {
         twoStepOn: r.two_step === true,
         mayTwoStepOff: r.may_two_step_off && r.two_step === true,
         access: (r.hotels ?? "").split(",").filter(Boolean).map((pair) => {
-          const [code, role, testOf] = pair.split(":");
-          return { code: code!, role: role!, testOf: testOf || null };
+          const [code, role, testOf, ...time] = pair.split(":");
+          const [start, end] = time.length ? time.join(":").split("~") : [];
+          return { code: code!, role: role!, testOf: testOf || null,
+                   ...(start && end ? { shift: { start, end } } : {}) };
         }),
       })),
     };
@@ -1610,6 +1616,58 @@ admin.delete("/admin/staff/:id/access/:code", async (c) => {
       if (!rowCount) return refuse("They did not have access to that property.");
 
       return { ok: true as const };
+    });
+    return c.json(result, "ok" in result && result.ok ? 200 : 409);
+  } catch (error) {
+    const reason = reasonFor(error);
+    if (reason) return c.json(refuse(reason), 403);
+    throw error;
+  }
+});
+
+/* A PERSON'S SHIFT AT A HOTEL (the owner, 4 December 2026, after Viman
+   Nagar's drawer left open overnight): a start and an end, hotel time; an end
+   before the start runs past midnight. Both null clears it. Set by whoever may
+   edit that roster line - the same checks as taking it away, and 133's row
+   policy - and never your own, as your own role is not yours to change. */
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+admin.put("/admin/staff/:id/access/:code/shift", async (c) => {
+  type Body = { start?: string | null; end?: string | null };
+  const input = await c.req.json<Body>().catch(() => ({}) as Body);
+  const start = input.start || null;
+  const end = input.end || null;
+  if ((start === null) !== (end === null)) {
+    return c.json(refuse("A shift has a start and an end - give both, or clear both."), 409);
+  }
+  if (start !== null && (!HHMM.test(start) || !HHMM.test(end!))) {
+    return c.json(refuse("A time is written HH:MM, for example 21:00."), 409);
+  }
+  if (start !== null && start === end) {
+    return c.json(refuse("A shift ends at a different time from when it starts."), 409);
+  }
+  try {
+    const result = await withSession(c.get("subject"), async (client, session) => {
+      if (c.req.param("id") === session.staffId) {
+        return refuse("You cannot change your own shift. Ask the owner or your manager to do it.");
+      }
+      const hotelId = await hotelFor(client, c.req.param("code"));
+      if (!hotelId) return refuse("No such property.");
+      await client.query("select app.require_hotel_admin($1)", [hotelId]);
+
+      const { rows: held } = await client.query<{ may: boolean }>(
+        `select role = any (app.grantable_roles(hotel_id)) as may
+           from staff_hotels where staff_id = $1 and hotel_id = $2`,
+        [c.req.param("id"), hotelId]);
+      if (!held[0]) return refuse("They do not work at that property.");
+      if (!held[0].may) {
+        return refuse(
+          "You may not change their shift: their role here is one you cannot give. "
+          + "Ask the owner or an administrator to do it.");
+      }
+      await client.query(
+        "update staff_hotels set shift_start = $3, shift_end = $4 where staff_id = $1 and hotel_id = $2",
+        [c.req.param("id"), hotelId, start, end]);
+      return { ok: true as const, start, end };
     });
     return c.json(result, "ok" in result && result.ok ? 200 : 409);
   } catch (error) {

@@ -11,6 +11,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-04 · A person's shift at a hotel (the owner, 4 December; migration 294)
+
+**Asked for:** after Viman Nagar's drawer left open overnight: each person's shift at each hotel they work at, optional, set under People by whoever may edit that roster line.
+**Shipped:** `PUT /api/admin/staff/:id/access/:code/shift` ({start,end} HH:MM, both null clears): `app.require_hotel_admin`, the line's role among the caller's grantable roles (as taking it away), never your own; 133's update policy holds it in the database too. `GET /api/admin/staff` answers `shift` on an access line that has one. People: the chip reads "5EL · Reception · 21:00–09:00", and a clock on each line the signed-in person may edit opens "…'s shift at 5EL" (Starts, Ends, Save, No shift). Manual A16.6.
+**Proved:** API `drawerShifts.test.ts` (set, read back, cleared; half, badly written, same-ends refused; a receptionist and one's own refused); `testHotels.test.ts` unchanged; web `admin.test.tsx` (the chip, the clock only on an editable line, the PUT).
+**Left open:** picture A16-09 shows no clock.
+
 ## 2026-12-03 · Documents: the registration card sample as eZee's (lane GR)
 
 **Shipped:** the sample card carries the new fields (Folio No. 1, pincode, arrival and departure as eZee prints them, Printed On). **Proved:** `src/modules/admin/documents.test.tsx` (the card's sample draws).

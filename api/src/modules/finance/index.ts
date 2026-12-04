@@ -62,7 +62,7 @@ export {
 } from "./expenses.ts";
 /* The owner, 4 December: the Night audit's Cash section, every front-desk
    drawer of the day closing - read by the night audit, written only here. */
-export { drawersOfDay, type DayDrawer } from "./cashier.ts";
+export { drawersOfDay, drawerShiftAlerts, SHIFT_ENDED, type DayDrawer } from "./cashier.ts";
 /* D27-195: a room rate that includes GST, split for the booking (reservations). */
 export { roomRateBeforeGst } from "./tax.ts";
 export type { ChargeToPost } from "./postings.ts";

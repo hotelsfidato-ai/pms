@@ -672,6 +672,34 @@ describe("D22-3 and D22-2 - People, for a GM", () => {
     await waitFor(() => expect(deleted).toEqual(["/api/admin/staff/p-1/access/5EL"]));
   });
 
+  it("shows a shift on its hotel and saves a new one through the line's clock (4 December)", async () => {
+    as("gm");
+    const put: { url: string; body: unknown }[] = [];
+    vi.spyOn(apiModule, "api").mockImplementation(async (url: string, init?: RequestInit) => {
+      if ((init?.method ?? "GET") === "GET" && url === "/api/admin/staff") {
+        return { staff: [person({ id: "p-1", name: "Asha",
+                                  access: [{ code: "5EL", role: "front_desk", shift: { start: "21:00", end: "09:00" } }] }),
+                         person({ id: "p-4", name: "Meena", email: "meena@fidato.in", access: [{ code: "5EL", role: "admin" }],
+                                  mayEdit: false, maySwitch: false, maySetPassword: false })],
+                 rosterAt: [{ code: "5EL", name: "5 Elements Akkalkot", roles: GM_ROLES }] } as never;
+      }
+      if (init?.method === "PUT") { put.push({ url, body: JSON.parse(String(init.body)) }); return { ok: true } as never; }
+      throw new ApiError(500, "Request failed (500).");
+    });
+    renderAt("/people", <PeoplePage />);
+
+    expect(await screen.findByText(/21:00–09:00/)).toBeDefined();
+    /* Meena's line is not the GM's to edit: no clock on it. */
+    expect(screen.queryByRole("button", { name: "Shift at 5EL for Meena" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Shift at 5EL for Asha" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/Starts/), { target: { value: "09:00" } });
+    fireEvent.change(within(dialog).getByLabelText(/Ends/), { target: { value: "21:00" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(put).toEqual([
+      { url: "/api/admin/staff/p-1/access/5EL/shift", body: { start: "09:00", end: "21:00" } }]));
+  });
+
   it("takes nobody off the hotel whose role there the GM could not give (24 September)", async () => {
     as("gm");
     peopleServer([
