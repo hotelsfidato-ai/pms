@@ -57,7 +57,8 @@ seam); a test enforces it.
 >   owner restarts the PC, run the gates once more; if green, `node scripts/release.mjs release/r37`, fill the file.
 > - CA and legal questions: `.local/dec04/*.docx`, sent. The owner: each hotel a branch of Fidato Hotels Private
 >   Limited on GSTIN 27AAGCF5655F1ZI. PDF guide: `.local/dec04/Fidato-PMS-user-guide.pdf` (r36 manual, 548 pages).
-> - Video guides: the chat "Video viewer modifications" (r36: 7 videos, C:ideos\out36b); r37's two wait.
+> - Video guides: the chat "Video viewer modifications" (r36: 7 videos, `C:ideos\out36b`); r37's two wait.
+36b); r37's two wait.
 > - KOT Ethernet printer: Windows "add by IP" first; direct sending only with the make and model.
 
 > **4 December, 22:30: THE ONE LAUNCH IS RELEASE r36 = bcb3b9f2. It replaces r33, r34 and r35; nothing of those went live.**
