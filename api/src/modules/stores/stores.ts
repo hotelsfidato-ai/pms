@@ -11,6 +11,8 @@ import { awaitingDelivery } from "../purchasing/index.ts";
 import { outletSales } from "../pos/index.ts";
 import { dailyFigures } from "../reports/index.ts";
 import { expiryAlerts, isWarnDays } from "./expiry.ts";
+import { fileDate } from "../reservations/index.ts";
+import { importRows, ITEMS_SPEC, OPENING_STOCK_SPEC } from "../../importFiles.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE STORE
@@ -133,9 +135,12 @@ async function writeMovement(
     brokenBy?: string | null;
     /** The bar bill this receipt is a line of (D27-354, 234). */
     barPurchaseId?: string | null;
+    /** The opening stock's own day, the day it was counted (297); never
+        after the business date - its route has checked. */
+    businessDate?: string;
   },
 ): Promise<string> {
-  const businessDate = await businessDateFor(client, hotelId);
+  const businessDate = m.businessDate ?? await businessDateFor(client, hotelId);
   const { rows } = await client.query<{ id: string }>(
     `insert into stock_movements
        (hotel_id, item_id, location_id, business_date, kind, quantity, unit_cost,
@@ -474,6 +479,7 @@ stores.get("/:code/stores", async (c) => {
 
     const { rows } = await client.query<{
       id: string; name: string; unit: string; category: string | null;
+      sub_category: string | null; code: string | null;
       is_active: boolean; cylinder: boolean; empties: string;
       on_deposit: number | null; per_cylinder: string | null;
       on_hand: string; unit_cost: string | null;
@@ -483,7 +489,7 @@ stores.get("/:code/stores", async (c) => {
       /* On hand and cost come from the FUNCTIONS, not from columns. That
          is the whole design: one definition, and it cannot disagree with
          the history below it. */
-      `select i.id::text, i.name, i.unit, i.category, i.is_active,
+      `select i.id::text, i.name, i.unit, i.category, i.sub_category, i.code, i.is_active,
               app.counted_in_cylinders(i.unit)               as cylinder,
               app.stock_empties(i.id)::text                  as empties,
               i.cylinders_on_deposit                         as on_deposit,
@@ -503,7 +509,7 @@ stores.get("/:code/stores", async (c) => {
                        and not exists (select 1 from stock_movements r where r.reverses_id = m.id)) as held_in
          from stock_items i
         where i.hotel_id = $1
-        order by i.category nulls last, i.name`,
+        order by i.category nulls last, i.sub_category nulls first, i.name`,
       [hotelId],
     );
 
@@ -646,6 +652,9 @@ stores.get("/:code/stores", async (c) => {
           name: r.name,
           unit: r.unit,
           category: r.category,
+          /* Sorted under its category (297), and the hotel's own code. */
+          subCategory: r.sub_category,
+          code: r.code,
           onHand,
           levels,
           lowIn,
@@ -1569,12 +1578,18 @@ stores.post("/:code/stores/transfers", async (c) => {
    quantity with no unit means nothing at all. */
 stores.post("/:code/stores/import", async (c) => {
   interface Row {
-    name?: string; unit?: string; category?: string; reorderLevel?: string;
+    code?: string; name?: string; category?: string; subCategory?: string; unit?: string;
+    store?: string; parLevel?: string; reorderLevel?: string; defaultCost?: string;
+    gstRate?: string; hsn?: string; supplier?: string; crockery?: string;
   }
-  const input = await c.req.json<{ rows?: Row[]; dryRun?: boolean }>()
-    .catch(() => ({}) as { rows?: Row[]; dryRun?: boolean });
+  const input = await c.req.json<{ rows?: Row[]; file?: unknown; dryRun?: boolean }>()
+    .catch(() => ({}) as { rows?: Row[]; file?: unknown; dryRun?: boolean });
 
-  const rows = input.rows ?? [];
+  /* The owner's template (5 December) as an .xlsx or CSV, read here; or the
+     rows a screen read itself. */
+  const read = await importRows(ITEMS_SPEC, input);
+  if ("reason" in read) return c.json(refuse(read.reason), 409);
+  const rows = read.rows as Row[];
   const dryRun = input.dryRun !== false;
 
   if (rows.length === 0) {
@@ -1595,22 +1610,38 @@ stores.post("/:code/stores/import", async (c) => {
        it with the reason, and the apply leaves that item untouched. */
     const mayEdit = await mayStock(client, hotelId, "edit");
 
-    const { rows: existing } = await client.query<{ name: string }>(
-      "select name from stock_items where hotel_id = $1", [hotelId]);
+    const { rows: existing } = await client.query<{ name: string; code: string | null }>(
+      "select name, code from stock_items where hotel_id = $1", [hotelId]);
     const already = new Set(existing.map((r) => r.name.toLowerCase()));
+    const codeOwner = new Map(existing.filter((r) => r.code).map((r) => [r.code!.toLowerCase(), r.name]));
+    const { rows: storeRows } = await client.query<{ id: string; name: string }>(
+      "select id::text, name from locations where hotel_id = $1 and kind = 'store'", [hotelId]);
+    const { rows: supplierRows } = await client.query<{ id: string; name: string }>(
+      "select id::text, name from suppliers where hotel_id = $1", [hotelId]);
+    const byName = <T extends { name: string }>(list: T[], name: string) =>
+      list.find((x) => x.name.toLowerCase() === name.toLowerCase());
 
     const verdicts: {
       line: number; name: string;
       action: "create" | "update" | "rejected"; detail: string;
     }[] = [];
     const seen = new Set<string>();
+    const seenCodes = new Map<string, string>();
     const good: {
-      name: string; unit: string; category: string | null;
-      reorder: number | null; existed: boolean;
+      name: string; unit: string; category: string | null; subCategory: string | null;
+      code: string | null; hsn: string | null; gstRate: number | null; defaultCost: number | null;
+      supplierId: string | null; crockery: boolean | null; storeId: string | null;
+      reorder: number | null; par: number | null; parGiven: boolean; existed: boolean;
     }[] = [];
 
+    /** A figure from a cell: null when blank, NaN when not a number. */
+    const figureOf = (v: unknown) => {
+      const s = String(v ?? "").trim().replace(/[₹,%\s]/g, "");
+      return s === "" ? null : Number(s);
+    };
+
     rows.forEach((raw, i) => {
-      const line = i + 2;
+      const line = read.lines[i] ?? i + 2;
       const name = String(raw.name ?? "").trim();
       const unit = String(raw.unit ?? "").trim();
       const reject = (detail: string) => {
@@ -1624,18 +1655,55 @@ stores.post("/:code/stores/import", async (c) => {
       /* A QUANTITY WITH NO UNIT MEANS NOTHING. Forty of what? */
       if (!unit) return reject("No unit - forty of what?");
 
-      const rawLevel = String(raw.reorderLevel ?? "").trim();
-      let reorder: number | null = null;
-      if (rawLevel !== "") {
-        reorder = Number(rawLevel);
-        if (!Number.isFinite(reorder) || reorder < 0) {
-          return reject(`"${raw.reorderLevel}" is not a quantity.`);
-        }
+      const reorder = figureOf(raw.reorderLevel);
+      if (reorder !== null && (!Number.isFinite(reorder) || reorder < 0)) {
+        return reject(`"${raw.reorderLevel}" is not a quantity.`);
+      }
+      const par = figureOf(raw.parLevel);
+      if (par !== null && (!Number.isFinite(par) || par < 0)) {
+        return reject(`Par level "${raw.parLevel}" is not a quantity.`);
+      }
+      /* NO DEFAULT PRICES: blank is not known, a dash; 0 is not taken. */
+      const defaultCost = figureOf(raw.defaultCost);
+      if (defaultCost !== null && (!Number.isFinite(defaultCost) || defaultCost < 0)) {
+        return reject(`Default cost "${raw.defaultCost}" is not an amount.`);
+      }
+      if (defaultCost === 0) return reject("0 is not a cost. Leave Default cost blank when it is not known.");
+      const gstRate = figureOf(raw.gstRate);
+      if (gstRate !== null && (!Number.isFinite(gstRate) || gstRate < 0 || gstRate > 100)) {
+        return reject(`"${raw.gstRate}" is not a GST percentage.`);
+      }
+      const hsn = String(raw.hsn ?? "").trim() || null;
+      if (hsn && !/^[0-9]{4,8}$/.test(hsn)) return reject(`HSN "${hsn}" is not 4 to 8 digits.`);
+      const code = String(raw.code ?? "").trim() || null;
+      if (code && code.length > 30) return reject("An item code is at most 30 characters.");
+      const crockeryWord = String(raw.crockery ?? "").trim().toLowerCase();
+      const crockery = crockeryWord === "" ? null
+        : ["yes", "y", "true", "1"].includes(crockeryWord) ? true
+        : ["no", "n", "false", "0"].includes(crockeryWord) ? false : undefined;
+      if (crockery === undefined) return reject(`Crockery "${raw.crockery}" is not yes or no.`);
+
+      const storeWord = String(raw.store ?? "").trim();
+      const store = storeWord ? byName(storeRows, storeWord) : null;
+      if (storeWord && !store) {
+        return reject(`No store called "${storeWord}". Add it under Places and suppliers, `
+          + "or leave Store blank for the Main store.");
+      }
+      const supplierWord = String(raw.supplier ?? "").trim();
+      const supplier = supplierWord ? byName(supplierRows, supplierWord) : null;
+      if (supplierWord && !supplier) {
+        return reject(`No supplier called "${supplierWord}". Bring the suppliers in first.`);
       }
 
       const key = name.toLowerCase();
       if (seen.has(key)) {
         return reject(`"${name}" appears twice in this file.`);
+      }
+      if (code) {
+        const k = code.toLowerCase();
+        const owner = seenCodes.get(k) ?? codeOwner.get(k);
+        if (owner && owner.toLowerCase() !== key) return reject(`Item code ${code} is ${owner}'s already.`);
+        seenCodes.set(k, name);
       }
       seen.add(key);
 
@@ -1646,22 +1714,27 @@ stores.post("/:code/stores/import", async (c) => {
           + "Inventory Manager.");
       }
       /* A LEVEL IS `edit` (D25-13), on a new item too. */
-      if (reorder !== null && !mayEdit) {
+      if ((reorder !== null || par !== null) && !mayEdit) {
         return reject(
-          "A warning level is set by the owner, an administrator, the general "
-          + "manager, the hotel manager or the Inventory Manager. Leave it blank.");
+          "A warning or par level is set by the owner, an administrator, the general "
+          + "manager, the hotel manager or the Inventory Manager. Leave them blank.");
       }
 
+      const where = store?.name ?? "the Main store";
       verdicts.push({
         line, name,
         action: already.has(key) ? "update" : "create",
         detail: `counted in ${unit}`
-          + (reorder === null ? "" : `, warn below ${reorder} in the Main store`),
+          + (reorder === null ? "" : `, warn below ${reorder} in ${where}`)
+          + (par === null ? "" : `, par ${par} in ${where}`),
       });
       good.push({
         name, unit,
         category: String(raw.category ?? "").trim() || null,
-        reorder, existed: already.has(key),
+        subCategory: String(raw.subCategory ?? "").trim() || null,
+        code, hsn, gstRate, defaultCost, supplierId: supplier?.id ?? null, crockery,
+        storeId: store?.id ?? null,
+        reorder, par, parGiven: raw.parLevel !== undefined, existed: already.has(key),
       });
     });
 
@@ -1670,31 +1743,164 @@ stores.post("/:code/stores/import", async (c) => {
       updates: verdicts.filter((v) => v.action === "update").length,
       rejected: verdicts.filter((v) => v.action === "rejected").length,
     };
-    if (dryRun) return { ok: true as const, dryRun: true, verdicts, ...tally };
+    if (dryRun) return { ok: true as const, dryRun: true, verdicts, unknown: read.unknown, ...tally };
 
     for (const item of good) {
+      /* A blank cell keeps what an item already has (a file never clears a
+         code, a cost or a supplier); the unit is always the file's. */
       const { rows: saved } = await client.query<{ id: string }>(
-        `insert into stock_items (hotel_id, name, unit, category)
-         values ($1,$2,$3,$4)
+        `insert into stock_items (hotel_id, name, unit, category, sub_category, code, hsn,
+                                  gst_rate, default_cost, supplier_id, crockery)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, coalesce($11, false))
          on conflict (hotel_id, name) do update
            set unit          = excluded.unit,
                category      = coalesce(excluded.category, stock_items.category),
+               sub_category  = coalesce(excluded.sub_category, stock_items.sub_category),
+               code          = coalesce(excluded.code, stock_items.code),
+               hsn           = coalesce(excluded.hsn, stock_items.hsn),
+               gst_rate      = coalesce(excluded.gst_rate, stock_items.gst_rate),
+               default_cost  = coalesce(excluded.default_cost, stock_items.default_cost),
+               supplier_id   = coalesce(excluded.supplier_id, stock_items.supplier_id),
+               crockery      = coalesce($11, stock_items.crockery),
                is_active     = true
          returning id::text`,
-        [hotelId, item.name, item.unit, item.category]);
-      /* "Warn below" is the Main store's level (D25-12); on an item already
-         there a blank clears it, as the column always did. */
-      if (item.reorder !== null || item.existed) {
-        await setLevel(client, hotelId, saved[0]!.id, null, item.reorder, session.staffId);
+        [hotelId, item.name, item.unit, item.category, item.subCategory, item.code, item.hsn,
+         item.gstRate, item.defaultCost, item.supplierId, item.crockery]);
+      /* "Warn below" is the named store's level, the Main store's when none is
+         named (D25-12); on an item already there a blank clears it, as the
+         column always did. Par sits beside it (297): a blank cell clears it, a
+         file with no Par level column leaves it. */
+      if (item.reorder !== null || item.par !== null || item.existed) {
+        await client.query(
+          `insert into stock_levels (hotel_id, item_id, location_id, reorder_level, par_level, set_by)
+           values ($1, $2, coalesce($3::uuid, app.main_store($1)), $4, $5, $6)
+           on conflict (item_id, location_id) do update
+             set reorder_level = excluded.reorder_level,
+                 par_level = case when $7 then excluded.par_level else stock_levels.par_level end,
+                 set_by = excluded.set_by, set_at = now()`,
+          [hotelId, saved[0]!.id, item.storeId, item.reorder, item.par, session.staffId, item.parGiven]);
       }
     }
 
-    /* NOTHING GETS A QUANTITY OR A VALUE FROM THIS. An import creates
-       things the property keeps; receiving a delivery is what puts
-       something on the shelf. A file that could set an opening balance
-       would be a hundred stock movements with no delivery note behind
-       any of them. */
-    return { ok: true as const, dryRun: false, verdicts, ...tally };
+    /* NOTHING GETS A QUANTITY FROM THIS. An import creates things the
+       property keeps; the opening stock (below) and a delivery are what put
+       something on the shelf, each as a receipt with a reference. */
+    return { ok: true as const, dryRun: false, verdicts, unknown: read.unknown, ...tally };
+  });
+
+  if (!result) return c.json({ error: "No such property." }, 404);
+  if ("forbidden" in result) return c.json(forbidden(result.forbidden), 403);
+  return c.json(result, "ok" in result && result.ok ? 200 : 409);
+});
+
+/* ── The opening stock, from a file (the owner, 5 December) ───────────
+   What is on each shelf the day the hotel starts here: one RECEIPT per
+   row, reference "Opening stock", dated the day it was counted (never after
+   the business date), with its cost where the sheet has one - a blank cost
+   is a dash, never 0 - and its use-by. An ordinary receipt in every other
+   way: undone from the item's history like any delivery. An item and store
+   that already has an opening stock is refused, so the file sent twice does
+   not count the shelf twice. `create`, as receiving is. */
+const OPENING = "Opening stock";
+
+stores.post("/:code/stores/opening-stock", async (c) => {
+  interface Row { item?: string; store?: string; quantity?: string; unitCost?: string; date?: string; expiry?: string }
+  const input = await c.req.json<{ rows?: Row[]; file?: unknown; dryRun?: boolean }>()
+    .catch(() => ({}) as { rows?: Row[]; file?: unknown; dryRun?: boolean });
+  const read = await importRows(OPENING_STOCK_SPEC, input);
+  if ("reason" in read) return c.json(refuse(read.reason), 409);
+  const rows = read.rows as Row[];
+  const dryRun = input.dryRun !== false;
+  if (rows.length === 0) return c.json(refuse("There are no rows in that file."), 409);
+  if (rows.length > 2000) {
+    return c.json(refuse(`That file has ${rows.length} rows. Two thousand is the limit.`), 409);
+  }
+
+  const result = await withSession(c.get("subject"), async (client, session) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    if (!(await mayStock(client, hotelId, "create"))) return forbid("create");
+    const businessDate = await businessDateFor(client, hotelId);
+
+    const { rows: items } = await client.query<{ id: string; name: string; unit: string }>(
+      "select id::text, name, unit from stock_items where hotel_id = $1", [hotelId]);
+    const { rows: storeRows } = await client.query<{ id: string; name: string; is_active: boolean }>(
+      "select id::text, name, is_active from locations where hotel_id = $1 and kind = 'store'", [hotelId]);
+    /* Opening stock already here, and not undone. */
+    const { rows: before } = await client.query<{ item: string; store: string; day: string }>(
+      `select m.item_id::text as item, m.location_id::text as store, m.business_date::text as day
+         from stock_movements m
+        where m.hotel_id = $1 and m.kind = 'receipt' and m.reference = $2 and m.reverses_id is null
+          and not exists (select 1 from stock_movements r where r.reverses_id = m.id)`,
+      [hotelId, OPENING]);
+    const byName = <T extends { name: string }>(list: T[], name: string) =>
+      list.find((x) => x.name.toLowerCase() === name.toLowerCase());
+
+    const verdicts: { line: number; name: string; action: "create" | "rejected"; detail: string }[] = [];
+    const good: { itemId: string; storeId: string; qty: number; cost: number | null; day: string; expiry: string | null }[] = [];
+    const seen = new Set<string>();
+
+    rows.forEach((raw, i) => {
+      const line = read.lines[i] ?? i + 2;
+      const itemWord = String(raw.item ?? "").trim();
+      const storeWord = String(raw.store ?? "").trim();
+      const reject = (detail: string) => {
+        verdicts.push({ line, name: itemWord || "(blank)", action: "rejected", detail });
+      };
+      if (!itemWord) return reject("No item.");
+      const item = byName(items, itemWord);
+      if (!item) return reject(`No item called "${itemWord}" in the Store. Bring the items in first.`);
+      if (!storeWord) return reject("No store - which shelf is it on?");
+      const store = byName(storeRows, storeWord);
+      if (!store) return reject(`No store called "${storeWord}". Add it under Places and suppliers first.`);
+      if (!store.is_active) return reject(`${store.name} is switched off.`);
+      const qtyWord = String(raw.quantity ?? "").trim().replace(/,/g, "");
+      const qty = Number(qtyWord);
+      if (!qtyWord || !Number.isFinite(qty) || qty <= 0) {
+        return reject(qtyWord ? `"${raw.quantity}" is not a quantity above 0.` : "No quantity.");
+      }
+      const costWord = String(raw.unitCost ?? "").trim().replace(/[₹,\s]/g, "");
+      const cost = costWord === "" ? null : Number(costWord);
+      if (cost !== null && (!Number.isFinite(cost) || cost < 0)) return reject(`"${raw.unitCost}" is not a cost.`);
+      if (cost === 0) return reject("0 is not a cost. Leave Unit cost blank when it is not known.");
+      const dayWord = String(raw.date ?? "").trim();
+      const day = dayWord ? fileDate(dayWord) : businessDate;
+      if (!day) return reject(`"${dayWord}" is not a date (write 30/11/2026).`);
+      if (day > businessDate) return reject(`${day} is after the business date, ${businessDate}.`);
+      const expiryWord = String(raw.expiry ?? "").trim();
+      const expiry = expiryWord ? fileDate(expiryWord) : null;
+      if (expiryWord && !expiry) return reject(`Expiry "${expiryWord}" is not a date (write 31/05/2027).`);
+
+      const k = `${item.id}|${store.id}`;
+      if (seen.has(k)) return reject(`${item.name} in ${store.name} appears twice in this file.`);
+      seen.add(k);
+      const earlier = before.find((b) => b.item === item.id && b.store === store.id);
+      if (earlier) {
+        return reject(`${store.name} has its opening stock of ${item.name} already (${earlier.day}). `
+          + "Undo that one in the item's history first.");
+      }
+      verdicts.push({
+        line, name: item.name, action: "create",
+        detail: `${figure(qty)} ${item.unit} into ${store.name} on ${day}, `
+          + (cost === null ? "no cost (a dash)" : `at ${cost} each`)
+          + (expiry ? `, use by ${expiry}` : ""),
+      });
+      good.push({ itemId: item.id, storeId: store.id, qty, cost, day, expiry });
+    });
+
+    const tally = {
+      creates: verdicts.filter((v) => v.action === "create").length,
+      updates: 0,
+      rejected: verdicts.filter((v) => v.action === "rejected").length,
+    };
+    if (dryRun) return { ok: true as const, dryRun: true, verdicts, unknown: read.unknown, ...tally };
+    for (const g of good) {
+      await writeMovement(client, hotelId, session.staffId, {
+        itemId: g.itemId, storeId: g.storeId, kind: "receipt", signed: g.qty,
+        unitCost: g.cost, reference: OPENING, expiresOn: g.expiry, businessDate: g.day,
+      });
+    }
+    return { ok: true as const, dryRun: false, verdicts, unknown: read.unknown, ...tally };
   });
 
   if (!result) return c.json({ error: "No such property." }, 404);

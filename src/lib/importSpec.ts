@@ -44,6 +44,12 @@ export interface ImportSpec {
 
 /* ── The menu ─────────────────────────────────────────────────────── */
 
+/* ⚠ SINCE 5 DECEMBER THE MENU AND THE STORE'S ITEMS ARE NOT IMPORTED FROM
+   THESE TWO SPECS. Their files go to the server as they are, Excel or CSV,
+   and their templates are made there (api/src/importFiles.ts, which still
+   reads these headings). MENU_SPEC and STOCK_SPEC remain as this file's
+   CSV engine's test fixtures (importSpec.test.ts). */
+
 export const MENU_SPEC: ImportSpec = {
   what: "menu items",
   filename: "menu-template",

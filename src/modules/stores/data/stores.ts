@@ -1,5 +1,4 @@
 import { api, ApiError } from "@/lib/api";
-import type { ImportReport } from "@/data/repositories/importReport";
 
 /* ══════════════════════════════════════════════════════════════════
    THE STORE
@@ -84,6 +83,10 @@ export interface StockItem {
   name: string;
   unit: string;
   category: string | null;
+  /** Sorted under its category (297, the owner's template); null for none. */
+  subCategory?: string | null;
+  /** The hotel's own item code (297). */
+  code?: string | null;
   /** For an item counted in cylinders: the FULL ones (D25-18). */
   onHand: number;
   /** The level set in each store, by store id (D25-12). A store with none is
@@ -331,30 +334,6 @@ async function call<T>(
   }
 }
 
-/** Bring a store list in from a file. Same two passes as the menu: a dry
-    run that changes nothing, then the identical payload to apply.
-
-    NOTHING GETS A QUANTITY FROM THIS. An import creates the things the
-    property keeps; receiving a delivery is what puts something on the
-    shelf, with a note behind it. */
-export async function importStockItems(
-  hotelId: string,
-  rows: Record<string, string>[],
-  dryRun: boolean,
-): Promise<ImportReport> {
-  try {
-    return await api<ImportReport>(
-      `/api/hotels/${hotelId}/stores/import`,
-      { method: "POST", body: JSON.stringify({ rows, dryRun }) },
-    );
-  } catch (error) {
-    if (error instanceof ApiError) {
-      const p = error.body as { reason?: string } | undefined;
-      return {
-        ok: false, reason: p?.reason ?? error.message, dryRun,
-        verdicts: [], creates: 0, updates: 0, rejected: 0,
-      };
-    }
-    throw error;
-  }
-}
+/* A store list from a file: the Excel or CSV template, read on the server
+   (importFromFile in @/data/repositories, kind "items", the owner's
+   5 December). */

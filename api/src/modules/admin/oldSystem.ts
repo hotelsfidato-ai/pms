@@ -3,6 +3,10 @@ import { withSession } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { countryProblem, emailProblem, gstinProblem, phoneProblem } from "../../validate.ts";
 import { makeBooking, fileRows, fileDate } from "../reservations/index.ts";
+import { isExampleRow, templateXlsx, XLSX_TYPE } from "../../importFiles.ts";
+import { FIELDS, ALL_TEMPLATES, type Field, type Kind } from "./importFields.ts";
+
+export { FIELDS };
 
 /* ══════════════════════════════════════════════════════════════════
    BRINGING IN AN OLD SYSTEM'S GUESTS AND BOOKINGS (D27-383 item 7,
@@ -54,53 +58,9 @@ export const oldSystem = new Hono<{ Variables: { subject: string } }>();
 export const IMPORT_REFUSED =
   "Bringing in an old system's guests and bookings is for the owner or an administrator. Ask one of them.";
 
-type Kind = "guests" | "bookings";
 const isKind = (k: string): k is Kind => k === "guests" || k === "bookings";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MOST_ROWS = 5000;
-
-/* ── The fields, and the headings old systems give them ─────────────
-   Lower case, letters and digits only. */
-interface Field { key: string; label: string; required?: true; note?: string; names: string[] }
-
-const GUEST_FIELDS: Field[] = [
-  { key: "name", label: "Guest name", required: true, names: ["name", "guestname", "guestsname", "fullname", "guest", "nameofguest"] },
-  { key: "phone", label: "Phone", names: ["phone", "mobile", "mobileno", "phoneno", "phonenumber", "mobilenumber", "contact", "contactno", "cell"] },
-  { key: "email", label: "Email", names: ["email", "emailid", "mail", "emailaddress"] },
-  { key: "address", label: "Address", names: ["address", "addressline", "address1", "street"] },
-  { key: "city", label: "City", names: ["city", "town"] },
-  { key: "state", label: "State", names: ["state", "province"] },
-  { key: "pincode", label: "Pincode", names: ["pincode", "pin", "zip", "zipcode", "postcode", "postalcode"] },
-  { key: "country", label: "Country", names: ["country"] },
-  { key: "nationality", label: "Nationality", note: "Two letters (IN, GB, US), or India. Blank: IN.", names: ["nationality", "nation", "citizenship"] },
-  { key: "idType", label: "ID type", note: "Aadhaar, Passport, Driving licence, Voter ID or Other.", names: ["idtype", "documenttype", "idproof", "proof", "typeofid", "proofofid"] },
-  { key: "idNumber", label: "ID number", note: "Only its last four are kept, never the whole number.", names: ["idnumber", "idno", "documentnumber", "documentno", "proofnumber", "proofno", "idlast4", "last4", "aadhaar", "aadhar", "aadhaarno", "passportno"] },
-  { key: "dob", label: "Date of birth", names: ["dob", "dateofbirth", "birthdate", "birthday"] },
-  { key: "company", label: "Company", names: ["company", "companyname", "organisation", "organization", "firm"] },
-  { key: "gstin", label: "GSTIN", names: ["gstin", "gst", "gstno", "gstnumber", "gstin no"] },
-  { key: "notes", label: "Notes", names: ["notes", "note", "remarks", "comments", "remark"] },
-];
-
-const BOOKING_FIELDS: Field[] = [
-  { key: "reference", label: "Old reference", note: "The old system's booking number: the same booking is never brought in twice.", names: ["reference", "ref", "bookingno", "bookingid", "bookingref", "bookingnumber", "reservationno", "resno", "reservationnumber", "confirmation", "confirmationno"] },
-  { key: "guestName", label: "Guest name", required: true, names: ["guest", "guestname", "name", "fullname", "guestsname", "nameofguest"] },
-  { key: "phone", label: "Phone", names: ["phone", "mobile", "mobileno", "phoneno", "phonenumber", "mobilenumber", "contact", "contactno"] },
-  { key: "email", label: "Email", names: ["email", "emailid", "mail", "emailaddress"] },
-  { key: "arrival", label: "Arrival", required: true, names: ["arrival", "arrivaldate", "checkin", "checkindate", "from", "fromdate"] },
-  { key: "departure", label: "Departure", required: true, names: ["departure", "departuredate", "checkout", "checkoutdate", "to", "todate"] },
-  { key: "roomType", label: "Room type", note: "Its name or code here. A booking to come needs one this hotel has.", names: ["roomtype", "type", "category", "roomcategory"] },
-  { key: "room", label: "Room", note: "If known: held for the booking when free.", names: ["room", "roomno", "roomnumber"] },
-  { key: "rate", label: "Rate", note: "Per night, before GST. Blank: a dash, and the desk sets it before arrival.", names: ["rate", "tariff", "roomrate", "rateperday", "pernight", "nightlyrate", "roomtariff"] },
-  { key: "plan", label: "Plan", note: "EP, CP, MAP or AP. Blank: EP.", names: ["plan", "mealplan", "meal"] },
-  { key: "adults", label: "Adults", names: ["adults", "adult", "pax", "noofadults"] },
-  { key: "children", label: "Children", names: ["children", "child", "kids", "noofchildren"] },
-  { key: "source", label: "Source", note: "As it is named under Booking sources, e.g. Booking.com. Needed for a booking to come.", names: ["source", "bookingsource", "channel", "bookedvia", "via", "segment"] },
-  { key: "advance", label: "Advance paid", names: ["advance", "advancepaid", "deposit", "amountpaid", "paid", "advanceamount"] },
-  { key: "advanceDate", label: "Advance date", names: ["advancedate", "paidon", "depositdate", "paymentdate", "dateofpayment", "advancepaidon"] },
-  { key: "advanceMethod", label: "Advance method", note: "One of this hotel's payment methods.", names: ["paymentmethod", "paidby", "mode", "paymentmode", "method", "advancemode"] },
-];
-
-export const FIELDS: Record<Kind, Field[]> = { guests: GUEST_FIELDS, bookings: BOOKING_FIELDS };
 
 const key = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
 const norm = (v: unknown): string =>
@@ -121,7 +81,7 @@ export function matchColumns(
     if (typeof pick === "string") { out[f.key] = headers.includes(pick) ? pick : ""; continue; }
     const last = saved[f.key];
     const guess = last && headers.includes(last) && !used.has(last) ? last
-      : headers.find((h) => !used.has(h) && f.names.includes(key(h))) ?? "";
+      : headers.find((h) => !used.has(h) && (f.names.includes(key(h)) || key(f.label) === key(h))) ?? "";
     out[f.key] = guess;
     if (guess) used.add(guess);
   }
@@ -443,6 +403,14 @@ async function bookingsRun(
     const paidOn = day(raw(r, "advanceDate"), "The advance's date", problems);
     const methodWord = at(r, "advanceMethod");
     const method = methodWord ? methods.find((m) => m.label.toLowerCase() === methodWord.toLowerCase()) : undefined;
+    const total = amount(at(r, "amount"), "The amount", problems);
+    const nightsWord = at(r, "nights");
+    const nights = nightsWord === "" ? null : Number(nightsWord);
+    if (nights !== null && !(Number.isInteger(nights) && nights >= 0 && nights <= 365)) {
+      problems.push(`Nights "${nightsWord}" is not a number from 0 to 365.`);
+    }
+    const status = text(at(r, "status"), 40, "A status", problems);
+    const cancelled = status !== null && ["cancelled", "canceled", "noshow", "void"].includes(key(status));
 
     const past = arrival !== null && departure !== null && arrival < here.businessDate && departure <= here.businessDate;
     const future = arrival !== null && arrival >= here.businessDate;
@@ -463,7 +431,7 @@ async function bookingsRun(
     const check: RowCheck = { line, name: guestName, what: what || "-", action: past ? "stay" : "booking", problems, notes: [] };
     out.push(check);
     ready.push({ line, check, v: { guestName, phone, email, arrival, departure, reference, typeWord, roomWord, rate,
-      plan, adults, children, sourceWord, paid, paidOn, method, past, future } });
+      plan, adults, children, sourceWord, paid, paidOn, method, past, future, total, nights, status, cancelled } });
   }
   if (out.some((c) => c.problems.length > 0)) return out;
 
@@ -474,10 +442,12 @@ async function bookingsRun(
       reference: string | null; typeWord: string; roomWord: string; rate: number | null; plan: string;
       adults?: number; children?: number; sourceWord: string; paid: number | null; paidOn: string | null;
       method?: { label: string; kind: string }; past: boolean; future: boolean;
+      total: number | null; nights: number | null; status: string | null; cancelled: boolean;
     };
     const refuse = (why: string) => { check.action = "refused"; check.refused = why; };
     const earlier = already(s.reference, s.guestName, s.arrival, s.departure);
     if (earlier) { refuse(`Already brought in on ${words(earlier.at.slice(0, 10))}.`); continue; }
+    if (!s.past && s.cancelled) { refuse(`${s.status} in the old system: not brought in.`); continue; }
     if (!s.past && !s.future) {
       refuse("In the house today: check the guest in at the desk instead (Walk-in), with today's figures.");
       continue;
@@ -510,12 +480,14 @@ async function bookingsRun(
         }
         if (importId) {
           await client.query(
-            `insert into imported_stays (hotel_id, import_id, guest_id, arrival, departure, room_type, room, reference, source, adults, children)
-             values ($1, $2, $3, $4::date, $5::date, $6, $7, $8, $9, $10, $11)`,
+            `insert into imported_stays (hotel_id, import_id, guest_id, arrival, departure, room_type, room, reference, source,
+                                         adults, children, amount, nights, status)
+             values ($1, $2, $3, $4::date, $5::date, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
             [here.id, importId, guestId, s.arrival, s.departure, s.typeWord.slice(0, 80) || null,
              s.roomWord.slice(0, 20) || null, s.reference, s.sourceWord.slice(0, 100) || null,
-             s.adults ?? null, s.children ?? null]);
+             s.adults ?? null, s.children ?? null, s.total, s.nights, s.status]);
         }
+        if (s.total !== null) check.notes.push(`Amount ₹${s.total.toLocaleString("en-IN")} kept as a record: never revenue or tax here.`);
         if (s.rate !== null || s.paid !== null) check.notes.push(`History only: its money stays in ${system}.`);
         await client.query("release savepoint import_row");
         continue;
@@ -669,8 +641,11 @@ async function run(subject: string, code: string, kind: string, raw: Body, save:
   if (!isKind(kind)) return { status: 404 as const, body: { error: "No such kind of file." } };
   const input = readBody(raw);
   if (!input.ok) return { status: 409 as const, body: input };
-  const cells = await fileRows(input.name, input.bytes);
-  if (!Array.isArray(cells)) return { status: 409 as const, body: { ok: false, reason: cells.reason } };
+  const file = await fileRows(input.name, input.bytes);
+  if (!Array.isArray(file)) return { status: 409 as const, body: { ok: false, reason: file.reason } };
+  /* The template's example row is never brought in (importFiles.ts); emptied
+     rather than dropped, so every other row keeps its line. */
+  const cells = file.map((r, i) => (i > 0 && isExampleRow(r) ? [] : r));
   const headers = (cells[0] ?? []).map(norm);
   const rowsIn = cells.slice(1).filter((r) => r.some((v) => norm(v) !== "")).length;
   if (rowsIn === 0) return { status: 409 as const, body: { ok: false, reason: "The file has no rows under its headings." } };
@@ -815,4 +790,20 @@ oldSystem.get("/:code/imports", async (c) => {
   });
   if (!out) return c.json({ error: "No such property." }, 404);
   return c.json(out, out.may ? 200 : 403);
+});
+
+/* ── Settings, Import data: every kind's blank template (the owner, 5 December)
+   items | opening-stock | suppliers | menu | guests | bookings, as an .xlsx
+   made by importFiles.ts from the same columns its import reads. A blank
+   form holds no hotel's data, so anybody rostered here may have one; each
+   import route asks its own question about who may bring the file in. */
+oldSystem.get("/:code/import-templates/:kind", async (c) => {
+  const kind = c.req.param("kind");
+  const spec = Object.hasOwn(ALL_TEMPLATES, kind) ? ALL_TEMPLATES[kind] : undefined;
+  if (!spec) return c.json({ error: "No such template." }, 404);
+  return c.body(new Uint8Array(await templateXlsx(spec)), 200, {
+    "Content-Type": XLSX_TYPE,
+    "Content-Disposition": `attachment; filename="${spec.filename}.xlsx"`,
+    "Cache-Control": "no-store",
+  });
 });

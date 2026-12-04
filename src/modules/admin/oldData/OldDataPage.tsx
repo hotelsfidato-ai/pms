@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileUp, Undo2 } from "lucide-react";
+import { Download, FileUp, Undo2 } from "lucide-react";
+import { downloadImportTemplate } from "@/data/repositories";
 import { useUi } from "@/lib/ui";
 import { dateShort, dateTime } from "@/lib/format";
 import {
@@ -211,6 +212,13 @@ export default function OldDataPage() {
             <input ref={input} type="file" className="hidden" aria-label="The old system's file"
               accept=".xlsx,.csv,.txt"
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) choose(f); }} />
+            {/* The standard template (the owner, 5 December): its headings
+                match by themselves; its example row is never brought in. */}
+            <Button variant="secondary" leadingIcon={<Download />}
+              onClick={() => { downloadImportTemplate(hotelId, kind).catch((e: unknown) =>
+                setProblem(e instanceof Error ? e.message : "The template did not download.")); }}>
+              Download template
+            </Button>
           </div>
           <p className="text-sm text-grey-600">
             {kind === "guests"
