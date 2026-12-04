@@ -212,8 +212,9 @@ export function BookedCard({ hotelId, booked: made, today, onAnother, guestId }:
 /* ── The one voucher (D27-35) ───────────────────────────────────────
    Read from what guest messages recorded, whoever sent it - this desk,
    the background sender, or anybody else. Once it has gone the button is
-   gone; the server refuses a second one anyway. */
-function Voucher({ hotelId, stayId }: { hotelId: string; stayId: string }) {
+   gone; the server refuses a second one anyway. My shift's To do uses it
+   too (the owner, 5 December), and drops the row on `onSent`. */
+export function Voucher({ hotelId, stayId, onSent }: { hotelId: string; stayId: string; onSent?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState(false);
   const sent = useQuery({
@@ -249,6 +250,7 @@ function Voucher({ hotelId, stayId }: { hotelId: string; stayId: string }) {
     if (!r.ok) return toast.error("Voucher not sent", r.reason);
     toast.success("Voucher sent");
     void sent.refetch();
+    onSent?.();
   };
   if (ask) return <SendAnyway busy={busy} onYes={() => void send(true)} onNo={() => setAsk(false)} />;
 

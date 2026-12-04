@@ -76,6 +76,7 @@ afterAll(async () => {
     await db.query("alter table hotels enable trigger hotels_no_delete");
     await db.end();
   }
+  await sql("delete from reservation_groups where name like $1", [`${TAG}%`]);
   await closePool();
 });
 
@@ -160,5 +161,91 @@ describe("the cash handed to me", () => {
     await sql("update staff_hotels set shift_start = '21:00', shift_end = '09:00' where staff_id = $1", [people.bina]);
     expect((await mine(people.bina!)).shift).toEqual({ starts: "21:00", ends: "09:00" });
     expect((await mine(people.anil!)).shift).toBeNull();
+  });
+});
+
+describe("the desk's To do (the owner, 5 December)", () => {
+  interface List { count: number; rows: { id: string; reference: string; guest: string | null; checkIn: string }[] }
+  type Todo = { toAssign: List; toConfirm: List; vouchers: List };
+  const todo = async () => ((await (await at(people.anil!, "GET", "/my-shift")).json()) as { todo: Todo }).todo;
+  const made: Record<string, string> = {};
+
+  beforeAll(async () => {
+    const [owner] = await sql<{ id: string }>("select id::text from staff where email = 'owner@fidato.in'");
+    const db = new (await import("pg")).default.Pool({ connectionString: SUPER });
+    try {
+      await db.query("select set_config('app.user_id', $1, false)", [owner!.id]);
+      await db.query("select app.bulk_create_rooms($1, 'STD', 1::smallint, 101, 102)", [hotel]);
+    } finally { await db.end(); }
+    const [group] = await sql<{ id: string }>(
+      "insert into reservation_groups (name) values ($1) returning id::text", [`${TAG} wedding`]);
+    /* [key, status, arrives in days, a room held, in the group] */
+    const book: [string, string, number, boolean, boolean][] = [
+      ["today", "confirmed", 0, false, false],
+      ["tomorrowPlaced", "confirmed", 1, true, false],
+      ["later", "confirmed", 2, false, false],
+      ["waiting", "tentative", 3, false, false],
+      ["gone", "cancelled", 0, false, false],
+      ["groupA", "confirmed", 4, true, true],
+      ["groupB", "confirmed", 4, true, true],
+    ];
+    let room = 101;
+    for (const [key, status, inDays, placed, inGroup] of book) {
+      const [g] = await sql<{ id: string }>("insert into guests (full_name) values ($1) returning id::text", [`${TAG} ${key}`]);
+      const [r] = await sql<{ id: string }>(
+        `insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out, agreed_rate, status, group_id)
+         values ($1, app.next_reference($1), $2, (select id from room_types where hotel_id = $1 limit 1),
+                 app.business_date($1) + $3::int, app.business_date($1) + $3::int + 1, 2000, $4, $5) returning id::text`,
+        [hotel, g!.id, inDays, status, inGroup ? group!.id : null]);
+      made[key] = r!.id;
+      if (placed) {
+        await sql(
+          `insert into room_assignments (hotel_id, reservation_id, room_id, from_date, to_date, reason)
+           select $1, $2, id, app.business_date($1) + $3::int, app.business_date($1) + $3::int + 1, 'arrival'
+             from rooms where hotel_id = $1 and number = $4`, [hotel, r!.id, inDays, String(room)]);
+        room = room === 101 ? 102 : 101;
+      }
+    }
+  });
+
+  const ids = (l: List) => l.rows.map((r) => r.id).sort();
+
+  it("rooms to assign: today's and tomorrow's confirmed arrivals with no room, nothing else", async () => {
+    const t = await todo();
+    expect(t.toAssign.count).toBe(1);
+    expect(t.toAssign.rows[0]).toMatchObject({ id: made.today, guest: `${TAG} today` });
+  });
+
+  it("bookings to confirm: the ones waiting for the hotel", async () => {
+    const t = await todo();
+    expect(t.toConfirm.count).toBe(1);
+    expect(ids(t.toConfirm)).toEqual([made.waiting]);
+  });
+
+  it("vouchers not sent: confirmed and to come, a group once, and gone once one is sent", async () => {
+    const before = await todo();
+    const lead = before.vouchers.rows.find((r) => r.id === made.groupA || r.id === made.groupB)!.id;
+    expect(ids(before.vouchers)).toEqual([made.today!, made.tomorrowPlaced!, made.later!, lead].sort());
+    expect(before.vouchers.count).toBe(4);
+
+    /* A failed send is not a voucher; one about the group's other room covers
+       the whole group (D22-41). */
+    const other = lead === made.groupA ? made.groupB : made.groupA;
+    for (const [about, status] of [[made.today, "failed"], [made.later, "sent"], [other, "sent"]] as const) {
+      await sql(
+        `insert into messages_sent (hotel_id, channel, kind, about_kind, about_id, status)
+         values ($1, 'email', 'booking-confirmation', 'reservation', $2, $3)`, [hotel, about, status]);
+    }
+    const after = await todo();
+    expect(ids(after.vouchers)).toEqual([made.today!, made.tomorrowPlaced!].sort());
+    expect(after.vouchers.count).toBe(2);
+  });
+
+  it("confirming through the booking's own door moves it from one list to the next", async () => {
+    const ok = await at(people.anil!, "POST", `/stays/${made.waiting}/confirm`);
+    expect(ok.status, await ok.clone().text()).toBe(200);
+    const t = await todo();
+    expect(t.toConfirm.count).toBe(0);
+    expect(ids(t.vouchers)).toContain(made.waiting);
   });
 });

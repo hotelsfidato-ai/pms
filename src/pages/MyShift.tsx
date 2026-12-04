@@ -2,20 +2,25 @@ import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import {
-  ArrowRight, BedDouble, Check, ChevronRight, LogIn, LogOut, Sparkles, type LucideIcon,
+  ArrowRight, BedDouble, Check, ChevronRight, FileText, KeyRound, LogIn, LogOut, Send, Sparkles, type LucideIcon,
 } from "lucide-react";
 import {
   Page, PageHeader, Card, CardHeader, CardBody, Button, Textarea, StatusPill, Skeleton, IconChip,
   ReadFailed, readError, toast,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { money, dateLong } from "@/lib/format";
+import { money, dateLong, dateShort } from "@/lib/format";
 import { useUi } from "@/lib/ui";
 import { useRole } from "@/lib/session";
 import { can } from "@/lib/permissions";
-import { getMyShift, addShiftNote, markShiftNoteDone, type ShiftNote } from "@/data/repositories/myShift";
+import { mayReach } from "@/components/app/navigation";
+import {
+  getMyShift, addShiftNote, markShiftNoteDone, type ShiftNote, type MyShift, type TodoBooking,
+} from "@/data/repositories/myShift";
+import type { Stay } from "@/data/repositories";
 import { getNightAudit, type AuditBlocker, type CashDrawer } from "@/modules/night-audit";
-import { getHouseNow } from "@/modules/front-desk";
+import { AssignRoomFlow, getHouseNow, getStay } from "@/modules/front-desk";
+import { confirmWaiting, viewVoucher, Voucher } from "@/modules/reservations";
 import { getDueOut } from "@/modules/reports";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -99,6 +104,11 @@ export default function MyShiftPage() {
       ) : null}
 
       <div className="grid grid-cols-12 gap-3">
+        {/* ── 0 · To do (the owner, 5 December) ─────────────────── */}
+        <Todo code={code} todo={me?.todo}
+          checkIns={check("arrivals")?.count} checkOuts={check("departures")?.count}
+          onChange={() => void qc.invalidateQueries({ queryKey: ["my-shift", code] })} />
+
         {/* ── 1 · My drawer ─────────────────────────────────────── */}
         <Card className="col-span-12 xl:col-span-7">
           <CardHeader title="My drawer"
@@ -109,7 +119,7 @@ export default function MyShiftPage() {
             ) : own ? (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm text-grey-600">Expected in the drawer now</p>
+                  <p className="text-sm text-grey-600">You are holding</p>
                   {own.shiftEnded && (
                     <StatusPill tone="danger">Shift ended {own.shiftEnded}, drawer still open</StatusPill>
                   )}
@@ -124,10 +134,18 @@ export default function MyShiftPage() {
                   <Row label="Paid out and to the safe" value={money(own.moneyOut)} />
                 </dl>
                 <div className="flex flex-wrap items-center gap-3">
+                  {/* Cash (the owner, 5 December): two doors that exist, no money
+                      decided here. Hand over is Cashiering's count and close;
+                      Deposit is Cash deposits, for whoever that screen lets in. */}
                   <Button asChild variant="primary">
-                    <Link to={`/h/${code}/cashiering`}>End my shift <ArrowRight className="size-4" /></Link>
+                    <Link to={`/h/${code}/cashiering`}>Hand over <ArrowRight className="size-4" /></Link>
                   </Button>
-                  <p className="text-sm text-grey-500">Count and close your drawer in Cashiering, and hand the float over by name.</p>
+                  {mayReach(role, "/h/:code/cash-deposits") && (
+                    <Button asChild variant="secondary">
+                      <Link to={`/h/${code}/cash-deposits`}>Deposit</Link>
+                    </Button>
+                  )}
+                  <p className="text-sm text-grey-500">End your shift: count and close your drawer in Cashiering, and hand the float over by name.</p>
                 </div>
               </div>
             ) : (
@@ -299,23 +317,145 @@ function Row({ label, value }: { label: ReactNode; value: ReactNode }) {
   );
 }
 
-/* A count that opens its list (the Dashboard's work tiles, quieter). A count
-   not read yet is a dash. */
-function Count({ icon: Icon, label, n, to, note }: {
-  icon: LucideIcon; label: string; n: number | undefined; to: string; note?: string;
+/* A count that opens its list (the Dashboard's work tiles, quieter): a link
+   to another screen, or (`onClick`) a list opened under it here. A count not
+   read yet is a dash. `todo`: a job of the desk's - warm while there is some,
+   and a quiet "Nothing to do" at 0 (the Signal rule: no orange zero). */
+function Count({ icon: Icon, label, n, to, onClick, pressed, note, todo }: {
+  icon: LucideIcon; label: string; n: number | undefined; note?: string; todo?: boolean;
+  to?: string; onClick?: () => void; pressed?: boolean;
 }) {
-  return (
-    <Link to={to}
-      className="press-tile relative row-span-3 grid grid-rows-subgrid gap-y-1 rounded-lg bg-white px-3.5 py-3 ring-1 ring-inset ring-grey-200 hover:ring-grey-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange">
+  const warm = todo && n != null && n > 0;
+  const tile = cn(
+    "press-tile relative row-span-3 grid grid-rows-subgrid gap-y-1 rounded-lg px-3.5 py-3 text-left ring-1 ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange",
+    pressed ? "bg-white ring-ink-900" : warm ? "bg-brand-orange-50 ring-brand-orange-100 hover:ring-brand-orange" : "bg-white ring-grey-200 hover:ring-grey-400",
+  );
+  const body = (
+    <>
       <span className="flex items-center gap-2 pr-5 text-sm font-medium text-grey-600">
         <IconChip size={24}><Icon /></IconChip>{label}
-        <ChevronRight className="absolute right-3 top-3.5 size-4 text-grey-500" aria-hidden />
+        <ChevronRight className={cn("absolute right-3 top-3.5 size-4 text-grey-500", pressed && "rotate-90")} aria-hidden />
       </span>
       <span className={cn("text-xl font-semibold tabular", n == null ? "text-grey-500" : "text-ink-900")}>
         {n ?? "-"}
       </span>
-      <span className="text-xs font-medium text-brand-orange-700">{note}</span>
-    </Link>
+      {todo && n === 0
+        ? <span className="text-xs font-medium text-grey-500">Nothing to do</span>
+        : <span className="text-xs font-medium text-brand-orange-700">{note}</span>}
+    </>
+  );
+  return to
+    ? <Link to={to} className={tile}>{body}</Link>
+    : <button type="button" className={tile} onClick={onClick} aria-expanded={pressed}>{body}</button>;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   TO DO (the owner, 5 December): reception's daily work, each with its
+   count. Three lists open here, each row put right through the door that
+   already does it - front desk's Assign room, the booking's Confirm, the one
+   voucher's Send (and View, to print) - and the day's check-ins and
+   check-outs open Arrivals and Due out. Nothing is decided on this page.
+   ══════════════════════════════════════════════════════════════════ */
+type ListKey = keyof MyShift["todo"];
+
+const LISTS: Record<ListKey, { empty: string; what: string }> = {
+  toAssign: { empty: "Every arrival today and tomorrow has a room.", what: "Arriving today or tomorrow with no room" },
+  toConfirm: { empty: "No booking is waiting for the hotel.", what: "Waiting for the hotel to confirm" },
+  vouchers: { empty: "Every confirmed booking has had its voucher.", what: "Confirmed, still to arrive, no voucher sent" },
+};
+
+function Todo({ code, todo, checkIns, checkOuts, onChange }: {
+  code: string; todo: MyShift["todo"] | undefined;
+  checkIns: number | undefined; checkOuts: number | undefined; onChange: () => void;
+}) {
+  const [openList, setOpenList] = useState<ListKey | null>(null);
+  const [assigning, setAssigning] = useState<Stay | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const toggle = (k: ListKey) => setOpenList((o) => (o === k ? null : k));
+  const list = openList && todo ? todo[openList] : null;
+
+  const assign = async (b: TodoBooking) => {
+    setBusy(b.id);
+    const stay = await getStay(code, b.id).catch(() => null);
+    setBusy(null);
+    if (!stay) return toast.error("Could not open the booking", `${b.reference} could not be read. Try again.`);
+    setAssigning(stay);
+  };
+  const confirm = async (b: TodoBooking) => {
+    setBusy(b.id);
+    const r = await confirmWaiting(code, b.id);
+    setBusy(null);
+    if (!r.ok) return toast.error("Not confirmed", r.reason);
+    toast.success("Confirmed", `${b.reference}: the voucher can go now.`);
+    onChange();
+  };
+
+  return (
+    <Card className="col-span-12">
+      <CardHeader title="To do" />
+      <CardBody className="space-y-4">
+        <div className="grid grid-cols-2 grid-rows-[repeat(9,auto)] gap-x-2 gap-y-2 md:grid-cols-3 md:grid-rows-[repeat(6,auto)] xl:grid-cols-5 xl:grid-rows-[auto_auto_auto] xl:gap-y-0">
+          <Count todo icon={KeyRound} label="Rooms to assign" n={todo?.toAssign.count}
+            onClick={() => toggle("toAssign")} pressed={openList === "toAssign"} />
+          <Count todo icon={Check} label="Bookings to confirm" n={todo?.toConfirm.count}
+            onClick={() => toggle("toConfirm")} pressed={openList === "toConfirm"} />
+          <Count todo icon={Send} label="Vouchers not sent" n={todo?.vouchers.count}
+            onClick={() => toggle("vouchers")} pressed={openList === "vouchers"} />
+          <Count todo icon={LogIn} label="Check-ins due" n={checkIns} to={`/h/${code}/arrivals`} />
+          <Count todo icon={LogOut} label="Check-outs due" n={checkOuts} to={`/h/${code}/in-house/due-out`} />
+        </div>
+
+        {openList && list && (
+          <div className="border-t border-grey-100 pt-3">
+            <p className="text-sm text-grey-500">
+              {LISTS[openList].what}
+              {list.count > list.rows.length && ` · the first ${list.rows.length} of ${list.count}`}
+            </p>
+            {list.rows.length === 0 ? (
+              <p className="mt-2 text-sm text-grey-600">{LISTS[openList].empty}</p>
+            ) : (
+              <ul className="mt-1 divide-y divide-grey-200">
+                {list.rows.map((b) => (
+                  <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-ink-900">{b.guest ?? "-"}</p>
+                      <p className="text-xs text-grey-500 tabular">
+                        {b.reference} · {b.roomType ?? "-"} · {dateShort(b.checkIn)} → {dateShort(b.checkOut)}
+                      </p>
+                    </div>
+                    {openList === "toAssign" && (
+                      <Button variant="primary" loading={busy === b.id} onClick={() => void assign(b)}>
+                        <BedDouble className="size-4" /> Assign room
+                      </Button>
+                    )}
+                    {openList === "toConfirm" && (
+                      <Button variant="primary" loading={busy === b.id} onClick={() => void confirm(b)}>
+                        <Check className="size-4" /> Confirm
+                      </Button>
+                    )}
+                    {openList === "vouchers" && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="ghost"
+                          onClick={() => void viewVoucher(code, b.id)
+                            .then((r) => { if (!r.ok) toast.error("No voucher", r.reason); })}>
+                          <FileText className="size-4" /> View
+                        </Button>
+                        <Voucher hotelId={code} stayId={b.id} onSent={onChange} />
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </CardBody>
+      {/* Front desk's own flow, opened on this booking; it refreshes every read on success. */}
+      {assigning && (
+        <AssignRoomFlow hotelId={code} stay={assigning} open
+          onOpenChange={(o) => { if (!o) setAssigning(null); }} />
+      )}
+    </Card>
   );
 }
 

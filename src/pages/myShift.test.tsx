@@ -24,9 +24,17 @@ const audit = (cash: unknown[]) => ({
   checks: [{ id: "arrivals", label: "", detail: "", state: "attention", count: 3 }],
   canRun: { allowed: false, reason: "x", blockers: [{ id: "front-desk-drawer", reason: "A front-desk drawer is still open.", rooms: ["Das · opened 18:03"] }] },
 });
+const booking = (id: string, guest: string) => ({
+  id, reference: `FH-${id}`, guest, checkIn: "2026-12-04", checkOut: "2026-12-05", roomType: "Deluxe",
+});
 const mine = {
   businessDate: "2026-12-04", staffId: ME, shift: { starts: "07:00", ends: "15:00" },
   waiting: [{ amount: 2000, from: "Harshal", at: "04 Dec, 07:35" }], tills: [],
+  todo: {
+    toAssign: { count: 1, rows: [booking("a1", "Ravi Kumar")] },
+    toConfirm: { count: 1, rows: [booking("c1", "Meera Joshi")] },
+    vouchers: { count: 0, rows: [] },
+  },
   notes: [
     { id: "n1", body: "AC in 311", by: "Das", at: "04 Dec, 06:00", done: false, doneBy: null, doneAt: null },
     { id: "n2", body: "Wake-up 204", by: "Das", at: "03 Dec, 22:00", done: true, doneBy: "Harshal", doneAt: "04 Dec, 06:10" },
@@ -39,6 +47,10 @@ function show(cash: unknown[], sent: { url: string; body: unknown }[] = []) {
     if (url.includes("/my-shift")) return mine as never;
     if (url.includes("/night-audit")) return audit(cash) as never;
     if (url.includes("/house-now")) return { rooms: [], inHouse: 7, empty: 2 } as never;
+    if (url.endsWith("/stays/a1")) {
+      return { id: "a1", reference: "FH-a1", guest: "Ravi Kumar", guestId: "g1", roomType: "Deluxe",
+        arrival: "2026-12-04", departure: "2026-12-05", roomNumber: "", status: "due-in" } as never;
+    }
     return null as never;
   });
   render(
@@ -49,6 +61,12 @@ function show(cash: unknown[], sent: { url: string; body: unknown }[] = []) {
     </QueryClientProvider>,
   );
 }
+
+/* Both reads in: my shift's and the Night audit's. */
+const ready = async () => {
+  await screen.findByText("Your shift 07:00 - 15:00");
+  await screen.findByText("A front-desk drawer is still open.");
+};
 
 beforeEach(startSignedIn);
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -73,7 +91,38 @@ describe("My shift", () => {
     show([drawer({ opening: 2000, floatFrom: ["Harshal"], cashTaken: 1500, expected: 3500 })]);
     expect(await screen.findByText("Opening float, from Harshal")).toBeTruthy();
     expect(screen.getByText("₹3,500")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /End my shift/ }).getAttribute("href")).toBe("/h/5EL/cashiering");
+    expect(screen.getByText("You are holding")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Hand over/ }).getAttribute("href")).toBe("/h/5EL/cashiering");
+  });
+
+  it("To do: each job with its count, 0 as Nothing to do, and the day's check-ins to Arrivals", async () => {
+    show([]);
+    await ready();
+    const tile = (name: RegExp) => screen.getByRole("button", { name });
+    expect(tile(/Rooms to assign/).textContent).toContain("1");
+    expect(tile(/Vouchers not sent/).textContent).toContain("Nothing to do");
+    expect(screen.getByRole("link", { name: /Check-ins due/ }).getAttribute("href")).toBe("/h/5EL/arrivals");
+    expect(screen.getByRole("link", { name: /Check-ins due/ }).textContent).toContain("3");
+    /* Not read: a dash, never 0. */
+    expect(screen.getByRole("link", { name: /Check-outs due/ }).textContent).toContain("-");
+  });
+
+  it("To do: a waiting booking is confirmed through the booking's own door", async () => {
+    const sent: { url: string; body: unknown }[] = [];
+    show([], sent);
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: /Bookings to confirm/ }));
+    expect(screen.getByText("Meera Joshi")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Confirm$/ }));
+    await waitFor(() => expect(sent.map((s) => s.url)).toContain("/api/hotels/5EL/stays/c1/confirm"));
+  });
+
+  it("To do: a room is assigned in place, in front desk's own Assign room", async () => {
+    show([]);
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: /Rooms to assign/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Assign room/ }));
+    expect(await screen.findByText("Assign a room · Ravi Kumar")).toBeTruthy();
   });
 
   it("writes a note and marks one done", async () => {

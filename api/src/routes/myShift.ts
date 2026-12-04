@@ -31,6 +31,7 @@ export const myShift = new Hono<{ Variables: { subject: string } }>();
 const refuse = (reason: string) => ({ ok: false as const, reason });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOTE_MAX = 500;
+const TODO_ROWS = 50;
 
 async function hotelIdFor(client: Client, code: string) {
   const { rows } = await client.query<{ id: string }>(
@@ -91,9 +92,58 @@ myShift.get("/:code/my-shift", async (c) => {
         order by n.done_at is not null, coalesce(n.done_at, n.created_at) desc`,
       [hotelId]);
 
+    /* THE DESK'S TO DO (the owner, 5 December): three lists, read only. Each
+       is put right through its own door - front desk's Assign room, the
+       booking's confirm (reservations/desk.ts), the one voucher (guest
+       messaging) - never here. `total` is the whole count; the rows stop at
+       TODO_ROWS. */
+    const todo = async (where: string) => {
+      const { rows } = await client.query<{
+        id: string; reference: string; guest: string | null; check_in: string; check_out: string;
+        room_type: string | null; total: number;
+      }>(
+        `select r.id::text, r.reference, g.full_name as guest,
+                r.check_in::text, r.check_out::text, rt.name as room_type,
+                count(*) over ()::int as total
+           from reservations r
+           left join guests g on g.id = r.guest_id
+           left join room_types rt on rt.id = r.room_type_id
+          where r.hotel_id = $1 and ${where}
+          order by r.check_in, r.reference
+          limit ${TODO_ROWS}`,
+        [hotelId, businessDate]);
+      return {
+        count: rows[0]?.total ?? 0,
+        rows: rows.map((r) => ({
+          id: r.id, reference: r.reference, guest: r.guest,
+          checkIn: r.check_in, checkOut: r.check_out, roomType: r.room_type,
+        })),
+      };
+    };
+    /* Today's and tomorrow's arrivals with no room held: the stays read's own
+       rule for a confirmed booking (front-desk/stays.ts, FD-17). */
+    const toAssign = await todo(
+      `r.status = 'confirmed' and r.check_in between $2::date and $2::date + 1
+       and not exists (select 1 from room_assignments ra
+                        where ra.reservation_id = r.id and ra.released_at is null)`);
+    /* Waiting for the hotel, not yet over; the Manager report's 'tentative'. */
+    const toConfirm = await todo(`r.status = 'tentative' and r.check_out >= $2::date`);
+    /* Confirmed, still to arrive, and no voucher gone either way for its
+       booking - a group's is one, about its lead (D22-41, as 289 counts it). */
+    const vouchers = await todo(
+      `r.status = 'confirmed' and r.check_in >= $2::date
+       and r.id = coalesce(app.group_lead(r.group_id), r.id)
+       and not exists (
+         select 1 from messages_sent m
+           join reservations x on x.hotel_id = m.hotel_id and x.id::text = m.about_id
+          where m.hotel_id = r.hotel_id and m.about_kind = 'reservation'
+            and m.kind in ('booking-confirmation', 'booking-voucher') and m.status = 'sent'
+            and coalesce(x.group_id, x.id) = coalesce(r.group_id, r.id))`);
+
     return {
       businessDate,
       staffId: session.staffId,
+      todo: { toAssign, toConfirm, vouchers },
       shift: shift ?? null,
       waiting: waiting.map((w) => ({ amount: Number(w.amount), from: w.from_name, at: w.at })),
       tills,

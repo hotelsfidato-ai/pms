@@ -17,9 +17,25 @@ export interface ShiftNote {
   doneAt: string | null;
 }
 
+/** One booking on the desk's To do. */
+export interface TodoBooking {
+  id: string;
+  reference: string;
+  guest: string | null;
+  checkIn: string;
+  checkOut: string;
+  roomType: string | null;
+}
+
+/** `count` is the whole list; `rows` stop at 50. */
+export interface TodoList { count: number; rows: TodoBooking[] }
+
 export interface MyShift {
   businessDate: string;
   staffId: string;
+  /** The desk's To do (the owner, 5 December): arrivals today and tomorrow
+      with no room, bookings waiting for the hotel, vouchers not sent. */
+  todo: { toAssign: TodoList; toConfirm: TodoList; vouchers: TodoList };
   /** This person's shift at this hotel, HH:MM; null when none is set (294). */
   shift: { starts: string; ends: string } | null;
   /** Floats handed to this person by name, not yet taken up by a drawer. */
