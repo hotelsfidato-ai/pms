@@ -48,11 +48,11 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
-> **4 December, 15:35: THE ONE LAUNCH IS RELEASE r36 = bcb3b9f2. It replaces r33, r34 and r35; nothing of those went live.**
+> **4 December, 22:30: THE ONE LAUNCH IS RELEASE r36 = bcb3b9f2. It replaces r33, r34 and r35; nothing of those went live.**
 > - Live: release 29 (e663845e). r36 holds releases 30-32, Bill to company three ways (292), the registration card, and
 >   today's work: drawers left open (293), shift times (294), My shift (295), each hotel's legal name (296).
 > - `release/r36`, copy `.claude/worktrees/release-r36`, website `index-pr478qTS.js`.
-> - Gates green, run 2 (14:58-15:31): web 284/1,947, API 284/3,553, db 2,119 on 296, replay, PG16, restore, to minute.
+> - Gates green, run 2 (20:28-21:01 IST): web 284/1,947, API 284/3,553, db 2,119 on 296, replay, PG16, restore, to minute.
 >   Run 1 was red on one Night audit test that timed out under load (20 s); no code changed between the runs.
 > - Steps: `.local/LAUNCH-ALL-r36.md`, sent to the owner. The LAUNCH-30-32-with-BTC, LAUNCH-34 and LAUNCH-35 files say
 >   SUPERSEDED.

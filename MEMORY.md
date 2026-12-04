@@ -6561,6 +6561,18 @@ copy will see of theirs.**
 
 ---
 
+### 497 · MINE: I told the owner UTC times as Indian times, a second time (4 December)
+
+**What happened.** I read the time with Git Bash's `date` and from the gate run id (`145838` = 14:58:38). On this PC
+both are UTC. I told the owner "checks finish about 15:45", wrote "15:35" in HANDOVER and "14:58–15:31" in the launch
+file. The real time was 20:28–21:01 IST; the owner was reading a clock five and a half hours ahead of mine.
+
+**Why it matters.** The launch rule is about the hotel's clock: not during the Night audit, not at a drawer count.
+A wrong hour sends the owner into the launch at the wrong moment.
+
+**The rule.** The time of day comes from PowerShell `Get-Date` (it shows `+05:30`) or the server's
+`now() at time zone 'Asia/Kolkata'`. Never from Git Bash `date`, never from a run id.
+
 ### 496 · A helper's lane passed its own tests and failed a whole-source rule test in the gates (4 December)
 
 Lane shifts (69c2d77d) added `to_char(sh.shift_start, 'HH24:MI')` in `admin.ts`. The helper ran only the test files
