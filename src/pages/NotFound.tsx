@@ -28,7 +28,7 @@ export default function NotFoundPage() {
   useDocumentTitle("Page not found");
 
   /* The same first screen as signing in lands on (App.tsx). */
-  const chosen = homePath(scope?.homeScreen, code);
+  const chosen = homePath(scope?.homeScreen, code, role);
   const home = chosen !== "/" ? chosen : (code ? workingHomeFor(role, code) : null) ?? "/";
 
   return (

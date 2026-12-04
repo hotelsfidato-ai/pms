@@ -5772,8 +5772,8 @@ begin
   perform set_config('app.user_id', clerk::text, true);
 
   -- ---------- the first screen ----------
-  perform test.ok('first screen','nobody set it: the Dashboard, grouped by type',
-    (select home_screen from app.my_preferences()) = 'dashboard'
+  perform test.ok('first screen','nobody set it: My shift for reception (295), grouped by type',
+    (select home_screen from app.my_preferences()) = 'my-shift'
     and (select room_grouping from app.my_preferences()) = 'type');
 
   perform app.set_my_preferences('calendar', 'floor');

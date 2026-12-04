@@ -155,6 +155,10 @@ const PAYMENT = grant("payment", "create", "Taking a payment");
 const COMPANY_PAYMENT = grant("payment", "create", "Recording a company's payment");
 const COMPANY_PAYMENT_REVERSE = grant("payment", "edit", "Reversing a company's payment");
 const DRAWER = grant("payment", "create", "Running the cashier's drawer");
+/* My shift (the owner, 4 December): reception, the hotel manager, the GM and
+   the owner - and an administrator. Exactly who may make a booking, which is
+   also the menu's test for the page (navigation.ts), so the two agree. */
+const MY_SHIFT_NOTE = grant("reservation", "create", "Writing a handover note");
 
 /* Rooms on the floor: `inventory`, which reception and housekeeping hold. */
 const ROOM_STATE = grant("inventory", "edit", "Changing a room's status");
@@ -377,6 +381,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/cashier-shift/movements/:id/photo`]: DRAWER,
   [`POST ${H}/cashier-shift/count`]: DRAWER,
   [`POST ${H}/cashier-shift/close`]: DRAWER,
+  [`POST ${H}/my-shift/notes`]: MY_SHIFT_NOTE,
+  [`POST ${H}/my-shift/notes/:id/done`]: MY_SHIFT_NOTE,
   /* Cash deposits (D27-191): record, reverse and explain - the owner, an
      administrator and the GM; verify - the owner and the accountant. No grant
      in the matrix is exactly either, so the route asks. */
@@ -1038,6 +1044,8 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/pos/outlets`]: see(["payment", "invoice", "setting"], "the restaurant's outlets", ["pos", "bar"]),
   [`GET ${H}/payments`]: MONEY,
   [`GET ${H}/cashier-shift`]: MONEY,
+  /* My shift: the same five as its notes (MY_SHIFT_NOTE). */
+  [`GET ${H}/my-shift`]: grant("reservation", "create", "Opening My shift"),
   /* D27-191: the owner, an administrator, the GM, the accountant and the Viewer. */
   [`GET ${H}/cash-deposits`]: own("finance/deposits.ts: owner, admin, GM, accountant, viewer"),
   /* What companies paid: whoever reads Company accounts (D27-145, `invoice`). */

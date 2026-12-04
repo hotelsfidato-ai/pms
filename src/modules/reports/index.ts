@@ -15,3 +15,5 @@ export type { ExportColumn, ExportFacts } from "./data/listExport";
 /* The real hotels a person may ask a group question of, by role (D27-383
    item 6): the inventory service's Group rate change offers the same. */
 export { hotelsWhere, useHotelsWhere } from "./groupHotels";
+/* My shift (the owner, 4 December): what the departures still owe, as the Dashboard reads it. */
+export { getDueOut } from "./data/dueOut";

@@ -53,6 +53,9 @@ export interface AuditBlocker {
     nobody counted is null, shown as a dash. The till is never in here. */
 export interface CashDrawer {
   id: string;
+  /** Whose drawer: My shift tells the reader's own from the others'.
+      Optional to the reader: a server before it does not send it. */
+  staffId?: string;
   person: string | null;
   openedAt: string;
   closedAt: string | null;

@@ -13,6 +13,7 @@ import { homePath } from "@/lib/homeScreen";
 import { workingHomeFor } from "@/components/app/navigation";
 import { PropertyScope, PropertyIndex } from "@/components/app/PropertyScope";
 import ApprovalsPage from "@/pages/Approvals";
+import MyShiftPage from "@/pages/MyShift";
 import { RequireAccess } from "@/components/app/RequireAccess";
 import { reCheckMoney } from "@/lib/freshness";
 import { NotificationsPage } from "@/pages/Notifications";
@@ -208,7 +209,7 @@ function RequireSession() {
     const code = uiHotel
       ?? hotels.find((h) => h.id === sessionHotelId)?.code
       ?? null;
-    const to = homePath(scope?.homeScreen, code);
+    const to = homePath(scope?.homeScreen, code, role);
     if (to !== "/") return <Navigate to={to} replace />;
     /* Housekeeping, the kitchen, the restaurant floor and the stores have no
        Dashboard in their menu (owner, 15 September) — it carries revenue,
@@ -313,6 +314,16 @@ const routeTree = createRoutesFromElements(
           element={
             <RequireAccess path="/h/:code/approvals" resource="notification">
               <PropertyScope /><ApprovalsPage />
+            </RequireAccess>
+          }
+        />
+        {/* My shift (the owner, 4 December): the desk's start and handover of
+            a shift. Core: it reads finance, the night audit and the desk. */}
+        <Route
+          path="/h/:code/my-shift"
+          element={
+            <RequireAccess path="/h/:code/my-shift" resource="reservation">
+              <PropertyScope /><MyShiftPage />
             </RequireAccess>
           }
         />

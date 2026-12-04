@@ -49,6 +49,7 @@ import {
   startListening, stopListening, watcherCount, isListening,
 } from "./realtime.ts";
 import { approvals } from "./routes/approvals.ts";
+import { myShift } from "./routes/myShift.ts";
 import { places } from "./routes/places.ts";
 import { reportFiles } from "./routes/reportFiles.ts";
 import { guestDoor, guestLinks } from "./routes/guestDoor.ts";
@@ -312,6 +313,9 @@ app.route("/api/hotels", notifications);
    inherits the same subject middleware and the same CORS list. */
 app.route("/api/hotels", live);
 app.route("/api/hotels", approvals);
+/* My shift (the owner, 4 December): reads finance, the night audit and the
+   desk, owns only the handover notes (295). */
+app.route("/api/hotels", myShift);
 /* Places and suppliers: shared by the Store, equipment and purchasing. */
 app.route("/api/hotels", places);
 /* Reports as PDF, .xlsx and CSV, made on the server (D17-31, D17-32). */

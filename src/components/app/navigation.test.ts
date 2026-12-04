@@ -120,7 +120,8 @@ describe("each person's menu", () => {
        seven groups: Home, Rooms, Bookings, Guests, Cashiering, Housekeeping. */
     const core = [
       /* Notifications rides in Home now (it sat last, in System). */
-      "Dashboard", "Notifications",
+      /* My shift at the top (the owner, 4 December). */
+      "My shift", "Dashboard", "Notifications",
       "Rooms", "Calendar",
       /* First in Bookings since 25 November (UXF-17, D27-400). */
       "New booking", "All bookings",
@@ -503,7 +504,7 @@ describe("the five places", () => {
     const items = Object.fromEntries(sidebarFor("owner", "5EL", ALL_ON, "front")
       .map((s) => [s.label, s.items.map((i) => i.label)]));
     expect(items).toEqual({
-      "Home": ["Dashboard", "Approvals", "Notifications"],
+      "Home": ["My shift", "Dashboard", "Approvals", "Notifications"],
       "Rooms and calendar": ["Rooms", "Calendar"],
       "Bookings": ["New booking", "All bookings", "Arrivals", "In house", "Walk-ins", "Groups", "CRS bookings", "Waitlist"],
       "Guests": ["Guests", "Guest requests", "Lost property", "Online check-in", "Guest messages"],
