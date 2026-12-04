@@ -50,6 +50,29 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-04 · Viman Nagar's drawer, its prevention, My shift, each hotel's legal name: one launch (release 36)
+
+**Asked for:** unblock Viman Nagar's Night audit (one ₹2,000 counted twice), an incident report and prevention; a
+simple staff page on the home screen for Reception and the Hotel Manager; invoices per hotel as its own entity,
+never touching tax invoices already issued; one launch for everything pending.
+
+**Shipped**
+- The live correction, written here and run by the owner: `.local/fix-FXVM-drawers-4dec.sql`; the incident in
+  `docs/incidents/2026-12-04-viman-nagar-drawer-left-open.md`.
+- 293: no hand open over another's drawer; Close for them with a reason; the Night audit's Cash card.
+- 294: shift times per person per hotel, bell reminders, no float into an earlier day's open drawer.
+- 295: My shift (`/h/:code/my-shift`, `api/src/routes/myShift.ts`), handover notes, first screen for Reception and HM.
+- 296: `hotels.legal_name`, frozen on each invoice at issue; no backfill, issued invoices untouched.
+- Night audit shows a colleague's name, not "somebody" (`app.hotel_people`).
+- `release/r36` at bcb3b9f2; `.local/LAUNCH-ALL-r36.md` sent; the three older launch files superseded.
+
+**Checked**
+- Gates run 2 green on bcb3b9f2: web 284/1,947, API 284/3,553, db 2,119 on 296, replay, PG16, restore, to minute.
+- Run 1 red: one Night audit test timed out at 20 s under load; it passed alone and in run 2.
+
+**Left**
+- The owner's launch, then Part S. Picture retake; lazy() routes; the hanging dev API; one locked helper copy.
+
 ## 2026-12-03 · Bill to company three ways, in the 30-32 launch; the registration card like eZee's (release 34)
 
 **Asked for:**
