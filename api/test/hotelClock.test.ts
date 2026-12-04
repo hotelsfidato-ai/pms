@@ -87,7 +87,7 @@ describe("a clock time is the hotel's (MEMORY 428)", () => {
     walk(root);
     /* A time of day kept as a time (a check-in hour), or a moment printed
        with its own offset (OF), carries no zone to lose. */
-    const timeOfDay = /check_in_time|check_out_time|night_audit_opens_at|expected_arrival/;
+    const timeOfDay = /check_in_time|check_out_time|night_audit_opens_at|expected_arrival|shift_start|shift_end/;
     const bare: string[] = [];
     for (const f of files) {
       readFileSync(f, "utf8").split("\n").forEach((line, i) => {
