@@ -6561,6 +6561,18 @@ copy will see of theirs.**
 
 ---
 
+### 496 · A helper's lane passed its own tests and failed a whole-source rule test in the gates (4 December)
+
+Lane shifts (69c2d77d) added `to_char(sh.shift_start, 'HH24:MI')` in `admin.ts`. The helper ran only the test files
+it touched, so `api/test/hotelClock.test.ts`, which scans ALL of `api/src` for a clock time formatted without the
+hotel's zone, first saw it in release/r35's full run: 1 failed of 3,539. Not a bug (a `time` column has no zone);
+the rule's time-of-day list gained `shift_start|shift_end`. Cost: a second full gate run, about an hour.
+**The rule:** a helper brief says: besides the files you touch, run the whole-source rule tests
+(`api/test/hotelClock.test.ts` and any test that walks `src/`; `grep -l "readdirSync" api/test src -r`) before
+reporting done.
+
+---
+
 ### 495 · The website build refused the launch: the app bundle passed the 3 MiB offline-cache ceiling (3 December)
 
 After the release/r33 gates went green (627a0e48), `release.mjs` refused the website build. Workbox would not
