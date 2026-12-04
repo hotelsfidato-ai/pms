@@ -6338,7 +6338,7 @@ figure.shot.phone img { max-width: 72mm; }
       <li><b>A name already in the Store is not added twice.</b> Adding it again changes that item: its unit, where it belongs and its Main store level. Only those who may correct counts can do that.</li>
       <li>Zero is not “no warning”. Zero means warn me when it has run out, which is too late.</li>
       <li>The kitchen manager adds items without a level. Levels are set by those who correct counts (A9.7).</li>
-      <li><span class="ui">Import</span> adds a list of items from a file.</li>
+      <li><span class="ui">Import</span> adds a list of items from an Excel or CSV file, started from its template (Settings, Import data, A17.2). The list shows each category, then its sub-categories.</li>
     </ul>
   </div>
 
@@ -11318,7 +11318,7 @@ figure.shot.phone img { max-width: 72mm; }
   <table>
     <thead><tr><th style="width:20%">Group</th><th>Pages</th><th style="width:12%">Section</th></tr></thead>
     <tbody>
-      <tr><td>Property</td><td><span class="ui">Profile</span>, <span class="ui">Set up this hotel</span>, <span class="ui">Backfill data</span>, <span class="ui">Bring in old data</span>, <span class="ui">Logo and photos</span>, <span class="ui">Highlights</span>, <span class="ui">Amenities</span>, <span class="ui">Cancellation terms</span> (A2), <span class="ui">Group</span>, <span class="ui">Policies</span>, <span class="ui">Online check-in</span>, <span class="ui">Documents</span></td><td>A17.2 to A17.4</td></tr>
+      <tr><td>Property</td><td><span class="ui">Profile</span>, <span class="ui">Set up this hotel</span>, <span class="ui">Backfill data</span>, <span class="ui">Bring in old data</span>, <span class="ui">Import data</span>, <span class="ui">Logo and photos</span>, <span class="ui">Highlights</span>, <span class="ui">Amenities</span>, <span class="ui">Cancellation terms</span> (A2), <span class="ui">Group</span>, <span class="ui">Policies</span>, <span class="ui">Online check-in</span>, <span class="ui">Documents</span></td><td>A17.2 to A17.4</td></tr>
       <tr><td>Rooms</td><td><span class="ui">Room types</span></td><td>A17.5</td></tr>
       <tr><td>Rates and tax</td><td><span class="ui">Rates</span> (A15), <span class="ui">Rate plans</span>, <span class="ui">Meal plans</span>, <span class="ui">Taxes</span></td><td>A17.6, A17.7</td></tr>
       <tr><td>Money</td><td><span class="ui">Bank details</span>, <span class="ui">Payment methods</span>, <span class="ui">Extra charges</span>, <span class="ui">Room discounts</span>, <span class="ui">Commission</span>, <span class="ui">Pickup and drop</span>, <span class="ui">Petty cash</span></td><td>A17.8, A17.9</td></tr>
@@ -11678,6 +11678,40 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="box why">
     <h4>Why it works this way</h4>
     <p>Bringing in an old system's guests and bookings is the owner's approved list, item 7 (<span class="d">D27-383</span>); past stays as history only, and no money of the past in the live books, as Backfill data (<span class="d">D27-398</span>). No default prices: a rate not in the file is a dash. An Aadhaar is kept as its last four only (UIDAI's rules on storing an Aadhaar number; D25-37). Where the owner did not say (keep, merge or skip; the notes for the company, GSTIN and ID; the advance on its own day and only from before the first day; who may): <span class="d">D27-396</span>. No voucher unless the import's tick says so: the master's decision, under <span class="d">D27-396</span>.</p>
+  </div>
+
+  <h3>Import data: the standard templates</h3>
+  <p>A hotel's lists come in from Excel, one standard template for each kind, filled in before it is uploaded. <span class="ui">Import data</span> is in the Property group of the Settings menu, after <span class="ui">Bring in old data</span>, for everyone who opens Settings. Each kind is a line with <span class="ui">Download template</span> and <span class="ui">Import</span>, in the order a hotel brings them in:</p>
+  <table>
+    <thead><tr><th style="width:22%">Kind</th><th>The template's columns (* must be filled)</th><th style="width:24%">Who may import it</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">Suppliers</span></td><td>Name*, Contact person, Phone, Email, GSTIN, Address, Note. A supplier already here by that name is updated.</td><td>The owner, an Admin, the GM, the hotel manager, the Inventory Manager</td></tr>
+      <tr><td><span class="ui">Inventory items</span></td><td>Item code, Item*, Category, Sub-category, Unit*, Store, Par level, Warn below, Default cost, GST %, HSN, Supplier, Crockery. The Store list shows each category, then its sub-categories, in order (A9).</td><td>As adding an item in the Store; changing an item already there, or a level, as correcting the Store</td></tr>
+      <tr><td><span class="ui">Opening stock</span></td><td>Item*, Store*, Quantity*, Unit cost, Date, Expiry. Each row is a delivery marked <span class="msg">Opening stock</span>, on the day it was counted (never after the business date), undone from the item's history like any delivery.</td><td>As receiving in the Store</td></tr>
+      <tr><td><span class="ui">Menu</span></td><td>Section*, Dish*, Variation, Price*, Tax heading, GST %, Veg, Short code, Add-on groups, Kitchen station (the KOT the section prints on), Course (1 to 9). The same import as Import on the Menu screen (A8).</td><td>Whoever may change the menu</td></tr>
+      <tr><td><span class="ui">Guests</span>, <span class="ui">Bookings and past stays</span></td><td>The columns of Bring in old data (above), and for a past stay its Amount, Nights and Status, kept as history only: never a bill, revenue or tax. <span class="ui">Bring in</span> opens Bring in old data, where Undo is.</td><td>The owner and an Admin</td></tr>
+    </tbody>
+  </table>
+
+  <h4>To import a kind</h4>
+  <ol class="steps">
+    <li>Tap <span class="ui">Download template</span> on its line. An Excel file comes down: the first sheet has the headings and one example row, whose first cell starts <span class="msg">Example:</span> and which is never imported; the second sheet, <span class="ui">Instructions</span>, says what goes in each column.</li>
+    <li>Fill in one row for each thing, under the headings. Leave a cell blank when you do not know it: a blank cost is a dash, never 0. Write dates as 30/11/2026. Save it as Excel (.xlsx) or CSV.</li>
+    <li>Tap <span class="ui">Import</span> and choose the file. It is checked at once and nothing is saved: every row is listed as new, updated, or <span class="ui">Will not land</span> with its line in the file and the reason.</li>
+    <li>Correct the rows that will not land and choose the file again, or tap <span class="ui">Import</span> with the number of rows to save the rest.</li>
+  </ol>
+
+  <div class="box watch">
+    <h4>Watch out</h4>
+    <ul>
+      <li>Bring the suppliers in before the items that name them, and the items before their opening stock: a row naming a supplier, store or item that is not there yet will not land.</li>
+      <li>A cost of 0 is refused: leave it blank when it is not known. A store's opening stock of an item comes in once; to bring it in again, undo the first in the item's history.</li>
+      <li>The same template files are in <span class="ui">docs/templates</span> for filling in offline.</li>
+    </ul>
+  </div>
+  <div class="box why">
+    <h4>Why it works this way</h4>
+    <p>A standard template per kind, filled in Excel before it is uploaded: the owner, 5 December 2026. The template is made by the same code that reads the file, so the two cannot disagree. No default prices: a missing figure is a dash, never a zero.</p>
   </div>
 
   <h3>To change the hotel's details</h3>
@@ -12620,6 +12654,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>See what a new hotel still needs</td><td>Property › Profile: the yellow checklist</td><td>A17.2</td></tr>
       <tr><td>Take a new hotel to its first booking</td><td>Property › Set up this hotel</td><td>A17.2</td></tr>
       <tr><td>Bring in an old system's guests and bookings</td><td>Property › Bring in old data, Choose the file</td><td>A17.2</td></tr>
+      <tr><td>Bring in suppliers, items, opening stock or the menu from Excel</td><td>Property › Import data, Download template, then Import</td><td>A17.2</td></tr>
       <tr><td>Fix the address, GSTIN or phone</td><td>Property › Profile, Edit</td><td>A17.2</td></tr>
       <tr><td>Put the logo on the bills</td><td>Property › Logo and photos, Upload</td><td>A17.3</td></tr>
       <tr><td>Say what the hotel has</td><td>Property › Amenities: switch it on</td><td>A17.3</td></tr>

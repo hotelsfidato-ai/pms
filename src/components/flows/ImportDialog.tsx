@@ -10,7 +10,31 @@ import {
 import {
   downloadTemplate, parseCsv, fileProblem, type ImportSpec,
 } from "@/lib/importSpec";
-import { type ImportReport } from "@/data/repositories";
+import {
+  type ImportReport, type ImportKind, downloadImportTemplate, importFileOf, importFromFile,
+} from "@/data/repositories";
+
+/** A kind whose file the SERVER reads (the owner, 5 December): Excel or
+    CSV, its template an .xlsx made on the server. */
+export type ServerImport = {
+  hotelId: string;
+  kind: Exclude<ImportKind, "guests" | "bookings">;
+  /** What one row is, in the plural. */
+  what: string;
+};
+
+type Source =
+  | { spec: ImportSpec; load: (rows: Record<string, string>[], dryRun: boolean) => Promise<ImportReport>; server?: undefined }
+  | { server: ServerImport; spec?: undefined; load?: undefined };
+
+/** What is wrong with a file before the server sees it, or null. */
+function serverFileProblem(file: File): string | null {
+  const name = file.name.toLowerCase();
+  if (name.endsWith(".xls")) return "That is an old Excel file (.xls). Open it and save it as .xlsx or CSV.";
+  if (!/\.(xlsx|csv|txt)$/.test(name)) return `"${file.name}" is not an Excel (.xlsx) or CSV file.`;
+  if (file.size > 5_000_000) return "That file is over 5 MB. Split it into smaller files.";
+  return null;
+}
 
 /* ══════════════════════════════════════════════════════════════════
    A FILE, LOOKED AT BEFORE IT LANDS
@@ -35,22 +59,23 @@ import { type ImportReport } from "@/data/repositories";
    ══════════════════════════════════════════════════════════════════ */
 
 export function ImportDialog({
-  spec, load, open, onOpenChange, onImported,
-}: {
-  spec: ImportSpec;
+  spec, load, server, open, onOpenChange, onImported,
+}: Source & {
   /* The importer is passed IN. Three things are imported here -- a
      menu, room types, rooms -- and they differ only in which endpoint
      they post to. A dialog that knew one of them would have become
-     three dialogs, and the second one would have drifted. */
-  load: (rows: Record<string, string>[], dryRun: boolean) => Promise<ImportReport>;
+     three dialogs, and the second one would have drifted. `server`
+     instead: the file goes to the server as it is, Excel or CSV. */
   open: boolean;
   onOpenChange: (o: boolean) => void;
   onImported: () => void;
 }) {
   const qc = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
+  const what = server ? server.what : spec.what;
 
-  const [rows, setRows] = useState<Record<string, string>[] | null>(null);
+  /** The same file, checked (true) or imported (false). */
+  const [send, setSend] = useState<((dryRun: boolean) => Promise<ImportReport>) | null>(null);
   const [fileName, setFileName] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
@@ -58,14 +83,37 @@ export function ImportDialog({
   const [busy, setBusy] = useState(false);
 
   const reset = () => {
-    setRows(null); setFileName(""); setProblem(null);
+    setSend(null); setFileName(""); setProblem(null);
     setReport(null); setApplied(false);
     if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const check = async (go: (dryRun: boolean) => Promise<ImportReport>) => {
+    setSend(() => go);
+    setBusy(true);
+    const dry = await go(true);
+    setBusy(false);
+    if (!dry.ok) { setProblem(dry.reason ?? "That file could not be read."); return; }
+    setReport(dry);
+    return dry;
   };
 
   const choose = async (file: File) => {
     reset();
     setFileName(file.name);
+
+    if (server) {
+      const bad = serverFileProblem(file);
+      if (bad) { setProblem(bad); return; }
+      const upload = await importFileOf(file);
+      const dry = await check((dryRun) => importFromFile(server.hotelId, server.kind, upload, dryRun));
+      /* Unknown headings are said, never refused (as below). */
+      if (dry?.unknown?.length) {
+        setProblem(`Ignoring ${dry.unknown.length === 1 ? "a column" : "columns"} this does not use: `
+          + `${dry.unknown.join(", ")}. If one was meant to be a heading of the template, check its spelling.`);
+      }
+      return;
+    }
 
     /* The wrong FILE is far commoner than a wrong row, and it fails
        silently otherwise — an .xlsx read as text is binary noise, and
@@ -87,8 +135,6 @@ export function ImportDialog({
       return;
     }
 
-    setRows(parsed.rows);
-
     /* Unknown columns are NOT an error. Somebody's own spreadsheet
        carries a supplier column and a note to themselves, and refusing
        the file over them would be officious. Said out loud, though, so
@@ -100,17 +146,13 @@ export function ImportDialog({
         + "If one of those was meant to be a heading above, check its spelling.");
     }
 
-    setBusy(true);
-    const dry = await load(parsed.rows, true);
-    setBusy(false);
-    if (!dry.ok) { setProblem(dry.reason ?? "That file could not be read."); return; }
-    setReport(dry);
+    await check((dryRun) => load(parsed.rows, dryRun));
   };
 
   const apply = async () => {
-    if (!rows || busy) return;
+    if (!send || busy) return;
     setBusy(true);
-    const done = await load(rows, false);
+    const done = await send(false);
     setBusy(false);
     if (!done.ok) return toast.error("Not imported", done.reason);
 
@@ -118,7 +160,7 @@ export function ImportDialog({
     setApplied(true);
     void qc.invalidateQueries();
     toast.success(
-      `${done.creates + done.updates} ${spec.what} imported`,
+      `${done.creates + done.updates} ${what} imported`,
       done.rejected > 0
         ? `${done.rejected} rows were rejected and are listed - fix them and send the file again.`
         : "Nothing was rejected.");
@@ -131,13 +173,15 @@ export function ImportDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); onOpenChange(o); }}>
       <DialogContent
-        title={`Import ${spec.what}`}
+        title={`Import ${what}`}
         description={
           applied
             ? "Done. What happened is below."
             : report
               ? "Nothing has been saved yet. This is what would happen."
-              : "A spreadsheet, saved as CSV. Start from the template."
+              : server
+                ? "An Excel or CSV file. Start from the template."
+                : "A spreadsheet, saved as CSV. Start from the template."
         }
         footer={
           applied ? (
@@ -164,12 +208,20 @@ export function ImportDialog({
             <div className="rounded-md border border-grey-200 bg-grey-50 p-3">
               <p className="text-base text-ink-900">Start from the template</p>
               <p className="text-sm text-grey-600 mt-0.5 leading-relaxed">
-                It carries the headers this reads, a note under each saying
-                what belongs in it, and a few worked rows. Delete the
-                examples, put your own in, and save it as CSV.
+                {server
+                  ? "An Excel file with the headings this reads, one example row, which is "
+                    + "never imported, and an Instructions sheet saying what belongs in each column. "
+                    + "Fill in your rows and save it."
+                  : "It carries the headers this reads, a note under each saying what belongs "
+                    + "in it, and a few worked rows. Delete the examples, put your own in, and "
+                    + "save it as CSV."}
               </p>
               <Button variant="secondary" className="h-11 mt-2"
-                      onClick={() => downloadTemplate(spec)}>
+                      onClick={() => {
+                        if (!server) return downloadTemplate(spec);
+                        downloadImportTemplate(server.hotelId, server.kind)
+                          .catch((e: unknown) => setProblem(e instanceof Error ? e.message : "The template did not download."));
+                      }}>
                 <Download className="size-4" /> Download the template
               </Button>
             </div>
@@ -181,7 +233,7 @@ export function ImportDialog({
               <input
                 ref={fileRef}
                 type="file"
-                accept=".csv,.txt,text/csv"
+                accept={server ? ".xlsx,.csv,.txt" : ".csv,.txt,text/csv"}
                 className="sr-only"
                 id="import-file"
                 onChange={(e) => {
@@ -198,7 +250,7 @@ export function ImportDialog({
               >
                 <Upload className="size-4 text-grey-400" />
                 <span className="text-base text-ink-900">
-                  {fileName || "Choose a CSV file"}
+                  {fileName || (server ? "Choose the Excel or CSV file" : "Choose a CSV file")}
                 </span>
               </label>
             </div>

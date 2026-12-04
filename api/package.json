@@ -20,6 +20,7 @@
     "pos:outlet": "node --experimental-strip-types scripts/pos-outlet.ts",
     "preflight": "node --experimental-strip-types scripts/preflight.ts",
     "link-staff": "node --experimental-strip-types scripts/link-staff.ts",
+    "templates": "tsx scripts/import-templates.ts",
     "test:only": "vitest run"
   },
   "dependencies": {

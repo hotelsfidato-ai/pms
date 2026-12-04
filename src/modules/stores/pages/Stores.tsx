@@ -19,12 +19,11 @@ import {
 } from "@/components/ui";
 import {
   getStore, getStockHistory, addStockItem, recordStockMovement, moveStock,
-  reverseStockMovement, importStockItems, setStockItem, saveStockCount, setExpiryWarning,
+  reverseStockMovement, setStockItem, saveStockCount, setExpiryWarning,
   type StockItem, type StockKind, type StockMovement, type MovementKind, type StoreSummary,
   type CountLine,
 } from "@/modules/stores/data/stores";
 import { ImportDialog } from "@/components/flows/ImportDialog";
-import { STOCK_SPEC } from "@/lib/importSpec";
 import { StoreTiles } from "@/modules/stores/components/StoreTiles";
 import { TILES, inTile, isTile, type Tile } from "@/modules/stores/lib/tiles";
 import { STOCK_REPORT_LINKS, mayReadStockReports, ExportButtons, type ExportColumn } from "@/modules/reports";
@@ -283,8 +282,10 @@ export default function StoresPage() {
   ];
 
   const byCategory = new Map<string, StockItem[]>();
+  /* Category, then sub-category (297): the server sends them in that order,
+     so "Kitchen", then "Kitchen - Grains", then "Kitchen - Spices". */
   for (const i of items) {
-    const key = i.category ?? "Everything else";
+    const key = (i.category ?? "Everything else") + (i.subCategory ? ` - ${i.subCategory}` : "");
     byCategory.set(key, [...(byCategory.get(key) ?? []), i]);
   }
 
@@ -496,8 +497,7 @@ export default function StoresPage() {
 
       {importing && (
         <ImportDialog
-          spec={STOCK_SPEC}
-          load={(rows, dry) => importStockItems(code, rows, dry)}
+          server={{ hotelId: code, kind: "items", what: "stock items" }}
           open
           onOpenChange={(o) => { if (!o) setImporting(false); }}
           onImported={refresh}

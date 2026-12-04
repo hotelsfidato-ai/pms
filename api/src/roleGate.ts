@@ -286,6 +286,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/places`]: own("routes/places.ts: keepsPlaces"),
   [`PUT ${H}/places/:id`]: own("routes/places.ts: keepsPlaces"),
   [`POST ${H}/suppliers`]: own("routes/places.ts: keepsPlaces"),
+  [`POST ${H}/suppliers/import`]: own("routes/places.ts: keepsPlaces"),
   [`PUT ${H}/suppliers/:id`]: own("routes/places.ts: keepsPlaces"),
   [`POST ${H}/stays/:id/guest-link`]: GUEST_PAGE,
   /* Send check-in link (D27-105): the same page, sent rather than copied -
@@ -744,6 +745,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`PUT ${H}/kitchen-stock/recipes`]: own("stores/stockGrants.ts: KITCHEN_KEEPERS"),
   [`POST ${H}/stores/transfers`]: own("stores/stockGrants.ts"),
   [`POST ${H}/stores/import`]: own("stores/stockGrants.ts"),
+  [`POST ${H}/stores/opening-stock`]: own("stores/stockGrants.ts: mayStock create, as receiving is"),
   [`PATCH ${H}/stores/items/:id`]: own("stores/stockGrants.ts"),
   [`POST ${H}/stores/counts`]: own("stores/stockGrants.ts"),
   [`PUT ${H}/stores/expiry-warning`]: own("stores/stores.ts: WARNING_SETTERS"),  // D27-383 item 11
@@ -1153,6 +1155,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/backfill`]: BACKFILL_READ,
   /* D27-383 item 7: what was brought in from an old system. */
   [`GET ${H}/imports`]: own("admin/oldSystem.ts: the owner or an administrator (app.imports_old_data)"),
+  [`GET ${H}/import-templates/:kind`]: anyone("a blank template: headings and one example row, no hotel's data"),
   [`GET ${H}/till/setup`]: SETUP,
   [`GET ${H}/table-bookings/hours`]: SETUP,
   [`GET ${H}/housekeepers`]: see("inventory", "who cleans which room"),

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { PoolClient as Client } from "pg";
 import { withSession } from "../auth.ts";
+import { importRows, SUPPLIERS_SPEC } from "../importFiles.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    PLACES AND SUPPLIERS — the door that was missing
@@ -211,6 +212,74 @@ async function saveSupplier(subject: string, code: string, id: string | null, in
 places.post("/:code/suppliers", async (c) => {
   const input = await c.req.json<SupplierBody>().catch(() => ({}) as SupplierBody);
   const r = await saveSupplier(c.get("subject"), c.req.param("code"), null, input);
+  return c.json(r.body, r.status);
+});
+
+/* ── Suppliers, from a file (the owner, 5 December) ─────────────────
+   The template's .xlsx or CSV, read on the server; the same two passes as
+   every import here: a check that saves nothing, then the same file saved.
+   A supplier already here by name is UPDATED, and a blank cell keeps what
+   it has - a file never empties a phone or a GSTIN. */
+places.post("/:code/suppliers/import", async (c) => {
+  type Row = { name?: string; contact?: string; phone?: string; email?: string; gstin?: string; address?: string; note?: string };
+  const input = await c.req.json<{ rows?: Row[]; file?: unknown; dryRun?: boolean }>()
+    .catch(() => ({}) as { rows?: Row[]; file?: unknown; dryRun?: boolean });
+  const read = await importRows(SUPPLIERS_SPEC, input);
+  if ("reason" in read) return c.json(refuse(read.reason), 409);
+  const rows = read.rows as Row[];
+  const dryRun = input.dryRun !== false;
+  if (rows.length === 0) return c.json(refuse("There are no rows in that file."), 409);
+  if (rows.length > 2000) return c.json(refuse(`That file has ${rows.length} rows. Two thousand is the limit.`), 409);
+
+  const r = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return { status: 404 as const, body: { error: "No such property." } };
+    if (!(await keepsPlaces(client, hotelId))) return { status: 403 as const, body: refuse(REFUSED) };
+    const { rows: had } = await client.query<{ name: string }>("select name from suppliers where hotel_id = $1", [hotelId]);
+    const already = new Set(had.map((s) => s.name.toLowerCase()));
+
+    const verdicts: { line: number; name: string; action: "create" | "update" | "rejected"; detail: string }[] = [];
+    const good: (string | null)[][] = [];
+    const seen = new Set<string>();
+    rows.forEach((raw, i) => {
+      const line = read.lines[i] ?? i + 2;
+      const name = text(raw.name);
+      const reject = (detail: string) => verdicts.push({ line, name: name ?? "(blank)", action: "rejected", detail });
+      if (!name) return reject("No supplier name.");
+      const gstin = text(raw.gstin)?.replace(/\s+/g, "").toUpperCase() ?? null;
+      if (gstin && !/^[0-9]{2}[A-Z0-9]{13}$/.test(gstin)) {
+        return reject("A GSTIN is 15 characters: two digits, then 13 letters or digits.");
+      }
+      if (seen.has(name.toLowerCase())) return reject(`"${name}" appears twice in this file.`);
+      seen.add(name.toLowerCase());
+      const old = already.has(name.toLowerCase());
+      verdicts.push({ line, name, action: old ? "update" : "create",
+        detail: [text(raw.contact), text(raw.phone), gstin].filter(Boolean).join(", ") || "-" });
+      good.push([name, text(raw.contact), text(raw.phone), text(raw.email), gstin, text(raw.address), text(raw.note)]);
+    });
+    const tally = {
+      creates: verdicts.filter((v) => v.action === "create").length,
+      updates: verdicts.filter((v) => v.action === "update").length,
+      rejected: verdicts.filter((v) => v.action === "rejected").length,
+    };
+    if (!dryRun) {
+      for (const values of good) {
+        await client.query(
+          `insert into suppliers (hotel_id, name, contact, phone, email, gstin, address, note, created_by)
+           values ($1,$2,$3,$4,$5,$6,$7,$8, app.current_user_id())
+           on conflict (hotel_id, name) do update
+             set contact = coalesce(excluded.contact, suppliers.contact),
+                 phone   = coalesce(excluded.phone, suppliers.phone),
+                 email   = coalesce(excluded.email, suppliers.email),
+                 gstin   = coalesce(excluded.gstin, suppliers.gstin),
+                 address = coalesce(excluded.address, suppliers.address),
+                 note    = coalesce(excluded.note, suppliers.note),
+                 is_active = true`,
+          [hotelId, ...values]);
+      }
+    }
+    return { status: 200 as const, body: { ok: true as const, dryRun, verdicts, unknown: read.unknown, ...tally } };
+  });
   return c.json(r.body, r.status);
 });
 

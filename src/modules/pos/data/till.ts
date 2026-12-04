@@ -2226,11 +2226,9 @@ async function till(
    chosen is how somebody replaces a card they meant to look at first.
    ══════════════════════════════════════════════════════════════════ */
 
-export function importMenu(
-  hotelId: string, rows: Record<string, string>[], dryRun: boolean,
-): Promise<ImportReport> {
-  return importFile(`/api/hotels/${hotelId}/till/menu/import`, rows, dryRun);
-}
+/* The menu file itself goes to the server as it is, Excel or CSV
+   (importFromFile in @/data/repositories, kind "menu", the owner's
+   5 December). */
 
 /** The add-ons file (D21-43): imported before the menu file that names
     its groups. */

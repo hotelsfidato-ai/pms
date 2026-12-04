@@ -28,6 +28,8 @@ import { registerOwnerAllowance, allowancePlan, setDiscount, maySettleAllowance,
 import { registerTableMoves } from "./tableMoves.ts";
 import { registerDishProfit } from "./dishProfit.ts";
 import { phoneProblem, priceProblem } from "../../validate.ts";
+/* The menu template, .xlsx or CSV, read on the server (the owner, 5 December). */
+import { importRows, MENU_SPEC } from "../../importFiles.ts";
 /* The in-house guest's allergy, on the KOT and the Kitchen screen (D27-396). */
 import { inHouseAllergies } from "../guests/index.ts";
 
@@ -536,6 +538,11 @@ interface ImportRow {
   /* Groups made by the add-ons file, named: "Choice of bread; Preferences".
      Attached, never detached - taking one off is the Menu screen's. */
   addonGroups?: string;
+  /* The KOT kind its SECTION prints on, by name (211, D27-292), and the
+     dish's own course, 1 to 9 (081) - the template's last two columns
+     (the owner, 5 December). Blank keeps what is set. */
+  kitchenStation?: string;
+  course?: string | number;
 }
 
 interface Verdict {
@@ -563,10 +570,12 @@ const NOT_SERVING_ALCOHOL =
   + "or an administrator turns it on in Settings, under Modules.";
 
 till.post("/:code/till/menu/import", async (c) => {
-  const input = await c.req.json<{ rows?: ImportRow[]; dryRun?: boolean }>()
-    .catch(() => ({}) as { rows?: ImportRow[]; dryRun?: boolean });
+  const input = await c.req.json<{ rows?: ImportRow[]; file?: unknown; dryRun?: boolean }>()
+    .catch(() => ({}) as { rows?: ImportRow[]; file?: unknown; dryRun?: boolean });
 
-  const rows = input.rows ?? [];
+  const read = await importRows(MENU_SPEC, input);
+  if ("reason" in read) return c.json(refuse(read.reason), 409);
+  const rows = read.rows as ImportRow[];
   const dryRun = input.dryRun !== false;
 
   if (rows.length === 0) {
@@ -614,6 +623,13 @@ till.post("/:code/till/menu/import", async (c) => {
     const alcohol = await servesAlcohol(client, hotelId);
     const kinds = alcohol ? [...MENU_TAX_KINDS, "alcohol"] : MENU_TAX_KINDS;
 
+    /* The KOT kinds switched on here (211): Kitchen, Bar and any the hotel
+       made under KOT setup. A section's station is one of them, by name. */
+    const { rows: kotKinds } = await client.query<{ id: string; name: string }>(
+      "select id::text, name from pos_kot_kinds where hotel_id = $1 and is_active order by sort, name",
+      [hotelId]);
+    const stationOf = new Map<string, { id: string; name: string }>();
+
     /* Which dishes have a variation row ANYWHERE in the file, so a row
        without one is refused whichever comes first. */
     const sizedInFile = new Set(
@@ -631,10 +647,11 @@ till.post("/:code/till/menu/import", async (c) => {
       veg: boolean | null; shortCode: string | null;
       variations: { label: string; price: number }[];
       groupIds: Set<string>;
+      course: number | null;
     }>();
 
     rows.forEach((raw, i) => {
-      const line = i + 2;                    // +1 zero-based, +1 for the header
+      const line = read.lines[i] ?? i + 2;   // the file's own line
       const name = String(raw.name ?? "").trim();
       const category = String(raw.category ?? "").trim();
       const reject = (detail: string) => {
@@ -721,6 +738,26 @@ till.post("/:code/till/menu/import", async (c) => {
         return reject(`"${unknownGroup}" is not an add-on group yet. Import `
           + "the add-ons file first, or make the group on the Menu screen.");
       }
+
+      const courseRaw = String(raw.course ?? "").trim();
+      const course = courseRaw === "" ? null : Number(courseRaw);
+      if (course !== null && !(Number.isInteger(course) && course >= 1 && course <= 9)) {
+        return reject(`Course "${raw.course}" is not a whole number from 1 to 9.`);
+      }
+      const stationRaw = String(raw.kitchenStation ?? "").trim();
+      const station = stationRaw
+        ? kotKinds.find((s) => s.name.toLowerCase() === stationRaw.toLowerCase()) : undefined;
+      if (stationRaw && !station) {
+        return reject(`"${stationRaw}" is not a KOT here: ${kotKinds.map((s) => s.name).join(", ")}. `
+          + "Make it under KOT setup first.");
+      }
+      const sectionKey = category.toLowerCase();
+      const sectionStation = stationOf.get(sectionKey);
+      if (station && sectionStation && sectionStation.id !== station.id) {
+        return reject(`${category} prints on ${sectionStation.name} in an earlier row. `
+          + "A section prints on one KOT.");
+      }
+      if (station) stationOf.set(sectionKey, station);
       seen.add(rowKey);
 
       const label = onMenu?.get(variation.toLowerCase()) ?? variation;
@@ -737,11 +774,12 @@ till.post("/:code/till/menu/import", async (c) => {
 
       const dish = good.get(k) ?? {
         category, name, price: null, taxKind: null, taxRate: null,
-        veg: null, shortCode: null, variations: [], groupIds: new Set<string>(),
+        veg: null, shortCode: null, variations: [], groupIds: new Set<string>(), course: null,
       };
       good.set(k, dish);
       if (variation) dish.variations.push({ label, price });
       else dish.price = price;
+      dish.course ??= course;
       dish.taxKind ??= kindRaw || null;
       dish.taxRate ??= taxRate;
       dish.veg ??= veg;
@@ -756,7 +794,7 @@ till.post("/:code/till/menu/import", async (c) => {
     };
 
     if (dryRun) {
-      return { ok: true as const, dryRun: true, verdicts, ...tally };
+      return { ok: true as const, dryRun: true, verdicts, unknown: read.unknown, ...tally };
     }
 
     /* ── Apply ─────────────────────────────────────────────────────
@@ -767,14 +805,16 @@ till.post("/:code/till/menu/import", async (c) => {
        which updates rather than duplicates. */
     for (const row of good.values()) {
       const { rows: cat } = await client.query<{ id: string }>(
-        `insert into pos_menu_categories (hotel_id, name, tax_kind)
-         values ($1, $2, $3)
+        `insert into pos_menu_categories (hotel_id, name, tax_kind, kot_kind_id)
+         values ($1, $2, $3, $4::uuid)
          on conflict (hotel_id, name) do update
            set tax_kind  = coalesce(excluded.tax_kind,
                                     pos_menu_categories.tax_kind),
+               kot_kind_id = coalesce(excluded.kot_kind_id,
+                                      pos_menu_categories.kot_kind_id),
                is_active = true
          returning id::text`,
-        [hotelId, row.category, row.taxKind],
+        [hotelId, row.category, row.taxKind, stationOf.get(row.category.toLowerCase())?.id ?? null],
       );
 
       /* A dish sold by variation still needs a price of its own - the
@@ -785,8 +825,8 @@ till.post("/:code/till/menu/import", async (c) => {
       const sized = row.variations.length > 0;
       const { rows: item } = await client.query<{ id: string }>(
         `insert into pos_menu_items
-           (hotel_id, category_id, name, price, tax_rate, is_veg, short_code)
-         values ($1,$2,$3,$4,$5,$6,$7)
+           (hotel_id, category_id, name, price, tax_rate, is_veg, short_code, course)
+         values ($1,$2,$3,$4,$5,$6,$7,$9)
          on conflict (hotel_id, category_id, name) do update
            set price      = case when $8::boolean then pos_menu_items.price
                                  else excluded.price end,
@@ -794,10 +834,11 @@ till.post("/:code/till/menu/import", async (c) => {
                is_veg     = coalesce(excluded.is_veg, pos_menu_items.is_veg),
                short_code = coalesce(excluded.short_code,
                                      pos_menu_items.short_code),
+               course     = coalesce(excluded.course, pos_menu_items.course),
                is_active  = true
          returning id::text`,
         [hotelId, cat[0]!.id, row.name, row.price ?? row.variations[0]!.price,
-         row.taxRate, row.veg, row.shortCode, sized],
+         row.taxRate, row.veg, row.shortCode, sized, row.course],
       );
 
       for (const [i, v] of row.variations.entries()) {
@@ -819,7 +860,7 @@ till.post("/:code/till/menu/import", async (c) => {
       }
     }
 
-    return { ok: true as const, dryRun: false, verdicts, ...tally };
+    return { ok: true as const, dryRun: false, verdicts, unknown: read.unknown, ...tally };
   });
 
   if (!result) return c.json({ error: "No such property." }, 404);

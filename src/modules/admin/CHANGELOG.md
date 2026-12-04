@@ -11,6 +11,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-05 · Import data: a standard Excel template per kind (migration 297; crosses stores, pos, places)
+
+**Asked for:** the owner, 5 December: a hotel's data loadable from Excel, one standard template per kind, filled before uploading.
+**Shipped:** Settings › Property › Import data (`importData.settings.ts`): suppliers, inventory items, opening stock, menu, guests, bookings and past stays; each with Download template and Import (Check, then Import). Templates are .xlsx made on the server (`api/src/importFiles.ts`, `admin/importFields.ts`; `GET /:code/import-templates/:kind`): the data sheet first, one example row starting "Example:" never imported, an Instructions sheet. The website sends the file as it is (no spreadsheet library in the bundle). New routes `POST /stores/opening-stock` (receipts, reference "Opening stock", once per item and store) and `POST /suppliers/import`; `stores/import` and `till/menu/import` take the file too, with the new columns (code, sub-category, par level per store, default cost, GST, HSN, supplier, crockery; Kitchen station and Course). Bring in old data: its template download, headings matched by label, Amount/Nights/Status kept on a past stay (history only). Stores list: category, then sub-category. The Store's and the Menu's own Import now take Excel. Blank templates in `docs/templates/` (`npm run templates` in api/). Manual A17.2, A9.
+**Left open:** no screen shows the par level, item code, default cost, GST or HSN yet; no Undo for the four new kinds beyond undoing a delivery in the item's history.
+**Commits:** see the master's merge.
+
 ## 2026-12-04 · The legal name, as on the GST certificate, in Settings › Property (migration 296)
 
 **Asked for:** the owner, 4 December: each hotel is its own entity; its tax invoice names it by its registered legal name.

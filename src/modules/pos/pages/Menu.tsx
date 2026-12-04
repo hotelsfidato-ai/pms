@@ -14,11 +14,10 @@ import { DishProfitTab } from "@/modules/pos/components/DishProfitTab";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 import { getModules } from "@/data/repositories";
-import { getMenu, addCategory, addItem, toggleItem, takeItemOff, putItemBack, takeAddonOff, putAddonBack, importMenu, importAddons, setItemPrepMinutes, setItemMrp, setCategoryPrepMinutes, setItemCourse, setCategoryCourse, setCategoryTaxKind, setCategoryLiquorBill, type SectionHeading, listPromotions, addPromotion, amendPromotion, saveVariations, listAddonGroups, addAddonGroup, editAddonGroup, setGroupDishes, addAddonOption, editAddonOption, removeAddonOption, type OffFor, type Promotion, type MenuCategory, type MenuItem, type VariationKind, type Addon, type AddonGroupSetup } from "@/modules/pos/data/till";
+import { getMenu, addCategory, addItem, toggleItem, takeItemOff, putItemBack, takeAddonOff, putAddonBack, importAddons, setItemPrepMinutes, setItemMrp, setCategoryPrepMinutes, setItemCourse, setCategoryCourse, setCategoryTaxKind, setCategoryLiquorBill, type SectionHeading, listPromotions, addPromotion, amendPromotion, saveVariations, listAddonGroups, addAddonGroup, editAddonGroup, setGroupDishes, addAddonOption, editAddonOption, removeAddonOption, type OffFor, type Promotion, type MenuCategory, type MenuItem, type VariationKind, type Addon, type AddonGroupSetup } from "@/modules/pos/data/till";
 import { ReadFailed, ReadStale } from "@/components/ui";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
 import { ImportDialog } from "@/components/flows/ImportDialog";
-import { MENU_SPEC } from "@/lib/importSpec";
 import { ADDON_SPEC } from "@/modules/pos/lib/addonSpec";
 import { chooseRule } from "@/modules/pos/flows/DishDialog";
 import { typesOf } from "@/modules/pos/lib/pricing";
@@ -261,18 +260,24 @@ export default function MenuPage() {
           concession is decided about once a season. */}
       <Promotions hotelId={hotelId} />
 
-      {importing && (
-        <ImportDialog
-          key={importing}
-          spec={importing === "menu" ? MENU_SPEC : ADDON_SPEC}
-          load={(rows, dry) => importing === "menu"
-            ? importMenu(hotelId, rows, dry)
-            : importAddons(hotelId, rows, dry)}
-          open
-          onOpenChange={(o) => { if (!o) setImporting(null); }}
-          onImported={refresh}
-        />
-      )}
+      {importing && (importing === "menu"
+        ? <ImportDialog
+            key="menu"
+            /* Excel or CSV, read on the server, with its Kitchen station and
+               Course columns (the owner, 5 December). */
+            server={{ hotelId, kind: "menu", what: "menu items" }}
+            open
+            onOpenChange={(o) => { if (!o) setImporting(null); }}
+            onImported={refresh}
+          />
+        : <ImportDialog
+            key="addons"
+            spec={ADDON_SPEC}
+            load={(rows, dry) => importAddons(hotelId, rows, dry)}
+            open
+            onOpenChange={(o) => { if (!o) setImporting(null); }}
+            onImported={refresh}
+          />)}
       </>)}
     </Page>
   );
