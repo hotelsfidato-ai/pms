@@ -510,6 +510,10 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
         </div>
         {!test && (
           <div className="shrink-0 text-right text-ink-700">
+            {/* The name on the GST certificate, as issued (296); none: as before. */}
+            {data.supplier.legalName && (
+              <p data-bill-legal-name>Legal name: <span className="font-semibold">{data.supplier.legalName}</span></p>
+            )}
             <p>GSTIN No: <span className="font-semibold tabular" data-bill-gstin>{data.supplier.gstin ?? "-"}</span></p>
             {data.supplier.pan && <p>PAN: <span className="font-semibold tabular">{data.supplier.pan}</span></p>}
           </div>
@@ -831,7 +835,7 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
           sign over each line, its label under it (the owner, 2 December) ── */}
       <div className="grid grid-cols-2 gap-12" data-invoice-signatures>
         <DocSignature label="Guest's signature" />
-        <DocSignature label={`For ${data.supplier.name} · Authorised signatory`} />
+        <DocSignature label={`For ${(!test && data.supplier.legalName) || data.supplier.name} · Authorised signatory`} />
       </div>
 
       {/* ── The group's office, as the voucher's foot (D27-215) ── */}

@@ -324,6 +324,7 @@ refunds.get("/:code/stays/:id/refunds/:postingId", async (c) => {
               app.posted_by_name(fp.id) as given_by,
               g.full_name as guest, res.reference as booking, app.stay_room(res.id) as room,
               h.name as hotel, h.address_line as address, h.city, h.state, h.phone, h.gstin,
+              nullif(btrim(h.legal_name), '') as legal_name,
               exists (select 1 from folio_postings v where v.reverses_id = fp.id) as taken_back
          from folio_postings fp
          join refunds rf on rf.posting_id = fp.id
@@ -342,7 +343,9 @@ refunds.get("/:code/stays/:id/refunds/:postingId", async (c) => {
         guest: r["guest"], booking: r["booking"], room: r["room"],
         takenBack: r["taken_back"] as unknown as boolean,
         hotel: { name: r["hotel"], address: r["address"], city: r["city"], state: r["state"],
-                 phone: r["phone"], gstin: r["gstin"] },
+                 phone: r["phone"], gstin: r["gstin"],
+                 /* The name on the GST certificate (296), beside the GSTIN. */
+                 legalName: r["legal_name"] },
       },
     };
   });

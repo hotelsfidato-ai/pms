@@ -119,6 +119,8 @@ export function BillSlip({ order: whole, heading, sample, part }: {
         <p>{o.outletName}</p>
         <p className="text-xs">
           {o.hotelCity && <span className="block">{o.hotelCity}</span>}
+          {/* The name on the GST certificate (296), with the GSTIN. */}
+          {o.hotelGstin && !test && o.hotelLegalName && <span className="block" data-bill-legal-name>{o.hotelLegalName}</span>}
           {o.hotelGstin && !test && <span className="tabular">GSTIN {o.hotelGstin} · </span>}
           {/* A16: on every food bill since January 2022; a dash until typed. */}
           <span className="tabular" data-bill-fssai>FSSAI licence {o.hotelFssai ?? "-"}</span>

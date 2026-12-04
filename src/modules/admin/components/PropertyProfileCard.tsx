@@ -56,6 +56,7 @@ export function PropertyProfileCard({ hotelId }: { hotelId: string }) {
             <SettingRow wide label="Reservations contact" value={p.reservationsContact ?? "-"} />
             <SettingRow wide label="Email" value={p.email ?? "-"} />
             <SettingRow wide label="Website" value={p.website ?? "-"} />
+            <SettingRow wide label="Legal name (as on the GST certificate)" value={p.legalName ?? "-"} />
             <SettingRow label="GSTIN" value={p.gstin ?? "-"} />
             <SettingRow label="PAN" value={p.pan ?? "-"} />
           </SettingValues>

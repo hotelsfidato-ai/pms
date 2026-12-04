@@ -169,7 +169,7 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
      GSTIN - neither the hotel's nor the company's it is made out to - and so
      no PAN. */
   const f: InvoiceFacts = test
-    ? { ...given, supplier: { ...given.supplier, gstin: null, pan: null }, recipient: { ...given.recipient, gstin: null } }
+    ? { ...given, supplier: { ...given.supplier, gstin: null, pan: null, legalName: null }, recipient: { ...given.recipient, gstin: null } }
     : given;
   /* bufferPages: "Page n of m" is written on every page once all are drawn. */
   const pdf = new PDFDocument({ size: "A4", margin: 0, bufferPages: true, info: { Title: plain(`Tax Invoice ${f.number}`) } });
@@ -263,6 +263,8 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
   }
   let gy = y;
   if (!test) {
+    /* The name on the GST certificate, as issued (296); none: as before. */
+    if (f.supplier.legalName) gy += text(`Legal name: ${f.supplier.legalName}`, R - 160, gy, { size: 7.6, bold: true, width: 160, align: "right" });
     gy += text(`GSTIN No: ${f.supplier.gstin ?? "-"}`, R - 160, gy, { size: 7.6, bold: true, width: 160, align: "right" });
     if (f.supplier.pan) gy += text(`PAN: ${f.supplier.pan}`, R - 160, gy, { size: 7.6, bold: true, width: 160, align: "right" });
   }
@@ -499,7 +501,7 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     rule(y, INK, 0.6, M, M + 200);
     text("Guest's signature", M, y + 4, { size: 7.6, bold: true, width: 200 });
     rule(y, INK, 0.6, R - 200, R);
-    text(`For ${f.supplier.name ?? "-"} - Authorised signatory`, R - 200, y + 4, { size: 7.6, bold: true, width: 200 });
+    text(`For ${f.supplier.legalName ?? f.supplier.name ?? "-"} - Authorised signatory`, R - 200, y + 4, { size: 7.6, bold: true, width: 200 });
     y += 13 + G;
 
     /* The group's office at the foot (D27-215), as the voucher's. */

@@ -1774,6 +1774,7 @@ export async function readOrder(client: Client, orderId: string) {
   const { rows: head } = await client.query<{
     id: string; order_no: string; outlet: string; outlet_name: string;
     hotel_name: string; hotel_city: string | null; hotel_gstin: string | null;
+    hotel_legal_name: string | null;
     hotel_fssai: string | null;
     sac_codes: string | null;
     table_ref: string | null; status: string; business_date: string;
@@ -1807,6 +1808,7 @@ export async function readOrder(client: Client, orderId: string) {
        would quietly reprint it with June's address. */
     `select o.id::text, o.order_no, ou.code as outlet, ou.name as outlet_name,
             h.name as hotel_name, h.city as hotel_city, h.gstin as hotel_gstin,
+            nullif(btrim(h.legal_name), '') as hotel_legal_name,
             h.fssai_number as hotel_fssai,
             /* D27-344: the HSN/SAC of each kind the bill's lines sell under
                (Settings > Taxes), as the invoice's lines carry theirs. */
@@ -1979,6 +1981,8 @@ export async function readOrder(client: Client, orderId: string) {
     hotelName: h.hotel_name,
     hotelCity: h.hotel_city,
     hotelGstin: h.hotel_gstin,
+    /* The name on the GST certificate (296), printed beside the GSTIN. */
+    hotelLegalName: h.hotel_legal_name,
     /* A16: printed on every restaurant bill; null prints a dash. */
     hotelFssai: h.hotel_fssai,
     /* D27-344: its HSN/SAC codes; null prints a dash. */

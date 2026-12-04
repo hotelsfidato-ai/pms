@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-04 · The hotel's legal name over the GSTIN on the restaurant bill (migration 296)
+
+**Asked for:** the owner, 4 December: each hotel its own entity; a document that carries the hotel's GSTIN as seller names it by its legal name (the master's brief, point 4).
+**Shipped:** `readOrder` (till.ts) answers `hotelLegalName`; `BillSlip` prints it on its own line over "GSTIN ..." when the hotel has both; nothing otherwise, never on a test hotel's bill. Set in Settings › Property (admin).
+**Found:** the order's header says the hotel's details "travel WITH the order", but they are read live from `hotels` at every print (name, GSTIN, FSSAI): a reprint shows today's. Not changed here.
+**Proved:** web `billFssai.test.tsx` (3, one new).
+**Commits:** see the master's merge.
+
 ## 2026-12-03 · Petty cash: money in and the proof at Close restaurant day (lane PC)
 
 **Asked for:** the owner, 3 December: petty cash's credit, and every expense with proof.

@@ -358,7 +358,7 @@ export function EditPropertyDialog({ hotel, nameLocked = false, onClose, onSaved
   const withProfile = hotel.pin !== undefined;
   const [more, setMore] = useState<Record<keyof PropertyProfile, string>>({
     addressLine2: hotel.addressLine2 ?? "", pin: hotel.pin ?? "", website: hotel.website ?? "",
-    pan: hotel.pan ?? "", reservationsPhone: hotel.reservationsPhone ?? "",
+    pan: hotel.pan ?? "", legalName: hotel.legalName ?? "", reservationsPhone: hotel.reservationsPhone ?? "",
     propertyType: hotel.propertyType ?? "", starRating: hotel.starRating?.toString() ?? "",
     latitude: hotel.latitude ?? "", longitude: hotel.longitude ?? "",
     reservationsContact: hotel.reservationsContact ?? "",
@@ -464,6 +464,15 @@ export function EditPropertyDialog({ hotel, nameLocked = false, onClose, onSaved
                      onChange={(e) => setGstin(e.target.value.toUpperCase())} />
             )}
           </Field>
+          {withProfile && (
+            <Field label="Legal name (as on the GST certificate)"
+                   hint="Printed beside the GSTIN on the tax invoice. Blank: the invoice names the hotel by its name above.">
+              {(f) => (
+                <Input {...fieldProps(f)} value={more.legalName} maxLength={200}
+                       onChange={put("legalName")} />
+              )}
+            </Field>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Phone">
               {(f) => (
@@ -530,7 +539,7 @@ export function EditPropertyDialog({ hotel, nameLocked = false, onClose, onSaved
                   {(f) => <Input {...fieldProps(f)} value={more.website} onChange={put("website")} />}
                 </Field>
               </div>
-              <Field label="PAN" hint="Ten characters. Kept here; it prints on no document.">
+              <Field label="PAN" hint="Ten characters. It prints on the tax invoice beside the GSTIN.">
                 {(f) => (
                   <Input {...fieldProps(f)} value={more.pan} maxLength={10} className="tabular"
                          onChange={put("pan", true)} />
