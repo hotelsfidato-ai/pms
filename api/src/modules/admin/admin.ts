@@ -417,8 +417,9 @@ admin.get("/admin/hotels/:code", async (c) => {
       `select s.id::text, s.full_name as name, s.email::text, s.user_id, sh.role,
               s.is_active, (s.firebase_uid is not null) as can_sign_in,
               s.is_group_admin,
-              /* NULL is the Dashboard - what everybody had before 087. */
-              coalesce(s.home_screen, 'dashboard') as home_screen
+              /* Not chosen: My shift for Reception and the Hotel Manager,
+                 the Dashboard for everybody else (295). */
+              app.home_screen_of(s.id) as home_screen
          from staff_hotels sh join staff s on s.id = sh.staff_id
         where sh.hotel_id = $1
         order by s.is_active desc, s.full_name`, [hotelId]);
@@ -847,13 +848,13 @@ async function giveUserId(client: Client, staffId: string, userId: string): Prom
    (087) that can touch only these columns — the GM's through
    app.may_manage_person, so a GM reaches their own staff and never a
    group administrator. */
-const HOME_SCREENS = ["dashboard", "rooms", "calendar"] as const;
+const HOME_SCREENS = ["my-shift", "dashboard", "rooms", "calendar"] as const;
 const ROOM_GROUPINGS = ["type", "floor"] as const;
 
 const screenProblem = (v: unknown): string | null =>
   v === undefined || (HOME_SCREENS as readonly unknown[]).includes(v)
     ? null
-    : "The first screen is Dashboard, Rooms or Calendar.";
+    : "The first screen is My shift, Dashboard, Rooms or Calendar.";
 
 admin.put("/admin/staff/:id/home-screen", async (c) => {
   const input = await c.req.json<{ homeScreen?: string }>()
@@ -1040,7 +1041,7 @@ admin.get("/admin/staff", async (c) => {
                  added through the screen, and the only way to find out
                  was to walk to a terminal and try. */
               (s.firebase_uid is not null) as can_sign_in,
-              coalesce(s.home_screen, 'dashboard') as home_screen,
+              app.home_screen_of(s.id) as home_screen,
               /* code:role:testOf - testOf the real hotel's code for a test
                  hotel (D27-296), empty for a real one. */
               (select string_agg(h.code || ':' || sh.role || ':'

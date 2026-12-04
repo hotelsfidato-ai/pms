@@ -10,7 +10,7 @@ import {
 import { useUi } from "@/lib/ui";
 import { devAuth, getDevSubject, type HomeScreen } from "@/lib/api";
 import { DEV_IDENTITIES } from "@/lib/devIdentities";
-import { HOME_SCREENS, homePath } from "@/lib/homeScreen";
+import { HOME_SCREENS, homePath, seesMyShift } from "@/lib/homeScreen";
 import { queryPersister } from "@/lib/persist";
 import { getModules, setMyPreferences } from "@/data/repositories";
 import { ROLE_LABELS, type Role } from "@/lib/permissions";
@@ -80,7 +80,7 @@ export function addressAt(
     const list = entryFor(pattern)?.to;
     if (list && menu.includes(list)) return there(list);
   }
-  const home = homePath(homeScreen, code);
+  const home = homePath(homeScreen, code, role);
   return home !== "/" ? home : workingHomeFor(role, code) ?? "/";
 }
 
@@ -250,7 +250,7 @@ export function AccountMenu() {
 
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Start on</DropdownMenuLabel>
-        {HOME_SCREENS.map((s) => (
+        {HOME_SCREENS.filter((s) => s.value !== "my-shift" || seesMyShift(role)).map((s) => (
           <DropdownPrimitive.Item
             key={s.value}
             onSelect={() => void startOn(s.value, s.label)}

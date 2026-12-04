@@ -684,6 +684,8 @@ cashier.post("/:code/cashier-shift/close", async (c) => {
    ══════════════════════════════════════════════════════════════════ */
 export interface DayDrawer {
   id: string;
+  /** Whose drawer it is: My shift tells the reader's own from the others'. */
+  staffId: string;
   person: string | null;
   openedAt: string;
   closedAt: string | null;
@@ -720,7 +722,7 @@ export const SHIFT_ENDED = `(select app.hotel_clock(cs.hotel_id, t.e, 'HH24:MI')
 
 export async function drawersOfDay(client: Client, hotelId: string, day: string): Promise<DayDrawer[]> {
   const { rows } = await client.query<{
-    id: string; person: string | null; opened_at: string; closed_at: string | null; opening: string;
+    id: string; staff_id: string; person: string | null; opened_at: string; closed_at: string | null; opening: string;
     float_from: string[]; taken: string; refunded: string; money_in: string; money_out: string;
     expected: string; counted: string | null; variance_reason: string | null; kept: string | null;
     handed_to: string | null; closed_by: string | null; closed_for_reason: string | null;
@@ -729,7 +731,7 @@ export async function drawersOfDay(client: Client, hotelId: string, day: string)
     /* Names through app.hotel_people (149): `staff` shows a clerk only their
        own row; and `staff` for a group administrator, who is on no roster. */
     `with name as (select id, full_name from staff union select id, full_name from app.hotel_people($1))
-     select cs.id::text,
+     select cs.id::text, cs.staff_id::text,
             (select full_name from name where id = cs.staff_id) as person,
             app.hotel_clock(cs.hotel_id, cs.opened_at, 'DD Mon, HH24:MI') as opened_at,
             case when cs.closed_at is not null
@@ -771,7 +773,7 @@ export async function drawersOfDay(client: Client, hotelId: string, day: string)
     [hotelId, day]);
   const n = (x: string | null) => (x === null ? null : Number(x));
   return rows.map((r) => ({
-    id: r.id, person: r.person, openedAt: r.opened_at, closedAt: r.closed_at,
+    id: r.id, staffId: r.staff_id, person: r.person, openedAt: r.opened_at, closedAt: r.closed_at,
     opening: Number(r.opening), floatFrom: r.float_from,
     cashTaken: Number(r.taken), cashRefunded: Number(r.refunded),
     moneyIn: Number(r.money_in), moneyOut: Number(r.money_out),

@@ -102,11 +102,18 @@ afterAll(async () => {
 });
 
 describe("the first screen after sign-in", () => {
-  it("is the Dashboard for somebody nobody has set, grouped by room type", async () => {
-    /* NULL is the Dashboard — what everybody got before 087. */
+  it("is My shift for reception nobody has set, the Dashboard for the GM, grouped by room type", async () => {
+    /* NULL: My shift for Reception and the Hotel Manager, the Dashboard for
+       everybody else (the owner, 4 December; 295). */
     const scope = await scopeOf(clerkId);
-    expect(scope.homeScreen).toBe("dashboard");
+    expect(scope.homeScreen).toBe("my-shift");
     expect(scope.roomGrouping).toBe("type");
+    expect((await scopeOf(gmId)).homeScreen).toBe("dashboard");
+  });
+
+  it("My shift is a choice of its own", async () => {
+    const res = await as(clerkId, "/me/preferences", "PUT", { homeScreen: "my-shift" });
+    expect(res.status, await res.clone().text()).toBe(200);
   });
 
   it("a person sets their own, and it follows them - the server keeps it", async () => {

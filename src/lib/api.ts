@@ -449,8 +449,9 @@ export interface DeskRules {
 }
 
 /** The first screen after sign-in (087). Set by the GM, changeable by
-    the person; NULL on the server reads as the Dashboard. */
-export type HomeScreen = "dashboard" | "rooms" | "calendar";
+    the person; not chosen, the server answers My shift for Reception and the
+    Hotel Manager and the Dashboard for everybody else (295). */
+export type HomeScreen = "my-shift" | "dashboard" | "rooms" | "calendar";
 export type RoomGrouping = "type" | "floor";
 
 export interface ApiScope {

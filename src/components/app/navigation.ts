@@ -1,5 +1,6 @@
-import { CheckCircle2, Bell, MapPin, Palette, type LucideIcon } from "lucide-react";
+import { CheckCircle2, Bell, ClipboardList, MapPin, Palette, type LucideIcon } from "lucide-react";
 import { canAccess, type Resource, type Role } from "@/lib/permissions";
+import { seesMyShift } from "@/lib/homeScreen";
 import { decidesSomething } from "@/data/repositories/approvals";
 import { SETTINGS_GROUPS, SETTINGS_PAGES, addressOf } from "./settingsConsole";
 /* Each service's own menu entries (docs/SERVICE-FOLDERS-PLAN.md). */
@@ -318,6 +319,16 @@ const CORE_ENTRIES: ServiceNavEntry[] = [
     label: "Places and suppliers", to: "/h/:code/places", icon: MapPin, resource: "stock",
     canSee: (role) => canAccess(role, "stock") || canAccess(role, "equipment"),
     keywords: ["location", "store", "kitchen store", "bar store", "supplier", "vendor", "gstin"] },
+  /* MY SHIFT (the owner, 4 December, after Viman Nagar's drawer left open
+     overnight): the desk's page for starting and handing over a shift - the
+     drawer, what was handed over, the desk now, today, tonight's audit and
+     the handover notes. At the top of the Front office; the first screen of
+     Reception and the Hotel Manager who chose none (295). Core: it reads
+     finance, the night audit and the front desk, and owns none of them. */
+  { section: "home", order: 5, workingMenus: ["front_desk"],
+    label: "My shift", to: "/h/:code/my-shift", icon: ClipboardList, resource: "reservation",
+    canSee: seesMyShift,
+    keywords: ["handover", "hand over", "shift", "start shift", "notes", "drawer", "float"] },
   /* In Home since the five places (2 December): it is where the system talks
      to a person, and every role that has it has the Front office. */
   { section: "home", order: 20,
