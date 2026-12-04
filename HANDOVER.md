@@ -48,6 +48,18 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **5 December, 05:15 IST: LAUNCH RELEASE r36 (bcb3b9f2, green) TODAY; RELEASE r37 = 4eac6af0 IS BUILT BUT NOT GREEN.**
+> - r37 = r36 + My shift To do and "You are holding" (9c366984) + Import data with Excel templates (297, 4eac6af0).
+>   Copy `.claude/worktrees/release-r37`; draft steps `.local/LAUNCH-ALL-r37.md` (placeholders @@ left).
+> - Screens opened on a scratch database (fidato_r37check): My shift To do and Settings > Property > Import data work.
+> - Gates red three times (01:45, 03:00, 04:14): only "connect ETIMEDOUT 127.0.0.1:55432" in the API tests and their
+>   knock-ons; replay passes alone; Postgres restarted, video servers stopped: still red. Cause not found. Next: after the
+>   owner restarts the PC, run the gates once more; if green, `node scripts/release.mjs release/r37`, fill the file.
+> - CA and legal questions: `.local/dec04/*.docx`, sent. The owner: each hotel a branch of Fidato Hotels Private
+>   Limited on GSTIN 27AAGCF5655F1ZI. PDF guide: `.local/dec04/Fidato-PMS-user-guide.pdf` (r36 manual, 548 pages).
+> - Video guides: the chat "Video viewer modifications" (r36: 7 videos, C:ideos\out36b); r37's two wait.
+> - KOT Ethernet printer: Windows "add by IP" first; direct sending only with the make and model.
+
 > **4 December, 22:30: THE ONE LAUNCH IS RELEASE r36 = bcb3b9f2. It replaces r33, r34 and r35; nothing of those went live.**
 > - Live: release 29 (e663845e). r36 holds releases 30-32, Bill to company three ways (292), the registration card, and
 >   today's work: drawers left open (293), shift times (294), My shift (295), each hotel's legal name (296).

@@ -50,6 +50,24 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-05 · My shift To do, Import data with Excel templates (release 37, not green); CA and legal questions; PDF guide
+
+**Asked for:** My shift as reception's one page (assign rooms, confirm bookings, vouchers, the cash held); each
+hotel a branch of the company; CA and legal documents; Ethernet KOT printers; Excel templates for inventory, old
+data and the menu; video and PDF guides; a timeline.
+
+**Shipped (cp6, committed here)**
+- My shift: To do with five counts and in-place actions; "You are holding" with End my shift and Deposit (9c366984).
+- Settings > Property > Import data: six .xlsx templates made on the API, Check then Import; migration 297 (item
+  code, sub-category, HSN, GST, default cost, supplier, par per store; past-stay amount, nights, status) (4eac6af0).
+- `.local/dec04/CA-questions.docx`, `Legal-questions.docx`, `Fidato-PMS-user-guide.pdf`.
+
+**Checked**
+- Both screens opened on a scratch database. r37 gates red three times on database connect timeouts only.
+
+**Left**
+- A green r37 run, then its launch file. The printer's make and model. The CA's and lawyer's answers.
+
 ## 2026-12-04 · Viman Nagar's drawer, its prevention, My shift, each hotel's legal name: one launch (release 36)
 
 **Asked for:** unblock Viman Nagar's Night audit (one ₹2,000 counted twice), an incident report and prevention; a
