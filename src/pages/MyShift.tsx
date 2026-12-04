@@ -211,7 +211,7 @@ export default function MyShiftPage() {
                   <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 first:pt-0">
                     <p className="min-w-0 flex-1 text-sm text-ink-900">
                       {d.person ?? "-"}'s drawer
-                      <span className="ml-2 text-xs text-grey-500">open since {d.openedAt}</span>
+                      <span className="block text-xs text-grey-500">open since {d.openedAt}</span>
                     </p>
                     {d.shiftEnded && <StatusPill tone="danger">Shift ended {d.shiftEnded}</StatusPill>}
                     {closesForThem && (
@@ -234,7 +234,7 @@ export default function MyShiftPage() {
                         {t.outlet}
                         <span className="ml-2 text-xs text-grey-500">{t.orders} orders today</span>
                       </span>
-                      <StatusPill tone={t.closed ? "success" : "warning"}>{t.closed ? "Day closed" : "Day not closed"}</StatusPill>
+                      <StatusPill tone={t.closed ? "success" : t.orders > 0 ? "warning" : "neutral"}>{t.closed ? "Day closed" : "Day not closed"}</StatusPill>
                     </li>
                   ))}
                 </ul>
@@ -248,7 +248,9 @@ export default function MyShiftPage() {
         <Card className="col-span-12 xl:col-span-7">
           <CardHeader title="Today" />
           <CardBody className="space-y-4">
-            <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+            {/* Levelled through subgrid (the Level Rule): a label that wraps
+                never pushes its figure below its neighbours'. */}
+            <div className="grid grid-cols-2 grid-rows-[repeat(6,auto)] gap-x-2 gap-y-2 xl:grid-cols-4 xl:grid-rows-[auto_auto_auto] xl:gap-y-0">
               <Count icon={LogIn} label="Still to arrive" n={check("arrivals")?.count} to={`/h/${code}/arrivals`} />
               <Count icon={LogOut} label="Still to leave" n={check("departures")?.count} to={`/h/${code}/in-house/due-out`}
                 note={due.data && due.data.owing > 0 ? `${due.data.owing} owe ${money(due.data.owed)}` : undefined} />
@@ -304,7 +306,7 @@ function Count({ icon: Icon, label, n, to, note }: {
 }) {
   return (
     <Link to={to}
-      className="press-tile relative grid gap-y-1 rounded-lg bg-white px-3.5 py-3 ring-1 ring-inset ring-grey-200 hover:ring-grey-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange">
+      className="press-tile relative row-span-3 grid grid-rows-subgrid gap-y-1 rounded-lg bg-white px-3.5 py-3 ring-1 ring-inset ring-grey-200 hover:ring-grey-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange">
       <span className="flex items-center gap-2 pr-5 text-sm font-medium text-grey-600">
         <IconChip size={24}><Icon /></IconChip>{label}
         <ChevronRight className="absolute right-3 top-3.5 size-4 text-grey-500" aria-hidden />
@@ -312,7 +314,7 @@ function Count({ icon: Icon, label, n, to, note }: {
       <span className={cn("text-xl font-semibold tabular", n == null ? "text-grey-500" : "text-ink-900")}>
         {n ?? "-"}
       </span>
-      {note && <span className="text-xs font-medium text-brand-orange-700">{note}</span>}
+      <span className="text-xs font-medium text-brand-orange-700">{note}</span>
     </Link>
   );
 }
