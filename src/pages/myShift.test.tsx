@@ -92,7 +92,7 @@ describe("My shift", () => {
     expect(await screen.findByText("Opening float, from Harshal")).toBeTruthy();
     expect(screen.getByText("₹3,500")).toBeTruthy();
     expect(screen.getByText("You are holding")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Hand over/ }).getAttribute("href")).toBe("/h/5EL/cashiering");
+    expect(screen.getByRole("link", { name: /End my shift/ }).getAttribute("href")).toBe("/h/5EL/cashiering");
   });
 
   it("To do: each job with its count, 0 as Nothing to do, and the day's check-ins to Arrivals", async () => {

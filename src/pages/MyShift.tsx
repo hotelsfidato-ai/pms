@@ -135,10 +135,10 @@ export default function MyShiftPage() {
                 </dl>
                 <div className="flex flex-wrap items-center gap-3">
                   {/* Cash (the owner, 5 December): two doors that exist, no money
-                      decided here. Hand over is Cashiering's count and close;
+                      decided here. End my shift is Cashiering's count and close;
                       Deposit is Cash deposits, for whoever that screen lets in. */}
                   <Button asChild variant="primary">
-                    <Link to={`/h/${code}/cashiering`}>Hand over <ArrowRight className="size-4" /></Link>
+                    <Link to={`/h/${code}/cashiering`}>End my shift <ArrowRight className="size-4" /></Link>
                   </Button>
                   {mayReach(role, "/h/:code/cash-deposits") && (
                     <Button asChild variant="secondary">
