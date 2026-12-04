@@ -215,11 +215,14 @@ export async function blockersFor(
     id: string; who: string; opened: string; shiftEnded: string | null;
   }>(
     /* The holder's shift has ended and the drawer is still open (294). */
-    `select cs.id::text, coalesce(s.full_name, 'somebody') as who,
+    /* A colleague's name through app.hotel_people (149): `staff` shows a
+       clerk only their own row, so Reception saw "somebody" (4 December). */
+    `select cs.id::text, coalesce(s.full_name, hp.full_name, 'somebody') as who,
             app.hotel_clock(cs.hotel_id, cs.opened_at, 'HH24:MI') as opened,
             ${SHIFT_ENDED} as "shiftEnded"
        from cashier_shifts cs
        left join staff s on s.id = cs.staff_id
+       left join app.hotel_people($1) hp on hp.id = cs.staff_id
       where cs.hotel_id = $1
         and cs.business_date <= $2::date
         and cs.closed_at is null

@@ -168,6 +168,13 @@ describe("the bell and the Night audit (B, C)", () => {
     expect(blocker.drawers!.find((d) => d.id === id)!.shiftEnded).toBe(ended);
     expect(blocker.rooms.join()).toContain(`shift ended ${ended}, drawer still open`);
     expect(audit.cash!.find((d) => d.id === id)!.shiftEnded).toBe(ended);
+
+    /* A colleague at the desk reads the holder's NAME, not "somebody"
+       (4 December: `staff` shows a clerk only their own row). */
+    const theirs = (await (await at(bina!, "GET", "/night-audit")).json()) as typeof audit;
+    const seen = theirs.canRun.blockers!.find((b) => b.id === "front-desk-drawer")!;
+    expect(seen.rooms.join()).toContain(`${TAG} anil`);
+    expect(seen.rooms.join()).not.toContain("somebody");
   });
 });
 
