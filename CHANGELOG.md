@@ -50,6 +50,36 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-05, morning · Release 36 video guides (seven videos, two chapters)
+
+**Asked for:** short video guides of release 36 for hotel staff (the owner, through the main chat, 00:30): screen
+recordings of the local app with captions, a title card and the voice; English captions only; the plain cards.
+
+**Shipped (`D:\fidato\final videos\R36 What is new`; source in `C:\videos`, branch `videos`, not pushed)**
+- My shift and the cash drawer: R36-1 My shift 1:46, R36-2 Closing your drawer 1:52, R36-3 Shift times and
+  reminders 1:14, R36-4 Night audit, cash at the front desk 1:23; full chapter 6:22.
+- Bills, cards and invoices: R36-5 Bill to company, three ways 2:46, R36-6 The registration card 1:25, R36-7 Each
+  hotel's legal name 1:09; full chapter 5:28.
+- Plain cards for chapters marked `"plain": true` (the owner's no-AI-look rules, 4 Dec): no eyebrow, boxed number,
+  strip, gradient or pill, and the clip label is the title alone, no section code (9055e4b6, 8aa26d33). The 295
+  older videos are unchanged.
+- Recorded by two helpers on their own copies and databases (vid36a, vid36b), both removed after; the shots files are
+  kept as `C:\videos\script\r36a.shots.mjs` and `r36b.shots.mjs`.
+
+**Found and fixed before filing**
+- R36-5 said the guest arrives on 7 December; the screen showed 5 December (the date boxes did not take). Now
+  "staying one night".
+- R36-1 jumped from a ₹2,000 float to ₹4,190 expected with no word between. Now "Later in the shift, after a few
+  payments".
+- R36-6's intro named a competitor's product (eZee). Now "It now has a box for every detail, on one page."
+
+**Left**
+- Spoken but not shown: no float into a drawer left open from an earlier day (it needs a faked clock); the bell item
+  for a drawer left open needs a scroll. R36-6 shows a blank tab for about two seconds while the card opens. R36-7
+  names the restaurant bill, voucher and refund receipt over an invoice.
+- Release 37's two videos (My shift To do, Import data) wait for its launch; record from release/r37 4eac6af0.
+- The render paused 01:45-04:54 for the main chat's gates; one render was stopped at 01:45.
+
 ## 2026-12-05 · My shift To do, Import data with Excel templates (release 37, not green); CA and legal questions; PDF guide
 
 **Asked for:** My shift as reception's one page (assign rooms, confirm bookings, vouchers, the cash held); each
