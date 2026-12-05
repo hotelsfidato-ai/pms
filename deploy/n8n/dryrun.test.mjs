@@ -135,7 +135,7 @@ it("the voucher email with a link: the check-in line after the voucher line (D27
   expect(out.json.subject).toBe("Your booking at 5 Elements is confirmed (5EL-1001)");
   expect(out.json.text).toBe(`${confirmationText}\n\nTo save time at the desk, you can fill in your check-in details here: ${LINK}`);
   expect(out.json.html).toContain(`<a href="${LINK}" style="color:#FE611F">${LINK}</a>`);
-  expect(out.json).toMatchObject({ from: "Fidato Hotels <crs@fidatohotels.com>", replyTo: "crs@fidatohotels.com", attachments: "data" });
+  expect(out.json).toMatchObject({ from: "Fidato Hotels <notifications@fidatohotels.com>", replyTo: "notifications@fidatohotels.com", attachments: "data" });
   expect(out.json.html).not.toContain("<table");
 });
 
@@ -191,7 +191,7 @@ it("the tax invoice by email, its PDF attached; on WhatsApp as tax_invoice since
   const out = read({ channel: "email", kind: "invoice", hotel, to: { email: "asha@example.com" },
     file: { ...pdf, name: "invoice.pdf" }, data });
   expect(out.json).toMatchObject({ stop: false, email: true, to: "asha@example.com", attachments: "data",
-    from: "Fidato Hotels <crs@fidatohotels.com>", subject: "Your tax invoice from 5 Elements (5EL/26-27/0042)" });
+    from: "Fidato Hotels <notifications@fidatohotels.com>", subject: "Your tax invoice from 5 Elements (5EL/26-27/0042)" });
   expect(out.binary.data.fileName).toBe("invoice.pdf");
   expect(out.json.text).toBe("Hello Asha Rao,\n\nYour tax invoice 5EL/26-27/0042, dated 06/10/2026, for INR 1,050.00 is attached.\n\n"
     + "Booking: 5EL-1001\n\nThank you for staying at 5 Elements.");

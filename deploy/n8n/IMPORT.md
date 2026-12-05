@@ -111,8 +111,10 @@ In the CRS's n8n (the CRS's **Admin → Integrations** names its address):
      `reservation_confirmation`, the CRS's approved voucher template, with
      `VOUCHER_LANGUAGE` `en`, as the owner runs it live. Emptied, the voucher
      PDF does not go on WhatsApp (the desk sees why); the email still goes.
-   - `FROM` and `REPLY_TO` are already the CRS's mailbox,
-     `Fidato Hotels <crs@fidatohotels.com>` (D27-266).
+   - `FROM` and `REPLY_TO` are `Fidato Hotels <notifications@fidatohotels.com>`
+     (the owner, 5 December 2026; before it the CRS's crs@ mailbox, D27-266).
+     The **Send the email** node needs that mailbox's own SMTP login, not the
+     CRS's: most mail servers refuse a From that is not the login.
    - The words of each email are the `EMAILS` drafts just below - change them
      there.
    - There is no list of hotels to fill in: the hotel's name comes with each
