@@ -65,17 +65,16 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
     );
     await screen.findAllByText("Tax Invoice");
     await screen.findAllByText("by Fidato Hotels");
-    /* The original on screen; Print here sends the original and the
-       duplicate, one print, whatever check-out prints (291). */
-    expect([...document.querySelectorAll("[data-invoice-copy]")].map((e) => e.textContent))
-      .toEqual(["ORIGINAL FOR RECIPIENT"]);
+    /* No copy line on screen; Print here is a reprint: one copy, "Duplicate",
+       whatever check-out prints (release 38). */
+    expect(document.querySelectorAll("[data-invoice-copy]")).toHaveLength(0);
     expect(document.querySelectorAll("[data-invoice-sheet] header img").length, "one logo").toBe(1);
     const printed: string[][] = [];
     vi.spyOn(window, "print").mockImplementation(() => {
-      printed.push([...document.querySelectorAll("[data-invoice-print] [data-invoice-copy]")].map((e) => e.textContent ?? ""));
+      printed.push([...document.querySelectorAll("[data-invoice-print] [data-invoice-sheet]")].map((s) => s.querySelector("[data-invoice-copy]")?.textContent ?? ""));
     });
     (document.querySelector("[data-invoice-print-button]") as HTMLButtonElement).click();
-    expect(printed).toEqual([["ORIGINAL FOR RECIPIENT", "DUPLICATE FOR SUPPLIER"]]);
+    expect(printed).toEqual([["Duplicate"]]);
     expect(document.querySelector("footer")!.textContent).toContain("1 Office Road");
 
     /* 1. The head as the hotel's eZee invoice's (lane I), compact (lane Z2):

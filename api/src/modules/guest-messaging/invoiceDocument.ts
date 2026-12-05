@@ -239,8 +239,7 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
   ty += text(test ? TEST_MARK : isCreditNote ? "CREDIT NOTE" : "TAX INVOICE", tx + 9, ty,
     { size: 11.5, bold: true, color: test ? ORANGE : INK, width: 141 });
   ty += text(f.number ?? "-", tx + 9, ty + 1, { size: 8, color: GREY, width: 141 }) + 1;
-  /* The guest's copy (D27-344; CGST Rule 48(2)): one small, quiet line. */
-  ty += text("ORIGINAL FOR RECIPIENT", tx + 9, ty + 2, { size: 5.6, color: GREY, width: 141 }) + 2;
+  /* No copy line on the e-mailed PDF (the owner, 5 December 2026, release 38). */
   pdf.rect(tx, titleTop, 3, ty - titleTop).fill(ORANGE);
   y = Math.max(ly, ty) + G;
   pdf.rect(M, y, W, 2.2).fill(ORANGE);

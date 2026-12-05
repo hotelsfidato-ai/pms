@@ -126,6 +126,10 @@ const TAX_INVOICE = grant("invoice", "create", "Issuing a tax invoice");
    no longer reception or the hotel manager. `approve` on an invoice is exactly
    those four in the matrix. */
 const CREDIT_NOTE = grant("invoice", "approve", "Issuing a credit note");
+/* Adding a company's GSTIN to an issued tax invoice (the owner, 5 December
+   2026, release 38): a credit note and a new invoice, by the GM and the owner -
+   `approve` on a booking is exactly those and an administrator (D27-157's three). */
+const REISSUE = grant("reservation", "approve", "Adding a company's GSTIN to a tax invoice");
 /* D22-44: a VAT bill is cancelled like a credit note, by the same four. */
 const VAT_CANCEL = grant("invoice", "approve", "Cancelling a VAT bill");
 /* The night audit posts the night's room charges to every bill in the house,
@@ -424,6 +428,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`PUT ${H}/accounting/tally-ledgers`]: own("accounting/routes.ts: MAY_EXPORT (D27-382)"),
   [`POST ${H}/stays/:id/invoice`]: TAX_INVOICE,
   [`POST ${H}/invoices/:number{.+}/credit-note`]: CREDIT_NOTE,
+  [`POST ${H}/invoices/:number{.+}/reissue`]: REISSUE,
   /* Send invoice (D27-252, D27-261): whoever may issue it may send it. */
   [`POST ${H}/invoices/:number{.+}/send`]: TAX_INVOICE,
   /* Settings → Messages (D27-261): the people who set the hotel up; the

@@ -132,11 +132,11 @@ const tree = (qc: QueryClient, panel: boolean) => (
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 describe("the tax invoice where Check out was (D27-341, D27-344)", () => {
-  it("two copies: check-out issues it and prints the original and the duplicate, in one print", async () => {
+  it("two copies: check-out issues it and prints the first with no copy line and a Duplicate, in one print", async () => {
     withSetting("print", 2);
     const pages: string[][] = [];
     vi.spyOn(window, "print").mockImplementation(() => {
-      pages.push([...document.querySelectorAll("[data-invoice-print] [data-invoice-copy]")].map((e) => e.textContent ?? ""));
+      pages.push([...document.querySelectorAll("[data-invoice-print] [data-invoice-sheet]")].map((s) => s.querySelector("[data-invoice-copy]")?.textContent ?? ""));
     });
     render(tree(client(), true));
     await checkOut();
@@ -144,25 +144,27 @@ describe("the tax invoice where Check out was (D27-341, D27-344)", () => {
     await found("[data-tax-invoice-print-again]");
     expect(calls.filter((c) => c.startsWith("POST /api/hotels/5EL/stays/stay-1/invoice")),
       "issued once, by itself").toHaveLength(1);
-    expect(pages, "one print, two copies").toEqual([["ORIGINAL FOR RECIPIENT", "DUPLICATE FOR SUPPLIER"]]);
+    expect(pages, "one print, two copies").toEqual([["", "Duplicate"]]);
     expect((await found("[data-tax-invoice-open]")).textContent).toMatch("Print or send 5EL/2026-27/00009");
     /* The invoice is gone from the page once the browser has the paper. */
     expect(document.querySelector("[data-invoice-print]")).toBeNull();
 
+    /* Print again is a reprint: one copy, "Duplicate" (release 38). */
     fireEvent.click(document.querySelector("[data-tax-invoice-print-again]")!);
-    expect(pages).toHaveLength(2);
+    await vi.waitFor(() => expect(pages).toHaveLength(2));
+    expect(pages[1]).toEqual(["Duplicate"]);
   });
 
-  it("by default one copy, the guest's original (291) - and Save PDF beside Print", async () => {
+  it("by default one copy, with no copy line (291, release 38) - and Save PDF beside Print", async () => {
     withSetting("print");
     const pages: string[][] = [];
     vi.spyOn(window, "print").mockImplementation(() => {
-      pages.push([...document.querySelectorAll("[data-invoice-print] [data-invoice-copy]")].map((e) => e.textContent ?? ""));
+      pages.push([...document.querySelectorAll("[data-invoice-print] [data-invoice-sheet]")].map((s) => s.querySelector("[data-invoice-copy]")?.textContent ?? ""));
     });
     render(tree(client(), true));
     await checkOut();
     await found("[data-tax-invoice-print-again]");
-    expect(pages).toEqual([["ORIGINAL FOR RECIPIENT"]]);
+    expect(pages).toEqual([[""]]);
     expect((await found("[data-tax-invoice-save-pdf]")).textContent).toMatch("Save PDF");
   });
 

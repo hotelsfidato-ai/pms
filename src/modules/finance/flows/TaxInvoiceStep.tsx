@@ -8,7 +8,7 @@ import { describeError } from "@/components/ui/States";
 import { useSession } from "@/lib/session";
 import { getInvoice, issueInvoice, listBillable, type BillableRow, type InvoiceDetail } from "../data/billing";
 import { IssueInvoiceDialog } from "./IssueInvoiceDialog";
-import { useInvoicePrinter } from "../pages/Invoice";
+import { DUPLICATE, useInvoicePrinter } from "../pages/Invoice";
 
 /* ══════════════════════════════════════════════════════════════════
    THE TAX INVOICE AT CHECK-OUT (the owner, 17 October, D27-341; 19
@@ -19,8 +19,9 @@ import { useInvoicePrinter } from "../pages/Invoice";
    desk rules, 229):
      print     (the default) - right after a check-out here, each bill's
                invoice is issued and printed, in the hotel's check-out copies
-               (Settings › Documents: the original alone by default, or with
-               the duplicate), one print;
+               (Settings › Documents: one, with no copy line, by default; or
+               with a second, "Duplicate"), one print; Print again says
+               "Duplicate" (release 38);
      offer     - "Issue tax invoice" (Invoices' own "are you sure"), then
                Print or send (D27-341);
      invoices  - nothing here: it is issued on Invoices.
@@ -151,7 +152,7 @@ export function TaxInvoiceStep({
         </div>
       ))}
       {printed && printed.length > 0 && (
-        <Button variant="primary" className="w-full" onClick={() => void printer.print(printed)} data-tax-invoice-print-again>
+        <Button variant="primary" className="w-full" onClick={() => void printer.print(printed, [DUPLICATE])} data-tax-invoice-print-again>
           <Printer className="size-4" />
           Print again
         </Button>

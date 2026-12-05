@@ -162,14 +162,14 @@ export default function Documents() {
   const { sample, when, where } = {
     invoice: {
       sample: <>{copies.map((copy, i) => (
-        <div key={copy} className={i === 0 ? undefined : "break-before-page"}>
+        <div key={i} className={i === 0 ? undefined : "break-before-page"}>
           <TestDocumentMark label={SAMPLE} />
           <InvoiceSheet data={invoice} hotelId={code} test group={group} copy={copy} />
         </div>
       ))}</>,
       when: `${AT_CHECKOUT[rules?.invoiceAtCheckout ?? "print"]} ${copies.length === 2
-        ? "Check-out prints two copies: ORIGINAL FOR RECIPIENT and DUPLICATE FOR SUPPLIER."
-        : "Check-out prints one copy, the guest's: ORIGINAL FOR RECIPIENT."} A reprint from the invoice prints both; Save PDF keeps the one the guest is emailed.`,
+        ? "Check-out prints two copies: the first with no copy line, the second marked Duplicate."
+        : "Check-out prints one copy, with no copy line."} A reprint from the invoice is marked Duplicate; Save PDF keeps the one the guest is emailed, with no copy line.`,
       where: { to: "/settings/front-desk/front-desk", label: "Front desk rules" },
     },
     proforma: {

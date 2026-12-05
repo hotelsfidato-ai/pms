@@ -17,6 +17,7 @@ import {
   DocFooter, DocLabel, DocSignature, DOC_TH, toast,
 } from "@/components/ui";
 import { CreditNoteFlow } from "@/modules/finance/flows/CreditNoteFlow";
+import { AddCompanyGstin } from "@/modules/finance/flows/AddCompanyGstin";
 import { getInvoice, type InvoiceDetail } from "@/modules/finance/data/billing";
 import { placeAfter } from "@/modules/finance/place";
 import { SendInvoice } from "@/modules/guest-messaging";
@@ -198,8 +199,8 @@ export default function InvoicePage() {
      across its head, and NO GSTIN on it - the hotel's or the company's - so
      it can never pass for a tax invoice. A real hotel's is unchanged. */
   const test = useIsTestHotel(hotelId);
-  /* Print here: both copies, original and duplicate (the owner, 3 December:
-     check-out prints the hotel's setting, a reprint from the invoice both). */
+  /* Print here is a reprint: one copy, "Duplicate" (the owner, 5 December
+     2026, release 38). The first print, check-out's, has no copy line. */
   const printer = useInvoicePrinter(hotelId);
 
   if (isLoading) {
@@ -249,6 +250,11 @@ export default function InvoicePage() {
                 total={moneyPrecise(data.total)}
               />
             )}
+            {/* The guest forgot the company's GSTIN (release 38): a credit note
+                and a new invoice to the company, for the GM and the owner. */}
+            {data.creditsInvoiceId === null && !data.creditedBy && !data.recipient.gstin && (
+              <AddCompanyGstin hotelId={hotelId} number={data.number} />
+            )}
             {/* Not on a group's master bill: nothing sends it (D27-307 (4)). */}
             {data.creditsInvoiceId === null && !data.creditedBy && !data.masterBill && <SendInvoice hotelId={hotelId} number={data.number} />}
             {/* SAVE PDF (the owner, 3 December): the PDF the guest is emailed -
@@ -259,7 +265,7 @@ export default function InvoicePage() {
               <FileDown className="size-4" />
               Save PDF
             </Button>
-            <Button onClick={() => void printer.print([data], INVOICE_COPIES)} data-invoice-print-button>
+            <Button onClick={() => void printer.print([data], [DUPLICATE])} data-invoice-print-button>
               <Printer className="size-4" />
               Print
             </Button>
@@ -267,32 +273,36 @@ export default function InvoicePage() {
         </>
       }
     >
-      {/* The screen shows the original; Print prints the hotel's copies
-          (useInvoicePrinter, as check-out does). */}
+      {/* The screen shows no copy line; Print prints "Duplicate". */}
       {test && <TestDocumentMark />}
-      <InvoiceSheet data={data} hotelId={hotelId} test={test} group={group} copy={INVOICE_COPIES[0]} />
+      <InvoiceSheet data={data} hotelId={hotelId} test={test} group={group} />
       {printer.node}
     </DocPage>
   );
 }
 
-/** What a printed tax invoice's copies say (D27-344; CGST Rule 48: a
-    service's invoice is made in duplicate). */
-export const INVOICE_COPIES = ["ORIGINAL FOR RECIPIENT", "DUPLICATE FOR SUPPLIER"] as const;
+/* THE COPY LINE (the owner, 5 December 2026, release 38): the FIRST print of
+   a tax invoice or credit note carries none; ANY LATER print says "Duplicate".
+   Nothing records a print (an issued invoice is never updated, 025), so the
+   first print is check-out's own, the moment it is issued; Print on the
+   invoice's page and "Print again" are later prints. The e-mailed PDF and a
+   proforma bill have no copy line. */
+export const DUPLICATE = "Duplicate";
 
-/** The copies check-out prints (Settings › Documents, 291): the original
-    alone (the default, the owner 3 December), or both. */
-export function useInvoiceCopies(hotelId: string): readonly string[] {
+/** The copies check-out prints (Settings › Documents, 291): one, with no copy
+    line (the default, the owner 3 December), or that and the hotel's, which
+    is already a second print: "Duplicate". */
+export function useInvoiceCopies(hotelId: string): readonly (string | undefined)[] {
   const n = useSession((s) => s.hotels.find((h) => h.code === hotelId || h.id === hotelId))
     ?.deskRules?.invoiceCopies ?? 1;
-  return INVOICE_COPIES.slice(0, n);
+  return n === 2 ? [undefined, DUPLICATE] : [undefined];
 }
 
 /* ── PRINTING TAX INVOICES (the owner's D27-344) ───────────────────────
    One print of every invoice given, each in the hotel's check-out copies
-   (the original, then the duplicate on a page of its own) unless told which:
-   check-out on the Bill tab (flows/TaxInvoiceStep.tsx) prints the hotel's
-   setting, Print here both. Drawn into
+   (each on a page of its own) unless told which: check-out on the Bill tab
+   (flows/TaxInvoiceStep.tsx) prints the hotel's setting, Print here one
+   "Duplicate". Drawn into
    this page and printed through the browser - a new tab opened after
    check-out's wait is one a browser may block. Only the invoices reach the
    paper (the KOT station's way, pos/components/KotStation.tsx); theme.css's
@@ -302,7 +312,7 @@ const PRINT_CSS = `
   @media print { body > *:not(.invoice-print) { display: none !important; } }`;
 
 export function useInvoicePrinter(hotelId: string) {
-  const [docs, setDocs] = useState<{ list: InvoiceDetail[]; copies: readonly string[] } | null>(null);
+  const [docs, setDocs] = useState<{ list: InvoiceDetail[]; copies: readonly (string | undefined)[] } | null>(null);
   const group = useGroupSettings(hotelId);
   const test = useIsTestHotel(hotelId);
   const atCheckOut = useInvoiceCopies(hotelId);
@@ -311,7 +321,7 @@ export function useInvoicePrinter(hotelId: string) {
 
   /* In the Fidato Printer app the print is silent and comes back when the
      printer has it: the copies stay drawn until then (printPage). */
-  const print = async (list: InvoiceDetail[], copies: readonly string[] = atCheckOut) => {
+  const print = async (list: InvoiceDetail[], copies: readonly (string | undefined)[] = atCheckOut) => {
     if (list.length === 0) return;
     flushSync(() => setDocs({ list, copies }));
     try { await printPage(); } finally { setDocs(null); }
@@ -321,7 +331,7 @@ export function useInvoicePrinter(hotelId: string) {
     <div className="invoice-print" data-invoice-print>
       <style>{PRINT_CSS}</style>
       {docs.list.flatMap((d, n) => docs.copies.map((copy, i) => (
-        <div key={`${d.number}-${copy}`} className={n === 0 && i === 0 ? undefined : "break-before-page"}>
+        <div key={`${d.number}-${i}`} className={n === 0 && i === 0 ? undefined : "break-before-page"}>
           {test && <TestDocumentMark />}
           <InvoiceSheet data={d} hotelId={hotelId} test={test} group={group} copy={copy} />
         </div>
@@ -408,7 +418,7 @@ const printedNow = () => format(new Date(), "dd MMM yyyy, HH:mm");
 
 export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
   data: InvoiceDetail; hotelId: string; test: boolean; group: GroupSettings;
-  /** "ORIGINAL FOR RECIPIENT" or "DUPLICATE FOR SUPPLIER", over the masthead. */
+  /** "Duplicate" on a reprint, under the number; none on the first print. */
   copy?: string;
   /** Drawn as a proforma bill, not a tax invoice. */
   proforma?: Proforma;
@@ -482,9 +492,8 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
         number={data.number}
       >
         {proforma && <p>{proforma.when}</p>}
-        {/* Which copy (CGST Rule 48(2): a service's invoice is made in
-            duplicate, each copy marked): one small, quiet line under the number,
-            as the e-mailed PDF says it - not a heading (the owner, 2 December). */}
+        {/* A reprint says so (release 38): one small, quiet line under the
+            number - not a heading (the owner, 2 December). */}
         {copy && <p className="text-[9px] font-medium tracking-[0.08em]" data-invoice-copy>{copy}</p>}
       </DocMasthead>
 

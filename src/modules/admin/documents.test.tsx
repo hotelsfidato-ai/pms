@@ -99,18 +99,19 @@ describe("Settings › Documents", () => {
     await screen.findAllByText("Agra Test Hotel");
     const printed: string[][] = [];
     vi.spyOn(window, "print").mockImplementation(() => {
-      printed.push([...document.querySelectorAll(".invoice-print [data-invoice-copy]")].map((e) => e.textContent ?? ""));
+      printed.push([...document.querySelectorAll(".invoice-print [data-invoice-sheet]")]
+        .map((s) => s.querySelector("[data-invoice-copy]")?.textContent ?? ""));
     });
     fireEvent.click(screen.getByRole("button", { name: /Print a sample/ }));
-    expect(printed).toEqual([["ORIGINAL FOR RECIPIENT"]]);
+    expect(printed, "one sheet, no copy line (release 38)").toEqual([[""]]);
   });
 
   /* The owner, 3 December: the copies check-out prints, set here; 1 or 2. */
-  it("sets the copies printed at check-out, and says a reprint prints both", async () => {
+  it("sets the copies printed at check-out, and says a reprint is marked Duplicate", async () => {
     const sent = open();
     await screen.findAllByText("Agra Test Hotel");
-    expect(document.body.textContent).toContain("Check-out prints one copy, the guest's: ORIGINAL FOR RECIPIENT.");
-    expect(document.body.textContent).toContain("A reprint from the invoice prints both");
+    expect(document.body.textContent).toContain("Check-out prints one copy, with no copy line.");
+    expect(document.body.textContent).toContain("A reprint from the invoice is marked Duplicate");
     fireEvent.click(screen.getByRole("tab", { name: "2 copies" }));
     await vi.waitFor(() => expect(sent).toContain("/api/hotels/AGR/desk-settings"));
   });

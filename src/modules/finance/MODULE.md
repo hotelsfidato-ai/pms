@@ -77,6 +77,10 @@ holds guests' Form C (order 60).
   rate and a check-out still refresh everything.
 - `flows/CreditNoteFlow.tsx` — correct an issued invoice, from the invoice
   page; with `vat`, cancel a VAT bill the same way, from the VAT bill page.
+- `flows/AddCompanyGstin.tsx` — the company's GSTIN the guest forgot, on an
+  issued invoice (release 38): a credit note and a new invoice to the company
+  in one go (`POST /invoices/:number/reissue`); the owner, an administrator
+  and the GM.
 - `flows/TaxRulesCard.tsx` — the GST (and VAT) rules card, shown on
   inventory's Room setup page and, since D23-1, on Invoices for the four
   who may set a rate (owner, admin, GM, accountant; the owner, 24

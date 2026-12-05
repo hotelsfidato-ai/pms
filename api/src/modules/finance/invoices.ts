@@ -3,7 +3,7 @@ import { withSession } from "../../auth.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import type { Client } from "../../db.ts";
 import { keepCopy } from "../../keptCopies.ts";
-import { GST_STATES } from "../../validate.ts";
+import { GST_STATES, gstinProblem } from "../../validate.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    TAX INVOICES AND FORM C
@@ -827,6 +827,93 @@ invoices.get("/:code/invoice-series", async (c) => {
 
 /* ── Correct one ──────────────────────────────────────────────────── */
 
+/** A CREDIT NOTE cancelling an issued tax invoice: every figure negated, its
+    own number, the reason required. The route below and the company reissue
+    (release 38) both go through here. A refusal is returned, above the number. */
+export async function creditInvoice(client: Client, hotelId: string, number: string, given: string | undefined) {
+  const reason = given?.trim();
+  if (!reason) {
+    /* Not a formality. A credit note without a stated reason is the
+       document an auditor asks about first. */
+    return refuse("A credit note must say why the invoice was wrong.");
+  }
+
+  const { rows } = await client.query<{
+    id: string; folio_id: string; number: string; fin_year: string;
+    recipient_name: string; recipient_gstin: string | null;
+    recipient_address: string | null; place_of_supply: string | null;
+    taxable_value: string; cgst_total: string; sgst_total: string;
+    tax_total: string; total: string; credits_id: string | null;
+  }>(
+    `select id::text, folio_id::text, number, fin_year, recipient_name,
+            recipient_gstin, recipient_address, place_of_supply,
+            taxable_value::text, cgst_total::text, sgst_total::text,
+            tax_total::text, total::text, credits_id::text
+       from invoices where hotel_id = $1 and number = $2`,
+    [hotelId, number],
+  );
+
+  const inv = rows[0];
+  if (!inv) return refuse("No such invoice.");
+  if (inv.credits_id) {
+    return refuse("That is already a credit note. It cannot be credited.");
+  }
+
+  const { rows: already } = await client.query<{ number: string }>(
+    "select number from invoices where credits_id = $1::uuid", [inv.id],
+  );
+  if (already[0]) {
+    /* Idempotent: a retried request must not issue a second credit
+       note, which would refund the guest twice on paper. A unique
+       index enforces it if two arrive at once. */
+    return { ok: true, duplicate: true, number: already[0].number };
+  }
+
+  /* A credit note carries the supplier's GSTIN too (CGST Rule 53; the
+     owner, 28 September). Above the number, as the invoice's. */
+  const { rows: gstin } = await client.query<{ gstin: string | null }>(
+    "select gstin from hotels where id = $1", [hotelId]);
+  if (!gstin[0]?.gstin?.trim()) return refuse(noGstin("a credit note", "the credit note"));
+
+  const next = await client.query<{ n: string }>(
+    "select app.next_invoice_number($1, $2) as n", [hotelId, inv.fin_year],
+  );
+
+  /* Every figure NEGATED. A credit note is not a smaller invoice; it
+     is the same supply with the opposite sign, so the two together
+     sum to nothing — which is what "this invoice was wrong" means in
+     a GST return. */
+  const { rows: note } = await client.query<{ id: string }>(
+    `insert into invoices
+       (hotel_id, folio_id, fin_year, number, gstin, fssai_number,
+        supplier_name, supplier_legal_name,
+        recipient_name, recipient_gstin, recipient_address,
+        place_of_supply, taxable_value, cgst_total, sgst_total,
+        tax_total, total, business_date, credits_id, reason, issued_by)
+     values ($1,$2,$3,$4,
+             (select gstin from hotels where id = $1),
+             (select fssai_number from hotels where id = $1),
+             (select name from hotels where id = $1),
+             (select nullif(btrim(legal_name), '') from hotels where id = $1),
+             $5,$6,$7,$8,$9,$10,$11,$12,$13,
+             app.business_date($1), $14::uuid, $15,
+             app.current_user_id())
+     returning id::text`,
+    [hotelId, inv.folio_id, inv.fin_year, next.rows[0]!.n,
+     inv.recipient_name, inv.recipient_gstin, inv.recipient_address,
+     inv.place_of_supply,
+     -Number(inv.taxable_value), -Number(inv.cgst_total),
+     -Number(inv.sgst_total), -Number(inv.tax_total), -Number(inv.total),
+     inv.id, reason],
+  );
+  await keepInvoice(client, hotelId, note[0]!.id, next.rows[0]!.n);
+
+  return {
+    ok: true, number: next.rows[0]!.n, credits: inv.number,
+    total: -Number(inv.total), reason,
+  };
+}
+
 invoices.post("/:code/invoices/:number{.+}/credit-note", async (c) => {
   const body = await c.req.json<{ reason?: string }>()
     .catch(() => ({} as { reason?: string }));
@@ -834,92 +921,85 @@ invoices.post("/:code/invoices/:number{.+}/credit-note", async (c) => {
   const result = await withSession(c.get("subject"), async (client) => {
     const hotelId = await hotelIdFor(client, c.req.param("code"));
     if (!hotelId) return null;
-
-    const reason = body.reason?.trim();
-    if (!reason) {
-      /* Not a formality. A credit note without a stated reason is the
-         document an auditor asks about first. */
-      return refuse("A credit note must say why the invoice was wrong.");
-    }
-
-    const { rows } = await client.query<{
-      id: string; folio_id: string; number: string; fin_year: string;
-      recipient_name: string; recipient_gstin: string | null;
-      recipient_address: string | null; place_of_supply: string | null;
-      taxable_value: string; cgst_total: string; sgst_total: string;
-      tax_total: string; total: string; credits_id: string | null;
-    }>(
-      `select id::text, folio_id::text, number, fin_year, recipient_name,
-              recipient_gstin, recipient_address, place_of_supply,
-              taxable_value::text, cgst_total::text, sgst_total::text,
-              tax_total::text, total::text, credits_id::text
-         from invoices where hotel_id = $1 and number = $2`,
-      [hotelId, c.req.param("number")],
-    );
-
-    const inv = rows[0];
-    if (!inv) return refuse("No such invoice.");
-    if (inv.credits_id) {
-      return refuse("That is already a credit note. It cannot be credited.");
-    }
-
-    const { rows: already } = await client.query<{ number: string }>(
-      "select number from invoices where credits_id = $1::uuid", [inv.id],
-    );
-    if (already[0]) {
-      /* Idempotent: a retried request must not issue a second credit
-         note, which would refund the guest twice on paper. A unique
-         index enforces it if two arrive at once. */
-      return { ok: true, duplicate: true, number: already[0].number };
-    }
-
-    /* A credit note carries the supplier's GSTIN too (CGST Rule 53; the
-       owner, 28 September). Above the number, as the invoice's. */
-    const { rows: gstin } = await client.query<{ gstin: string | null }>(
-      "select gstin from hotels where id = $1", [hotelId]);
-    if (!gstin[0]?.gstin?.trim()) return refuse(noGstin("a credit note", "the credit note"));
-
-    const number = await client.query<{ n: string }>(
-      "select app.next_invoice_number($1, $2) as n", [hotelId, inv.fin_year],
-    );
-
-    /* Every figure NEGATED. A credit note is not a smaller invoice; it
-       is the same supply with the opposite sign, so the two together
-       sum to nothing — which is what "this invoice was wrong" means in
-       a GST return. */
-    const { rows: note } = await client.query<{ id: string }>(
-      `insert into invoices
-         (hotel_id, folio_id, fin_year, number, gstin, fssai_number,
-          supplier_name, supplier_legal_name,
-          recipient_name, recipient_gstin, recipient_address,
-          place_of_supply, taxable_value, cgst_total, sgst_total,
-          tax_total, total, business_date, credits_id, reason, issued_by)
-       values ($1,$2,$3,$4,
-               (select gstin from hotels where id = $1),
-               (select fssai_number from hotels where id = $1),
-               (select name from hotels where id = $1),
-               (select nullif(btrim(legal_name), '') from hotels where id = $1),
-               $5,$6,$7,$8,$9,$10,$11,$12,$13,
-               app.business_date($1), $14::uuid, $15,
-               app.current_user_id())
-       returning id::text`,
-      [hotelId, inv.folio_id, inv.fin_year, number.rows[0]!.n,
-       inv.recipient_name, inv.recipient_gstin, inv.recipient_address,
-       inv.place_of_supply,
-       -Number(inv.taxable_value), -Number(inv.cgst_total),
-       -Number(inv.sgst_total), -Number(inv.tax_total), -Number(inv.total),
-       inv.id, reason],
-    );
-    await keepInvoice(client, hotelId, note[0]!.id, number.rows[0]!.n);
-
-    return {
-      ok: true, number: number.rows[0]!.n, credits: inv.number,
-      total: -Number(inv.total), reason,
-    };
+    return creditInvoice(client, hotelId, c.req.param("number"), body.reason);
   });
 
   if (!result) return c.json({ error: "No such property." }, 404);
   return c.json(result, "ok" in result && result.ok ? 200 : 409);
+});
+
+/* ══════════════════════════════════════════════════════════════════
+   ADD THE COMPANY'S GSTIN AFTER CHECK-OUT (the owner, 5 December 2026,
+   release 38)
+
+   The guest forgot the company's GSTIN and the tax invoice is issued. It is
+   never edited: in ONE transaction a credit note cancels it ("Reissued to
+   <company> with GSTIN <gstin>") and a new tax invoice for the same bill is
+   issued to the company, through the two doors above. The old numbers stay;
+   the new one takes the next. Same financial year only. Who: the owner, an
+   administrator and the GM (roleGate's REISSUE).
+
+   Every refusal is above the first write (MEMORY 243); one that could only
+   come after it is thrown, so the credit note rolls back with it.
+   ══════════════════════════════════════════════════════════════════ */
+class Refused extends Error {}
+
+invoices.post("/:code/invoices/:number{.+}/reissue", async (c) => {
+  const body = await c.req.json<{ company?: string; gstin?: string; address?: string }>()
+    .catch(() => ({} as { company?: string; gstin?: string; address?: string }));
+  const company = body.company?.trim();
+  const gstin = body.gstin?.trim().toUpperCase();
+  const address = body.address?.trim() || null;
+
+  try {
+    const result = await withSession(c.get("subject"), async (client) => {
+      const hotelId = await hotelIdFor(client, c.req.param("code"));
+      if (!hotelId) return null;
+      if (!company) return refuse("Type the company's name, as on its GST certificate.");
+      if (!gstin) return refuse("Type the company's GSTIN.");
+      const bad = gstinProblem(gstin);
+      if (bad) return refuse(bad);
+
+      const number = c.req.param("number");
+      const { rows: [found] } = await client.query<{ folio_id: string }>(
+        "select folio_id::text from invoices where hotel_id = $1 and number = $2", [hotelId, number]);
+      if (!found) return refuse("No such invoice.");
+      /* issueFolioInvoice's lock, taken first: a second click waits, then
+         finds this invoice credited. */
+      await client.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [found.folio_id]);
+
+      const { rows: [inv] } = await client.query<{
+        total: string; credits_id: string | null; credited: boolean; fin_year: string; now_year: string;
+      }>(
+        `select i.total::text, i.credits_id::text, i.fin_year,
+                exists (select 1 from invoices c where c.credits_id = i.id) as credited,
+                app.current_fin_year(i.hotel_id) as now_year
+           from invoices i where i.hotel_id = $1 and i.number = $2`, [hotelId, number]);
+      if (inv!.credits_id) return refuse("That is a credit note. A company's GSTIN is added to a tax invoice.");
+      if (inv!.credited) return refuse("This invoice is already cancelled by a credit note, so it cannot be issued again from here.");
+      if (inv!.fin_year !== inv!.now_year) {
+        return refuse(`This invoice is from the financial year ${inv!.fin_year}. A company's GSTIN can be added only to an invoice of this financial year, ${inv!.now_year}.`);
+      }
+      /* The same lines and amounts: the bill must still come to what the
+         invoice says, or the new invoice would not be the same supply. */
+      const totals = await totalsFor(client, found.folio_id);
+      if (Math.round(totals.total * 100) !== Math.round(Number(inv!.total) * 100)) {
+        return refuse("This bill has changed since the invoice was issued, so a new invoice would not match it. Ask the accountant.");
+      }
+
+      const note = await creditInvoice(client, hotelId, number, `Reissued to ${company} with GSTIN ${gstin}`);
+      if (!note.ok) return note;
+      const issued = await issueFolioInvoice(client, hotelId, found.folio_id, { name: company, gstin, address });
+      if (!issued.ok || "duplicate" in issued) throw new Refused("reason" in issued ? issued.reason : "The new invoice was not issued.");
+      return { ok: true as const, creditNote: note.number, number: issued.number, total: issued.total };
+    });
+
+    if (!result) return c.json({ error: "No such property." }, 404);
+    return c.json(result, result.ok ? 200 : 409);
+  } catch (error) {
+    if (error instanceof Refused) return c.json(refuse(error.message), 409);
+    throw error;
+  }
 });
 
 /* ══════════════════════════════════════════════════════════════════

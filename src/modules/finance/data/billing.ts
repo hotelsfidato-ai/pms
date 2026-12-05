@@ -352,11 +352,20 @@ export async function cancelVatBill(
     `/api/hotels/${hotelId}/vat-bills/${encodeURIComponent(number)}/cancel`, reason);
 }
 
+/** Adds the company's GSTIN to an issued tax invoice (release 38): the server
+    issues a credit note against it and a new invoice to the company, in one
+    go. `number` is the new invoice's. */
+export async function reissueToCompany(
+  hotelId: string, number: string, to: { company: string; gstin: string; address: string },
+): Promise<{ ok: true; number: string } | { ok: false; reason: string }> {
+  return withReason(`/api/hotels/${hotelId}/invoices/${encodeURIComponent(number)}/reissue`, to);
+}
+
 async function withReason(
-  url: string, reason: string,
+  url: string, reason: string | object,
 ): Promise<{ ok: true; number: string } | { ok: false; reason: string }> {
   try {
-    return await api(url, { method: "POST", body: JSON.stringify({ reason }) });
+    return await api(url, { method: "POST", body: JSON.stringify(typeof reason === "string" ? { reason } : reason) });
   } catch (error) {
     if (error instanceof ApiError) {
       const p = error.body as { reason?: string } | undefined;
