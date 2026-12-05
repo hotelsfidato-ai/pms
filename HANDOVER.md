@@ -988,6 +988,9 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **5 December, 07:15, videos:** after release 37 goes live, record its two videos (My shift To do; Import data with
+> Excel templates) from release/r37 4eac6af0 as a plain chapter, the way r36a and r36b were made (`C:\videos\RESUME.md`).
+
 > **29 November, Amrapali's asks (via the owner):** (1) day-wise Manager report to download - NOT built: the page is
 > fixed to today; a helper adds the day picker; (2) cigarettes on the liquor bill - NOT built: the split is by tax
 > scheme; a helper adds "Prints on the liquor bill" per menu section (alcohol always; the GM ticks Cigarettes), with
