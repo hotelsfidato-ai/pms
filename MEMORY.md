@@ -6561,6 +6561,16 @@ copy will see of theirs.**
 
 ---
 
+### 498 · MINE: I changed the sending mailbox and ran one of the two tests that pin it (5 December)
+
+**What happened.** 4cf4e15c moved `FROM`/`REPLY_TO` in `deploy/n8n/pms-send-crs.json` to notifications@. I ran
+`deploy/n8n/dryrun.test.mjs` (green) and committed. `api/test/modules/guest-messaging/workflows.test.ts` reads the
+same file and still expected crs@: release/r37's full run failed 2 tests on it (fixed in cc304ea5). The same run
+also had 31 database connect timeouts, so it was red twice over.
+
+**The rule.** Before committing a changed literal, `git grep` the whole repository for the OLD value - tests
+included - and run every file it names. One green test is not "the tests".
+
 ### 497 · MINE: I told the owner UTC times as Indian times, a second time (4 December)
 
 **What happened.** I read the time with Git Bash's `date` and from the gate run id (`145838` = 14:58:38). On this PC
