@@ -50,7 +50,31 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
-## 2026-12-05, morning · Release 36 video guides (seven videos, two chapters)
+## 2026-12-05, afternoon · Release 37 video guides (four videos, one chapter)
+
+**Asked for:** release 37's videos (the owner, through the main chat, 09:30): scripts on paper while its gates ran,
+recorded after the green run on cc304ea5 (12:00), in a copy and database of their own.
+
+**Shipped (`D:\fidato\final videos\R37 What is new`; source `C:\videos`, branch `videos`, 5c6536e1 0395233b be1d4493,
+not pushed)**
+- R37-1 To do on My shift 1:36, R37-2 Import data 1:38, R37-3 A photo of the supplier's bill 1:09, R37-4 Emails to
+  guests 0:33; full chapter "To do, imports and the supplier's bill" 5:04. Plain cards; audiocheck peak 0.71-0.73,
+  speech 64-68%.
+- Recorded by one helper on copy vid37 (cc304ea5), database vid37, ports 8893/5293/9393; both removed after. The shots
+  file is kept as `C:\videos\script\r37.shots.mjs`, the test file as `script\r37-suppliers.xlsx`.
+
+**Decided (the main chat, 5 Dec)**
+- Two set-up bookings (one waiting for the hotel, one with no room) made through New booking, in vid37 only.
+- R37-4 sends nothing and shows no email: it is spoken over Send voucher, not pressed.
+- The voice says "spreadsheet", never a product's name; the screens' own words stay.
+- The bill photos are made-up bills drawn in the page; the template is shown as a plain grid of the real file.
+
+**Left**
+- Spoken but not shown: View opening the voucher (it opens a new tab), the first-fifty line (only 17 unsent).
+- R37-4's screen says sending is not set up (a local copy), while the voice says the guest gets the email.
+- The template's own example row (Sharma Traders, a phone and a GSTIN) shows on screen as the template has it.
+
+
 
 **Asked for:** short video guides of release 36 for hotel staff (the owner, through the main chat, 00:30): screen
 recordings of the local app with captions, a title card and the voice; English captions only; the plain cards.
