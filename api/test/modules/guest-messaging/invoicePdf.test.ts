@@ -98,11 +98,13 @@ describe("the e-mailed tax invoice, as printed (D27-343)", () => {
     expect(pages(pdf)).toBe(1);
     for (const words of ["TAX INVOICE", "by Fidato Hotels", "GSTIN No: 27ABCDE1234F1Z5", "PAN: ABCDE1234F", "Phone: +91 2181 220 555",
       "Folio No. / Res No", "1 / FH-0007", "G.R. Card No", "421", "Deluxe / 204", "No of Person", "2 (A) / 0 (C)",
-      "Bill To Address", "4 Lake Road, Pune", "State", "Maharashtra", "Bill To GSTIN No", "MH (27)", "TA Voucher No", "NH7006553",
-      "RECEPTION (C/I)", "Meera", "Guest's signature", "Company", "Authorised signatory", "FIDATO HOTELS", "1 Office Road, Pune",
+      "Bill To Address", "4 Lake Road, Pune", "State", "Maharashtra", "MH (27)", "TA Voucher No", "NH7006553",
+      "RECEPTION (C/I)", "Meera", "Guest's signature", "Authorised signatory", "FIDATO HOTELS", "1 Office Road, Pune",
       "11 Oct 2026", "Received - UPI"]) {
       expect(text, words).toContain(words);
     }
+    /* The owner, 5 December: a row with nothing in it is not printed. */
+    expect(text).not.toContain("Bill To GSTIN No");
   });
 
   it("follows the eZee invoice's sections in order: head, facts, lines, words, payments and tax details beside the ladder, remark, foot (lane I)", async () => {

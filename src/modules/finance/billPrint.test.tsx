@@ -60,14 +60,12 @@ describe("the printed proforma bill", () => {
     expect(row("Bill To Address")).toContain("4 Park Street, Pune");
     unmount();
 
-    /* The owner, 2 December: a guest's own bill keeps Company and GSTIN as blank lines. */
+    /* The owner, 5 December: a guest's own bill prints no empty rows. */
     render(<BillPrint bill={bill()} />);
     expect(row("Bill To")).toContain("A Guest");
-    for (const [label, r] of [["Company", "[data-bill-company]"], ["Bill To GSTIN No", "[data-bill-recipient-gstin]"]] as const) {
-      const tr = document.querySelector(r)!;
-      expect(tr.querySelector("[data-doc-blank]"), label).not.toBeNull();
-      expect(tr.textContent!.trim()).toBe(label);
-    }
+    expect(document.querySelector("[data-bill-company]")).toBeNull();
+    expect(document.querySelector("[data-bill-recipient-gstin]")).toBeNull();
+    expect(document.querySelector("[data-doc-blank]")).toBeNull();
     expect(sheet()).not.toContain("not registered");
   });
 

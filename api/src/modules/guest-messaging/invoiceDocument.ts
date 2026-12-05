@@ -292,15 +292,12 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     [isCreditNote ? "Credit Note No" : "Invoice No", f.number ?? "-"],
     ...(st ? [["Guest Name", st.guest]] as Row[] : []),
     ["Bill To", f.recipient.name ?? "-"],
-    /* The company is the recipient when that is not the guest - then it is
-       the Bill To above, never printed twice (lane Z2); none, a blank Company
-       line (the owner, 2 December), as the printed sheet. */
-    ...((st ? f.recipient.name && f.recipient.name !== st.guest : f.recipient.gstin) ? [] : [["Company", ""]] as Row[]),
-    ["Bill To Address", f.recipient.address ?? ""],
+    /* A row with nothing in it is not printed (the owner, 5 December), as on
+       the printed sheet; none of the GSTIN on a test hotel's. */
+    ...(f.recipient.address ? [["Bill To Address", f.recipient.address]] as Row[] : []),
     /* With its GST state code (Rule 46(e); audit 7). */
-    ["State", f.recipient.state ? `${f.recipient.state}${f.recipient.stateCode ? ` (${f.recipient.stateCode})` : ""}` : ""],
-    /* The GSTIN always, blank when none; none on a test hotel's. */
-    ...(test ? [] : [["Bill To GSTIN No", f.recipient.gstin ?? ""]] as Row[]),
+    ...(f.recipient.state ? [["State", `${f.recipient.state}${f.recipient.stateCode ? ` (${f.recipient.stateCode})` : ""}`]] as Row[] : []),
+    ...(!test && f.recipient.gstin ? [["Bill To GSTIN No", f.recipient.gstin]] as Row[] : []),
     ...(st ? [["Source", st.source ?? "-"]] as Row[] : []),
     /* With the hotel's GST state code, its GSTIN's first two digits. */
     ["Place of supply", `${f.placeOfSupply ?? "-"}${f.supplier.gstin ? ` (${f.supplier.gstin.slice(0, 2)})` : ""}`],

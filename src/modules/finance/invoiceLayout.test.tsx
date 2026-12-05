@@ -89,8 +89,8 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
     /* 2. The facts, in the eZee invoice's order, left then right. */
     const facts = [...first().getAllByRole("rowheader")].map((th) => th.textContent);
     expect(facts).toEqual([
-      "Folio No. / Res No", "Invoice No", "Guest Name", "Bill To", "Company", "Bill To Address", "State",
-      "Bill To GSTIN No", "Source", "Place of supply",
+      "Folio No. / Res No", "Invoice No", "Guest Name", "Bill To", "Bill To Address", "State",
+      "Source", "Place of supply",
       "G.R. Card No", "Date of Invoice", "Room", "No of Person", "Rate Type", "No of Nights",
       "Date of Arrival", "Date of Departure", "TA Voucher No",
     ]);

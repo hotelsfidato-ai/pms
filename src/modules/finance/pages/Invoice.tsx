@@ -14,7 +14,7 @@ import { printPage } from "@/lib/printPage";
 import { useGroupSettings, type GroupSettings } from "@/modules/admin";
 import {
   Button, Skeleton, ErrorState, DocPage, DocPanel, DocMasthead, DocParties, DocFacts, DocTotals,
-  DocFooter, DocLabel, DocSignature, DocBlank, DOC_TH, toast,
+  DocFooter, DocLabel, DocSignature, DOC_TH, toast,
 } from "@/components/ui";
 import { CreditNoteFlow } from "@/modules/finance/flows/CreditNoteFlow";
 import { getInvoice, type InvoiceDetail } from "@/modules/finance/data/billing";
@@ -443,15 +443,6 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
   const charges = data.lines.filter((l) => !isDiscount(l.category)).reduce((n, l) => n + l.amount, 0);
   const discount = -data.lines.filter((l) => isDiscount(l.category)).reduce((n, l) => n + l.amount, 0) || 0;
   const stay = data.stay ?? null;
-  /* THE COMPANY (the owner, 2 December: "the GSTIN and the company from the
-     guest details are missing; if there are none, show them blank"). It is
-     the bill's recipient by the one recipient rule (api finance/invoices.ts
-     stayBills) when that is not the guest themself; a bill with no stay names
-     it when it carries a GSTIN. Then it is the Bill To, printed once (lane
-     Z2); with none, a blank Company line to write on, not a dash. */
-  const company = stay
-    ? (data.recipient.name && data.recipient.name !== stay.guest ? data.recipient.name : null)
-    : (data.recipient.gstin ? data.recipient.name : null);
   /* Money received on this bill: not on a credit note, which pays nothing. */
   const payments = isCreditNote ? [] : data.payments ?? [];
   const received = Math.round(payments.reduce((n, p) => n + p.amount, 0) * 100) / 100;
@@ -556,22 +547,20 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
           {!proforma && <Fact label={isCreditNote ? "Credit Note No" : "Invoice No"}><span className="tabular">{data.number}</span></Fact>}
           {stay && <Fact label="Guest Name">{stay.guest}</Fact>}
           <Fact label="Bill To">{data.recipient.name ?? "-"}</Fact>
-          {/* The company is the Bill To above when it is billed: never the
-              same name twice (the owner, 2 December). A guest's own bill keeps
-              the blank line (the owner, 2 December: "if there are none, show
-              them blank"). */}
-          {!company && <Fact label="Company" data-bill-company><DocBlank /></Fact>}
-          <Fact label="Bill To Address">{data.recipient.address ?? <DocBlank />}</Fact>
+          {/* A row with nothing in it is not printed: no blank lines to fill
+              by hand (the owner, 5 December, replacing 2 December's "show them
+              blank"). The company, when billed, is the Bill To above. */}
+          {data.recipient.address && <Fact label="Bill To Address">{data.recipient.address}</Fact>}
           {/* With its GST state code (Rule 46(e); audit 7). */}
-          <Fact label="State">
-            {data.recipient.state
-              ? <>{data.recipient.state}{data.recipient.stateCode && <span className="tabular"> ({data.recipient.stateCode})</span>}</>
-              : <DocBlank />}
-          </Fact>
+          {data.recipient.state && (
+            <Fact label="State">
+              {data.recipient.state}{data.recipient.stateCode && <span className="tabular"> ({data.recipient.stateCode})</span>}
+            </Fact>
+          )}
           {/* Not on a test hotel's paper: no GSTIN there at all (D27-296 (8)). */}
-          {!test && (
+          {!test && data.recipient.gstin && (
             <Fact label="Bill To GSTIN No" data-bill-recipient-gstin>
-              {data.recipient.gstin ? <span className="tabular">{data.recipient.gstin}</span> : <DocBlank />}
+              <span className="tabular">{data.recipient.gstin}</span>
             </Fact>
           )}
           {stay && <Fact label="Source">{stay.source ?? "-"}</Fact>}
