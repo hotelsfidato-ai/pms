@@ -144,6 +144,15 @@ and both stay. A list can be imported from a file.
     Issue. **Group by Outlet**: issued rupees to each outlet over what it sold
     before GST, and the food cost % - sales and % are a dash for a role that
     may not read reports (Q4).
+  - **The supplier's bill, photographed** (the owner, 5 December): Receive
+    takes an optional **Photo of the bill** (camera or file), sent once the
+    delivery is recorded; History shows **Photo of the bill** under a
+    delivery that has one, **Add the bill's photo** (`create`) or **No photo**
+    under one that has none. One door for both kinds of delivery,
+    `POST/GET /stores/deliveries/:id/photo` (`:id` a receipt, or a received
+    purchase order - Purchasing's order page uses the same door and
+    `components/DeliveryPhoto.tsx`, lent through `index.ts`). An `attachments`
+    row (077), the newest shown, none deleted. No migration.
   - **Receive** asks the cost BEFORE GST, then the bill's GST: rate (0, 5, 18,
     40 offered; 12 and 28 typed for old bills), the amount filled from it and
     changeable, Claimable yes/no - all three or none (Q6) - and Use by.

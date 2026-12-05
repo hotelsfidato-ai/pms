@@ -43,6 +43,8 @@ export interface PurchaseRequest {
   receivedAt: string | null;
   deliveryNote: string | null;
   cancelledReason: string | null;
+  /** A photo of the supplier's bill is on the delivery (5 December). */
+  photo: boolean;
 }
 
 export interface PurchaseLine {

@@ -1,4 +1,4 @@
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, apiBase, authHeaders, billTooBig } from "@/lib/api";
 
 /* ══════════════════════════════════════════════════════════════════
    THE STORE
@@ -180,6 +180,8 @@ export interface StockMovement {
   department: string | null;
   /** Who broke it; null is not known. */
   brokenBy: string | null;
+  /** A delivery with a photo of the supplier's bill on it (5 December). */
+  photo: boolean;
 }
 
 type Result<T = unknown> = ({ ok: true } & T) | { ok: false; reason: string };
@@ -337,3 +339,40 @@ async function call<T>(
 /* A store list from a file: the Excel or CSV template, read on the server
    (importFromFile in @/data/repositories, kind "items", the owner's
    5 December). */
+
+/* THE SUPPLIER'S BILL, PHOTOGRAPHED (the owner, 5 December): on a delivery -
+   a receipt here, or a purchase order received on Purchasing's screen. The
+   bar bill's calls (purchasing/data/barBills.ts): a form, never JSON, never
+   held offline; the newest photo is the one shown, and none is deleted. */
+const photoPath = async (hotelId: string, deliveryId: string) =>
+  `${await apiBase()}/api/hotels/${hotelId}/stores/deliveries/${deliveryId}/photo`;
+
+export async function attachDeliveryPhoto(hotelId: string, deliveryId: string, file: File): Promise<Result> {
+  const tooBig = billTooBig(file);
+  if (tooBig) return { ok: false, reason: tooBig };
+  const form = new FormData();
+  form.set("file", file);
+  const headers = new Headers(await authHeaders());
+  headers.delete("content-type");
+  try {
+    const res = await fetch(await photoPath(hotelId, deliveryId), { method: "POST", headers, body: form });
+    const body = (await res.json().catch(() => null)) as { ok?: boolean; reason?: string; error?: string } | null;
+    return res.ok && body?.ok ? { ok: true }
+      : { ok: false, reason: body?.reason ?? body?.error ?? "The photo was not saved." };
+  } catch {
+    return { ok: false, reason: "The photo needs the connection. Add it when you are back online." };
+  }
+}
+
+/** The photo, fetched with the person's own sign-in, as an address only this browser opens. */
+export async function deliveryPhoto(hotelId: string, deliveryId: string): Promise<Result<{ url: string }>> {
+  const headers = new Headers(await authHeaders());
+  headers.delete("content-type");
+  try {
+    const res = await fetch(await photoPath(hotelId, deliveryId), { headers });
+    if (!res.ok) return { ok: false, reason: "The photo could not be opened." };
+    return { ok: true, url: URL.createObjectURL(await res.blob()) };
+  } catch {
+    return { ok: false, reason: "The photo needs the connection." };
+  }
+}

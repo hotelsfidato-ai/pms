@@ -748,6 +748,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/stores/opening-stock`]: own("stores/stockGrants.ts: mayStock create, as receiving is"),
   [`PATCH ${H}/stores/items/:id`]: own("stores/stockGrants.ts"),
   [`POST ${H}/stores/counts`]: own("stores/stockGrants.ts"),
+  [`POST ${H}/stores/deliveries/:id/photo`]: own("stores/stockGrants.ts: mayStock create, as receiving is"),  // 5 Dec
   [`PUT ${H}/stores/expiry-warning`]: own("stores/stores.ts: WARNING_SETTERS"),  // D27-383 item 11
 
   /* housekeeping */
@@ -1212,6 +1213,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/kitchen-stock/recipes`]: own("stores/stockGrants.ts: STOCK_ROLES.view"),  // D27-374
   [`GET ${H}/stores/items/:id/movements`]: own("stores/stockGrants.ts: mayStock"),
   [`GET ${H}/stores/days`]: own("stores/stockGrants.ts: mayStock"),
+  [`GET ${H}/stores/deliveries/:id/photo`]: own("stores/stockGrants.ts: mayStock"),  // 5 Dec
   [`GET ${H}/equipment`]: own("equipment/grants.ts"),
   [`GET ${H}/equipment/items/:id`]: own("equipment/grants.ts"),
   [`GET ${H}/equipment/export`]: own("equipment/grants.ts"),

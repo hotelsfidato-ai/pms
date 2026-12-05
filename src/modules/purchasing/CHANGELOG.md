@@ -8,6 +8,15 @@ proved until it has refused something; "Left open" is the handover.
 
 ---
 
+## 2026-12-05 · A photo of the supplier's bill on a delivery (the Store lane)
+
+**Shipped:** Record the delivery takes an optional **Photo of the bill**, sent once the delivery is recorded; the
+delivered order shows **Photo of the bill**, or **Add the bill's photo** to whoever may receive, or **No photo**.
+Through the Store's door (`/stores/deliveries/:id/photo`, the request's id) and its `DeliveryPhoto`; the request read
+carries `photo`. See the Store's CHANGELOG of today.
+
+---
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** Purchasing: Who may ask, then the tab's one main action (Ask to buy / Record a bar bill), then PDF and Excel; no two primaries in one header. The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

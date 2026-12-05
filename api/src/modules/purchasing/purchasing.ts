@@ -123,6 +123,7 @@ interface RequestRow {
   delivery_note: string | null;
   cancelled_reason: string | null;
   lines: string; unpriced: string; ordered_total: string | null;
+  photo: boolean;
 }
 
 /* `app.colleague_name` (096) rather than a join to `staff`: that table is
@@ -145,7 +146,9 @@ const REQUEST_SELECT = `
            where pl.request_id = r.id and pl.unit_price is null)::text as unpriced,
          (select case when count(*) filter (where pl.unit_price is null) > 0 then null
                       else sum(pl.quantity * pl.unit_price) end
-            from purchase_request_lines pl where pl.request_id = r.id)::text as ordered_total
+            from purchase_request_lines pl where pl.request_id = r.id)::text as ordered_total,
+         exists (select 1 from attachments ph where ph.hotel_id = r.hotel_id
+                   and ph.subject_table = 'purchase_requests' and ph.subject_id = r.id) as photo
     from purchase_requests r
     join locations l on l.id = r.store_id
     left join suppliers sup on sup.id = r.supplier_id
@@ -177,6 +180,8 @@ const asRequest = (r: RequestRow) => ({
   receivedAt: r.received_at,
   deliveryNote: r.delivery_note,
   cancelledReason: r.cancelled_reason,
+  /* The supplier's bill photographed on the delivery: the Store's door serves it (5 December). */
+  photo: r.photo,
 });
 
 /** A refusal from the database, in the words it used. The functions in

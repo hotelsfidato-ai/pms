@@ -6,6 +6,8 @@ import {
   mayStock, actionForKind, isInventoryManagerAt, holdsRoleAt, STOCK_REFUSED, type StockAction,
 } from "./stockGrants.ts";
 import { priceProblem } from "../../validate.ts";
+import * as storage from "../../storage.ts";
+import { StorageRefused } from "../../storage.ts";
 import { can, type Role } from "../../permissions.ts";
 import { awaitingDelivery } from "../purchasing/index.ts";
 import { outletSales } from "../pos/index.ts";
@@ -753,6 +755,7 @@ stores.get("/:code/stores/items/:id/movements", async (c) => {
       undone_quantity: string | null; partner_store: string | null; reversed: boolean; empty: boolean;
       gst_rate: string | null; gst_amount: string | null; gst_claimable: boolean | null;
       expires_on: string | null; department: string | null; broken_by: string | null;
+      photo: boolean;
     }>(
       /* WHO: through `staff` as before, and for the Inventory Manager through
          `app.colleague_name` too (STO-4) — a name, of somebody rostered here.
@@ -777,7 +780,10 @@ stores.get("/:code/stores/items/:id/movements", async (c) => {
                 where p.transfer_id = coalesce(m.transfer_id, undone.transfer_id)
                   and p.id <> coalesce(undone.id, m.id)) as partner_store,
               exists (select 1 from stock_movements r
-                       where r.reverses_id = m.id) as reversed
+                       where r.reverses_id = m.id) as reversed,
+              exists (select 1 from attachments a where a.hotel_id = m.hotel_id
+                         and a.subject_table = 'stock_movements'
+                         and a.subject_id = lpad(to_hex(m.id), 32, '0')::uuid) as photo
          from stock_movements m
          join locations here on here.id = m.location_id
          left join pos_outlets o on o.id = m.to_outlet
@@ -830,6 +836,8 @@ stores.get("/:code/stores/items/:id/movements", async (c) => {
             department: m.department,
             brokenBy: m.broken_by,
             reversed: m.reversed,
+            /* A photo of the supplier's bill is on this delivery (5 December). */
+            photo: m.photo,
           };
         }),
     };
@@ -1305,6 +1313,110 @@ stores.post("/:code/stores/movements/:id/reverse", async (c) => {
   if (!result) return c.json({ error: "No such property." }, 404);
   if ("forbidden" in result) return c.json(forbidden(result.forbidden), 403);
   return c.json(result, "ok" in result && result.ok ? 200 : 409);
+});
+
+/* ── The supplier's bill, photographed (the owner, 5 December) ────────
+   A delivery is one of two things: a receipt recorded here (Receive), or a
+   purchase order received on Purchasing's screen, whose lines are receipts
+   here too. One door for both, keyed on whichever the delivery is, with the
+   bar bill's pattern (barBills.ts): an `attachments` row, the newest shown,
+   none ever deleted - a newer photo stands over the older, which stays.
+   Attached by whoever may receive (`create`); seen by whoever sees the Store. */
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The delivery's `attachments` subject: a purchase order's own id, or a
+    receipt's number written as a uuid - 077's subject is a uuid, a movement's
+    id a number (069). Null when the address names neither.
+    ponytail: an encoding, not a column; give `attachments` a numbered subject
+    (a migration) if more numbered rows ever take files. */
+const deliverySubject = (id: string): string | null =>
+  UUID.test(id) ? id : /^\d{1,18}$/.test(id) ? BigInt(id).toString(16).padStart(32, "0") : null;
+
+/** Which table this delivery lives in, or null when it is not one here. */
+async function deliveryAt(client: Client, hotelId: string, id: string): Promise<string | null> {
+  const { rows } = UUID.test(id)
+    ? await client.query(
+      "select 1 from purchase_requests where id = $1 and hotel_id = $2 and status = 'received'", [id, hotelId])
+    : await client.query(
+      "select 1 from stock_movements where id = $1::bigint and hotel_id = $2 and kind = 'receipt' and reverses_id is null",
+      [id, hotelId]);
+  return rows.length === 0 ? null : UUID.test(id) ? "purchase_requests" : "stock_movements";
+}
+
+stores.post("/:code/stores/deliveries/:id/photo", async (c) => {
+  const id = c.req.param("id");
+  const subject = deliverySubject(id);
+  if (!subject) return c.json(refuse("Which delivery is this photo of?"), 409);
+  const form = await c.req.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!(file instanceof File)) return c.json(refuse("No file was sent."), 409);
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const contentType = storage.typeOf(bytes) ?? (file.type || "application/octet-stream");
+  try {
+    storage.checkAcceptable(contentType, bytes);
+  } catch (error) {
+    if (error instanceof StorageRefused) return c.json(refuse(error.message), 409);
+    throw error;
+  }
+
+  const result = await withSession(c.get("subject"), async (client, session) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    if (!(await mayStock(client, hotelId, "create"))) return forbid("create");
+    const table = await deliveryAt(client, hotelId, id);
+    if (!table) return refuse("No such delivery here.");
+
+    const stored = await storage.put(hotelId, contentType, bytes);
+    try {
+      const { rows: [att] } = await client.query<{ id: string }>(
+        `insert into attachments
+           (hotel_id, subject_table, subject_id, filename, content_type,
+            byte_size, sha256, storage_backend, storage_key, uploaded_by)
+         values ($1, $2, $3::uuid, $4, $5, $6, $7, $8, $9, $10)
+         returning id::text`,
+        [hotelId, table, subject, file.name || `bill.${contentType.split("/")[1]}`, contentType,
+         stored.byteSize, stored.sha256, stored.backend, stored.key, session.staffId]);
+      return { ok: true as const, id: att!.id };
+    } catch (error) {
+      /* The bytes are already on disk: removed, or nothing points at them. */
+      await storage.remove(stored.key);
+      if ((error as { code?: string }).code === "23505") return refuse("That photo is already on this delivery.");
+      throw error;
+    }
+  });
+  if (!result) return c.json({ error: "No such property." }, 404);
+  if ("forbidden" in result) return c.json(forbidden(result.forbidden), 403);
+  return c.json(result, result.ok ? 200 : 409);
+});
+
+stores.get("/:code/stores/deliveries/:id/photo", async (c) => {
+  const subject = deliverySubject(c.req.param("id"));
+  if (!subject) return c.json({ error: "No such file." }, 404);
+  const found = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId || !(await mayStock(client, hotelId, "view"))) return null;
+    const { rows } = await client.query<{ filename: string; content_type: string; storage_key: string; storage_backend: string }>(
+      `select filename, content_type, storage_key, storage_backend from attachments
+        where hotel_id = $1 and subject_table in ('stock_movements', 'purchase_requests')
+          and subject_id = $2::uuid
+        order by uploaded_at desc limit 1`, [hotelId, subject]);
+    return rows[0] ?? null;
+  });
+  /* Not found, not yours and not allowed are one answer (attachments.ts). */
+  if (!found || found.storage_backend !== "disk") return c.json({ error: "No such file." }, 404);
+  try {
+    const bytes = await storage.get(found.storage_key);
+    c.header("Content-Type", found.content_type);
+    c.header("Content-Disposition", `inline; filename="${found.filename.replace(/["\\\r\n]/g, "")}"`);
+    c.header("Cache-Control", "private, max-age=300");
+    /* SEC-37, as the bar bill's photo. */
+    c.header("Content-Security-Policy", "default-src 'none'; sandbox");
+    c.header("X-Content-Type-Options", "nosniff");
+    return c.body(bytes as unknown as ArrayBuffer);
+  } catch {
+    return c.json({ error: "The record is here but the file is missing from the store." }, 410);
+  }
 });
 
 /* ── An item's levels, and a cylinder's deposit ───────────────────── */

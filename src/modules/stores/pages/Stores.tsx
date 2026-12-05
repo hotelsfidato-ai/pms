@@ -4,7 +4,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import {
   Package, Plus, TrendingDown, TrendingUp, Trash2, Undo2, AlertTriangle,
   Upload, CornerUpLeft, ClipboardCheck, History, ArrowLeftRight, Bell,
-  ClipboardList, Printer, CircleOff, FileBarChart,
+  ClipboardList, Printer, CircleOff, FileBarChart, Camera,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { money, dateShort, timeOnly, bottlesAndMl } from "@/lib/format";
@@ -21,8 +21,9 @@ import {
   getStore, getStockHistory, addStockItem, recordStockMovement, moveStock,
   reverseStockMovement, setStockItem, saveStockCount, setExpiryWarning,
   type StockItem, type StockKind, type StockMovement, type MovementKind, type StoreSummary,
-  type CountLine,
+  type CountLine, attachDeliveryPhoto,
 } from "@/modules/stores/data/stores";
+import { DeliveryPhoto } from "@/modules/stores/components/DeliveryPhoto";
 import { ImportDialog } from "@/components/flows/ImportDialog";
 import { StoreTiles } from "@/modules/stores/components/StoreTiles";
 import { TILES, inTile, isTile, type Tile } from "@/modules/stores/lib/tiles";
@@ -524,7 +525,7 @@ export default function StoresPage() {
                         onDone={() => { setTransferring(null); refresh(); }} />
       )}
       {history && (
-        <HistoryDialog code={code} item={history} open mayUndo={mayCorrect}
+        <HistoryDialog code={code} item={history} open mayUndo={mayCorrect} mayAttach={mayChange}
                        onOpenChange={(o) => { if (!o) setHistory(null); }}
                        onChanged={refresh} />
       )}
@@ -1041,6 +1042,9 @@ export function MoveDialog({ code, item, kind, stores, inUse = [], people = [], 
   const [expiresOn, setExpiresOn] = useState("");
   const [department, setDepartment] = useState("");
   const [brokenBy, setBrokenBy] = useState("");
+  /* The supplier's bill, photographed (5 December): optional, sent once the
+     delivery is recorded, as a bar bill's is. */
+  const [billPhoto, setBillPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
 
   const store = offered.find((s) => s.id === storeId) ?? null;
@@ -1130,8 +1134,11 @@ export function MoveDialog({ code, item, kind, stores, inUse = [], people = [], 
       ...(kind === "issue" && department.trim() ? { department: department.trim() } : {}),
       ...(isBreakage ? { brokenBy: brokenBy === NOT_KNOWN ? null : brokenBy } : {}),
     });
+    const photo = res.ok && isReceipt && billPhoto
+      ? await attachDeliveryPhoto(code, res.id, billPhoto) : { ok: true as const };
     setBusy(false);
     if (!res.ok) return toast.error("Not recorded", res.reason);
+    if (!photo.ok) toast.error("Received, without the bill's photo", photo.reason);
     if (isReceipt) {
       lastDelivery = { storeId: store.id, supplier: supplier.trim(), reference: reference.trim() };
       if (supplier.trim()) suppliersTyped.add(supplier.trim());
@@ -1319,6 +1326,15 @@ export function MoveDialog({ code, item, kind, stores, inUse = [], people = [], 
                          onChange={(e) => setReference(e.target.value)} />
                 )}
               </Field>
+              <Field label="Photo of the bill" hint="Optional. Take it with the phone's camera, or pick a file.">
+                {(f) => (
+                  <label className="flex items-center gap-2 text-sm text-ink-900 cursor-pointer">
+                    <Camera className="size-4 text-grey-500" />
+                    <input id={f.id} aria-describedby={f.describedBy} type="file" accept="image/*" capture="environment"
+                           onChange={(e) => setBillPhoto(e.target.files?.[0] ?? null)} className="text-sm" />
+                  </label>
+                )}
+              </Field>
             </>
           )}
 
@@ -1436,8 +1452,8 @@ function TransferDialog({ code, item, stores, startFromId, open, onOpenChange, o
 
 /* ── Why the count is what it is ──────────────────────────────────── */
 
-function HistoryDialog({ code, item, open, mayUndo, onOpenChange, onChanged }: {
-  code: string; item: StockItem; open: boolean; mayUndo: boolean;
+function HistoryDialog({ code, item, open, mayUndo, mayAttach, onOpenChange, onChanged }: {
+  code: string; item: StockItem; open: boolean; mayUndo: boolean; mayAttach: boolean;
   onOpenChange: (o: boolean) => void; onChanged: () => void;
 }) {
   const qc = useQueryClient();
@@ -1561,6 +1577,14 @@ function HistoryDialog({ code, item, open, mayUndo, onOpenChange, onChanged }: {
                           m.kind === "breakage" && `broken by ${m.brokenBy ?? "not known"}`,
                         ].filter(Boolean).join(" · ")}
                       </p>
+                    )}
+                    {/* The supplier's bill on a delivery (5 December). */}
+                    {m.kind === "receipt" && !m.isReversal && (
+                      <div className="mt-1.5">
+                        <DeliveryPhoto code={code} deliveryId={m.id} has={m.photo} mayAttach={mayAttach}
+                          title={`Bill for ${m.quantity} ${item.unit} of ${item.name}, ${dateShort(m.date)}`}
+                          onAttached={() => void qc.invalidateQueries({ queryKey: ["stock-history", code, item.id] })} />
+                      </div>
                     )}
                   </div>
 

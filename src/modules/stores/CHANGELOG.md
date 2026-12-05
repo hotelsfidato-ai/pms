@@ -11,6 +11,27 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-05 · A photo of the supplier's bill on a delivery
+
+**Asked for:** the owner, 5 December: when stock is received, staff attach a photo of the supplier's paper bill to
+the delivery, and whoever may see the store opens it later.
+**Shipped:** one door for both kinds of delivery, `POST/GET /api/hotels/:code/stores/deliveries/:id/photo`
+(stores.ts): `:id` is a receipt's number or a received purchase order's id. The bar bill's pattern (barBills.ts): an
+`attachments` row (077), the newest shown, none deleted, the same size and type limits (storage.ts). Attached by
+`create` (who may receive), read by `view`; both in roleGate.ts as `own`. Receive takes an optional **Photo of the
+bill** (camera or file), sent after the delivery is recorded; History shows **Photo of the bill**, **Add the bill's
+photo** (`create`) or **No photo** under each delivery (`components/DeliveryPhoto.tsx`, lent through `index.ts` to
+Purchasing's order page). The history read carries `photo`. Manual A9.4, A9.7 and A9.11 say so (text; pictures not
+retaken).
+**Found:** a receipt's id is a number (069) and an attachment's subject a uuid (077), so a receipt's photo is kept
+against its number written as a zero-padded uuid (`deliverySubject`, a ponytail note). No migration.
+**Proved:** `api/test/modules/stores/deliveryPhoto.test.ts` (2: the chef refused 403 with nothing kept; the
+Inventory Manager attaches, History says so, the chef opens it); `src/modules/stores/deliveryPhoto.test.tsx` (3).
+**Left open:** the purchase-order path has no API test of its own; the manual's pictures A9-04/05/11/28 do not show the
+new field.
+
+---
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** Store: Import, Count a store, Add an item, then PDF and Excel (were PDF and Excel first). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

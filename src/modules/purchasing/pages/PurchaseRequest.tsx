@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router";
-import { FileDown, Truck, Send, Ban, IndianRupee, AlertTriangle } from "lucide-react";
+import { FileDown, Truck, Send, Ban, IndianRupee, AlertTriangle, Camera } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { money, dateTime, dateShort } from "@/lib/format";
 import { ApiError } from "@/lib/api";
+import { can } from "@/lib/permissions";
+import { useRole } from "@/lib/session";
+import { DeliveryPhoto, attachDeliveryPhoto } from "@/modules/stores";
 import {
   Page, PageHeader, Card, CardBody, Button, Skeleton, ErrorState,
   Dialog, DialogContent, Field, fieldProps, Input, NativeSelect,
@@ -50,6 +53,8 @@ const unreachable = (e: unknown) => e instanceof ApiError && e.status === 0;
 export default function PurchaseRequestPage() {
   const { code = "", id = "" } = useParams<{ code: string; id: string }>();
   const qc = useQueryClient();
+  /* Who may add the bill's photo afterwards: whoever may receive (the Store's create). */
+  const mayReceive = can(useRole(), "create", "stock");
   const [sending, setSending] = useState(false);
   const [delivering, setDelivering] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -171,6 +176,10 @@ export default function PurchaseRequestPage() {
                 {r.receivedAt ? ` on ${dateTime(r.receivedAt)}` : ""}
               </p>
               <p>{r.deliveryNote ?? "Nothing was noted about the delivery."}</p>
+              <div className="mt-2">
+                <DeliveryPhoto code={code} deliveryId={id} has={r.photo} mayAttach={mayReceive}
+                  title={`Bill for ${r.reference}`} onAttached={refresh} />
+              </div>
               {credit && (
                 <p className="mt-1" data-credit>
                   On credit: bill {credit.billNo} of {dateShort(credit.billDate)}, {rupees(credit.amount)},
@@ -594,6 +603,8 @@ function DeliveryDialog({
   /* On credit, what the bill charges for on each line (D27-383 item 11):
      typed from the bill, never filled in - 0 is an answer, blank is not. */
   const [billed, setBilled] = useState<Record<string, string>>({});
+  /* The supplier's bill, photographed (5 December): optional, sent once the delivery is recorded. */
+  const [billPhoto, setBillPhoto] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -657,8 +668,10 @@ function DeliveryDialog({
         ...(onCredit ? { billedQuantity: Number(billed[l.id]) } : {}),
       })),
     });
+    const photo = out.ok && billPhoto ? await attachDeliveryPhoto(code, requestId, billPhoto) : { ok: true as const };
     setSaving(false);
     if (!out.ok) { setProblem(out.reason); return; }
+    if (!photo.ok) toast.error("Delivered, without the bill's photo", photo.reason);
     onDone();
     onClose();
     toast.success(
@@ -809,6 +822,15 @@ function DeliveryDialog({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
+            )}
+          </Field>
+          <Field label="Photo of the bill" hint="Optional. Take it with the phone's camera, or pick a file.">
+            {(p) => (
+              <label className="flex items-center gap-2 text-sm text-ink-900 cursor-pointer">
+                <Camera className="size-4 text-grey-500" />
+                <input id={p.id} aria-describedby={p.describedBy} type="file" accept="image/*" capture="environment"
+                       onChange={(e) => setBillPhoto(e.target.files?.[0] ?? null)} className="text-sm" />
+              </label>
             )}
           </Field>
 

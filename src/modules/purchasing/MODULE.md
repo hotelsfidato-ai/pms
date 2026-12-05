@@ -86,6 +86,13 @@ receipt through `receiveIntoStore`. Checked by the Store's own
 `deliveryFactsProblem` before the first write. The cost each is before GST.
 `awaitingDelivery` (this door) feeds the Store's Awaiting delivery tile.
 
+**The supplier's bill, photographed** (the owner, 5 December): Record the
+delivery takes an optional **Photo of the bill**, sent once the delivery is
+recorded; the delivered order shows **Photo of the bill**, or **Add the bill's
+photo** to whoever may receive (the Store's `create`), or **No photo**. Through
+the Store's door (`/stores/deliveries/:id/photo`, the request's id) and its
+`DeliveryPhoto`; the request read carries `photo` (has one).
+
 ---
 
 ## The bill held against the order (D27-383 item 11, 7 November; migration 265)
