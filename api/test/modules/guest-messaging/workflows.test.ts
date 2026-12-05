@@ -171,16 +171,16 @@ describe("the CRS workflow (every guest message, D27-186)", () => {
   });
 
   /* D27-266: the owner's live settings, carried in the file. */
-  it("sends from the CRS's mailbox, and the voucher by the CRS's reservation_confirmation", () => {
+  it("sends from notifications@fidatohotels.com (the owner, 5 December), and the voucher by the CRS's reservation_confirmation", () => {
     const [mail] = run(crs, "Read the message", { body: message({ channel: "email", kind: "booking-confirmation" }) });
     expect(mail!.json).toMatchObject({ stop: false, email: true,
-      from: "Fidato Hotels <crs@fidatohotels.com>", replyTo: "crs@fidatohotels.com" });
+      from: "Fidato Hotels <notifications@fidatohotels.com>", replyTo: "notifications@fidatohotels.com" });
     const [read] = run(crs, "Read the message", { body: voucher() });
     expect((read!.json["template"] as { name: string }).name).toBe("reservation_confirmation");
   });
 
   it("refuses every email when the mailbox is emptied", () => {
-    const [out] = run(edited('const FROM = "Fidato Hotels <crs@fidatohotels.com>";', 'const FROM = "";'),
+    const [out] = run(edited('const FROM = "Fidato Hotels <notifications@fidatohotels.com>";', 'const FROM = "";'),
       "Read the message", { body: message({ channel: "email" }) });
     expect(out!.json).toMatchObject({ stop: true, statusCode: 503 });
   });
