@@ -464,11 +464,12 @@ export const SHOTS = [
     id: "A4-25", title: "An issued invoice: Cancel this invoice", as: "General Manager",
     path: "/h/5EL/invoices", steps: [{ clickIf: "text:Got it" }, { waitFor: "text:A5 Test Wagh", ms: SLOW }, { settle: true },
       { eval: `[...document.querySelectorAll('tbody tr')].filter((r) => r.textContent.includes('A5 Test Wagh')).pop().querySelector('a').click()` },
-      { waitFor: "text:Cancel this invoice", ms: SLOW }, { wait: 1500 }],
+      { waitFor: "text:Cancel this invoice", ms: SLOW }, { waitFor: "text:Add company GSTIN", ms: SLOW }, { wait: 1500 }],
     marks: [
       { n: 1, at: "text:Print", side: "left" },
       { n: 2, at: "text:Send invoice", side: "left" },
       { n: 3, at: "text:Cancel this invoice", side: "left" },
+      { n: 4, at: "text:Add company GSTIN", side: "bottom" },
     ],
   },
   {

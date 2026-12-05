@@ -50,6 +50,39 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-05, evening · Release 37 made green and launchable; release 38's invoice changes begun
+
+**Asked for:** the owner (5 Dec): Kapil's arrival-date fix, a photo of the supplier's bill on deliveries, guest e-mails
+from notifications@, the r37 checks and full launch steps; founder PDFs (CA, legal, install, staff guide with pictures);
+a sample tax invoice; then, on it, "remove these" (the empty dotted rows), no Original/Duplicate line, and a way for the
+GM to add a company GSTIN after check-out.
+
+**Shipped**
+- r37 = cc304ea5 (release/r37): 298 arrival fix, delivery photo (8c20b332), notifications@ (4cf4e15c, cc304ea5);
+  launch file `.local/LAUNCH-ALL-r37.md` with every step written out.
+- Staff guide pictures S-01 to S-04 (`docs/manual/shots/staff.mjs`, 89fd9298); founder papers in `.local/dec05/for-founder/`.
+- r38 on cp6: empty invoice rows not printed, sheet and e-mailed PDF (0f81ea7f); no copy line on first print,
+  "Duplicate" on reprint, and Add company GSTIN (credit note + new invoice, same year) by a helper (0da79844);
+  manual A4-25 retaken with the new button.
+
+**Found**
+- MEMORY 498: a changed literal pinned by two tests; only one run (cc304ea5 fixed it).
+
+**Proved**
+- r37 gates green 10:53-11:48: web 285 files/1,953, API 287/3,570, db 298/2,119.
+- r38: web finance tests and invoicePdf pass; the helper's 8 API files 150/150, 36 web files 168/168; both tsc clean.
+  Not a full gate run yet.
+
+**Left open**
+- The owner: launch r37 (Parts N, A, S). Answer: may an administrator also reissue to a company (now yes), and should a
+  credit note's first print say "Duplicate" (no print record without a migration).
+- CA: Rule 48(2) copy marking; credit-note-and-reissue for a late GSTIN.
+- Pictures out of date: A5-P1 (still shows ORIGINAL FOR RECIPIENT), A17-55.
+
+**Commits:** `8c20b332 … 0da79844`
+
+---
+
 ## 2026-12-05, afternoon · Release 37 video guides (four videos, one chapter)
 
 **Asked for:** release 37's videos (the owner, through the main chat, 09:30): scripts on paper while its gates ran,

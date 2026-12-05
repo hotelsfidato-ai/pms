@@ -48,7 +48,17 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
-> **5 December, 05:15 IST: LAUNCH RELEASE r36 (bcb3b9f2, green) TODAY; RELEASE r37 = 4eac6af0 IS BUILT BUT NOT GREEN.**
+> **5 December, 18:00 IST: RELEASE r37 = cc304ea5 IS GREEN AND BUILT; THE OWNER LAUNCHES IT WITH `.local/LAUNCH-ALL-r37.md`.**
+> - Gates green 10:53-11:48 (web 285/1,953, API 287/3,570, db 298/2,119), website `index-B9D_XgZl.js`. r37 adds to
+>   r36: the arrival-date fix (298), the supplier's bill photo on deliveries, guest e-mails from notifications@.
+> - Founder papers (CA, legal, install guide, staff guide with pictures, sample tax invoice): `.local/dec05/for-founder/`.
+> - RELEASE 38 started on cp6 (owner, 17:25, decisions.md): an empty invoice row is not printed (0f81ea7f); no copy
+>   line on an invoice's first print, "Duplicate" on a reprint; GM's "Add company GSTIN" = credit note + new invoice,
+>   same financial year (0da79844). Open: an administrator can also reissue (helper used the "approve" grant), and a
+>   credit note's first print says "Duplicate" (no print record without a migration) - both asked of the owner.
+>   Rule 48(2) copies and the reissue are on the CA list. Not gated yet.
+
+> **5 December, 05:15 IST (history): LAUNCH RELEASE r36 (bcb3b9f2, green) TODAY; RELEASE r37 = 4eac6af0 IS BUILT BUT NOT GREEN.**
 > - r37 = r36 + My shift To do and "You are holding" (9c366984) + Import data with Excel templates (297, 4eac6af0).
 >   Copy `.claude/worktrees/release-r37`; draft steps `.local/LAUNCH-ALL-r37.md` (placeholders @@ left).
 > - Screens opened on a scratch database (fidato_r37check): My shift To do and Settings > Property > Import data work.
