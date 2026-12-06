@@ -264,7 +264,7 @@ export default function InvoicePage() {
               <FileDown className="size-4" />
               Save PDF
             </Button>
-            <Button onClick={() => void printer.print([data], 1)} data-invoice-print-button>
+            <Button onClick={() => void printer.print([data])} data-invoice-print-button>
               <Printer className="size-4" />
               Print
             </Button>
@@ -300,9 +300,8 @@ export function useInvoiceCopies(hotelId: string): readonly (string | undefined)
 
 /* ── PRINTING TAX INVOICES (the owner's D27-344) ───────────────────────
    One print of every invoice given, each in the hotel's check-out copies
-   (each on a page of its own) unless told how many: check-out on the Bill tab
-   (flows/TaxInvoiceStep.tsx) prints the hotel's setting, Print here and Print
-   again one. Each invoice's print is recorded first (recordPrint, 299): only
+   (each on a page of its own) unless told how many: a first print in the
+   hotel's setting, from check-out, Print here or Print again; a reprint one. Each invoice's print is recorded first (recordPrint, 299): only
    the first copy of its first print has no copy line. Drawn into
    this page and printed through the browser - a new tab opened after
    check-out's wait is one a browser may block. Only the invoices reach the
@@ -323,11 +322,14 @@ export function useInvoicePrinter(hotelId: string) {
 
   /* In the Fidato Printer app the print is silent and comes back when the
      printer has it: the copies stay drawn until then (printPage). */
-  const print = async (list: InvoiceDetail[], count = atCheckOut.length) => {
+  /* Unless told how many: an invoice's first print in the hotel's check-out
+     copies, wherever it is printed from; a reprint one (the owner, 6 December). */
+  const print = async (list: InvoiceDetail[], count?: number) => {
     if (list.length === 0) return;
     const firsts = await Promise.all(list.map((d) => recordPrint(hotelId, d.number)));
     flushSync(() => setDocs({ list, copies: list.map((_, n) =>
-      Array.from({ length: count }, (_, i) => (firsts[n] && i === 0 ? undefined : DUPLICATE))) }));
+      Array.from({ length: count ?? (firsts[n] ? atCheckOut.length : 1) },
+        (_, i) => (firsts[n] && i === 0 ? undefined : DUPLICATE))) }));
     try { await printPage(); } finally { setDocs(null); }
   };
 

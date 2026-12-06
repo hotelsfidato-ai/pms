@@ -3,7 +3,8 @@ import { render, screen, cleanup, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router";
 import * as apiModule from "@/lib/api";
-import { startSignedIn } from "@/test/app";
+import { startSignedIn, withDemoHotel } from "@/test/app";
+import { useSession } from "@/lib/session";
 import InvoicePage, { splitByLine, InvoiceSheet } from "./pages/Invoice";
 import type { InvoiceDetail } from "./data/billing";
 
@@ -46,6 +47,34 @@ const value = (label: string) =>
   first().getByText(label, { selector: "th" }).closest("tr")!.querySelector("td")!.textContent;
 
 describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
+  /* The owner, 6 December: a first print from the invoice page is in the
+     hotel's check-out copies (here two), a reprint one. */
+  it("prints a first print in the hotel's copies, a reprint one", async () => {
+    withDemoHotel();
+    useSession.setState((s) => ({ hotels: s.hotels.map((h) => h.code !== "5EL" ? h
+      : { ...h, deskRules: { ...(h.deskRules ?? {}), invoiceCopies: 2 } as never }) }));
+    let prints = 0;
+    vi.spyOn(apiModule, "api").mockImplementation(async (url: string) =>
+      (url.endsWith("/printed") ? { first: prints++ === 0 } : url.includes("/invoices/") ? INVOICE
+        : { name: null, logo: null, hotelLogo: null }) as never);
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/h/5EL/invoices/doc/5EL/2026-27/00021"]}>
+          <Routes><Route path="/h/:code/invoices/doc/*" element={<InvoicePage />} /></Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findAllByText("Tax Invoice");
+    const printed: string[][] = [];
+    vi.spyOn(window, "print").mockImplementation(() => {
+      printed.push([...document.querySelectorAll("[data-invoice-print] [data-invoice-sheet]")].map((s) => s.querySelector("[data-invoice-copy]")?.textContent ?? ""));
+    });
+    (document.querySelector("[data-invoice-print-button]") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(printed).toEqual([["", "Duplicate"]]));
+    (document.querySelector("[data-invoice-print-button]") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(printed).toEqual([["", "Duplicate"], ["Duplicate"]]));
+  });
+
   it("prints the stay, the lines, the payments and the totals", async () => {
     /* One logo though the hotel's and the group's are both set (lane Z2: the
        owner, 2 December, "keep just one logo"), the group's office at the foot

@@ -153,7 +153,7 @@ export function TaxInvoiceStep({
         </div>
       ))}
       {printed && printed.length > 0 && (
-        <Button variant="primary" className="w-full" onClick={() => void printer.print(printed, 1)} data-tax-invoice-print-again>
+        <Button variant="primary" className="w-full" onClick={() => void printer.print(printed)} data-tax-invoice-print-again>
           <Printer className="size-4" />
           Print again
         </Button>
