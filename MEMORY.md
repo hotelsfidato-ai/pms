@@ -6561,6 +6561,19 @@ copy will see of theirs.**
 
 ---
 
+### 500 · MINE: I ran release 38's gates twice in the main folder; a release needs them on its clean copy (6 December)
+
+**What happened.** Release 38's two full runs (07:47, 09:06, both green) ran in `D:idato pms`, which always
+holds the owner's own unfinished files (`.claude/launch.json`, `founder/`, three briefs). gates.sh marked both
+runs "dirty", and `scripts/release.mjs release/r38` refused: no full run on a clean copy. Release 37 had been run in
+its release copy; I skipped that step. A third run, about 55 minutes, in `.claude/worktrees/release-r38`.
+
+**The rule.** The run that proves a release goes in the release copy (`git worktree add
+.claude/worktrees/release-rNN release/rNN`, the two node_modules junctions, api/.env), never the main folder.
+The main folder's runs are rehearsals only.
+
+---
+
 ### 499 · MINE: I told the owner the menu import skips dishes that exist; it updates them (6 December)
 
 **What happened.** Asked for a bulk delete on the restaurant menu (wrong prices), I read the import's
