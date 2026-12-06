@@ -47,6 +47,9 @@ export async function printRoll(slip: HTMLElement | null, minMm: number = DEFAUL
   const style = document.createElement("style");
   style.textContent = rollPage(height, minMm, widthMm);
   document.head.appendChild(style);
+  /* The Fidato Printer app 1.3.0 photographs this slip and sends it to the
+     printer as ESC/POS (printer/picture.js): it finds it by this mark. */
+  slip?.setAttribute("data-fidato-slip", "");
   try {
     if (window.fidatoPrinter) {
       const done = await window.fidatoPrinter.print(rollMm(height, minMm), widthMm);
@@ -56,5 +59,6 @@ export async function printRoll(slip: HTMLElement | null, minMm: number = DEFAUL
     }
   } finally {
     style.remove();
+    slip?.removeAttribute("data-fidato-slip");
   }
 }

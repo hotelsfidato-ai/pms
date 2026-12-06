@@ -17,12 +17,19 @@
 // the computer's browser, and its Print goes through
 // `window.fidatoPrinter.printPage()` to the A4 printer, on A4, silently. Two
 // printers in the tray: the receipt printer and the A4 printer.
+//
+// 1.3.0 (the owner's photos, 6 December: every slip printed the whole length of
+// the driver's paper, the slip centred on it): a KOT or a restaurant bill goes
+// to the receipt printer as ESC/POS - a picture of the slip at the printer's own
+// dots, then a cut (escpos.js) - so it is exactly as long as it is.
 // =============================================================================
 const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, nativeImage, powerSaveBlocker, shell } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const fs = require("node:fs");
 const path = require("node:path");
 const routing = require("./routing.js");
+const escpos = require("./escpos.js");
+const { slipPicture } = require("./picture.js");
 
 const SITE = (process.env.FIDATO_SITE || "https://pms.fidatohotels.com").replace(/\/+$/, "");
 /* A test on a computer with no receipt printer: each slip saved here as a PDF
@@ -134,6 +141,13 @@ function createTray() {
        receipt printer's setting since 1.0.0, kept so an update keeps it. */
     printerMenu("Receipt printer (KOTs and restaurant bills)", "printer", printers),
     printerMenu("A4 printer (bills, invoices, registration cards)", "a4Printer", printers),
+    /* 1.3.0 sends slips straight to the printer; this is the old way, for a
+       receipt printer that does not understand ESC/POS. */
+    {
+      label: "Print slips through Windows (old way)", type: "checkbox",
+      checked: Boolean(readSettings().throughWindows),
+      click: (item) => writeSettings({ throughWindows: item.checked }),
+    },
     { type: "separator" },
     {
       label: "Start with Windows", type: "checkbox",
@@ -158,13 +172,50 @@ function failed(reason, again = "Reprint it from Restaurant setup, KOT section."
   }
 }
 
-/* THE PRINT: silent, to the default printer, on 80 mm paper as long as the
-   slip, with no margin - the page has already drawn the slip alone. A KOT
-   whose design says 58 mm paper prints 58 mm wide (D27-368); nothing else. */
-function printSlip(event, input) {
+/* The receipt printer's name: the one picked in the tray, else Windows'. */
+async function receiptPrinter(sender) {
+  const picked = readSettings().printer;
+  if (picked) return picked;
+  const found = (await sender.getPrintersAsync()).find((p) => p.isDefault);
+  if (!found) throw new Error("This computer has no default printer. Pick the receipt printer in the tray.");
+  return found.name;
+}
+
+async function printDirect(event, paperMm) {
+  const image = await slipPicture(BrowserWindow, SITE, event.sender, paperMm);
+  if (!image) return null;                                     // no slip found: the old way
+  const { width, height } = image.getSize();
+  const bytes = escpos.raster(image.toBitmap(), width, height);
+  if (!bytes) return { ok: false, reason: "The slip came out blank." };
+  if (PDF_DIR) {
+    const t = Date.now();
+    fs.writeFileSync(path.join(PDF_DIR, `slip-${t}.png`), image.toPNG());
+    fs.writeFileSync(path.join(PDF_DIR, `slip-${t}.bin`), bytes);
+    return { ok: true, reason: null };
+  }
+  const why = await escpos.sendRaw(await receiptPrinter(event.sender), bytes);
+  if (why) failed(why);
+  return { ok: !why, reason: why };
+}
+
+/* THE PRINT: straight to the receipt printer as ESC/POS (1.3.0), unless
+   "Print slips through Windows" is ticked in the tray - the way of 1.2.0,
+   for a printer that does not speak ESC/POS. A KOT whose design says 58 mm
+   paper prints 58 mm wide (D27-368); nothing else. */
+async function printSlip(event, input) {
   if (!ours(event.senderFrame && event.senderFrame.url)) return { ok: false, reason: "Not the PMS." };
-  const heightMm = Math.max(90, Math.min(3000, Math.round(Number(input && input.heightMm) || 90)));
   const widthMm = Number(input && input.widthMm) === 58 ? 58 : 80;
+  if (!readSettings().throughWindows) {
+    try {
+      const done = await printDirect(event, widthMm);
+      if (done) return done;
+    } catch (error) {
+      const why = String((error && error.message) || error);
+      failed(why);
+      return { ok: false, reason: why };
+    }
+  }
+  const heightMm = Math.max(90, Math.min(3000, Math.round(Number(input && input.heightMm) || 90)));
   if (PDF_DIR) {
     return event.sender.printToPDF({
       printBackground: true, margins: { marginType: "none" }, pageSize: { width: widthMm / 25.4, height: heightMm / 25.4 },

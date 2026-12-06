@@ -41,6 +41,15 @@ describe("printing in the Fidato Printer app", () => {
     expect(document.head.querySelector("style")?.textContent ?? "").not.toContain("80mm");
   });
 
+  it("marks the slip while the app prints it, so the app (1.3.0) can photograph it", async () => {
+    const slip = document.createElement("div");
+    let marked = false;
+    window.fidatoPrinter = { print: vi.fn(async () => { marked = slip.hasAttribute("data-fidato-slip"); return { ok: true, reason: null }; }) };
+    await printRoll(slip);
+    expect(marked).toBe(true);
+    expect(slip.hasAttribute("data-fidato-slip")).toBe(false);
+  });
+
   it("throws when the printer does not take it", async () => {
     window.fidatoPrinter = { print: vi.fn().mockResolvedValue({ ok: false, reason: "Printer offline." }) };
     await expect(printRoll(null)).rejects.toThrow("Printer offline.");

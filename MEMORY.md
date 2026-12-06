@@ -6561,6 +6561,20 @@ copy will see of theirs.**
 
 ---
 
+### 501 · MINE: I sent the owner to a slip setting the Fidato Printer app never honoured (6 December)
+
+**What happened.** The owner's photos showed long blank paper on KOTs and bills from the Fidato Printer app. I told
+them to lower "Shortest slip, mm" (Restaurant setup › KOT section) and change the driver's settings. The setting was
+saved (billpc, 120 mm) and nothing changed: Electron's silent print on Windows ignores the paper size the app
+passes and uses the driver's paper, with the slip centred on it (electron/electron#31705, #39590). Chrome on the
+website honours it, which is why the website printed right. I had not checked whether the app's print used the
+size at all. Fixed by Fidato Printer 1.3.0: slips go to the printer as ESC/POS (`printer/escpos.js`).
+
+**The rule.** Before giving the owner a setting to change, trace that the setting reaches the device on the path
+they print by (here: page → preload → main.js → Electron → driver). A value saved is not a value used.
+
+---
+
 ### 500 · MINE: I ran release 38's gates twice in the main folder; a release needs them on its clean copy (6 December)
 
 **What happened.** Release 38's two full runs (07:47, 09:06, both green) ran in `D:idato pms`, which always

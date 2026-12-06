@@ -11,6 +11,35 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-06 · Fidato Printer 1.3.0: slips straight to the printer, as long as they are
+
+**Asked for:** the owner, testing a Tenax receipt printer on two computers: "the website is working properly, but
+the app is giving me the blank" - every KOT and bill printed the whole length of the paper chosen in the driver,
+and the bill's right edge was cut off.
+
+**Shipped**
+- `printer/escpos.js`: a slip as ESC/POS (a raster picture at 8 dots a mm, blank rows dropped, a cut) and RAW
+  sending through Windows' spooler (PowerShell + winspool, no new dependency).
+- `printer/picture.js`: the slip photographed in an off-screen window 72 mm wide (48 on 58 mm paper), with the
+  PMS's own styles and fonts.
+- `printer/main.js`: KOTs and restaurant bills print that way; tray "Print slips through Windows (old way)" for a
+  printer without ESC/POS; a page with no slip found prints the old way.
+- `src/modules/pos/lib/printRoll.ts`: marks the slip (`data-fidato-slip`) while it prints, so the bill page's
+  Print here is found too (the KOT station's slip is found without it).
+
+**Found:** MEMORY 501. Electron's silent print ignores the paper size on Windows; "Shortest slip" never reached the
+paper in the app.
+
+**Proved:** `printer/escpos.test.mjs` (4), `printRoll.test.ts` (5), routing (3); a harness rendered a KOT, a bill
+page and a no-slip page with the local site's styles (576 dots wide, KOT 424 rows, bill 1,072). The RAW path
+compiled and answered a missing printer with its Windows error. Not printed on a real Tenax here: no receipt
+printer on this PC.
+
+**Left open:** the owner installs 1.3.0 on the two computers and prints a test KOT and bill; the bill page's
+Print here needs the website change (next release). The server's auto-update copy is the owner's step.
+
+---
+
 ## 2026-12-06 · Bulk delete on the Menu (migration 300, release 38)
 
 **Asked for:** the owner, 6 December: some dishes went in with wrong prices; tick dishes, a section or all, and delete them.
