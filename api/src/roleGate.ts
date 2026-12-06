@@ -127,8 +127,10 @@ const TAX_INVOICE = grant("invoice", "create", "Issuing a tax invoice");
    those four in the matrix. */
 const CREDIT_NOTE = grant("invoice", "approve", "Issuing a credit note");
 /* Adding a company's GSTIN to an issued tax invoice (the owner, 5 December
-   2026, release 38): a credit note and a new invoice, by the GM and the owner -
-   `approve` on a booking is exactly those and an administrator (D27-157's three). */
+   2026, release 38): a credit note and a new invoice, by the GM and the owner
+   ONLY (the owner, 6 December) - `approve` on a booking is those and an
+   administrator (D27-157's three); the route (finance/invoices.ts) refuses
+   the administrator. */
 const REISSUE = grant("reservation", "approve", "Adding a company's GSTIN to a tax invoice");
 /* D22-44: a VAT bill is cancelled like a credit note, by the same four. */
 const VAT_CANCEL = grant("invoice", "approve", "Cancelling a VAT bill");
@@ -429,6 +431,9 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/stays/:id/invoice`]: TAX_INVOICE,
   [`POST ${H}/invoices/:number{.+}/credit-note`]: CREDIT_NOTE,
   [`POST ${H}/invoices/:number{.+}/reissue`]: REISSUE,
+  /* Recording a print (299): whoever may read the invoice, a viewer too -
+     the route asks `invoice` view, so it is not a grant here. */
+  [`POST ${H}/invoices/:number{.+}/printed`]: own("finance/invoices.ts: invoice view (299)"),
   /* Send invoice (D27-252, D27-261): whoever may issue it may send it. */
   [`POST ${H}/invoices/:number{.+}/send`]: TAX_INVOICE,
   /* Settings → Messages (D27-261): the people who set the hotel up; the

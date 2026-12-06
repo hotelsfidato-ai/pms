@@ -8,7 +8,8 @@ import { closePool } from "../../../src/db.ts";
 
    The issued invoice is never edited: a credit note cancels it and a new
    tax invoice for the same bill, the same total, goes to the company with its
-   GSTIN - in one transaction. The GM and the owner; not reception. Once only;
+   GSTIN - in one transaction. The GM and the owner only (6 December): not
+   reception, not an administrator. Once only;
    this financial year only.
 
    On this file's OWN hotel (MEMORY 493), cleared and removed afterwards.
@@ -27,6 +28,7 @@ const OLD_YEAR = "RGS/2019-20/00001";
 let ownerId = "";
 let gmId = "";
 let deskId = "";
+let adminId = "";
 let hotelId = "";
 let stayId = "";
 let first = "";
@@ -81,6 +83,7 @@ beforeAll(async () => {
     [hotelId, OLD_YEAR, stayId, GSTIN]);
   gmId = await person("gm", "gm");
   deskId = await person("desk", "front_desk");
+  adminId = await person("admin", "admin");
 });
 
 afterAll(async () => {
@@ -100,6 +103,15 @@ describe("Add company GSTIN to an issued tax invoice (release 38)", () => {
     const before = await series();
     const res = await reissue(deskId, first);
     expect(res.status).toBe(403);
+    expect(await series()).toBe(before);
+  });
+
+  it("an administrator is refused (the owner, 6 December), and nothing is written", async () => {
+    const before = await series();
+    const res = await reissue(adminId, first);
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { reason: string }).reason)
+      .toBe("Only the general manager or the owner can add a company's GSTIN to a tax invoice.");
     expect(await series()).toBe(before);
   });
 

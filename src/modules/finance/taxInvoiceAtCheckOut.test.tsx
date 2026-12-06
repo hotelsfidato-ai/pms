@@ -93,6 +93,8 @@ beforeEach(() => {
   vi.spyOn(apiModule, "api").mockImplementation((async (url: string, init?: { method?: string; body?: string }) => {
     calls.push(`${init?.method ?? "GET"} ${url}`);
     const path = url.split("?")[0];
+    /* The record of prints (299): the first of an invoice is first. */
+    if (path!.endsWith("/printed")) return { first: calls.filter((c) => c === `POST ${url}`).length === 1 };
     if (path === "/api/hotels/5EL/stays/stay-1/folio") return { stayId: "stay-1", balance: 0 };
     if (path === "/api/hotels/5EL/stays/stay-1/check-out") return { ok: true };
     /* Check-out reads the stay back. */
@@ -144,12 +146,14 @@ describe("the tax invoice where Check out was (D27-341, D27-344)", () => {
     await found("[data-tax-invoice-print-again]");
     expect(calls.filter((c) => c.startsWith("POST /api/hotels/5EL/stays/stay-1/invoice")),
       "issued once, by itself").toHaveLength(1);
-    expect(pages, "one print, two copies").toEqual([["", "Duplicate"]]);
+    await vi.waitFor(() => expect(pages, "one print, two copies").toEqual([["", "Duplicate"]]));
+    expect(calls.filter((c) => c.endsWith("/printed")), "the print recorded")
+      .toEqual(["POST /api/hotels/5EL/invoices/5EL%2F2026-27%2F00009/printed"]);
     expect((await found("[data-tax-invoice-open]")).textContent).toMatch("Print or send 5EL/2026-27/00009");
     /* The invoice is gone from the page once the browser has the paper. */
     expect(document.querySelector("[data-invoice-print]")).toBeNull();
 
-    /* Print again is a reprint: one copy, "Duplicate" (release 38). */
+    /* Print again is a later print: one copy, "Duplicate" (release 38, 299). */
     fireEvent.click(document.querySelector("[data-tax-invoice-print-again]")!);
     await vi.waitFor(() => expect(pages).toHaveLength(2));
     expect(pages[1]).toEqual(["Duplicate"]);
@@ -164,7 +168,7 @@ describe("the tax invoice where Check out was (D27-341, D27-344)", () => {
     render(tree(client(), true));
     await checkOut();
     await found("[data-tax-invoice-print-again]");
-    expect(pages).toEqual([[""]]);
+    await vi.waitFor(() => expect(pages).toEqual([[""]]));
     expect((await found("[data-tax-invoice-save-pdf]")).textContent).toMatch("Save PDF");
   });
 

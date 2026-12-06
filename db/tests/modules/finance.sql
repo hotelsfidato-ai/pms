@@ -735,3 +735,21 @@ begin
   perform test.ok('finance upi qr', 'no UPI ID set: null', v_none is null, coalesce(v_none::text, 'null'));
   perform test.ok('finance upi qr', 'no session (the guest''s page): null', v_anon is null, coalesce(v_anon::text, 'null'));
 end $$;
+
+-- EACH PRINT, RECORDED (migration 299, the owner 6 December 2026): one first
+-- print per invoice, held by the database; the app may read and add a print,
+-- never change or delete one; one hotel's prints only.
+do $$
+begin
+  perform test.ok('finance invoice prints', 'one first print per invoice, by a unique index',
+    coalesce((select i.indisunique and pg_get_expr(i.indpred, i.indrelid) = 'first'
+                from pg_index i where i.indexrelid = 'invoice_prints_one_first'::regclass), false));
+  perform test.ok('finance invoice prints', 'the app reads and adds a print, never changes or deletes one',
+    has_table_privilege('pms_app', 'invoice_prints', 'select')
+    and has_table_privilege('pms_app', 'invoice_prints', 'insert')
+    and not has_table_privilege('pms_app', 'invoice_prints', 'update')
+    and not has_table_privilege('pms_app', 'invoice_prints', 'delete'));
+  perform test.ok('finance invoice prints', 'row security forced: one hotel''s prints',
+    (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'invoice_prints'::regclass)
+    and exists (select 1 from pg_policies where tablename = 'invoice_prints' and policyname = 'hotel_isolation'));
+end $$;

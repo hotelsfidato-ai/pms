@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Building2 } from "lucide-react";
 import { Button, Dialog, DialogContent, Field, fieldProps, Input, Textarea, toast } from "@/components/ui";
 import { reissueToCompany } from "@/modules/finance/data/billing";
-import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -14,8 +13,8 @@ import { useRole } from "@/lib/session";
    The guest forgot to give their company's GSTIN and the tax invoice is
    issued. It is never edited: the server issues a credit note against it and
    a new tax invoice to the company, with the same lines, in one go
-   (invoices.ts, `/reissue`). For the GM and the owner (and an
-   administrator) - the server asks the same.
+   (invoices.ts, `/reissue`). For the GM and the owner only, not an
+   administrator (the owner, 6 December 2026) - the server asks the same.
    ══════════════════════════════════════════════════════════════════ */
 
 export function AddCompanyGstin({ hotelId, number }: { hotelId: string; number: string }) {
@@ -26,7 +25,7 @@ export function AddCompanyGstin({ hotelId, number }: { hotelId: string; number: 
   const navigate = useNavigate();
   const role = useRole();
 
-  if (!can(role, "approve", "reservation")) return null;
+  if (role !== "gm" && role !== "owner") return null;
 
   const submit = async () => {
     setBusy(true);

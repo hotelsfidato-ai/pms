@@ -9,8 +9,8 @@ import type { Role } from "@/lib/permissions";
 
 /* ══════════════════════════════════════════════════════════════════
    ADD COMPANY GSTIN (the owner, 5 December 2026, release 38): on an issued
-   tax invoice, for the GM and the owner (and an administrator) - the server's
-   REISSUE grant, `approve` on a booking. Nobody else sees it. Issuing posts
+   tax invoice, for the GM and the owner only - not an administrator (the
+   owner, 6 December 2026); the server refuses the same. Nobody else sees it. Issuing posts
    the company to /reissue and opens the new invoice.
    ══════════════════════════════════════════════════════════════════ */
 
@@ -36,13 +36,13 @@ const draw = () => render(
 );
 
 describe("Add company GSTIN - who sees it", () => {
-  it.each(["gm", "owner", "admin"] as const)("%s sees it", (role) => {
+  it.each(["gm", "owner"] as const)("%s sees it", (role) => {
     as(role);
     draw();
     expect(screen.getByRole("button", { name: /Add company GSTIN/ })).toBeDefined();
   });
 
-  it.each(["front_desk", "hotel_manager", "finance", "read_only"] as const)("%s does not", (role) => {
+  it.each(["admin", "front_desk", "hotel_manager", "finance", "read_only"] as const)("%s does not", (role) => {
     as(role);
     draw();
     expect(screen.queryByRole("button", { name: /Add company GSTIN/ })).toBeNull();

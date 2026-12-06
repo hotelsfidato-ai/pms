@@ -51,8 +51,9 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
        owner, 2 December, "keep just one logo"), the group's office at the foot
        (D27-343). */
     const PNG = { type: "image/png", data: "iVBORw0KGgo=" };
+    let prints = 0;
     vi.spyOn(apiModule, "api").mockImplementation(async (url: string) =>
-      (url.includes("/invoices/") ? INVOICE : {
+      (url.endsWith("/printed") ? { first: prints++ === 0 } : url.includes("/invoices/") ? INVOICE : {
         name: "Fidato Hotels", logo: PNG, hotelLogo: PNG,
         office: { address: "1 Office Road", phone: null, email: null, website: "fidatohotels.com", gstin: null, instagram: null },
       }) as never);
@@ -65,8 +66,8 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
     );
     await screen.findAllByText("Tax Invoice");
     await screen.findAllByText("by Fidato Hotels");
-    /* No copy line on screen; Print here is a reprint: one copy, "Duplicate",
-       whatever check-out prints (release 38). */
+    /* No copy line on screen. Print here prints one copy, its line from the
+       record of prints (299): the first ever none, a reprint "Duplicate". */
     expect(document.querySelectorAll("[data-invoice-copy]")).toHaveLength(0);
     expect(document.querySelectorAll("[data-invoice-sheet] header img").length, "one logo").toBe(1);
     const printed: string[][] = [];
@@ -74,7 +75,9 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
       printed.push([...document.querySelectorAll("[data-invoice-print] [data-invoice-sheet]")].map((s) => s.querySelector("[data-invoice-copy]")?.textContent ?? ""));
     });
     (document.querySelector("[data-invoice-print-button]") as HTMLButtonElement).click();
-    expect(printed).toEqual([["Duplicate"]]);
+    await vi.waitFor(() => expect(printed).toEqual([[""]]));
+    (document.querySelector("[data-invoice-print-button]") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(printed).toEqual([[""], ["Duplicate"]]));
     expect(document.querySelector("footer")!.textContent).toContain("1 Office Road");
 
     /* 1. The head as the hotel's eZee invoice's (lane I), compact (lane Z2):

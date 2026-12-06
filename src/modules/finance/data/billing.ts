@@ -361,6 +361,14 @@ export async function reissueToCompany(
   return withReason(`/api/hotels/${hotelId}/invoices/${encodeURIComponent(number)}/reissue`, to);
 }
 
+/** Records a print of a tax invoice or credit note (299) and says whether it
+    is the first ever. Not recorded (no connection, refused): treated as a
+    later print, so a copy is never left unmarked by mistake. */
+export async function recordPrint(hotelId: string, number: string): Promise<boolean> {
+  return api<{ first: boolean }>(`/api/hotels/${hotelId}/invoices/${encodeURIComponent(number)}/printed`, { method: "POST" })
+    .then((r) => r.first === true, () => false);
+}
+
 async function withReason(
   url: string, reason: string | object,
 ): Promise<{ ok: true; number: string } | { ok: false; reason: string }> {

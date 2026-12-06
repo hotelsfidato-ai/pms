@@ -47,7 +47,7 @@ async function hotelIdFor(client: Client, code: string) {
 /* The person's role here, as the website reads it: a group administrator is
    the owner everywhere. A copy of accounting/routes.ts's (a service may not
    import another's insides; hoisting it is the master's). */
-async function roleAt(client: Client, hotelId: string): Promise<string | null> {
+export async function roleAt(client: Client, hotelId: string): Promise<string | null> {
   const { rows } = await client.query<{ role: string | null }>(
     `select case
               when exists (select 1 from staff s

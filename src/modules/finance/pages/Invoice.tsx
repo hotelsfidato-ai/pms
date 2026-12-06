@@ -18,7 +18,7 @@ import {
 } from "@/components/ui";
 import { CreditNoteFlow } from "@/modules/finance/flows/CreditNoteFlow";
 import { AddCompanyGstin } from "@/modules/finance/flows/AddCompanyGstin";
-import { getInvoice, type InvoiceDetail } from "@/modules/finance/data/billing";
+import { getInvoice, recordPrint, type InvoiceDetail } from "@/modules/finance/data/billing";
 import { placeAfter } from "@/modules/finance/place";
 import { SendInvoice } from "@/modules/guest-messaging";
 import { useIsTestHotel } from "@/lib/testHotel";
@@ -199,8 +199,7 @@ export default function InvoicePage() {
      across its head, and NO GSTIN on it - the hotel's or the company's - so
      it can never pass for a tax invoice. A real hotel's is unchanged. */
   const test = useIsTestHotel(hotelId);
-  /* Print here is a reprint: one copy, "Duplicate" (the owner, 5 December
-     2026, release 38). The first print, check-out's, has no copy line. */
+  /* Print here: one copy, its copy line from the record of prints (299). */
   const printer = useInvoicePrinter(hotelId);
 
   if (isLoading) {
@@ -265,7 +264,7 @@ export default function InvoicePage() {
               <FileDown className="size-4" />
               Save PDF
             </Button>
-            <Button onClick={() => void printer.print([data], [DUPLICATE])} data-invoice-print-button>
+            <Button onClick={() => void printer.print([data], 1)} data-invoice-print-button>
               <Printer className="size-4" />
               Print
             </Button>
@@ -273,7 +272,7 @@ export default function InvoicePage() {
         </>
       }
     >
-      {/* The screen shows no copy line; Print prints "Duplicate". */}
+      {/* The screen shows no copy line. */}
       {test && <TestDocumentMark />}
       <InvoiceSheet data={data} hotelId={hotelId} test={test} group={group} />
       {printer.node}
@@ -283,15 +282,16 @@ export default function InvoicePage() {
 
 /* THE COPY LINE (the owner, 5 December 2026, release 38): the FIRST print of
    a tax invoice or credit note carries none; ANY LATER print says "Duplicate".
-   Nothing records a print (an issued invoice is never updated, 025), so the
-   first print is check-out's own, the moment it is issued; Print on the
-   invoice's page and "Print again" are later prints. The e-mailed PDF and a
-   proforma bill have no copy line. */
+   Since 6 December each print is recorded (invoice_prints, 299): the printer
+   asks the server before it prints, wherever it prints from - check-out,
+   Print on the invoice's page, Print again. Two copies in the first print:
+   the first unmarked, the second "Duplicate". The e-mailed PDF and a proforma
+   bill have no copy line and are not prints. */
 export const DUPLICATE = "Duplicate";
 
-/** The copies check-out prints (Settings › Documents, 291): one, with no copy
-    line (the default, the owner 3 December), or that and the hotel's, which
-    is already a second print: "Duplicate". */
+/** The copies check-out prints (Settings › Documents, 291), as a first print
+    shows them: one, with no copy line (the default, the owner 3 December), or
+    that and a second, "Duplicate". */
 export function useInvoiceCopies(hotelId: string): readonly (string | undefined)[] {
   const n = useSession((s) => s.hotels.find((h) => h.code === hotelId || h.id === hotelId))
     ?.deskRules?.invoiceCopies ?? 1;
@@ -300,9 +300,10 @@ export function useInvoiceCopies(hotelId: string): readonly (string | undefined)
 
 /* ── PRINTING TAX INVOICES (the owner's D27-344) ───────────────────────
    One print of every invoice given, each in the hotel's check-out copies
-   (each on a page of its own) unless told which: check-out on the Bill tab
-   (flows/TaxInvoiceStep.tsx) prints the hotel's setting, Print here one
-   "Duplicate". Drawn into
+   (each on a page of its own) unless told how many: check-out on the Bill tab
+   (flows/TaxInvoiceStep.tsx) prints the hotel's setting, Print here and Print
+   again one. Each invoice's print is recorded first (recordPrint, 299): only
+   the first copy of its first print has no copy line. Drawn into
    this page and printed through the browser - a new tab opened after
    check-out's wait is one a browser may block. Only the invoices reach the
    paper (the KOT station's way, pos/components/KotStation.tsx); theme.css's
@@ -312,7 +313,8 @@ const PRINT_CSS = `
   @media print { body > *:not(.invoice-print) { display: none !important; } }`;
 
 export function useInvoicePrinter(hotelId: string) {
-  const [docs, setDocs] = useState<{ list: InvoiceDetail[]; copies: readonly (string | undefined)[] } | null>(null);
+  /* copies[n]: the copy lines of list[n]'s copies. */
+  const [docs, setDocs] = useState<{ list: InvoiceDetail[]; copies: (string | undefined)[][] } | null>(null);
   const group = useGroupSettings(hotelId);
   const test = useIsTestHotel(hotelId);
   const atCheckOut = useInvoiceCopies(hotelId);
@@ -321,16 +323,18 @@ export function useInvoicePrinter(hotelId: string) {
 
   /* In the Fidato Printer app the print is silent and comes back when the
      printer has it: the copies stay drawn until then (printPage). */
-  const print = async (list: InvoiceDetail[], copies: readonly (string | undefined)[] = atCheckOut) => {
+  const print = async (list: InvoiceDetail[], count = atCheckOut.length) => {
     if (list.length === 0) return;
-    flushSync(() => setDocs({ list, copies }));
+    const firsts = await Promise.all(list.map((d) => recordPrint(hotelId, d.number)));
+    flushSync(() => setDocs({ list, copies: list.map((_, n) =>
+      Array.from({ length: count }, (_, i) => (firsts[n] && i === 0 ? undefined : DUPLICATE))) }));
     try { await printPage(); } finally { setDocs(null); }
   };
 
   const node = docs && createPortal(
     <div className="invoice-print" data-invoice-print>
       <style>{PRINT_CSS}</style>
-      {docs.list.flatMap((d, n) => docs.copies.map((copy, i) => (
+      {docs.list.flatMap((d, n) => docs.copies[n]!.map((copy, i) => (
         <div key={`${d.number}-${i}`} className={n === 0 && i === 0 ? undefined : "break-before-page"}>
           {test && <TestDocumentMark />}
           <InvoiceSheet data={d} hotelId={hotelId} test={test} group={group} copy={copy} />

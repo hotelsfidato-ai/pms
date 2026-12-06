@@ -3,6 +3,8 @@ import { withSession } from "../../auth.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import type { Client } from "../../db.ts";
 import { keepCopy } from "../../keptCopies.ts";
+import { can, type Role } from "../../permissions.ts";
+import { roleAt } from "./deposits.ts";
 import { GST_STATES, gstinProblem } from "../../validate.ts";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -929,6 +931,44 @@ invoices.post("/:code/invoices/:number{.+}/credit-note", async (c) => {
 });
 
 /* ══════════════════════════════════════════════════════════════════
+   EACH PRINT, RECORDED (the owner, 6 December 2026, release 38; 299)
+
+   The web asks here before it prints a tax invoice or a credit note: the
+   print is recorded, and the answer says whether it is the first ever. The
+   first print's first copy has no copy line; every other copy "Duplicate".
+   `first` is unique per invoice in the database, so of two prints at the same
+   moment one is first: the second's insert waits, does nothing, and is
+   recorded as a later print. Who: whoever may read the invoice (roleGate
+   lets every role through; this asks `invoice` view, as the read does).
+   ══════════════════════════════════════════════════════════════════ */
+invoices.post("/:code/invoices/:number{.+}/printed", async (c) => {
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelIdFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const role = await roleAt(client, hotelId);
+    if (!role || !can(role as Role, "view", "invoice")) return "refused" as const;
+    const { rows: [inv] } = await client.query<{ id: string }>(
+      "select id::text from invoices where hotel_id = $1 and number = $2", [hotelId, c.req.param("number")]);
+    if (!inv) return "missing" as const;
+    const { rows: [first] } = await client.query(
+      `insert into invoice_prints (hotel_id, invoice_id, first, printed_by)
+       values ($1, $2, true, app.current_user_id())
+       on conflict (invoice_id) where first do nothing returning id`, [hotelId, inv.id]);
+    if (!first) {
+      await client.query(
+        `insert into invoice_prints (hotel_id, invoice_id, first, printed_by)
+         values ($1, $2, false, app.current_user_id())`, [hotelId, inv.id]);
+    }
+    return { first: Boolean(first) };
+  });
+
+  if (!result) return c.json({ error: "No such property." }, 404);
+  if (result === "refused") return c.json(refuse("Printing a tax invoice needs the right to read bills."), 403);
+  if (result === "missing") return c.json({ error: "No such invoice." }, 404);
+  return c.json(result);
+});
+
+/* ══════════════════════════════════════════════════════════════════
    ADD THE COMPANY'S GSTIN AFTER CHECK-OUT (the owner, 5 December 2026,
    release 38)
 
@@ -936,13 +976,16 @@ invoices.post("/:code/invoices/:number{.+}/credit-note", async (c) => {
    never edited: in ONE transaction a credit note cancels it ("Reissued to
    <company> with GSTIN <gstin>") and a new tax invoice for the same bill is
    issued to the company, through the two doors above. The old numbers stay;
-   the new one takes the next. Same financial year only. Who: the owner, an
-   administrator and the GM (roleGate's REISSUE).
+   the new one takes the next. Same financial year only. Who: the GM and the
+   owner only (the owner, 6 December 2026) - roleGate's REISSUE lets the three
+   managers through, and this route refuses an administrator.
 
    Every refusal is above the first write (MEMORY 243); one that could only
    come after it is thrown, so the credit note rolls back with it.
    ══════════════════════════════════════════════════════════════════ */
 class Refused extends Error {}
+class NotYours extends Error {}
+const REISSUERS = ["owner", "gm"];
 
 invoices.post("/:code/invoices/:number{.+}/reissue", async (c) => {
   const body = await c.req.json<{ company?: string; gstin?: string; address?: string }>()
@@ -955,6 +998,7 @@ invoices.post("/:code/invoices/:number{.+}/reissue", async (c) => {
     const result = await withSession(c.get("subject"), async (client) => {
       const hotelId = await hotelIdFor(client, c.req.param("code"));
       if (!hotelId) return null;
+      if (!REISSUERS.includes((await roleAt(client, hotelId)) ?? "")) throw new NotYours();
       if (!company) return refuse("Type the company's name, as on its GST certificate.");
       if (!gstin) return refuse("Type the company's GSTIN.");
       const bad = gstinProblem(gstin);
@@ -998,6 +1042,7 @@ invoices.post("/:code/invoices/:number{.+}/reissue", async (c) => {
     return c.json(result, result.ok ? 200 : 409);
   } catch (error) {
     if (error instanceof Refused) return c.json(refuse(error.message), 409);
+    if (error instanceof NotYours) return c.json(refuse("Only the general manager or the owner can add a company's GSTIN to a tax invoice."), 403);
     throw error;
   }
 });

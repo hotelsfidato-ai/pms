@@ -108,6 +108,8 @@ describe("the desk documents' Print", () => {
     } as InvoiceDetail;
     let printing: Promise<void> = Promise.resolve();
     act(() => { printing = printer!.print([doc]); });
+    /* The print is recorded first (299), then drawn. */
+    await vi.waitFor(() => expect(drawn).not.toBe(-1));
     expect(drawn, "the check-out copy (one, the default since 291), drawn when the app prints").toBe(1);
     expect(document.querySelector("[data-invoice-print]")).not.toBeNull();
     await act(async () => { done({ ok: true, reason: null }); await printing; });

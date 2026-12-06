@@ -79,8 +79,8 @@ holds guests' Form C (order 60).
   page; with `vat`, cancel a VAT bill the same way, from the VAT bill page.
 - `flows/AddCompanyGstin.tsx` — the company's GSTIN the guest forgot, on an
   issued invoice (release 38): a credit note and a new invoice to the company
-  in one go (`POST /invoices/:number/reissue`); the owner, an administrator
-  and the GM.
+  in one go (`POST /invoices/:number/reissue`); the GM and the owner only,
+  not an administrator (the owner, 6 December 2026; the route refuses it).
 - `flows/TaxRulesCard.tsx` — the GST (and VAT) rules card, shown on
   inventory's Room setup page and, since D23-1, on Invoices for the four
   who may set a rate (owner, admin, GM, accountant; the owner, 24
@@ -184,6 +184,7 @@ A SLIP is the lines written together: same `recorded_by`, `recorded_at` (one tra
 | GET | `/:code/invoices` | every number issued here |
 | GET | `/:code/invoice-series` | the series itself |
 | POST | `/:code/invoices/:number{.+}/credit-note` | correct an invoice with a credit note of its own number |
+| POST | `/:code/invoices/:number{.+}/printed` | records a print of an invoice or credit note (`invoice_prints`, 299) and answers `{ first }`: only the first copy of the first print has no copy line. Whoever may read bills |
 | GET | `/:code/vat-bills` | every VAT bill issued here (D22-44) |
 | GET | `/:code/vat-bills/:number{.+}` | one VAT bill, naming the tax invoice or restaurant bill it was issued with |
 | POST | `/:code/vat-bills/:number{.+}/cancel` | cancel a VAT bill with a credit note from the VAT series, with a reason (owner, admin, GM, accountant) |
