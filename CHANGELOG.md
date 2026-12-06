@@ -50,6 +50,30 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-06 · Release 38 video guides (three videos, one chapter)
+
+**Asked for:** the owner, in the video chat (6 Dec): "make the release 38 videos after the gates".
+
+**Shipped**
+- `D:\fidato\final videos\R38 What is new`: R38-1 Add a company's GSTIN after check-out 1:09, R38-2 Printing an
+  invoice, and Duplicate 0:56, R38-3 Deleting dishes from the menu 0:54, full chapter 3:05.
+- `C:\videos` (branch videos, never pushed): script and draft shots 5143f02b (written during the gates), recorded and
+  rendered by a helper 268717e3, RESUME 94d3d8fa.
+
+**Decided**
+- Recorded on 87ecbfd8 after its green gates, in a helper copy (vid38) with its own database and ports; the guest is a
+  demo walk-in checked out as the GM there. The made-up company "R38 Test Solutions" has GSTIN 27ZZZZZ3838Z1ZY (the
+  app's checksum passes; no real PAN has Z as its 4th letter).
+- The print is filmed through the app's printer hook (`window.fidatoPrinter`) with a stand-in that shows the sheet
+  drawn for the paper and prints nothing; Chrome's print window cannot be recorded. The voice never says "original".
+
+**Left**
+- On screen only, never in the voice: the demo's online travel agency names in Invoices' "Billed to" (end of R38-1),
+  and the invoice page's "Sending is not set up" note.
+- The copy is in the Recycle Bin and the database vid38 dropped.
+
+---
+
 ## 2026-12-05, evening · Release 37 made green and launchable; release 38's invoice changes begun
 
 **Asked for:** the owner (5 Dec): Kapil's arrival-date fix, a photo of the supplier's bill on deliveries, guest e-mails

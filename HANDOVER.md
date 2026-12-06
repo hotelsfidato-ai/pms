@@ -72,6 +72,8 @@ seam); a test enforces it.
 > - Video guides DONE (07:15): r36's seven videos and two full chapters in `D:\fidato\final videos\R36 What is new`
 >   (CHANGELOG 5 Dec, morning). r37's four DONE (13:00): To do on My shift, Import data, the supplier's bill photo,
 >   emails to guests, and the full chapter, in `D:\fidato\final videos\R37 What is new` (CHANGELOG 5 Dec, afternoon).
+>   r38's three DONE (6 Dec, 10:56): Add a company's GSTIN after check-out, Printing an invoice and Duplicate,
+>   Deleting dishes from the menu, and the full chapter, in `D:\fidato\final videos\R38 What is new` (CHANGELOG 6 Dec).
 > - KOT Ethernet printer: Windows "add by IP" first; direct sending only with the make and model.
 
 > **4 December, 22:30: THE ONE LAUNCH IS RELEASE r36 = bcb3b9f2. It replaces r33, r34 and r35; nothing of those went live.**
@@ -1000,8 +1002,9 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
-> **5 December, 13:00, videos:** release 37's four videos are made (recorded on cc304ea5 after its green gates). Only
-> if the owner changes a screen of r37 before it goes live, record that video again (`C:\videos\RESUME.md`, r37).
+> **6 December, 10:56, videos:** release 38's three videos are made (recorded on 87ecbfd8 after its green gates), as
+> release 37's four were (cc304ea5). Only if the owner changes a screen of r37 or r38 before it goes live, record that
+> video again (`C:\videos\RESUME.md`, r37 and r38).
 
 > **29 November, Amrapali's asks (via the owner):** (1) day-wise Manager report to download - NOT built: the page is
 > fixed to today; a helper adds the day picker; (2) cigarettes on the liquor bill - NOT built: the split is by tax
