@@ -1205,6 +1205,72 @@ till.post("/:code/till/menu/items/:id/toggle", async (c) => {
   return c.json(result, result.ok ? 200 : 409);
 });
 
+/* DELETING DISHES, MANY AT ONCE (the owner, 6 December 2026, release 38:
+   dishes typed in at the wrong price). A dish nothing points at is DELETED,
+   with its variations and add-on links (they cascade, 045). A dish a bill or
+   KOT line names is only TAKEN OFF the menu, as "Take off" does: the line's
+   foreign key refuses the delete (23503, 028/045), and that refusal is the
+   final word - each delete is tried in a savepoint. A dish with a recipe or a
+   bar pour (which would cascade away) or in a guest's in-room order (its
+   basket names it, without a key) is taken off without trying.
+   A dry run - the default, as the import's - does all of it and rolls it back,
+   so the screen can say the split before anybody says yes. Another hotel's
+   ids are simply not found. Audited by pos_menu_items_audit (076). */
+till.post("/:code/till/menu/items/delete", async (c) => {
+  type DeleteBody = { ids?: unknown; dryRun?: boolean };
+  const input = await c.req.json<DeleteBody>().catch(() => ({}) as DeleteBody);
+  const ids = Array.isArray(input.ids)
+    ? [...new Set(input.ids.filter((x): x is string => typeof x === "string"))] : [];
+  if (ids.length === 0) return c.json(refuse("Tick the dishes to delete."), 409);
+  const dryRun = input.dryRun !== false;
+
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+
+    const { rows: dishes } = await client.query<{ id: string; name: string; kept: boolean }>(
+      `select i.id::text, i.name,
+              exists (select 1 from recipe_lines r where r.item_id = i.id)
+              or exists (select 1 from bar_pours b where b.item_id = i.id)
+              or exists (select 1 from guest_food_orders g
+                          where g.hotel_id = i.hotel_id
+                            and g.basket @> jsonb_build_array(jsonb_build_object('itemId', i.id::text)))
+                as kept
+         from pos_menu_items i
+        where i.hotel_id = $1 and i.id::text = any($2::text[])
+        order by i.name`,
+      [hotelId, ids],
+    );
+
+    const deleted: string[] = [];
+    const takenOff: string[] = [];
+    await client.query("savepoint menu_delete");
+    for (const dish of dishes) {
+      if (!dish.kept) {
+        await client.query("savepoint menu_dish");
+        try {
+          await client.query("delete from pos_menu_items where id = $1", [dish.id]);
+          await client.query("release savepoint menu_dish");
+          deleted.push(dish.name);
+          continue;
+        } catch (error) {
+          if ((error as { code?: string }).code !== "23503") throw error;
+          await client.query("rollback to savepoint menu_dish");
+        }
+      }
+      await client.query("update pos_menu_items set is_active = false where id = $1", [dish.id]);
+      takenOff.push(dish.name);
+    }
+    if (dryRun) await client.query("rollback to savepoint menu_delete");
+    else await client.query("release savepoint menu_delete");
+
+    return { ok: true as const, dryRun, deleted, takenOff };
+  });
+
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result);
+});
+
 /* ══════════════════════════════════════════════════════════════════
    VARIATIONS AND ADD-ONS, AS THE KITCHEN MANAGER KEEPS THEM
 

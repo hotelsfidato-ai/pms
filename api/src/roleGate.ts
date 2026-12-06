@@ -511,6 +511,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   /* A section on the Liquor bill (279): the menu's, as its tax heading. */
   [`POST ${H}/till/menu/categories/:id/liquor-bill`]: MENU,
   [`POST ${H}/till/menu/items/:id/toggle`]: MENU,
+  /* Ticked dishes deleted, or taken off where a bill names them (6 December 2026). */
+  [`POST ${H}/till/menu/items/delete`]: MENU,
   [`PUT ${H}/till/menu/items/:id/variations`]: MENU,  // the whole set, D27-192
   [`POST ${H}/till/menu/addon-groups`]: MENU,
   [`PATCH ${H}/till/menu/addon-groups/:id`]: MENU,

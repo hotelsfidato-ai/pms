@@ -11,6 +11,16 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-06 · Bulk delete on the Menu (migration 300, release 38)
+
+**Asked for:** the owner, 6 December: some dishes went in with wrong prices; tick dishes, a section or all, and delete them.
+**Shipped:** `POST /:code/till/menu/items/delete { ids, dryRun }` (till.ts; `menu: edit`, as every menu write, roleGate.ts). One transaction; a dry run (the default, as the import's) does it all and rolls back. A dish nothing points at is deleted with its variations and add-on links (cascade); one a bill or KOT line names is only taken off (is_active false, as Take off): each delete is tried in a savepoint and the line's foreign key refusal (23503) decides. A dish with a recipe line or bar pour (which would cascade away) or named in a guest's in-room order basket is taken off without trying. Another hotel's ids are not found. Migration 300 gives pms_app DELETE on `pos_menu_items` again (028 had taken it; orders and lines stay undeletable); the delete is audited by `pos_menu_items_audit`. `Menu.tsx`: a tick on each dish and each section, Select all, "Delete N dishes", a dialog with the server's split and one sentence on importing afterwards, a toast with what happened. Manual A8.11; shot A8-56 written, not shot.
+**Found:** the menu import does not skip a dish that exists: it UPDATES it (price, tax) and sets `is_active = true`. So a dish only taken off comes back on the menu at the corrected file's price, and a deleted one is created fresh. The dialog says so.
+**Proved:** API `test/modules/pos/menuBulkDelete.test.ts` 4/4 (run twice, leaves nothing; the waiter's 403 refused and changed nothing), `test/roleGate.test.ts` 80/80; web `menuBulkDelete.test.tsx` 1 with `customAddons`, `ownerDecisions`, `numberedAddons` (47/47), `migrationNumbers`, `manual` (3/3); `db/tests/run.sh` all 2129 assertions, `pos menu delete` 7/0; both tsc clean. The screen opened at 1280x720 as the Kitchen Manager on 5EL: Select all, "Delete 22 dishes", the dialog said 1 for good and 21 only taken off with their names; Cancel; the menu unchanged (the question is a dry run).
+**Left open:** the A8-56 picture (the master's shoot).
+
+---
+
 ## 2026-12-04 · The hotel's legal name over the GSTIN on the restaurant bill (migration 296)
 
 **Asked for:** the owner, 4 December: each hotel its own entity; a document that carries the hotel's GSTIN as seller names it by its legal name (the master's brief, point 4).

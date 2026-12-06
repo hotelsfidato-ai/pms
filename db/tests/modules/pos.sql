@@ -1325,3 +1325,58 @@ begin
   perform test.ok('pos coupon', 'its uses: the bills that carry it, but one closed unpaid',
     app.pos_coupon_uses(once) = 1, app.pos_coupon_uses(once)::text);
 end $$;
+
+-- =============================================================================
+-- A DISH NEVER SOLD MAY BE DELETED; A SOLD ONE MAY NOT (the owner, 6 December
+-- 2026: bulk delete on the Menu)
+-- =============================================================================
+-- The app may delete a menu dish again, never an order or its lines. A dish on
+-- a bill line is kept by the line's foreign key (the API then takes it off the
+-- menu: api/test/modules/pos/menuBulkDelete.test.ts); one never sold goes, and
+-- its variations with it.
+-- =============================================================================
+do $$
+declare
+  a uuid; v_staff uuid; v_outlet uuid; v_order uuid; v_cat uuid; v_sold uuid; v_new uuid;
+  bd date; n int;
+begin
+  select id into a from hotels where code = 'AGR';
+  select id into v_staff from staff where email = 'agra@fidato.in';
+  bd := app.business_date(a);
+
+  perform test.ok('pos menu delete', 'the app may delete a menu dish',
+    has_table_privilege('pms_app', 'pos_menu_items', 'delete'));
+  perform test.ok('pos menu delete', 'never an order',
+    not has_table_privilege('pms_app', 'pos_orders', 'delete'));
+  perform test.ok('pos menu delete', 'nor a bill line',
+    not has_table_privilege('pms_app', 'pos_order_lines', 'delete'));
+
+  insert into pos_outlets (hotel_id, code, name, category, staff_id)
+  values (a, 'MDEL', 'Menu Delete Test', 'food', v_staff) returning id into v_outlet;
+  insert into pos_menu_categories (hotel_id, name) values (a, 'Menu Delete Test') returning id into v_cat;
+  insert into pos_menu_items (hotel_id, category_id, name, price, tax_rate)
+  values (a, v_cat, 'Sold Dish', 100, 5) returning id into v_sold;
+  insert into pos_menu_items (hotel_id, category_id, name, price, tax_rate)
+  values (a, v_cat, 'New Dish', 100, 5) returning id into v_new;
+  insert into pos_item_variations (hotel_id, item_id, label, price, kind)
+  values (a, v_new, 'Half', 60, 'size');
+  insert into pos_orders (hotel_id, outlet_id, order_no, business_date, opened_by)
+  values (a, v_outlet, app.pos_next_order_no(a, bd), bd, v_staff) returning id into v_order;
+  insert into pos_order_lines (order_id, hotel_id, item_id, name, qty, unit_price, tax_rate, added_by)
+  values (v_order, a, v_sold, 'Sold Dish', 1, 100, 5, v_staff);
+
+  perform test.raises('pos menu delete', 'a dish on a bill line cannot be deleted',
+    format('delete from pos_menu_items where id = %L', v_sold), '23503');
+  perform test.allows('pos menu delete', 'a dish never sold can',
+    format('delete from pos_menu_items where id = %L', v_new));
+  select count(*) into n from pos_item_variations where item_id = v_new;
+  perform test.ok('pos menu delete', 'and its variations go with it', n = 0, n || ' left');
+
+  delete from pos_order_lines where order_id = v_order;
+  delete from pos_orders where id = v_order;
+  delete from pos_menu_items where category_id = v_cat;
+  delete from pos_menu_categories where id = v_cat;
+  delete from pos_outlets where id = v_outlet;
+  select count(*) into n from pos_outlets where code = 'MDEL';
+  perform test.ok('pos menu delete', 'the fixtures do not outlive the test', n = 0, n || ' left behind');
+end $$;

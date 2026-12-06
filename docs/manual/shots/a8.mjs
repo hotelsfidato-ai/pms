@@ -716,4 +716,18 @@ export const SHOTS = [
       { n: 3, at: "text:no recipe", nth: 0, side: "bottom" },
     ],
   },
+  /* Bulk delete on the Menu (the owner, 6 December 2026). Opens the dialog
+     only - its question is a dry run, so nothing is deleted. Not yet in the
+     chapter: add its figure under A8.11 once shot. */
+  {
+    id: "A8-56", title: "Deleting dishes: what goes for good, what is only taken off", as: "General Manager",
+    path: "/pos/5EL/menu",
+    steps: [{ clickIf: "text:Got it" }, { waitFor: "text:Paneer Tikka", ms: 30000 }, { wait: 1000 },
+            { click: "label:Tick every dish in Starters" }, { wait: 300 },
+            { click: "text:Delete", nth: 0 }, { waitFor: "text:will be deleted for good", ms: 20000 }, { wait: 800 }],
+    marks: [
+      { n: 1, at: "text:will be deleted for good", side: "left" },
+      { n: 2, at: "text:will only be taken off the menu", side: "left" },
+    ],
+  },
 ];

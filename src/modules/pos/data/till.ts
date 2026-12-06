@@ -1332,6 +1332,21 @@ export async function toggleItem(
   }
 }
 
+/** Ticked dishes deleted; those a bill names only taken off (6 December 2026).
+    `dryRun` changes nothing and says the split. */
+export type DeleteDishes = { ok: true; deleted: string[]; takenOff: string[] } | { ok: false; reason: string };
+export async function deleteItems(
+  hotelId: string, ids: string[], dryRun: boolean,
+): Promise<DeleteDishes> {
+  try {
+    return await api<DeleteDishes>(`/api/hotels/${hotelId}/till/menu/items/delete`,
+      { method: "POST", body: JSON.stringify({ ids, dryRun }) });
+  } catch (error) {
+    if (error instanceof ApiError) return { ok: false, reason: error.message };
+    throw error;
+  }
+}
+
 /* ── Off, and back on ─────────────────────────────────────────────
    `toggleItem` above is the PERMANENT one: a dish taken off the card,
    which is a menu decision. This is the shift decision — out of paneer

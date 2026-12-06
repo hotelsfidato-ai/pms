@@ -199,6 +199,8 @@ menu        GET    /:code/till/menu                         a dish's taxRate is 
                                                             an NC bill in the stock only (noChargeAtMrp, 254)
             POST   /:code/till/menu/categories/:id/prep
             POST   /:code/till/menu/items/:id/toggle
+            POST   /:code/till/menu/items/delete            {ids, dryRun}: never-sold dishes deleted, the rest
+                                                            taken off (6 Dec 2026, 300); dryRun is the default
             POST   /:code/till/menu/items/:id/off
             POST   /:code/till/menu/items/:id/on
             POST   /:code/till/addons/:id/off              the Menu screen's add-on switch (17 Sep, POS-2)

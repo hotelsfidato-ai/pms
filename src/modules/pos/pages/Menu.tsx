@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router";
-import { UtensilsCrossed, Plus, Upload, TicketPercent, ListPlus, X } from "lucide-react";
+import { UtensilsCrossed, Plus, Upload, TicketPercent, ListPlus, X, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { money, moneyPrecise, dateShort } from "@/lib/format";
 import { useUi } from "@/lib/ui";
@@ -14,7 +14,7 @@ import { DishProfitTab } from "@/modules/pos/components/DishProfitTab";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 import { getModules } from "@/data/repositories";
-import { getMenu, addCategory, addItem, toggleItem, takeItemOff, putItemBack, takeAddonOff, putAddonBack, importAddons, setItemPrepMinutes, setItemMrp, setCategoryPrepMinutes, setItemCourse, setCategoryCourse, setCategoryTaxKind, setCategoryLiquorBill, type SectionHeading, listPromotions, addPromotion, amendPromotion, saveVariations, listAddonGroups, addAddonGroup, editAddonGroup, setGroupDishes, addAddonOption, editAddonOption, removeAddonOption, type OffFor, type Promotion, type MenuCategory, type MenuItem, type VariationKind, type Addon, type AddonGroupSetup } from "@/modules/pos/data/till";
+import { getMenu, addCategory, addItem, toggleItem, deleteItems,takeItemOff, putItemBack, takeAddonOff, putAddonBack, importAddons, setItemPrepMinutes, setItemMrp, setCategoryPrepMinutes, setItemCourse, setCategoryCourse, setCategoryTaxKind, setCategoryLiquorBill, type SectionHeading, listPromotions, addPromotion, amendPromotion, saveVariations, listAddonGroups, addAddonGroup, editAddonGroup, setGroupDishes, addAddonOption, editAddonOption, removeAddonOption, type OffFor, type Promotion, type MenuCategory, type MenuItem, type VariationKind, type Addon, type AddonGroupSetup } from "@/modules/pos/data/till";
 import { ReadFailed, ReadStale } from "@/components/ui";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
 import { ImportDialog } from "@/components/flows/ImportDialog";
@@ -38,6 +38,8 @@ import { typesOf } from "@/modules/pos/lib/pricing";
    outlet-level rate would be wrong on every mixed bill, and the folio
    posting it produced would be wrong with it.
    ══════════════════════════════════════════════════════════════════ */
+
+const dishCount = (n: number) => `${n} dish${n === 1 ? "" : "es"}`;
 
 function useHotel(): string {
   const params = useParams();
@@ -107,6 +109,41 @@ export default function MenuPage() {
 
   const cats = menu.data ?? [];
   const items = cats.flatMap((c) => c.items);
+
+  /* The ticked dishes, and the server's split of them before the yes. */
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [split, setSplit] = useState<{ deleted: string[]; takenOff: string[] } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const chosen = items.filter((i) => ticked.has(i.id)).map((i) => i.id);
+  const tick = (ids: string[], on: boolean) => setTicked((was) => {
+    const next = new Set(was);
+    for (const id of ids) if (on) next.add(id); else next.delete(id);
+    return next;
+  });
+  const askDelete = async () => {
+    setDeleting(true);
+    const res = await deleteItems(hotelId, chosen, true);
+    setDeleting(false);
+    if (!res.ok) return toast.error("Not deleted", res.reason);
+    if (res.deleted.length + res.takenOff.length === 0) {
+      refresh();
+      return toast.error("Not deleted", "Those dishes are no longer on the menu.");
+    }
+    setSplit(res);
+  };
+  const doDelete = async () => {
+    setDeleting(true);
+    const res = await deleteItems(hotelId, chosen, false);
+    setDeleting(false);
+    if (!res.ok) return toast.error("Not deleted", res.reason);
+    setSplit(null);
+    setTicked(new Set());
+    toast.success("Done", [
+      res.deleted.length ? `${dishCount(res.deleted.length)} deleted.` : "",
+      res.takenOff.length ? `${dishCount(res.takenOff.length)} taken off the menu.` : "",
+    ].filter(Boolean).join(" "));
+    refresh();
+  };
 
   /* A group of sides is shared: "Sides" can hang off three dishes, and
      switching its onions off switches them off on all three. Counted
@@ -236,6 +273,20 @@ export default function MenuPage() {
           />
         </Card>
       ) : (
+        <>
+        {/* Bulk delete (the owner, 6 December 2026): tick dishes, a section or
+            all, then one press. The server says first which go for good. */}
+        <div className="flex flex-wrap items-center gap-3 mb-3">
+          <Checkbox label="Select all"
+                    checked={chosen.length > 0 && chosen.length === items.length}
+                    indeterminate={chosen.length > 0 && chosen.length < items.length}
+                    onCheckedChange={(on) => tick(items.map((i) => i.id), on)} />
+          <Button variant="secondary" className="h-11 ml-auto" disabled={chosen.length === 0}
+                  loading={deleting} onClick={() => void askDelete()}>
+            <Trash2 className="size-4" />
+            {chosen.length === 0 ? "Delete dishes" : `Delete ${dishCount(chosen.length)}`}
+          </Button>
+        </div>
         <div className="space-y-3">
           {cats.map((cat) => (
             <CategoryCard
@@ -245,9 +296,44 @@ export default function MenuPage() {
               servesAlcohol={servesAlcohol}
               dishesByGroup={dishesByGroup}
               onChanged={refresh}
+              ticked={ticked}
+              onTick={tick}
             />
           ))}
         </div>
+        </>
+      )}
+      {split && (
+        <Dialog open onOpenChange={(o) => { if (!o) setSplit(null); }}>
+          <DialogContent
+            title={`Delete ${dishCount(split.deleted.length + split.takenOff.length)}?`}
+            size="sm"
+            footer={
+              <>
+                <Button variant="secondary" size="lg" onClick={() => setSplit(null)}>Cancel</Button>
+                <Button variant="danger" size="lg" loading={deleting} onClick={() => void doDelete()}>
+                  Delete
+                </Button>
+              </>
+            }
+          >
+            <div className="space-y-2 text-base text-ink-900">
+              {split.deleted.length > 0 && (
+                <p>{dishCount(split.deleted.length)} will be deleted for good.</p>
+              )}
+              {split.takenOff.length > 0 && (
+                <p>
+                  {dishCount(split.takenOff.length)} already on a bill, a recipe or a guest's order
+                  will only be taken off the menu: {split.takenOff.join(", ")}.
+                </p>
+              )}
+              <p className="text-sm text-grey-600">
+                Importing a corrected file adds deleted dishes again, and puts dishes taken off
+                back on the menu at the file's price.
+              </p>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
       {menu.data !== undefined && (
         <AddonGroups hotelId={hotelId} categories={cats} onChanged={refresh} />
@@ -748,14 +834,18 @@ function OffControl({
   );
 }
 
-function CategoryCard({ category, hotelId, servesAlcohol, dishesByGroup, onChanged }: {
+function CategoryCard({ category, hotelId, servesAlcohol, dishesByGroup, onChanged, ticked, onTick }: {
   category: MenuCategory; hotelId: string;
   /** Whether the Alcohol heading may be chosen (D21-90). */
   servesAlcohol: boolean;
   /** Add-on group → every dish on the menu that offers it. */
   dishesByGroup: Map<string, string[]>;
   onChanged: () => void;
+  /** The dishes ticked for deleting, and the tick (6 December 2026). */
+  ticked: Set<string>;
+  onTick: (ids: string[], on: boolean) => void;
 }) {
+  const inHere = category.items.filter((i) => ticked.has(i.id)).length;
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [free, setFree] = useState(false);
@@ -820,6 +910,11 @@ function CategoryCard({ category, hotelId, servesAlcohol, dishesByGroup, onChang
       {/* Wraps on a phone: the heading picker goes under the name rather
           than squeezing it (D22-49). */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 border-b border-grey-200">
+        <Checkbox aria-label={`Tick every dish in ${category.name}`}
+                  disabled={category.items.length === 0}
+                  checked={inHere > 0 && inHere === category.items.length}
+                  indeterminate={inHere > 0 && inHere < category.items.length}
+                  onCheckedChange={(on) => onTick(category.items.map((i) => i.id), on)} />
         {/* The section's name is the card's heading (16px, the ladder). */}
         <h2 className="text-md font-semibold text-ink-900 flex-1 min-w-32">
           {category.name}
@@ -888,6 +983,8 @@ function CategoryCard({ category, hotelId, servesAlcohol, dishesByGroup, onChang
         {category.items.map((item) => (
           <li key={item.id} className="px-4 py-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-h-9">
+              <Checkbox aria-label={`Tick ${item.name}`} checked={ticked.has(item.id)}
+                        onCheckedChange={(on) => onTick([item.id], on)} />
               <span
                 className={cn(
                   "flex-1 min-w-32 text-base truncate",

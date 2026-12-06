@@ -1,0 +1,21 @@
+-- =============================================================================
+-- 300 · A dish never sold may be deleted from the menu
+--       (the owner, 6 December 2026, release 38: bulk delete on the Menu)
+-- =============================================================================
+-- Some dishes went in with wrong prices. The Menu screen now ticks dishes and
+-- deletes them (api till.ts, POST .../till/menu/items/delete). 028 took DELETE
+-- on pos_menu_items from the app; this gives it back, for that one door.
+--
+-- WHAT KEEPS A SOLD DISH: the foreign keys, not this grant. A bill or KOT line
+-- (pos_order_lines.item_id, and .variation_id through the dish's variations)
+-- references the dish with no ON DELETE, so its delete is refused (23503) and
+-- the API takes the dish off the menu instead (is_active false, as "Take off").
+-- What cascades with a deleted dish is its own setup: variations, add-on group
+-- links, bar pours and recipe lines (045, 235, 251). The API takes off, rather
+-- than deletes, a dish with a recipe, a bar pour or a guest's in-room order.
+--
+-- Orders and their lines stay undeletable (028). The delete is audited by
+-- pos_menu_items_audit (076). Re-runnable.
+-- =============================================================================
+
+grant delete on pos_menu_items to pms_app;
