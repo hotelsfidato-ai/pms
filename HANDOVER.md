@@ -54,9 +54,11 @@ seam); a test enforces it.
 > - Founder papers (CA, legal, install guide, staff guide with pictures, sample tax invoice): `.local/dec05/for-founder/`.
 > - RELEASE 38 started on cp6 (owner, 17:25, decisions.md): an empty invoice row is not printed (0f81ea7f); no copy
 >   line on an invoice's first print, "Duplicate" on a reprint; GM's "Add company GSTIN" = credit note + new invoice,
->   same financial year (0da79844). Open: an administrator can also reissue (helper used the "approve" grant), and a
->   credit note's first print says "Duplicate" (no print record without a migration) - both asked of the owner.
->   Rule 48(2) copies and the reissue are on the CA list. Not gated yet.
+>   same financial year (0da79844). 6 Dec (owner): reissue for the GM and owner only (an administrator here is a group
+>   administrator, the owner's kind: on live only the owner holds it); each print recorded, migration 299
+>   invoice_prints (058bf643): the first print of any invoice or credit note unmarked, in the hotel's copies, a reprint
+>   one "Duplicate" (5e2c6ef9). A print that cannot be recorded prints "Duplicate". Rule 48(2) copies and the reissue
+>   are on the CA list. Next: the r38 gate run.
 
 > **5 December, 05:15 IST (history): LAUNCH RELEASE r36 (bcb3b9f2, green) TODAY; RELEASE r37 = 4eac6af0 IS BUILT BUT NOT GREEN.**
 > - r37 = r36 + My shift To do and "You are holding" (9c366984) + Import data with Excel templates (297, 4eac6af0).
