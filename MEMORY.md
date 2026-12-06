@@ -6561,6 +6561,20 @@ copy will see of theirs.**
 
 ---
 
+### 499 · MINE: I told the owner the menu import skips dishes that exist; it updates them (6 December)
+
+**What happened.** Asked for a bulk delete on the restaurant menu (wrong prices), I read the import's
+"already on the menu" lookup in `api/src/modules/pos/till.ts` and told the owner a corrected file would skip
+dishes already there, so re-importing could not fix prices. The helper building the delete read the rest: the
+import UPDATES an existing dish's price and tax and puts a taken-off dish back on the menu. The owner chose
+"tick and delete" partly on my wrong premise; the delete is still useful, and its dialog now says what an
+import does.
+
+**The rule.** Before telling the owner what a feature does or cannot do, read the code path to its write (or run
+it on the local copy), not the first query that looks like the answer.
+
+---
+
 ### 498 · MINE: I changed the sending mailbox and ran one of the two tests that pin it (5 December)
 
 **What happened.** 4cf4e15c moved `FROM`/`REPLY_TO` in `deploy/n8n/pms-send-crs.json` to notifications@. I ran
