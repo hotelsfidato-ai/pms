@@ -85,7 +85,7 @@ export default function AdminConsolePage() {
 
       <div className="grid gap-3 lg:grid-cols-2">
         <NewProperty onDone={refresh} />
-        <NewPerson onDone={refresh} />
+        <NewPerson codes={hotels.map((h) => h.code)} onDone={refresh} />
       </div>
 
       <People

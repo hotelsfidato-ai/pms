@@ -297,7 +297,7 @@
   <p>Open <span class="ui">People</span>. The line under the title counts them: <span class="msg">“14 active · 3 can reach every property”</span>. The list is the property in view (the one chosen at the top, A0.5), in parts:</p>
   <ul>
     <li><b>Can sign in here</b>, with how many: the active people who work at this property and have a sign-in, and the group administrators, who reach every property. Each card shows their user ID (or email) and <span class="msg">“Last signed in …”</span>, or <span class="msg">“Not signed in yet”</span>.</li>
-    <li><b>No property yet</b>: anybody added with no property, waiting for one.</li>
+    <li><b>No property yet</b>: anybody with no property - their last one taken away, or added before every person needed one - waiting for one.</li>
     <li><b>Without a login</b>, folded: people of this property with no sign-in account. Click it to open it.</li>
     <li><b>Switched off</b>, folded: the people switched off here.</li>
   </ul>
@@ -374,7 +374,7 @@
     <ul>
       <li><b>Deactivate does not ask first.</b> It works at once. Bring them back undoes it.</li>
       <li>Nobody is ever deleted. A person who has left is switched off.</li>
-      <li>Somebody added with no property signs in to an empty system. The yellow note at the top names them until they have one.</li>
+      <li>Somebody with no property signs in to an empty system. The yellow note at the top names them until they have one.</li>
     </ul>
   </div>
 
@@ -387,27 +387,33 @@
   <h2 id="a16-7"><span class="n">A16.7</span>Adding somebody, and giving them a property</h2>
   <p>Access is per property. That is what stops one hotel seeing another's guests.</p>
 
-  <h3>The owner: add, then give a property</h3>
+  <h3>The owner: add somebody at a property</h3>
   <ol class="steps">
     <li>On People, click <span class="ui">Add somebody</span>.</li>
     <li>Type <span class="ui">Their name</span>.</li>
     <li>Give them a <span class="ui">User ID</span>: <span class="ui">Suggest</span> makes one from their name (and the hotel's code, once a place is chosen), or type one: <span class="msg">“What they type to sign in. Unique across the group.”</span> A wrong shape is said under the box: <span class="msg">“3 to 32 lowercase letters, digits and dots, starting with a letter - like ravi.amr.”</span></li>
     <li><span class="ui">Email (optional)</span>: kept on their record. With no user ID, they sign in with this email instead.</li>
     <li>Type <span class="ui">A password for them</span>, at least 8 characters. It is hidden; <span class="ui">Show</span> lets you read it back to them.</li>
-    <li>Click <span class="ui">Add</span>. The message says <span class="msg">“They can sign in now. Give them a property next - until then the app opens empty for them.”</span></li>
+    <li>Choose <span class="ui">Where they work</span> and <span class="ui">Doing what</span>. Both are needed, for the owner too: nobody is added to reach nothing.</li>
+    <li>Click <span class="ui">Add</span>. The message says <span class="msg">“They can sign in now, and they work at 5EL as reception.”</span></li>
+  </ol>
+  <p>Left out, the server refuses it in words: <span class="msg">“Which property do they work at? Choose one.”</span> or <span class="msg">“Which role at that property? Choose one.”</span></p>
+
+  <h3>To give somebody a second property</h3>
+  <ol class="steps">
     <li>On their card, click <span class="ui">Give a property</span>. Choose <span class="ui">Which property</span> and <span class="ui">Doing what</span>. The line under it says what that role does.</li>
     <li>Click <span class="ui">Give access</span>. The message says <span class="msg">“Pune Clerk can now work at 5EL”</span>, and as what.</li>
   </ol>
 
   <figure class="shot" id="fig-A16-11">
-    <img src="img/A16-11.png" alt="Add somebody, as the owner: Their name, User ID with Suggest, Email (optional), A password for them with Show, the note about group administrators, and Add">
+    <img src="img/A16-11.png" alt="Add somebody, as the owner: Their name, User ID with Suggest, Email (optional), A password for them with Show, Where they work, Doing what, and Add">
     <figcaption><b>Figure A16-11.</b> Add somebody, as the owner.</figcaption>
     <ol class="callouts">
       <li>Their name</li>
       <li>User ID, with Suggest, and Email (optional)</li>
       <li>A password for them</li>
       <li>Show: read it back to them</li>
-      <li>This adds an ordinary member of staff</li>
+      <li>Where they work, and doing what</li>
       <li>Add</li>
     </ol>
   </figure>
@@ -536,6 +542,16 @@
     <h4>Why it works this way</h4>
     <p>The password is typed, not emailed, because many of a hotel's staff have no address they read. A misspelt name is on every folio and every line of the activity log, so it is corrected here, not left.</p>
   </div>
+
+  <h3>A person's record</h3>
+  <p>Click a person's name on People. Their record opens: <b>Details</b> (designation, date of birth, joining date, address), <b>Photo</b>, <b>In an emergency</b> (whom to call, their relation, their phone) and <b>ID</b> (its kind, its number, and a photo of it). A dash is something not filled in yet.</p>
+  <ul>
+    <li><b>Who sees it.</b> The person themselves (account menu, <span class="ui">My record</span>), the GM or the hotel's Admin for the people of their own property, and the owner for everybody. Anybody else is refused, and the server refuses it too.</li>
+    <li><b>Who changes it.</b> The GM or the hotel's Admin, for their own property's people, and the owner. Click <span class="ui">Edit</span>, change what is needed, and <span class="ui">Save</span>. A person reads their own record and cannot change it: <span class="msg">“Your record. To change anything on it, ask your manager.”</span></li>
+    <li><b>Aadhaar: the last 4 digits only.</b> With <span class="ui">Kind</span> Aadhaar the box is <span class="ui">Last 4 digits</span>, and the record shows <span class="msg">“XXXX XXXX 0123”</span>. The server keeps no more, whatever is typed.</li>
+    <li><b>The photos.</b> <span class="ui">Show the photo</span> and <span class="ui">Show the ID photo</span> fetch them when asked. To add one, choose the file and click <span class="ui">Keep this photo</span> (<span class="ui">Replace</span> once there is one). The ID takes a front and, if it has one, a back, as a photo or a PDF scan. An Aadhaar card is kept only with the first 8 digits covered: tick <span class="msg">“The first 8 digits of the Aadhaar number are covered in the photo”</span>.</li>
+    <li>The photos are kept as a guest's ID photo is: locked with the hotel's own password and stored outside this server. Where none of the person's properties has that set up, the record says <span class="msg">“Photos cannot be kept for this person: …”</span> and offers none.</li>
+  </ul>
 
   <!-- A16.9 -->
   <h2 id="a16-9"><span class="n">A16.9</span>Group reports: several properties in one report</h2>

@@ -306,10 +306,12 @@ describe("People, for a group administrator", () => {
     fireEvent.click(screen.getByRole("button", { name: /Add somebody/ }));
     const dialog = await screen.findByRole("dialog");
 
-    /* Off, as today: no place asked of a group administrator. */
+    /* Off: the real hotels - a place is asked of a group administrator too
+       since the owner's answer of 6 December. */
     const toggle = within(dialog).getByRole("switch", { name: /Test/ });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
-    expect(within(dialog).queryByLabelText(/Where they work/)).toBeNull();
+    expect([...(within(dialog).getByLabelText(/Where they work/) as HTMLSelectElement).options]
+      .map((o) => o.value)).not.toContain(TEST_HOTEL);
 
     fireEvent.click(toggle);
     const where = within(dialog).getByLabelText(/Where they work/) as HTMLSelectElement;
@@ -332,9 +334,11 @@ describe("People, for a group administrator", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByText(/Works only in the test hotel/)).toBeNull();
     fillIn(dialog);
+    /* A real property and a role, always (the owner, 6 December). */
+    fireEvent.change(within(dialog).getByLabelText(/Where they work/), { target: { value: "AGR" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Add" }));
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]!.body).not.toHaveProperty("hotelCode");
+    expect(sent[0]!.body).toMatchObject({ hotelCode: "AGR", role: "front_desk" });
   });
 
   it("gives a real member of staff a test hotel as a second place, listed with TEST", async () => {

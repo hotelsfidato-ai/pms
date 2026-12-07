@@ -170,6 +170,9 @@ export interface About {
   guestName: string;
   /** "the guest", or the clerk's name for a photo added at the desk. */
   by: string;
+  /** What the bundle says it is: a guest's ID photo unless said (a member of
+      staff's, 304). */
+  title?: string;
 }
 
 /** The photos as ONE encrypted bundle, stored where ID_PHOTO_STORE says.
@@ -186,7 +189,7 @@ export async function put(
   /* Inside the encryption, so a bundle explains itself to whoever opens it
      with the password - and to nobody else. */
   const words = [
-    "A guest's ID photo",
+    about.title ?? "A guest's ID photo",
     `Hotel: ${about.hotelCode}`,
     `Booking: ${about.reference}`,
     `Guest: ${about.guestName}`,

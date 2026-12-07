@@ -1,11 +1,12 @@
-import { Navigate, Route, useLocation } from "react-router";
+import { Navigate, Route, useLocation, useParams } from "react-router";
 import { RequireAccess } from "@/components/app/RequireAccess";
 import { ToConsole } from "@/components/app/ToConsole";
 import { PropertyScope } from "@/components/app/PropertyScope";
 import { IS_DEV, mayReach } from "@/components/app/navigation";
-import { useRole } from "@/lib/session";
+import { useRole, useSession } from "@/lib/session";
 import PropertyPage from "@/modules/admin/pages/Property";
 import PeoplePage from "@/modules/admin/pages/People";
+import StaffRecordPage from "@/modules/admin/pages/StaffRecord";
 import AdminConsolePage from "@/modules/admin/pages/Console";
 import SystemHealthPage from "@/modules/admin/pages/SystemHealth";
 import SettingsPage, { SettingsForHotel } from "@/modules/admin/pages/Settings";
@@ -31,6 +32,15 @@ function BackfillForHotel() {
   const role = useRole();
   return mayReach(role, BACKFILL_PAGE) ? <Navigate to={BACKFILL_PAGE} replace /> : (
     <RequireAccess path="/h/:code/backfill" resource="invoice"><BackfillPage /></RequireAccess>
+  );
+}
+
+/* A person's record: their own opens for anybody; another's only for
+   whoever may open People. */
+function StaffRecordRoute() {
+  const me = useSession((s) => s.scope?.staffId);
+  return useParams().id === me ? <StaffRecordPage /> : (
+    <RequireAccess path="/people" resource="user"><StaffRecordPage /></RequireAccess>
   );
 }
 
@@ -68,6 +78,10 @@ export const routes = (
         </ToConsole>
       }
     />
+
+    {/* One person's record (304). Their own for anybody; somebody else's
+        behind People's guard - and the server answers for both. */}
+    <Route path="/people/:id" element={<StaffRecordRoute />} />
 
     <Route
       /* ⚠ A REDIRECT, NOT A SECOND COPY OF THE SCREEN. There

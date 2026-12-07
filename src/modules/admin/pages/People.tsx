@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserPlus, X, ShieldCheck, Building2, Info, Clock } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -176,9 +177,9 @@ export default function PeoplePage() {
     <PersonCard key={s.id} person={s} places={places} testCodes={testCodes}
                 onGrant={() => setGranting(s)} onChanged={refresh} />
   );
-  /* A group administrator may add somebody with no property yet; anybody
-     else adds them AT a property they run, or not at all. */
-  const mayAdd = groupAdmin || places.length > 0;
+  /* Everybody is added AT a property they are given a role at - the owner
+     too (6 December) - so only somebody who may roster somewhere adds. */
+  const mayAdd = places.length > 0;
 
   /* Signed in and able to reach nothing. A real state and an easy one
      to create — add somebody, get called away before granting them a
@@ -308,7 +309,7 @@ export default function PeoplePage() {
       </p>
 
       {adding && (
-        <AddPersonDialog open places={realPlaces} placeRequired={!groupAdmin} here={here}
+        <AddPersonDialog open places={realPlaces} here={here}
                          testPlaces={groupAdmin ? testPlaces : null}
                          onOpenChange={(o) => { if (!o) setAdding(false); }}
                          onAdded={() => { setAdding(false); refresh(); }} />
@@ -399,9 +400,11 @@ function PersonCard({ person, places, testCodes, onGrant, onChanged }: {
           <div className="flex items-start gap-x-3 gap-y-2 flex-wrap">
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline gap-2 flex-wrap">
-                <p className="text-base font-medium text-ink-900">
+                {/* Their record (304): the server says what this person may see of it. */}
+                <Link to={`/people/${person.id}`}
+                      className="text-base font-medium text-ink-900 hover:underline underline-offset-4">
                   {person.name}
-                </p>
+                </Link>
                 {person.isGroupAdmin && (
                   <StatusPill tone="warning">
                     <ShieldCheck className="size-3" /> Every property
@@ -814,15 +817,12 @@ function EditPersonDialog({ person, onClose, onSaved }: {
 
 /* ── Adding somebody ──────────────────────────────────────────────── */
 
-function AddPersonDialog({ open, places: realPlaces, placeRequired, here, testPlaces, onOpenChange, onAdded }: {
+function AddPersonDialog({ open, places: realPlaces, here, testPlaces, onOpenChange, onAdded }: {
   open: boolean;
   /** The property in view: the place offered first. */
   here: string;
   /** Where the signed-in person may roster, and as what: real hotels. */
   places: RosterPlace[];
-  /** A GM adds somebody AT their property, in one act (D22-3). A group
-      administrator may add somebody and give them a property afterwards. */
-  placeRequired: boolean;
   /** THE TEST SWITCH (the owner's D27-296 (6)): a group administrator's
       test hotels, which draws the switch; null for anybody else, who has
       none. On, the person is added AT a test hotel and works only there. */
@@ -835,9 +835,8 @@ function AddPersonDialog({ open, places: realPlaces, placeRequired, here, testPl
   const [password, setPassword] = useState("");
   const [test, setTest] = useState(false);
   const places = test ? testPlaces ?? [] : realPlaces;
-  /* With Test on, the place is asked whoever adds: a test-only person is
-     made AT their test hotel, in one act. */
-  const needsPlace = placeRequired || test;
+  /* EVERYBODY IS ADDED AT A PROPERTY, IN A ROLE, in one act - the GM since
+     D22-3, the owner too since 6 December; with Test on, at a test hotel. */
   const [code, setCode] = useState(places.length === 1 ? places[0]!.code
     : places.some((p) => p.code === here) ? here : "");
   const [role, setRole] = useState("");
@@ -855,14 +854,14 @@ function AddPersonDialog({ open, places: realPlaces, placeRequired, here, testPl
   const roles = place?.roles ?? [];
   const chosenRole = roles.includes(role) ? role
     : roles.includes("front_desk") ? "front_desk" : roles[0] ?? "";
-  const min = minPasswordFor(needsPlace ? [chosenRole] : []);
+  const min = minPasswordFor([chosenRole]);
 
   const submit = async () => {
     if (busy) return;
     setBusy(true);
     const res = await createStaff({
       ...signInName(userId, email), name: name.trim(), password,
-      ...(needsPlace ? { hotelCode: code, role: chosenRole } : {}),
+      hotelCode: code, role: chosenRole,
     });
     setBusy(false);
     if (!res.ok) return toast.error("Not added", res.reason);
@@ -870,17 +869,14 @@ function AddPersonDialog({ open, places: realPlaces, placeRequired, here, testPl
       res.existed ? `${name.trim()} was already here` : `${name.trim()} added`,
       test
         ? `They can sign in now, and they work at ${code} as ${roleLabel(chosenRole).toLowerCase()}, in the test hotel only.`
-        : placeRequired
-        ? `They can sign in now, and they work at ${code} as ${roleLabel(chosenRole).toLowerCase()}.`
-        : "They can sign in now. Give them a property next - until then the "
-          + "app opens empty for them.");
+        : `They can sign in now, and they work at ${code} as ${roleLabel(chosenRole).toLowerCase()}.`);
     setName(""); setUserId(""); setEmail(""); setPassword("");
     onAdded();
   };
 
   const ready = name.trim() && signInNameReady(userId, email)
     && password.length >= min
-    && (!needsPlace || (place && chosenRole));
+    && place && chosenRole;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -891,11 +887,9 @@ function AddPersonDialog({ open, places: realPlaces, placeRequired, here, testPl
            and saving wrote a Postgres row and nothing else, so there
            was no account and no password anywhere in the world. It is
            true now because the password below is required. */
-        /* D27-308: a GM (or a hotel's Admin) places the person here, in
-           this one act, so nothing "comes next" for them. */
-        description={placeRequired
-          ? "Set them a password, where they work and what they do, and they can sign in straight away."
-          : "Set them a password and they can sign in straight away. What they can SEE comes next."}
+        /* D27-308: the person is placed here, in this one act, so nothing
+           "comes next" - for the owner too since 6 December. */
+        description="Set them a password, where they work and what they do, and they can sign in straight away."
         footer={
           <>
             <Button variant="secondary" size="lg"
@@ -914,7 +908,7 @@ function AddPersonDialog({ open, places: realPlaces, placeRequired, here, testPl
                      onChange={(e) => setName(e.target.value)} />
             )}
           </Field>
-          <SignInNameFields name={name} code={needsPlace ? code : undefined}
+          <SignInNameFields name={name} code={code}
                             userId={userId} onUserId={setUserId}
                             email={email} onEmail={setEmail} />
           <Field
@@ -933,54 +927,43 @@ function AddPersonDialog({ open, places: realPlaces, placeRequired, here, testPl
             <Switch checked={test} onCheckedChange={switchTest} label="Test"
                     description="For practising in a test hotel, never a real one." />
           )}
-          {needsPlace && (
-            <>
-              <Field label="Where they work" required
-                     {...(test && places.length === 0
-                       ? { hint: "There is no test hotel yet. Make one on Properties first." }
-                       : {})}>
-                {(f) => (
-                  <NativeSelect {...fieldProps(f)} value={code}
-                                onChange={(e) => setCode(e.target.value)}>
-                    {places.length > 1 && <option value="">Choose…</option>}
-                    {places.map((p) => (
-                      <option key={p.code} value={p.code}>
-                        {test ? `${p.code} · ${hotelLabel({ name: p.name, testOf: p.code })}` : `${p.code} · ${p.name}`}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                )}
-              </Field>
-              <Field label="Doing what" required>
-                {(f) => (
-                  <NativeSelect {...fieldProps(f)} value={chosenRole}
-                                disabled={!place}
-                                onChange={(e) => setRole(e.target.value)}>
-                    {roles.map((r) => (
-                      <option key={r} value={r}>{roleLabel(r)}</option>
-                    ))}
-                  </NativeSelect>
-                )}
-              </Field>
-            </>
-          )}
+          <Field label="Where they work" required
+                 {...(test && places.length === 0
+                   ? { hint: "There is no test hotel yet. Make one on Properties first." }
+                   : {})}>
+            {(f) => (
+              <NativeSelect {...fieldProps(f)} value={code}
+                            onChange={(e) => setCode(e.target.value)}>
+                {places.length > 1 && <option value="">Choose…</option>}
+                {places.map((p) => (
+                  <option key={p.code} value={p.code}>
+                    {test ? `${p.code} · ${hotelLabel({ name: p.name, testOf: p.code })}` : `${p.code} · ${p.name}`}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+          <Field label="Doing what" required>
+            {(f) => (
+              <NativeSelect {...fieldProps(f)} value={chosenRole}
+                            disabled={!place}
+                            onChange={(e) => setRole(e.target.value)}>
+                {roles.map((r) => (
+                  <option key={r} value={r}>{roleLabel(r)}</option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
           <p className="text-sm text-grey-600 rounded-lg bg-grey-50 px-3.5 py-3 leading-relaxed">
             {test
               /* D27-296 (6): a test-only person, in the owner's terms. */
               ? "Works only in the test hotel, never the real one."
-              : placeRequired
               /* D22-2, D27-140: the picker holds no Admin for a GM or a
                  hotel's Admin, and the server refuses one in the same words. */
-              ? "They see this property only."
+              : "They see this property only."
                 + (place && !roles.includes("admin")
                   ? " Only the owner can make somebody an Admin."
-                  : "")
-              : <>
-                  This adds an ordinary member of staff. Somebody who should reach
-                  <em> every</em> property is a group administrator, and making one
-                  takes the provisioning key - a deliberate step, because it is the
-                  only role that steps outside per-property access.
-                </>}
+                  : "")}
           </p>
         </div>
       </DialogContent>
