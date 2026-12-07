@@ -26,6 +26,7 @@ import { MessageTheDesk } from "@/modules/online-checkin/MessageTheDesk";
 import { QuickChoices, hasQuickChoices } from "@/modules/online-checkin/QuickChoices";
 import { TableBookingSection } from "@/modules/online-checkin/TableBooking";
 import { DigiLockerButton } from "@/modules/online-checkin/DigiLockerButton";
+import { ConsentSection } from "@/modules/online-checkin/ConsentSection";
 import { WakeUpSection } from "@/modules/online-checkin/WakeUpSection";
 import { GallerySection } from "@/modules/online-checkin/GallerySection";
 import { AboutTheHotel } from "@/modules/online-checkin/AboutTheHotel";
@@ -284,7 +285,7 @@ function ProveIt(
           )}
           {byGoogle && <WithGoogle token={token} clientId={view.googleClientId!} />}
           {/* DigiLocker, another way in (D27-235); shows nothing while it is off. */}
-          {view.digilocker && <DigiLockerButton token={token} />}
+          {view.digilocker && <DigiLockerButton token={token} notice={view.notice} />}
           {/* The door's sentence, printed as it came. */}
           <p className="text-sm text-grey-600 empty:hidden" aria-live="polite">
             {asked.isPending ? "Sending the code…"
@@ -366,10 +367,13 @@ function Behind(
           <h2 className={H2}>Online check-in</h2>
           <p className={LEAD}>{NOT_OFFERED}</p>
         </section>
-      ) : <>
-        <DetailsSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
-        <IdPhotoSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
-      </>}
+      ) : (
+        /* D7-2: the notice and the yes before any ID. */
+        <ConsentSection token={token} notice={view.notice} onUnlockGone={onUnlockGone}>
+          <DetailsSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
+          <IdPhotoSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
+        </ConsentSection>
+      )}
       <PreferencesSection token={token} onUnlockGone={onUnlockGone} />
       <BillSection token={token} onUnlockGone={onUnlockGone} />
       {/* Only what this hotel has switched on (D21-63). */}
@@ -437,6 +441,12 @@ function DetailsSection(
       <Card><CardBody>
         {sent && !showForm && (
           <div className="text-sm text-grey-600">
+            {/* The acknowledgement (D7-2): a reference to quote, and when. */}
+            {sent.status === "waiting" && sent.receipt && (
+              <p className="text-base font-medium text-ink-900 mb-1" data-id-receipt>
+                We have your ID. Reference {sent.receipt}
+              </p>
+            )}
             <p className="text-base text-ink-900">
               {idLabel(sent.idType)} ending {sent.idLastFour}
             </p>

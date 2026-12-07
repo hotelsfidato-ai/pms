@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { at, withUnlock } from "@/modules/online-checkin/data/guestPage";
+import { at, heldDevice, keepDevice, withUnlock } from "@/modules/online-checkin/data/guestPage";
 
 /* Two more ways into the guest's page (D27-235): the room and the phone
    (2.4), and DigiLocker (2.5, off until it is set up). Each ends where the
@@ -24,14 +24,26 @@ export const sendRoomCode = (hotel: string, room: string, phone: string) =>
   api<{ sent: boolean; message: string; ticket?: string; devCode?: string }>(
     "/api/guest/by-room/send", post({ hotel, room, phone }));
 
-export const openByRoom = (ticket: string, code: string) =>
-  api<{ verified: true; unlock: string }>("/api/guest/by-room/open", post({ ticket, code }));
+/* Each answer carries this phone's device secret and keeps the one the door
+   hands back (two phones per booking, D7-3). */
+export async function openByRoom(ticket: string, code: string) {
+  const answer = await api<{ verified: true; unlock: string; device?: string }>(
+    "/api/guest/by-room/open", post({ ticket, code, device: heldDevice() }));
+  keepDevice(answer.device);
+  return answer;
+}
 
-export const startDigilocker = (token: string) =>
-  api<{ url: string }>(`/api/guest/${encodeURIComponent(token)}/digilocker`, { method: "POST" });
+/** The guest's yes to the notice (D7-2) goes with them: the door sends nobody
+    to DigiLocker without it. */
+export const startDigilocker = (token: string, consent: string) =>
+  api<{ url: string }>(`/api/guest/${encodeURIComponent(token)}/digilocker`, post({ consent }));
 
-export const finishDigilocker = (code: string, state: string) =>
-  api<{ verified: true; unlock: string }>("/api/guest/digilocker/finish", post({ code, state }));
+export async function finishDigilocker(code: string, state: string) {
+  const answer = await api<{ verified: true; unlock: string; device?: string }>(
+    "/api/guest/digilocker/finish", post({ code, state, device: heldDevice() }));
+  keepDevice(answer.device);
+  return answer;
+}
 
 /* A wake-up call from the guest's page (D27-241), behind the code. */
 export const getWakeUps = (token: string) =>

@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dateTime } from "@/lib/format";
 import { useRole } from "@/lib/session";
-import { Button, Card, CardBody, CardHeader, Field, fieldProps, StatusPill, Textarea } from "@/components/ui";
+import { Button, Card, CardBody, CardHeader, Field, fieldProps, Input, StatusPill, Textarea } from "@/components/ui";
 import { getDeskMessages, handleRequest, replyToGuest } from "@/modules/online-checkin/data/desk";
 import { DESK_ROLES } from "@/modules/online-checkin/nav";
 
@@ -21,6 +21,11 @@ import { DESK_ROLES } from "@/modules/online-checkin/nav";
    handled. None once the guest has checked out - the server says whether
    the box is offered. On the property's list, each unread message links to
    its booking's, to reply there.
+
+   MESSAGES TO THE ROOM (the owner's D7-3, 7 December): the same box sends
+   to an in-house guest's page whether or not they wrote first, now or at
+   a time picked ("Show it on their page at"). One for later is listed
+   with when it shows, and marks nothing handled (the server's rule).
 
    The guest's words are a text node: React escapes them, and nothing here
    draws them as HTML. Only the desk's roles (the server's DESK_ROLES) are
@@ -44,10 +49,14 @@ export default function MessagesToTheDesk(
     onSuccess: () => qc.invalidateQueries({ queryKey: ["desk-messages", code] }),
   });
   const [reply, setReply] = useState("");
+  /* A datetime-local, the browser's own clock: the desk's PC is at the hotel. */
+  const [showAt, setShowAt] = useState("");
   const send = useMutation({
-    mutationFn: () => replyToGuest(code, reservation!, reply.trim()),
+    mutationFn: () => replyToGuest(code, reservation!, reply.trim(),
+      showAt ? new Date(showAt).toISOString() : undefined),
     onSuccess: async () => {
       setReply("");
+      setShowAt("");
       await qc.invalidateQueries({ queryKey: ["desk-messages", code] });
     },
   });
@@ -63,18 +72,20 @@ export default function MessagesToTheDesk(
     );
   }
   const messages = q.data?.messages ?? [];
-  if (messages.length === 0) return null;
+  const replies = q.data?.replies ?? [];
+  /* A booking's list is there to write to the room even before the guest writes. */
+  if (messages.length === 0 && replies.length === 0 && !(reservation && q.data?.canReply)) return null;
   const unread = messages.filter((m) => !m.handledAt).length;
   /* The guest's messages and the desk's replies, in one list, newest first. */
   const lines = [
     ...messages.map((m) => ({ at: m.createdAt, m, r: null })),
-    ...(q.data?.replies ?? []).map((r) => ({ at: r.sentAt, m: null, r })),
+    ...replies.map((r) => ({ at: r.showAt ?? r.sentAt, m: null, r })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
   return (
     <Card>
       <CardHeader
-        title={reservation ? "Messages from the guest" : "Messages from guests"}
+        title={reservation ? "Messages with the guest" : "Messages from guests"}
         actions={unread > 0 && <StatusPill tone="warning">{unread} unread</StatusPill>}
       />
       {/* List rows: 16px sides as the card's, 12px top and bottom. */}
@@ -86,6 +97,11 @@ export default function MessagesToTheDesk(
             <p className="text-sm text-grey-600 mt-0.5">
               {r.sentBy ?? "A member of staff"}, {dateTime(r.sentAt)}
             </p>
+            {r.showAt && (
+              <p className="text-sm text-grey-600 mt-0.5" data-shows-at>
+                Shows on their page {dateTime(r.showAt)}
+              </p>
+            )}
           </li>
         ) : m && (
           <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 min-h-14">
@@ -125,6 +141,12 @@ export default function MessagesToTheDesk(
             {(f) => (
               <Textarea {...fieldProps(f)} rows={3} maxLength={500}
                 value={reply} onChange={(e) => setReply(e.target.value)} />
+            )}
+          </Field>
+          <Field label="Show it on their page at" hint="Leave it empty to show it now. Up to 30 days ahead.">
+            {(f) => (
+              <Input {...fieldProps(f)} type="datetime-local" className="max-w-64"
+                value={showAt} onChange={(e) => setShowAt(e.target.value)} />
             )}
           </Field>
           <div>

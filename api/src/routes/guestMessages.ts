@@ -18,6 +18,13 @@ import { A_UUID, DESK_REFUSED, ask, deskAt, openedHere, refused } from "./guestD
 
    The thread belongs to the STAY the link and this phone's unlock reach
    (`app.guest_desk_thread`), so the next guest in the room sees none of it.
+
+   MESSAGES TO THE ROOM (the owner's D7-3, 7 December; migration 302): the
+   same box, now or at a time the desk picks (`at`, up to 30 days ahead) -
+   "Your check-out is at 11:00", "Pool closes at 9 pm". The guest's page shows
+   it from that time. A message for later is not an answer, so it marks
+   nothing handled. And one line nobody types: on the departure day, from
+   07:00 on the hotel's clock, "Check-out today at <the hotel's time>" (302).
    ══════════════════════════════════════════════════════════════════ */
 
 export const messagesDoor = new Hono();
@@ -38,11 +45,19 @@ messagesDoor.get("/:token/messages", async (c) => {
 const CHECKED_OUT = "This guest has checked out. Replies stop at check-out.";
 
 messagesDesk.post("/:code/online-checkin/messages/:reservationId/reply", async (c) => {
-  const { what } = await c.req.json<{ what?: unknown }>().catch(() => ({}) as { what?: unknown });
+  const { what, at } = await c.req.json<{ what?: unknown; at?: unknown }>()
+    .catch(() => ({}) as { what?: unknown; at?: unknown });
   const text = typeof what === "string" ? what.trim() : "";
   if (text.length < 1 || text.length > 500) {
     return c.json({ error: "Write a reply of up to 500 characters." }, 400);
   }
+  /* Later: a moment from now to 30 days ahead. Absent: now. */
+  const later = at === undefined || at === null || at === "" ? null
+    : typeof at === "string" ? Date.parse(at) : Number.NaN;
+  if (later !== null && !(later > Date.now() - 60_000 && later <= Date.now() + 30 * 86_400_000)) {
+    return c.json({ error: "Pick a time from now to 30 days ahead." }, 400);
+  }
+  const showAt = later === null ? null : new Date(later).toISOString();
   const stay = c.req.param("reservationId");
   const result = await withSession(c.get("subject"), async (client, session) => {
     const hotelId = await deskAt(client, c.req.param("code"));
@@ -52,15 +67,19 @@ messagesDesk.post("/:code/online-checkin/messages/:reservationId/reply", async (
       "select status from reservations where id = $1 and hotel_id = $2", [stay, hotelId]);
     if (!booking) return 404 as const;
     if (booking.status === "checked_out") return 409 as const;
-    const { rows: [made] } = await client.query<{ id: string; sent_at: string }>(
-      `insert into guest_desk_replies (hotel_id, reservation_id, what, sent_by)
-       values ($1, $2, $3, $4) returning id::text, sent_at`,
-      [hotelId, stay, text, session.staffId]);
-    await client.query(
-      `update guest_requests set status = 'done', handled_by = $3, handled_at = now()
-        where reservation_id = $1 and hotel_id = $2 and kind = 'desk' and status = 'open'`,
-      [stay, hotelId, session.staffId]);
-    return { reply: { id: made!.id, what: text, sentAt: made!.sent_at, sentBy: session.fullName } };
+    const { rows: [made] } = await client.query<{ id: string; sent_at: string; show_at: string | null }>(
+      `insert into guest_desk_replies (hotel_id, reservation_id, what, sent_by, show_at)
+       values ($1, $2, $3, $4, $5) returning id::text, sent_at, show_at`,
+      [hotelId, stay, text, session.staffId, showAt]);
+    if (showAt === null) {
+      await client.query(
+        `update guest_requests set status = 'done', handled_by = $3, handled_at = now()
+          where reservation_id = $1 and hotel_id = $2 and kind = 'desk' and status = 'open'`,
+        [stay, hotelId, session.staffId]);
+    }
+    return {
+      reply: { id: made!.id, what: text, sentAt: made!.sent_at, sentBy: session.fullName, showAt: made!.show_at },
+    };
   });
   if (result === 403) return c.json({ error: DESK_REFUSED }, 403);
   if (result === 404) return c.json({ error: "No such booking here." }, 404);

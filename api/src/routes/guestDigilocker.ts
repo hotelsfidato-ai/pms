@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { createHash, randomBytes } from "node:crypto";
 import { ask, refused, sha256, tooOften } from "./guestDoorKit.ts";
 import { NOTHING_SENT } from "../testHotels.ts";
+import { CONSENT_VERSION, NO_CONSENT } from "./guestConsent.ts";
+import { PHONES_FULL, deviceFrom } from "./guestPhones.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    DIGILOCKER - a fourth way in, prepared and switched off (D27-235 2.5)
@@ -93,6 +95,10 @@ digilocker.post("/:token/digilocker", async (c) => {
   if (tooOften(hash, "code")) return refused(c);
   /* D27-296: a test hotel's guest is never sent to DigiLocker. */
   if (await isTestLink(hash)) return c.json({ error: NOTHING_SENT }, 409);
+  /* D7-2: DigiLocker hands over an ID, so the guest agrees to the notice
+     first; the yes is recorded once they are back and let in (302). */
+  const agreed = await c.req.json<{ consent?: unknown }>().catch(() => ({}) as { consent?: unknown });
+  if (agreed.consent !== CONSENT_VERSION) return c.json({ error: NO_CONSENT }, 400);
 
   const state = randomBytes(32).toString("base64url");
   const verifier = randomBytes(48).toString("base64url");
@@ -112,8 +118,8 @@ digilocker.post("/:token/digilocker", async (c) => {
 digilocker.post("/digilocker/finish", async (c) => {
   const s = settings();
   if (!s) return refused(c);
-  const b = await c.req.json<{ code?: string; state?: string }>()
-    .catch(() => ({}) as { code?: string; state?: string });
+  const b = await c.req.json<{ code?: string; state?: string; device?: unknown }>()
+    .catch(() => ({}) as { code?: string; state?: string; device?: unknown });
   if (!b.code || !b.state) return refused(c);
   const stateHash = sha256(b.state);
   if (tooOften(stateHash, "code")) return refused(c);
@@ -148,10 +154,14 @@ digilocker.post("/digilocker/finish", async (c) => {
   }
 
   const unlock = randomBytes(32).toString("base64url");
-  const rows = await ask<{ ok: boolean }>(
-    "select app.guest_digilocker_answer($1, $2, $3, $4, $5) as ok",
+  /* Two phones per booking (D7-3) and the yes to the notice, in the same
+     statement as DigiLocker's answer (302). */
+  const phone = deviceFrom(b);
+  const rows = await ask<{ ok: string }>(
+    "select app.guest_digilocker_answer_on($1, $2, $3, $4, $5, $6, $7) as ok",
     [stateHash, text(claims.phone_number), text(claims.masked_aadhaar),
-     text(claims.given_name) || text(claims.name), sha256(unlock)]);
-  if (!rows[0]?.ok) return c.json({ verified: false, error: NOT_THIS_DIGILOCKER }, 401);
-  return c.json({ verified: true, unlock });
+     text(claims.given_name) || text(claims.name), sha256(unlock), phone.hash, CONSENT_VERSION]);
+  if (rows[0]?.ok === "full") return c.json({ verified: false, error: PHONES_FULL }, 409);
+  if (rows[0]?.ok !== "ok") return c.json({ verified: false, error: NOT_THIS_DIGILOCKER }, 401);
+  return c.json({ verified: true, unlock, device: phone.device });
 });

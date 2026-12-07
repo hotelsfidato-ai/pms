@@ -49,11 +49,16 @@ const asStaff = (who: string, path: string, method = "GET", body?: unknown) =>
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 
+/* One phone for this whole file (D7-3, 302): its stay answers the code more
+   than twice, and a third phone would be refused. */
+const PHONE = "guestdoor-phone".padEnd(43, "0");
 const asGuest = (path: string, method = "GET", body?: unknown) =>
   app.request(`/api/guest${path}`, {
     method,
     headers: { "content-type": "application/json" },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(body === undefined ? {} : {
+      body: JSON.stringify(body !== null && typeof body === "object" ? { device: PHONE, ...body } : body),
+    }),
   });
 
 const tokenOf = (url: string) => url.split("/g/")[1]!;

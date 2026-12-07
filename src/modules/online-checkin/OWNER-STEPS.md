@@ -233,3 +233,73 @@ for that booking's record id, which is the file's name.
 - **Every time anybody opens a photo, who and when is recorded.**
 - A removed photo whose file Drive did not delete shows "not yet deleted
   from Drive" with **Try again**.
+
+---
+
+## Part 4 · DigiLocker: registering as a partner on API Setu (D7-2, 7 December)
+
+**DigiLocker stays OFF** until you have the partner keys AND the lawyer's
+answer (D7-2). It is built and waiting: with any of its three settings
+empty, the guest's page does not offer it.
+
+**What the PMS will never do (D7-2):** run an Aadhaar OTP check or an
+Aadhaar e-KYC itself. Only bodies licensed by UIDAI may; a hotel may not.
+DigiLocker is the one Aadhaar way in, the guest signs in at DigiLocker
+themselves, and the PMS keeps only the masked number (`xxxxxxxx1234`) and
+the name, for the desk to check like any other ID. The guest ticks the
+notice before they are sent there; the yes is recorded when they come back.
+
+### 4a · Before you start
+
+- **The lawyer's answer first**: whether the hotel may receive a masked
+  Aadhaar from DigiLocker for its guest register, and the words of the
+  notice the guest agrees to (the PMS shows them on the guest's page;
+  `api/src/routes/guestConsent.ts` holds them, version `2026-12-07`).
+- The company's papers: its legal name, PAN, GSTIN and certificate of
+  incorporation, and the name, email and mobile of the person who signs for
+  it. API Setu asks for these; have them as PDFs.
+
+### 4b · Register the company on API Setu (on your PC, in a browser)
+
+1. Open **https://apisetu.gov.in** and choose to sign up as a partner (a
+   "requester" of APIs). Use the company's official email, not a personal one.
+2. Fill in the company's details and upload the papers from 4a. API Setu
+   checks them; this can take days. Wait for the email saying the account is
+   approved.
+3. Signed in, look for **DigiLocker** among the APIs and ask for access to
+   its **"Authorized Partner" (OAuth 2.0) sign-in** - the one where the guest
+   signs in at DigiLocker and DigiLocker sends them back. Ask for the
+   **openid** answer with the **masked Aadhaar**; do NOT ask for the eAadhaar
+   XML or any document: the PMS does not fetch them.
+4. When it asks for the **redirect (callback) address**, type exactly:
+   `https://pms.fidatohotels.com/g-digilocker`
+5. Say what it is for in plain words: "Hotel guests prove who they are and
+   give a masked Aadhaar for the hotel's guest register, with their consent,
+   from the hotel's own guest page."
+
+The portal's own menus and words may differ from these; if a step does not
+match what you see, stop and tell the master what the screen shows.
+
+### 4c · The keys, and where they go (names only)
+
+When DigiLocker access is approved you get a **client ID** and a **client
+secret**. They go in the server's settings (`api/.env` on the server) and
+nowhere else - not in a chat, an email or a file in the project:
+
+| Setting | What |
+|---|---|
+| `DIGILOCKER_CLIENT_ID` | the client ID |
+| `DIGILOCKER_CLIENT_SECRET` | the client secret (a secret: from your password manager to the server only) |
+| `DIGILOCKER_REDIRECT_URI` | `https://pms.fidatohotels.com/g-digilocker`, exactly as registered in 4b |
+
+They are put on the server on a release day, by you, with the master
+guiding. Leave any one empty and DigiLocker stays off.
+
+### 4d · Try it
+
+DigiLocker is never offered at a test hotel (D27-296). Try it on a real
+booking of your own whose mobile number is your DigiLocker's: open its
+guest page, tick the notice, **Continue with DigiLocker**, sign in at
+DigiLocker. You come back to your page, and the desk's Online check-in
+shows an Aadhaar ending in your last four, "from DigiLocker", waiting to be
+checked. A DigiLocker with another mobile is refused.

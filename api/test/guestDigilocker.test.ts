@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { app } from "../src/server.ts";
 import { closePool } from "../src/db.ts";
 import { forgetKnocksForTests } from "../src/routes/guestDoor.ts";
+import { CONSENT_VERSION } from "../src/routes/guestConsent.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    DIGILOCKER (D27-235 2.5) - prepared, switched off
@@ -65,7 +66,8 @@ const call = (path: string, method = "GET", body?: unknown) =>
   });
 
 async function start(): Promise<URL> {
-  const res = await call(`/${TOKEN}/digilocker`, "POST");
+  /* D7-2: the guest's yes to the notice goes with them (302). */
+  const res = await call(`/${TOKEN}/digilocker`, "POST", { consent: CONSENT_VERSION });
   expect(res.status, await res.clone().text()).toBe(200);
   return new URL(((await res.json()) as { url: string }).url);
 }
@@ -142,6 +144,14 @@ describe("DigiLocker, switched on (a stand-in DigiLocker)", () => {
     expect(await (await call("/no-such-link/digilocker")).json()).toEqual({ offered: false });
   });
 
+  it("sends nobody to DigiLocker without their yes to this notice (D7-2)", async () => {
+    for (const body of [undefined, {}, { consent: "an-older-notice" }]) {
+      const res = await call(`/${TOKEN}/digilocker`, "POST", body);
+      expect([res.status, await res.json()], JSON.stringify(body))
+        .toEqual([400, { error: "Read the notice and tick I agree before you give your ID." }]);
+    }
+  });
+
   it("unlocks this phone for the booking's own mobile, and leaves the masked ID for the desk", async () => {
     tokenAnswer = () => Response.json({ access_token: "t", token_type: "Bearer",
       id_token: idToken({ phone_number: "9000011122", masked_aadhaar: "xxxxxxxx4321", given_name: "DL Guest" }) });
@@ -167,6 +177,10 @@ describe("DigiLocker, switched on (a stand-in DigiLocker)", () => {
 
     const again = await call("/digilocker/finish", "POST", { code: "the-code", state: url.searchParams.get("state") });
     expect(again.status, "a state answers once").toBe(404);
+
+    /* The yes given before they went, recorded now they are let in (302). */
+    const yes = await sql("select notice_version, way from guest_consents where reservation_id = $1", [stay]);
+    expect(yes.rows).toEqual([{ notice_version: CONSENT_VERSION, way: "digilocker" }]);
   });
 
   it("refuses another mobile, and keeps nothing", async () => {

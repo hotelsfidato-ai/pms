@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:http";
 import { app } from "../src/server.ts";
 import { closePool } from "../src/db.ts";
 import { forgetKnocksForTests, hashForTests } from "../src/routes/guestDoor.ts";
+import { CONSENT_VERSION } from "../src/routes/guestConsent.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    BEHIND THE GUEST'S SIX DIGITS (D21-6 to D21-19, D21-25, migration 121)
@@ -74,19 +75,28 @@ const asGuest = (path: string, method = "GET", body?: unknown, unlock?: string) 
 
 const tokenOf = (url: string) => url.split("/g/")[1]!;
 
+/** THIS test's phone (D7-3, 302): every answer below is the same phone, so a
+    stay answered many times here is one phone, not a third. */
+const PHONE = "guestbehind-phone".padEnd(43, "0");
+
 /** Answer the code as the guest would, with a code this test made directly.
-    Returns the unlock the door hands back. */
-async function unlockWith(token: string): Promise<string> {
+    Returns the unlock the door hands back - after the guest's yes to the
+    notice (D7-2), unless `consent` is false. */
+async function unlockWith(token: string, { consent = true, device = PHONE } = {}): Promise<string> {
   const hash = hashForTests(token);
   await sql(
     `insert into guest_link_codes (link_id, reservation_id, code_hash, sent_to, expires_at)
      select s.link_id, s.reservation_id, encode(digest('424242','sha256'),'hex'), '…0000',
             now() + interval '10 minutes'
        from app.guest_link_stay($1) s`, [hash]);
-  const res = await asGuest(`/${token}/verify`, "POST", { code: "424242" });
+  const res = await asGuest(`/${token}/verify`, "POST", { code: "424242", device });
   expect(res.status, await res.clone().text()).toBe(200);
   const body = (await res.json()) as { unlock?: string };
   expect(body.unlock, "the answer hands this phone its unlock").toBeTruthy();
+  if (consent) {
+    const yes = await asGuest(`/${token}/consent`, "POST", { agreed: true, version: CONSENT_VERSION }, body.unlock);
+    expect(yes.status, await yes.clone().text()).toBe(200);
+  }
   return body.unlock!;
 }
 
@@ -191,6 +201,8 @@ beforeAll(async () => {
 beforeEach(() => { forgetKnocksForTests(); });
 
 afterAll(async () => {
+  await sql("delete from guest_consents where hotel_id = $1", [hotelId]);
+  await sql("delete from guest_devices where hotel_id = $1", [hotelId]);
   await sql("delete from guest_desk_replies where hotel_id = $1", [hotelId]);
   await sql("delete from guest_requests where hotel_id = $1", [hotelId]);
   await sql("delete from guest_detail_submissions where hotel_id = $1", [hotelId]);
@@ -1107,5 +1119,257 @@ describe("the desk's reply to a guest (D27-224)", () => {
       "select id::text as id from reservations where hotel_id <> $1 limit 1", [hotelId]);
     if (elsewhere[0]) expect((await reply(deskId, "Hello", elsewhere[0].id)).status).toBe(404);
     expect((await reply(deskId, "x".repeat(500))).status).toBe(200);
+  });
+});
+
+/* ══════════════════════════════════════════════════════════════════
+   THE OWNER'S D7-2 AND D7-3 (7 December, migration 302): the notice and
+   the yes before any ID, the acknowledgement, two phones per booking and
+   the desk's reset, and messages to the room.
+   ══════════════════════════════════════════════════════════════════ */
+
+const NO_CONSENT = "Read the notice and tick I agree before you give your ID.";
+const PHONES_FULL = "This page is already open on two phones. Ask the desk to reset it.";
+const phoneNamed = (name: string) => `${name}-phone`.padEnd(43, "0");
+const freshStart = async () => {
+  await sql("delete from guest_devices where reservation_id = $1", [stayId]);
+  await sql("delete from guest_consents where reservation_id = $1", [stayId]);
+  await sql("delete from guest_detail_submissions where reservation_id = $1", [stayId]);
+};
+
+describe("the notice and the yes before any ID (D7-2)", () => {
+  beforeEach(freshStart);
+
+  it("comes with the page, in the door's own words, with its version", async () => {
+    const view = (await (await asGuest(`/${link}`)).json()) as { notice: { version: string; points: { label: string }[] } };
+    expect(view.notice.version).toBe(CONSENT_VERSION);
+    expect(view.notice.points.map((p) => p.label))
+      .toEqual(["What we ask for", "Why", "Who sees it", "How long", "To have it removed"]);
+  });
+
+  it("refuses the details until the guest agrees, then takes them, and keeps when, which words and how", async () => {
+    const unlock = await unlockWith(link, { consent: false });
+    const before = await asGuest(`/${link}/details`, "POST", { idType: "voter", idNumber: "ABC1234567" }, unlock);
+    expect([before.status, await before.json()]).toEqual([409, { error: NO_CONSENT }]);
+    expect(((await (await asGuest(`/${link}/consent`, "GET", undefined, unlock)).json()) as { given: unknown }).given)
+      .toBeNull();
+
+    const yes = await asGuest(`/${link}/consent`, "POST", { agreed: true, version: CONSENT_VERSION }, unlock);
+    expect(yes.status, await yes.clone().text()).toBe(200);
+    const after = await asGuest(`/${link}/details`, "POST", { idType: "voter", idNumber: "ABC1234567" }, unlock);
+    expect(after.status, await after.clone().text()).toBe(200);
+
+    const { rows } = await sql(
+      "select notice_version, way, guest_id::text as guest from guest_consents where reservation_id = $1", [stayId]);
+    expect(rows).toEqual([{ notice_version: CONSENT_VERSION, way: "code", guest: guestId }]);
+  });
+
+  it("is recorded only behind the code, only for the words as they are, and only ticked", async () => {
+    const unlock = await unlockWith(link, { consent: false });
+    const noUnlock = await asGuest(`/${link}/consent`, "POST", { agreed: true, version: CONSENT_VERSION });
+    expect([noUnlock.status, await noUnlock.json()]).toEqual([404, { error: NOTHING }]);
+    expect((await asGuest(`/${link}/consent`, "POST", { agreed: true, version: "2020-01-01" }, unlock)).status).toBe(409);
+    expect((await asGuest(`/${link}/consent`, "POST", { version: CONSENT_VERSION }, unlock)).status).toBe(400);
+    expect((await sql("select 1 from guest_consents where reservation_id = $1", [stayId])).rows).toHaveLength(0);
+  });
+
+  it("is said to come by the room when the room's card was used", async () => {
+    const card = await printCard(roomId);
+    const unlock = await unlockWith(card, { consent: false });
+    expect((await asGuest(`/${card}/consent`, "POST", { agreed: true, version: CONSENT_VERSION }, unlock)).status).toBe(200);
+    const { rows } = await sql("select way from guest_consents where reservation_id = $1", [stayId]);
+    expect(rows).toEqual([{ way: "room" }]);
+  });
+
+  it("is shown to the desk on the stay, with its time", async () => {
+    const none = (await (await asStaff(deskId, `/5EL/stays/${stayId}/guest-page`)).json()) as { consent: unknown };
+    expect(none.consent).toBeNull();
+    await unlockWith(link);
+    const desk = (await (await asStaff(deskId, `/5EL/stays/${stayId}/guest-page`)).json()) as {
+      consent: { at: string; way: string }; phones: number;
+    };
+    expect(desk.consent).toMatchObject({ way: "code", at: expect.any(String) });
+    expect(desk.phones).toBe(1);
+    expect((await asStaff(housekeeperId, `/5EL/stays/${stayId}/guest-page`)).status).toBe(403);
+  });
+});
+
+describe("we have your ID: the acknowledgement (D7-2)", () => {
+  beforeEach(freshStart);
+
+  it("gives a reference and the time on the page, and sends the same to the booking's email", async () => {
+    const unlock = await unlockWith(link);
+    const { server, received } = await standInSender();
+    try {
+      const res = await asGuest(`/${link}/details`, "POST", { idType: "voter", idNumber: "ABC1234567" }, unlock);
+      const body = (await res.json()) as { receipt: string; at: string };
+      const { rows: [r] } = await sql("select reference from reservations where id = $1", [stayId]);
+      expect(body.receipt).toMatch(new RegExp(`^${r.reference}-[0-9A-F]{4}$`));
+      expect(body.at).toEqual(expect.any(String));
+
+      const shown = (await (await asGuest(`/${link}/details`, "GET", undefined, unlock)).json()) as {
+        sent: { receipt: string };
+      };
+      expect(shown.sent.receipt, "the same reference when the page is opened again").toBe(body.receipt);
+
+      await expect.poll(() => received.length).toBe(1);
+      const sent = JSON.parse(received[0]!) as { kind: string; channel: string; to: { email: string }; data: Record<string, string> };
+      expect(sent).toMatchObject({ kind: "guest-id-received", channel: "email", to: { email: EMAIL } });
+      expect(sent.data).toMatchObject({ receipt: body.receipt, reference: r.reference });
+    } finally { await stopSender(server); }
+  });
+});
+
+describe("two phones per booking, and the desk's reset (D7-3)", () => {
+  beforeEach(freshStart);
+  const verifyOn = async (device: string, token = link) => {
+    await sql(
+      `insert into guest_link_codes (link_id, reservation_id, code_hash, sent_to, expires_at)
+       select s.link_id, s.reservation_id, encode(digest('424242','sha256'),'hex'), '…0000',
+              now() + interval '10 minutes'
+         from app.guest_link_stay($1) s`, [hashForTests(token)]);
+    return asGuest(`/${token}/verify`, "POST", { code: "424242", device });
+  };
+  const opens = async (unlock: string) => (await asGuest(`/${link}/details`, "GET", undefined, unlock)).status;
+
+  it("opens on two phones, refuses a third in words and keeps nothing for it, and lets the first back in", async () => {
+    const a = await verifyOn(phoneNamed("a"));
+    const b = await verifyOn(phoneNamed("b"));
+    expect([a.status, b.status]).toEqual([200, 200]);
+    const unlocksBefore = (await sql(
+      "select count(*)::int as n from guest_unlocks where reservation_id = $1", [stayId])).rows[0].n;
+
+    const c = await verifyOn(phoneNamed("c"));
+    expect([c.status, await c.json()]).toEqual([409, { verified: false, error: PHONES_FULL }]);
+    expect((await sql("select count(*)::int as n from guest_unlocks where reservation_id = $1", [stayId])).rows[0].n,
+      "the third phone's unlock is not kept").toBe(unlocksBefore);
+
+    /* The room's card is the same booking: still two phones. */
+    const card = await printCard(roomId);
+    expect((await verifyOn(phoneNamed("c"), card)).status).toBe(409);
+
+    /* The first phone, asking again (its day ran out): the same phone. */
+    const again = await verifyOn(phoneNamed("a"));
+    expect(again.status).toBe(200);
+    expect(((await again.json()) as { device: string }).device).toBe(phoneNamed("a"));
+  });
+
+  it("hands a phone with no secret of its own a new one", async () => {
+    const made = await verifyOn("not a device");
+    const body = (await made.json()) as { device: string };
+    expect(body.device).toMatch(/^[\w-]{43}$/);
+    expect((await sql("select device_hash from guest_devices where reservation_id = $1", [stayId])).rows)
+      .toEqual([{ device_hash: hashForTests(body.device) }]);
+  });
+
+  it("signs both phones out when the desk resets them, and the next phone is let in", async () => {
+    const a = ((await (await verifyOn(phoneNamed("a"))).json()) as { unlock: string }).unlock;
+    const b = ((await (await verifyOn(phoneNamed("b"))).json()) as { unlock: string }).unlock;
+    expect([await opens(a), await opens(b)]).toEqual([200, 200]);
+
+    expect((await asStaff(housekeeperId, `/5EL/stays/${stayId}/guest-phones/reset`, "POST", {})).status).toBe(403);
+    expect([await opens(a), await opens(b)], "housekeeping reset nothing").toEqual([200, 200]);
+
+    const reset = await asStaff(deskId, `/5EL/stays/${stayId}/guest-phones/reset`, "POST", {});
+    expect([reset.status, await reset.json()]).toEqual([200, { reset: 2 }]);
+    expect([await opens(a), await opens(b)], "both signed out at once").toEqual([404, 404]);
+
+    expect((await verifyOn(phoneNamed("c"))).status).toBe(200);
+    const desk = (await (await asStaff(deskId, `/5EL/stays/${stayId}/guest-page`)).json()) as { phones: number };
+    expect(desk.phones).toBe(1);
+  });
+
+  it("is a reset of this hotel's stays only", async () => {
+    await verifyOn(phoneNamed("a"));
+    const { rows: elsewhere } = await sql(
+      "select h.code from hotels h where h.id <> $1 order by h.code limit 1", [hotelId]);
+    expect((await asStaff(deskId, `/${elsewhere[0].code}/stays/${stayId}/guest-phones/reset`, "POST", {})).status)
+      .toBe(403);
+    expect((await sql("select count(*)::int as n from guest_devices where reservation_id = $1 and reset_at is null",
+      [stayId])).rows[0].n).toBe(1);
+  });
+
+  it("leaves the door no way to make an unlock without a phone", async () => {
+    const { rows } = await sql(
+      `select p.proname, has_function_privilege('pms_app', p.oid, 'execute') as may
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'app' and p.proname in
+          ('guest_code_answer', 'guest_google_answer', 'guest_digilocker_answer', 'guest_device_bind',
+           'guest_code_answer_on', 'guest_google_answer_on', 'guest_digilocker_answer_on')
+        order by 1`);
+    expect(Object.fromEntries(rows.map((r) => [r.proname, r.may]))).toEqual({
+      guest_code_answer: false, guest_google_answer: false, guest_digilocker_answer: false,
+      guest_device_bind: false,
+      guest_code_answer_on: true, guest_google_answer_on: true, guest_digilocker_answer_on: true,
+    });
+  });
+});
+
+describe("messages to the room (D7-3)", () => {
+  const thread = async (token: string, unlock: string) =>
+    ((await (await asGuest(`/${token}/messages`, "GET", undefined, unlock)).json()) as {
+      thread: { from: string; what: string }[];
+    }).thread;
+  const send = (who: string, body: Record<string, unknown>, stay = stayId) =>
+    asStaff(who, `/5EL/online-checkin/messages/${stay}/reply`, "POST", body);
+
+  beforeEach(async () => {
+    await freshStart();
+    await sql("delete from guest_desk_replies where reservation_id = $1", [stayId]);
+    await sql("delete from guest_requests where reservation_id = $1", [stayId]);
+  });
+
+  it("shows a message for later only from its time, and marks nothing handled", async () => {
+    const unlock = await unlockWith(link);
+    await asGuest(`/${link}/requests`, "POST", { kind: "desk", what: "Late check-out?" }, unlock);
+    const at = new Date(Date.now() + 3600_000).toISOString();
+    const res = await send(deskId, { what: "Pool closes at 9 pm", at });
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect((await thread(link, unlock)).map((t) => t.what)).not.toContain("Pool closes at 9 pm");
+    expect((await sql("select status from guest_requests where reservation_id = $1 and kind = 'desk'", [stayId])).rows)
+      .toEqual([{ status: "open" }]);
+
+    await sql("update guest_desk_replies set show_at = now() - interval '1 minute' where reservation_id = $1", [stayId]);
+    expect(await thread(link, unlock)).toContainEqual(expect.objectContaining({ from: "desk", what: "Pool closes at 9 pm" }));
+  });
+
+  it("is a time from now to 30 days ahead", async () => {
+    for (const at of ["not a time", new Date(Date.now() - 3600_000).toISOString(),
+      new Date(Date.now() + 31 * 86_400_000).toISOString(), 42]) {
+      expect((await send(deskId, { what: "Hello", at })).status, JSON.stringify(at)).toBe(400);
+    }
+  });
+
+  it("reaches only its own booking's page", async () => {
+    const { rows: [other] } = await sql(
+      `select id::text as id from reservations
+        where hotel_id = $1 and id <> $2 and status in ('confirmed', 'checked_in') order by check_in desc limit 1`,
+      [hotelId, stayId]);
+    expect((await send(deskId, { what: "For the other room only" }, other.id)).status).toBe(200);
+    const unlock = await unlockWith(link);
+    expect((await thread(link, unlock)).map((t) => t.what)).not.toContain("For the other room only");
+    expect((await send(housekeeperId, { what: "From housekeeping" })).status).toBe(403);
+    await sql("delete from guest_desk_replies where reservation_id = $1", [other.id]);
+  });
+
+  it("says check-out today on the departure day, from 07:00 on the hotel's clock", async () => {
+    const unlock = await unlockWith(link);
+    const { rows: [h] } = await sql(
+      `select (now() at time zone timezone)::date::text as today,
+              (now() at time zone timezone)::time >= time '07:00' as morning,
+              to_char(check_out_time, 'HH24:MI') as out
+         from hotels where id = $1`, [hotelId]);
+    const { rows: [was] } = await sql("select check_out::text from reservations where id = $1", [stayId]);
+    await sql("update reservations set check_out = $2 where id = $1", [stayId, h.today]);
+    try {
+      const line = `Check-out today at ${h.out}`;
+      const lines = (await thread(link, unlock)).map((t) => t.what);
+      if (h.morning) expect(lines).toContain(line);
+      else expect(lines).not.toContain(line);
+      await sql("update reservations set check_out = ($2::date + 1) where id = $1", [stayId, h.today]);
+      expect((await thread(link, unlock)).map((t) => t.what), "not the day before").not.toContain(line);
+    } finally {
+      await sql("update reservations set check_out = $2 where id = $1", [stayId, was.check_out]);
+    }
   });
 });

@@ -63,6 +63,16 @@ export interface GuestPageView {
       migration 281). False: the page says it is not offered. Absent (an older
       server): read as on. */
   onlineCheckIn?: boolean;
+  /** The notice the guest agrees to before any ID (D7-2), in the door's own
+      words. Absent from an older server. */
+  notice?: ConsentNotice;
+}
+
+export interface ConsentNotice {
+  version: string;
+  heading: string;
+  points: { label: string; text: string }[];
+  agree: string;
 }
 
 const KEY = (token: string) => `guest-unlock:${token.slice(0, 12)}`;
@@ -79,6 +89,23 @@ function keepUnlock(token: string, unlock: string): void {
 /** Dropped when the door refuses it - expired, or a new guest in the room. */
 export function dropUnlock(token: string): void {
   try { localStorage.removeItem(KEY(token)); } catch { /* nothing held */ }
+}
+
+/* ── THIS PHONE (D7-3, migration 302) ─────────────────────────────────
+   The page opens on at most two phones per booking. The door hands each
+   phone a device secret with its first unlock; it is kept here, one for
+   this phone whatever the link, and sent with every answer to the code so
+   the door knows it is the same phone. It opens nothing by itself: a new
+   link on this phone still asks for the code. */
+const DEVICE = "guest-device";
+
+export function heldDevice(): string | undefined {
+  try { return localStorage.getItem(DEVICE) ?? undefined; } catch { return undefined; }
+}
+
+export function keepDevice(device: string | undefined): void {
+  if (!device) return;
+  try { localStorage.setItem(DEVICE, device); } catch { /* a private tab: a new phone each time */ }
 }
 
 /* Exported for each feature's own data file behind the code (D27-225, rule 8:
@@ -120,10 +147,11 @@ export const sendCode = (token: string): Promise<CodeAnswer> =>
   api<CodeAnswer>(at(token, "/code"), { method: "POST", body: JSON.stringify({ by: "email" }) });
 
 export async function verifyCode(token: string, code: string): Promise<{ verified: boolean }> {
-  const answer = await api<{ verified: boolean; unlock?: string }>(at(token, "/verify"), {
+  const answer = await api<{ verified: boolean; unlock?: string; device?: string }>(at(token, "/verify"), {
     method: "POST",
-    body: JSON.stringify({ code }),
+    body: JSON.stringify({ code, device: heldDevice() }),
   });
+  keepDevice(answer.device);
   if (answer.verified && answer.unlock) keepUnlock(token, answer.unlock);
   return { verified: answer.verified };
 }
@@ -136,10 +164,11 @@ export async function verifyCode(token: string, code: string): Promise<{ verifie
 export async function verifyWithGoogle(
   token: string, credential: string, nonce: string,
 ): Promise<{ verified: boolean }> {
-  const answer = await api<{ verified: boolean; unlock?: string }>(at(token, "/google"), {
+  const answer = await api<{ verified: boolean; unlock?: string; device?: string }>(at(token, "/google"), {
     method: "POST",
-    body: JSON.stringify({ credential, nonce }),
+    body: JSON.stringify({ credential, nonce, device: heldDevice() }),
   });
+  keepDevice(answer.device);
   if (answer.verified && answer.unlock) keepUnlock(token, answer.unlock);
   return { verified: answer.verified };
 }
@@ -197,6 +226,8 @@ export interface DetailsState {
     idType: string;
     /** The last four digits only, on this screen as on every other (D21-18). */
     idLastFour: string;
+    /** "We have your ID" (D7-2): the reference to quote. Absent from an older server. */
+    receipt?: string | null;
   } | null;
   /** The IDs this hotel does not take, left off the form (192, D27-260). */
   idTypesOff?: string[];
@@ -205,10 +236,22 @@ export interface DetailsState {
 export const getDetails = (token: string): Promise<DetailsState> =>
   api<DetailsState>(at(token, "/details"), withUnlock(token));
 
-export const sendDetails = (token: string, details: Details): Promise<{ sent: true }> =>
-  api<{ sent: true }>(at(token, "/details"), withUnlock(token, {
+export const sendDetails = (
+  token: string, details: Details,
+): Promise<{ sent: true; receipt: string | null; at: string | null }> =>
+  api(at(token, "/details"), withUnlock(token, {
     method: "POST",
     body: JSON.stringify(details),
+  }));
+
+/** Whether this stay has agreed to the notice as it is now (D7-2). */
+export const getConsent = (token: string): Promise<{ version: string; given: string | null }> =>
+  api(at(token, "/consent"), withUnlock(token));
+
+export const giveConsent = (token: string, version: string): Promise<{ version: string; given: string }> =>
+  api(at(token, "/consent"), withUnlock(token, {
+    method: "POST",
+    body: JSON.stringify({ agreed: true, version }),
   }));
 
 /** The bill as it stands (D21-10): the desk's proforma, whole (D27-365 (5)) -

@@ -96,8 +96,11 @@ describe("DigiLocker (D27-235 2.5)", () => {
     server({
       "/api/guest/tok-1/digilocker": () => ({ url: "https://digilocker.example/authorize?state=s" }),
     });
-    mount("/x", <DigiLockerButton token="tok-1" go={go} />, "/x");
-    fireEvent.click(await screen.findByRole("button", { name: "Continue with DigiLocker" }));
+    /* D7-2: the notice is ticked first (consentAndPhones.test.tsx has the rest). */
+    const notice = { version: "2026-12-07", heading: "Before you give your ID", points: [], agree: "I agree." };
+    mount("/x", <DigiLockerButton token="tok-1" notice={notice} go={go} />, "/x");
+    fireEvent.click(await screen.findByRole("checkbox", { name: "I agree." }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue with DigiLocker" }));
     await waitFor(() => expect(go).toHaveBeenCalledWith("https://digilocker.example/authorize?state=s"));
     expect(sessionStorage.getItem("guest-digilocker")).toBe("tok-1");
   });
