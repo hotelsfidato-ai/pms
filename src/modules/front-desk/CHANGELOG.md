@@ -8,6 +8,29 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-07 · Day use as each hotel's option, with its hours (lane DU, migration 301)
+
+**Asked for:** the owner's D7-1: day use per hotel, OFF unless switched on; its price stays typed on each booking (no slabs, no default); booked from/to times, the real in/out, hours stayed, and a Day use report.
+
+**Shipped:**
+- 301: `hotels.day_use_on` (default off; a test hotel copies it); check `reservations_day_use_hours` (a day use's leaving hour after its coming hour, NOT VALID so old rows stand).
+- The booked hours ARE `expected_arrival` (064) and `expected_departure` (146): New booking already wrote them; a second pair of columns would be a second answer. Under D27-396 - the brief said new columns on `reservations`; the master or the owner may overrule.
+- `makeBooking` (reservations/book.ts, every caller: desk, CRS, API): a day use is refused where the switch is off ("Day use is off at this hotel. Settings > Front desk switches it on."), without both hours, with an hour not HH:MM, or with To not after From. Exported `dayUseHoursProblem`.
+- Settings › Front desk rules: a "Day use" card, "Day use bookings" switch (`PATCH desk-settings {dayUseOn}`; `GET /api/hotels` deskRules.dayUseOn).
+- New booking (reservations): "Booked for: Nights / Day use" only where on; a day use has Date, From, To (required), the hint "In and out the same day..."; the Booking details' expected check-in/out are hidden for a day use (they are From/To). Off: the departure's min is the day after; a same-day departure typed in is named under the buttons.
+- `GET /stays`, `/stays/:id`: a day use carries `dayUse {from, to, inAt, outAt}` (the audit trail's check-in/out, asked of day uses only). The stay panel's Stay group has "Hours": "Booked 11:00–17:30 · in since 11:32", "· stayed 5 h 40 min", "Booked -" for an old one. The Calendar bar's hover says the same (`data/dayUse.ts`).
+- Reports › Day use (`/reports/day-use`, see reports' CHANGELOG).
+
+**Found:** a day use booked from 11:00 at a hotel whose rooms are ready from 14:00 is asked "Why the room is being given early" at check-in, and where the hotel charges an early check-in fee it would be charged it (220 made a day use never late, nothing made it never early). Not changed: money, the owner's question.
+
+**Proved:** api `feesAndDayUse.test.ts` (16: switch off refused; hours missing, one, reversed, equal, "9:00"; the hours kept and the DB check refusing a reversed update; the switch saved, 409 on a non-boolean, read by /api/hotels; the stay's dayUse before and after the trail's in/out; an ordinary stay has none; the report's row 5.67 h at ₹1,200 and its totals), `deskSettings.test.ts` (9, dayUseOn false to begin), `contracts.test.ts` (9), `reportFiles.test.ts` (15), `reports/reports.test.ts`: 5 files, 80 passed. With the four faults put back (switch check, hours check, hours ÷60,000, the 301 check commented out) 4 failed, 12 passed. Web: `front-desk/dayUse.test.ts` (2), `deskSettings.test.tsx`, `reservations/onePage.test.tsx` (day use on: From/To, the reversed-hours sentence, the body sends expectedArrival/Departure; off: no tab, departure min the day after, the sentence), `contractPrice.test.tsx`, `reports/reports.test.tsx`, `test/manual.test.ts`: 6 files, 50 passed; with the web faults (always on, no hours check, minutes ÷3,600,000) 4 failed. Neighbours: navigation, calendarKey, stayPanelCrs, stayPanelDue, wave3Front, listExport, voids: 7 files, 55 passed. `tsc -b --force` and `api tsc --noEmit` clean. Screens opened on my own servers (API 8795, web 5195, database fidato_du): Front desk rules (off, switched on, saved), New booking (off: no choice, min the day after; on: Day use, From 17:00 To 11:00 named, saved 11:00–17:30 at ₹1,500), the stay panel before and after check-in, the old demo day use ("Booked - · in since 10:57"), the Calendar bar's hover, Reports › Day use and All reports; the .xlsx and .pdf downloaded (200).
+
+**Left open:** the early check-in question above; a hotel booking day uses today loses the choice at release until it is switched on (D7-1) - switch them on first; the stay panel still says "Per night" beside a day use's price; key cards still refuse a day use ("no time a day use ends") though it now has a To. Pictures: A17-39 to retake; new ones for A2 (Day use chosen) and A11 (the Day use report).
+
+**Commits:** branch worktree-agent-a7354637f11aafd02.
+
+---
+
 ## 2026-12-03 · The registration card exactly like eZee's (lane GR, no migration)
 
 **Asked for:** the owner sent eZee's printed Guest Registration Card: "modify the booking registration card like this".

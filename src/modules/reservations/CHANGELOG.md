@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-07 · New booking's day use: the hotel's option, from an hour to an hour (lane DU, migration 301)
+
+**Asked for:** the owner's D7-1.
+
+**Shipped:** `book.ts makeBooking` refuses a day use where `hotels.day_use_on` is off, and one without both hours (expectedArrival, expectedDeparture, HH:MM, the second after the first): `dayUseHoursProblem`. `BookingPage`: "Booked for: Nights / Day use" only where on; Date, From, To for a day use; the expected check-in/out fold hidden for it; off, the departure starts the day after. Full entry: front-desk's CHANGELOG of today.
+
+**Proved:** api `feesAndDayUse.test.ts`, `contracts.test.ts` (its day use now switched on and given hours); web `onePage.test.tsx` (2 day-use tests), `contractPrice.test.tsx`. Faults put back fail them.
+
+---
+
 ## 2026-12-03 · Bill to company, three ways (lane BT, migration 292)
 
 **Asked for:** the owner, 3 December: "Move Bill to company next to Full payment and remove the Company section below. When I give BTC I choose the company, then the type of BTC" - Room + taxes, Room + taxes + travel, Entire bill.

@@ -11,6 +11,18 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-07 · The Day use report (lane DU, migration 301)
+
+**Asked for:** the owner's D7-1: a Day use report in the same shape and download as the others.
+
+**Shipped:** `builders/dayUse.ts` (`dayUseReport`, `hoursStayed`), key `day-use` (api and web `document.ts`, `build.ts` BUILDERS and ABOUT as a window), `GET /:code/reports/day-use` under REPORTS (the no-show report's rule, roleGate), the shared PDF/.xlsx/.csv route (REPORT_EXPORTERS). Columns: Date, Room, Guest, Source, Booked ("11:00–17:00", the booking's expected check-in/out), In, Out (the audit trail's check-in/out, printed in the hotel's time), Hours stayed (two places, a number so Excel adds it), Amount (the typed day price before tax; complimentary 0; none "-"). The total line counts the day uses and adds the hours (only those checked out) and the amounts. Cancelled, void and no-show left out. Screen: `DayUsePage`, the From-To `WindowReport`; menu Front office after No show; All reports card. Choices under D27-396: decimal hours rather than "5 h 40 min" in the report; amount before tax.
+
+**Proved:** see front-desk's CHANGELOG of today: api `feesAndDayUse.test.ts` (the report's row and totals; ÷60,000 put back fails it), `reportFiles.test.ts` (15); web `reports.test.tsx`, `manual.test.ts`. Opened on my own servers; .xlsx and .pdf 200.
+
+**Left open:** a picture for A11's Day use section.
+
+---
+
 ## 2026-12-03 · The petty cash book (lane PC)
 
 **Asked for:** the owner, 3 December: petty cash's credit, and expenses with proof - a book per cash point.

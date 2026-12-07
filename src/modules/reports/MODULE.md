@@ -45,6 +45,7 @@ most export CSV.
 | City ledger | `/reports/city-ledger` | `pages/Ledgers.tsx` (`CityLedgerPage`) | search only |
 | Voids | `/reports/voids` | `pages/Voids.tsx` | search only |
 | No show | `/reports/no-show` | `pages/Ledgers.tsx` (`NoShowPage`) | search only |
+| Day use | `/reports/day-use` | `pages/Voids.tsx` (`DayUsePage`, a From-To `WindowReport`) | Front office, after No show; the no-show report's rule. D7-1 (301): `builders/dayUse.ts` |
 | Lodging tax | `/reports/lodging-tax` | `pages/Ledgers.tsx` (`LodgingTaxPage`) | search only |
 | Monthly occupancy | `/reports/monthly-occupancy` | `pages/Statistics.tsx` | search only |
 | Monthly statistics | `/reports/monthly-stats` | `pages/Statistics.tsx` | search only |
