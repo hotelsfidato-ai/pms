@@ -13,7 +13,7 @@
     <thead><tr><th style="width:20%">Screen</th><th style="width:32%">Who sees it</th><th>What it is for</th></tr></thead>
     <tbody>
       <tr><td>Rates</td><td>Everyone who reads prices: Owner, Admin, General Manager, Revenue Manager, Hotel Manager, Reception, Viewer. Only the Owner, an Admin, the GM and the Revenue Manager change anything on it.</td><td>Each day's price for every room type, and how the day sold; Rooms left and the restrictions; how rates are built; prices set before (A15.2 to A15.5).</td></tr>
-      <tr><td>Revenue outlook</td><td>Owner, Admin, General Manager, Revenue Manager</td><td>The coming ninety nights: this month on the books, what to consider, the dates worth a look. It never changes a price (A15.6).</td></tr>
+      <tr><td>Revenue outlook</td><td>Owner, Admin, General Manager, Revenue Manager</td><td>The coming ninety nights: this month on the books, what to consider, suggested rates, the dates worth a look. A rate changes only when the Owner, an Admin or the GM presses Approve (A15.6).</td></tr>
       <tr><td>Channel manager</td><td>Owner, Admin, General Manager. The SU setup: the Owner and an Admin only.</td><td>The connection to the booking sites through SU: what it sends and takes, what it still needs, the bookings the sites sent (A15.7, A15.8).</td></tr>
       <tr><td>Contracts</td><td>Owner, Admin, General Manager, Hotel Manager, Reception, Accountant, Viewer. Contracts are kept by the Owner, an Admin and the GM.</td><td>The group's companies and travel agents, and the rates each has agreed with this hotel (A15.9).</td></tr>
     </tbody>
@@ -269,7 +269,7 @@
 
   <!-- A15.6 -->
   <h2 id="a15-6"><span class="n">A15.6</span>The Revenue outlook</h2>
-  <p>Open <span class="ui">Revenue outlook</span> (in the Back office's Sales and marketing, or the link under the Rates calendar). <span class="msg">“What the coming ninety nights look like, and what they suggest. Nothing here changes a price - Rates does that.”</span> A line at the foot says the same: <span class="msg">“A suggestion never names a price, and nothing here sets one. Rates is where a rate is changed.”</span></p>
+  <p>Open <span class="ui">Revenue outlook</span> (in the Back office's Sales and marketing, or the link under the Rates calendar). <span class="msg">“What the coming ninety nights look like, what they suggest, and a rate per room type a manager can approve. Nothing changes a price by itself.”</span> What to consider names no price: <span class="msg">“These name no price. Suggested rates, below, do.”</span></p>
 
   <figure class="shot" id="fig-A15-10">
     <img src="img/A15-10.png" alt="Revenue outlook: This month on the books with occupancy, rooms sold, room nights, against last year and a week ago; What to consider with lower-rate suggestions">
@@ -297,6 +297,19 @@
   </table>
   <p>Each suggestion's reason gives the figures, for example <span class="msg">“2 days out, 47.06% sold, 9 of 17 rooms left.”</span> The sold figures are the reports' own: complimentary rooms count, over the rooms that can be sold.</p>
   <p><span class="ui">Nearby</span> shows the lowest and middle price of the hotels nearby that night, and when they were checked, where <span class="ui">Rivals' prices</span> is switched on in Settings (Modules and connections). Tap it for the list. They are other hotels' public prices, never a price this hotel sells at.</p>
+
+  <h3>Suggested rates, and Approve</h3>
+  <p><span class="ui">Suggested rates</span> works out, when the page opens, a rate for each room type for each of the next ninety nights <span class="d">D7-4</span>. Pick the <span class="ui">Room type</span>. Each night shows the rate on Rates <span class="ui">Now</span>, the <span class="ui">Suggested</span> rate, and <span class="ui">Why</span> in one line, for example <span class="msg">“72% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; +5%”</span>.</p>
+  <ul>
+    <li><b>Floor and ceiling first.</b> The Owner, an Admin or the GM types the <span class="ui">Floor (₹)</span> and <span class="ui">Ceiling (₹)</span> for the room type and taps <span class="ui">Save</span>. Without them: <span class="msg">“Set a floor and ceiling first.”</span> and no suggestion.</li>
+    <li><b>How it is worked out.</b> How full the night is now and how full it is expected to be (against the same night last year, as the books stood this far out), the middle of the nearby hotels' prices, and the rate now. A suggestion moves at most 15% from the rate now and never leaves the floor and ceiling. A nearby hotel more than 22% under the others' middle is left out. Nearby prices are each hotel's cheapest room, so they count for the base room type (or the room type priced lowest that night); the others say so. A holiday is named, not priced in.</li>
+    <li><b>Offers</b> are only words: a last-minute offer, an early-bird offer or a two-night minimum on a busy weekend. Nothing is applied.</li>
+    <li><b>Approve.</b> The Owner, an Admin or the GM may change the figure in the box, then tap <span class="ui">Approve</span>: the rate on Rates for that night and that room type changes, and nothing else. It is refused outside the floor and ceiling, and refused if the rate on Rates changed since the page was opened: <span class="msg">“The rate for this night changed since you looked …”</span>. A room type that follows the base room type is changed by approving the base's rate.</li>
+    <li><b>Never by itself.</b> No rate changes without a person pressing Approve, and nothing is sent to the booking sites.</li>
+    <li><b>Nearby hotels that count.</b> Tick the hotels to compare with and tap <span class="ui">Save</span>. None ticked: every nearby hotel counts.</li>
+    <li><b>Approved rates</b> lists every approval: when, by whom, the night, the room type, from, to, and what was suggested.</li>
+  </ul>
+  <p>The Revenue Manager sees the suggestions and the reasons; the floor, the ceiling and Approve are the Owner's, an Admin's and the GM's: <span class="msg">“Approve is for the owner, an administrator or the GM.”</span></p>
 
   <figure class="shot" id="fig-A15-11">
     <img src="img/A15-11.png" alt="Dates worth a look: each soft night with days out, rooms left, of, sold, new 1 day, 7 days and 30 days, and Soft">
@@ -566,7 +579,7 @@
       <tr><td>One price changes at several properties</td><td>Group rate change: read What will change, then Save.</td><td>A16.10</td></tr>
       <tr><td>A plan or a second guest shows a dash</td><td>How rates are built, Edit: set its add-on.</td><td>A15.4</td></tr>
       <tr><td>A date to close, or a minimum stay</td><td>Rates, Rooms left, tap the day, Apply.</td><td>A15.5</td></tr>
-      <tr><td>Which nights are soft</td><td>Revenue outlook: What to consider, Dates worth a look. Change the price on Rates.</td><td>A15.6</td></tr>
+      <tr><td>Which nights are soft</td><td>Revenue outlook: What to consider, Suggested rates, Dates worth a look. Approve a suggested rate, or change the price on Rates.</td><td>A15.6</td></tr>
       <tr><td>A booking site's booking refused or waiting</td><td>Channel manager: settle it, then I have dealt with this.</td><td>A15.7</td></tr>
       <tr><td>A booking site's bookings wait for a person</td><td>Booking sources: pick its SU code.</td><td>A15.7</td></tr>
       <tr><td>A company agrees a rate</td><td>Contracts: open the company, Add contract.</td><td>A15.9</td></tr>

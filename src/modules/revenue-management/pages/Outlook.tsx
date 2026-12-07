@@ -11,6 +11,7 @@ import {
   getOutlook, getPace, getPickup, WINDOW_NIGHTS,
 } from "@/modules/revenue-management/data/outlook";
 import { getNearby, nearbySummary, type CheckedNight } from "@/modules/market-rates";
+import { SuggestedRates } from "@/modules/revenue-management/pages/SuggestedRates";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
 import {
   aheadBy, softestFirst, suggest, temperOf, type DateAhead,
@@ -22,13 +23,12 @@ import {
 /* ══════════════════════════════════════════════════════════════════
    THE COMING NIGHTS
 
-   D18-15, the owner's own words: this screen SHOWS and SUGGESTS, and it
-   never changes a price by itself. There is no control on it that
-   writes anything, and there is no code in this folder that could -
+   It SHOWS and SUGGESTS, and since 7 December (D7-4, which replaces
+   D18-15 in one way only) the owner, an Admin or the GM may APPROVE a
+   suggested rate: that night's rate for that room type changes, and
+   nothing else does. Never by itself, never to the channel manager -
    `neverWritesARate.test.ts` reads both of this service's folders and
-   refuses an insert, an update, a write over HTTP or a word to the
-   channel manager. The change is made on the Rate calendar, by the GM
-   or the owner, exactly as today.
+   refuses every other write (`SuggestedRates.tsx`).
 
    EVERY FIGURE IS THE REPORTS SERVICE'S. Available, sold and occupancy
    come through `@/modules/reports` - the same derivation the Manager
@@ -153,8 +153,8 @@ export default function OutlookPage() {
       <PageHeader
         title="Revenue outlook"
         description={
-          "What the coming ninety nights look like, and what they suggest. "
-          + "Nothing here changes a price - Rates does that."
+          "What the coming ninety nights look like, what they suggest, and a rate "
+          + "per room type a manager can approve. Nothing changes a price by itself."
         }
         exports={<ExportButtons screen="revenue-outlook" rows={outlook.data ? days : undefined} columns={nightExport}
                     facts={[["From", today], ["Pickup", noPickup]]} />}
@@ -211,11 +211,12 @@ export default function OutlookPage() {
           )}
 
           <p className="text-2xs text-grey-500 mt-3">
-            A suggestion never names a price, and nothing here sets one.
-            Rates is where a rate is changed.
+            These name no price. Suggested rates, below, do.
           </p>
         </CardBody>
       </Card>
+
+      <SuggestedRates code={code} />
 
       {/* Which dates are soft. */}
       <h2 className="text-md font-semibold text-ink-900">

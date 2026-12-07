@@ -1,5 +1,6 @@
 import type { Mount } from "../../mount.ts";
 import { pickup } from "./pickup.ts";
+import { suggestions } from "./suggestions.ts";
 
 /* The front door of this service on the server - the only file the core or
    another service may import (src/test/boundaries.test.ts).
@@ -15,7 +16,11 @@ import { pickup } from "./pickup.ts";
    thing this service was asked for and could not build, because counting
    room-nights needs the reports service's own `stay_nights` rule and that
    rule was not reachable. R1 asked, the master opened it on 18 September,
-   and this router is the whole of the answer. It is a GET and it reads. */
+   and this router is the whole of the answer. It is a GET and it reads.
+
+   7 DECEMBER (D7-4): `suggestions` - suggested rates, and the ONE route in
+   this service that changes a rate, when a person presses Approve. */
 export const mounts: readonly Mount[] = [
   ["/api/hotels", pickup],
+  ["/api/hotels", suggestions],
 ];
