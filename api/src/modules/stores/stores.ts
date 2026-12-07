@@ -608,6 +608,17 @@ stores.get("/:code/stores", async (c) => {
     }
     const open = new Set([...places, ...inUsePlaces].filter((p) => p.is_active).map((p) => p.id));
 
+    /* BARCODES (305): each item's codes, with who added them and when. The
+       screen looks a scan up in these: this hotel's codes only. */
+    const { rows: codeRows } = await client.query<{ item: string; code: string; by: string | null; at: string }>(
+      `select item_id::text as item, code, app.colleague_name(added_by, $1) as by, added_at::text as at
+         from stock_item_barcodes where hotel_id = $1 order by added_at, id`,
+      [hotelId]);
+    const codesByItem = new Map<string, { code: string; addedBy: string | null; addedAt: string }[]>();
+    for (const b of codeRows) {
+      codesByItem.set(b.item, [...(codesByItem.get(b.item) ?? []), { code: b.code, addedBy: b.by, addedAt: b.at }]);
+    }
+
     /* WHERE AN ISSUE CAN GO (D22-20): the outlets the hotel already has — the
        till's own list, which 069's `to_outlet` has always pointed at. */
     const { rows: outlets } = await client.query<{ id: string; name: string }>(
@@ -692,6 +703,7 @@ stores.get("/:code/stores", async (c) => {
           crockery: r.crockery,
           /* A bottle's size, so the count takes full bottles and ml (D27-354). */
           sizeMl: r.size_ml,
+          barcodes: codesByItem.get(r.id) ?? [],
           heldIn: r.held_in,
           today: todayByItem.get(r.id) ?? {},
           lastCounted: countedByItem.get(r.id) ?? {},
@@ -1492,6 +1504,63 @@ stores.patch("/:code/stores/items/:id", async (c) => {
         [item[0].id, onDeposit !== undefined, onDeposit ?? null, each !== undefined, each ?? null]);
     }
     return { ok: true as const };
+  });
+
+  if (!result) return c.json({ error: "No such property." }, 404);
+  if ("forbidden" in result) return c.json(forbidden(result.forbidden), 403);
+  return c.json(result, "ok" in result && result.ok ? 200 : 409);
+});
+
+/* ── Barcodes on an item (305) ────────────────────────────────────── */
+
+/* A USB scanner types the code and Enter. Adding or taking one off is
+   changing an item, so `edit` (the owner, 6 December: the store keeper and
+   the GM, as for editing items). One code names one item at a property. */
+const BARCODE = /^[A-Za-z0-9]{1,64}$/;
+
+stores.post("/:code/stores/items/:id/barcodes", async (c) => {
+  const input = await c.req.json<{ code?: unknown }>().catch(() => ({}) as { code?: unknown });
+  const code = typeof input.code === "string" ? input.code.trim() : "";
+  if (!BARCODE.test(code)) {
+    return c.json(refuse("A barcode is the digits and letters the scanner reads, up to 64."), 409);
+  }
+
+  const result = await withSession(c.get("subject"), async (client, session) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    if (!(await mayStock(client, hotelId, "edit"))) return forbid("edit");
+
+    const { rows: item } = await client.query<{ id: string }>(
+      "select id::text from stock_items where id::text = $1 and hotel_id = $2", [c.req.param("id"), hotelId]);
+    if (!item[0]) return refuse("No such item in this store.");
+    const { rows: taken } = await client.query<{ id: string; name: string }>(
+      `select i.id::text, i.name from stock_item_barcodes b join stock_items i on i.id = b.item_id
+        where b.hotel_id = $1 and b.code = $2`, [hotelId, code]);
+    if (taken[0]) {
+      return refuse(taken[0].id === item[0].id
+        ? "This item already has that barcode."
+        : `That barcode is already on ${taken[0].name}. Take it off there first.`);
+    }
+    await client.query(
+      "insert into stock_item_barcodes (hotel_id, item_id, code, added_by) values ($1, $2, $3, $4)",
+      [hotelId, item[0].id, code, session.staffId]);
+    return { ok: true as const };
+  });
+
+  if (!result) return c.json({ error: "No such property." }, 404);
+  if ("forbidden" in result) return c.json(forbidden(result.forbidden), 403);
+  return c.json(result, "ok" in result && result.ok ? 200 : 409);
+});
+
+stores.delete("/:code/stores/items/:id/barcodes/:barcode", async (c) => {
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    if (!(await mayStock(client, hotelId, "edit"))) return forbid("edit");
+    const { rowCount } = await client.query(
+      "delete from stock_item_barcodes where hotel_id = $1 and item_id::text = $2 and code = $3",
+      [hotelId, c.req.param("id"), c.req.param("barcode")]);
+    return rowCount ? { ok: true as const } : refuse("That barcode is not on this item.");
   });
 
   if (!result) return c.json({ error: "No such property." }, 404);

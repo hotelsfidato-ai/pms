@@ -178,7 +178,7 @@ and both stay. A list can be imported from a file.
 
 ---
 
-## Server endpoints — 10
+## Server endpoints — 12
 
 The code is in `api/src/modules/stores/stores.ts` (moved 15 September); the
 door `index.ts` mounts it at `/api/hotels`. There is no module switch for the
@@ -206,6 +206,10 @@ POST   /:code/stores/items                    create   add an item
                                                        or with a level (the Main store's, D25-12/13)
 PATCH  /:code/stores/items/:id                edit     levels per store (null clears one) and, for a
                                                        cylinder item, the two deposit figures (140)
+POST   /:code/stores/items/:id/barcodes       edit     put a barcode on an item (305): digits and letters,
+                                                       1 to 64; refused if any item here has it
+DELETE /:code/stores/items/:id/barcodes/:barcode edit  take one off. GET /:code/stores carries each
+                                                       item's `barcodes` (code, addedBy, addedAt)
 POST   /:code/stores/movements                create   receipt · issue · wastage · return
                                               edit     adjustment
                                                        `locationId` REQUIRED — a store at this
@@ -338,6 +342,12 @@ levels, count, cylinders             140_store_levels_counts_and_cylinders.sql
   the deposit                          stock_items.cylinders_on_deposit, deposit_per_cylinder: typed,
                                        NULL until typed
   the count                            nothing new: each difference is an `adjustment`
+
+barcodes                             305_store_item_barcodes.sql
+  one code, one item, per property     stock_item_barcodes, unique (hotel_id, code); composite key to the
+                                       item; code ^[A-Za-z0-9]{1,64}$ as the scanner gives it; added_by,
+                                       added_at; the app inserts and deletes, never updates; a test hotel
+                                       copies them (setup, as stock_levels)
 
 Value stays per item (S4): a store's worth is the item's average cost times
 what that store holds.

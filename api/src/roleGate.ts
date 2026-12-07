@@ -759,6 +759,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/stores/import`]: own("stores/stockGrants.ts"),
   [`POST ${H}/stores/opening-stock`]: own("stores/stockGrants.ts: mayStock create, as receiving is"),
   [`PATCH ${H}/stores/items/:id`]: own("stores/stockGrants.ts"),
+  [`POST ${H}/stores/items/:id/barcodes`]: own("stores/stockGrants.ts: mayStock edit"),  // 305
+  [`DELETE ${H}/stores/items/:id/barcodes/:barcode`]: own("stores/stockGrants.ts: mayStock edit"),  // 305
   [`POST ${H}/stores/counts`]: own("stores/stockGrants.ts"),
   [`POST ${H}/stores/deliveries/:id/photo`]: own("stores/stockGrants.ts: mayStock create, as receiving is"),  // 5 Dec
   [`PUT ${H}/stores/expiry-warning`]: own("stores/stores.ts: WARNING_SETTERS"),  // D27-383 item 11

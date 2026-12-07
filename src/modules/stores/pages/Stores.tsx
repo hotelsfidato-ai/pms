@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import {
   Package, Plus, TrendingDown, TrendingUp, Trash2, Undo2, AlertTriangle,
   Upload, CornerUpLeft, ClipboardCheck, History, ArrowLeftRight, Bell,
-  ClipboardList, Printer, CircleOff, FileBarChart, Camera,
+  ClipboardList, Printer, CircleOff, FileBarChart, Camera, ScanBarcode,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { money, dateShort, timeOnly, bottlesAndMl } from "@/lib/format";
@@ -21,9 +21,10 @@ import {
   getStore, getStockHistory, addStockItem, recordStockMovement, moveStock,
   reverseStockMovement, setStockItem, saveStockCount, setExpiryWarning,
   type StockItem, type StockKind, type StockMovement, type MovementKind, type StoreSummary,
-  type CountLine, attachDeliveryPhoto,
+  type CountLine, attachDeliveryPhoto, itemByBarcode,
 } from "@/modules/stores/data/stores";
 import { DeliveryPhoto } from "@/modules/stores/components/DeliveryPhoto";
+import { BarcodesDialog, ScanItemDialog } from "@/modules/stores/components/Barcodes";
 import { ImportDialog } from "@/components/flows/ImportDialog";
 import { StoreTiles } from "@/modules/stores/components/StoreTiles";
 import { TILES, inTile, isTile, type Tile } from "@/modules/stores/lib/tiles";
@@ -213,7 +214,11 @@ export default function StoresPage() {
   const [params, setParams] = useSearchParams();
 
   const [adding, setAdding] = useState(false);
-  const [moving, setMoving] = useState<{ item: StockItem; kind: StockKind } | null>(null);
+  /* `scanned`: opened by a barcode (305) - the cursor starts on how many,
+     and once recorded the scan waits for the next item. */
+  const [moving, setMoving] = useState<{ item: StockItem; kind: StockKind; scanned?: boolean } | null>(null);
+  const [scanning, setScanning] = useState<"receipt" | "issue" | null>(null);
+  const [barcoding, setBarcoding] = useState<string | null>(null);
   const [transferring, setTransferring] = useState<StockItem | null>(null);
   const [history, setHistory] = useState<StockItem | null>(null);
   const [levelling, setLevelling] = useState<StockItem | null>(null);
@@ -373,6 +378,7 @@ export default function StoresPage() {
               onTransfer={() => setTransferring(i)}
               onHistory={() => setHistory(i)}
               onLevels={() => setLevelling(i)}
+              onBarcodes={() => setBarcoding(i.id)}
             />
           ))}
         </ul>
@@ -384,7 +390,7 @@ export default function StoresPage() {
   if (counting && q.data !== undefined) {
     return (
       <CountSheet code={code} stores={places} inUseIds={inUseIds} items={all}
-                  startStoreId={picked?.id ?? null}
+                  startStoreId={picked?.id ?? null} onLinked={refresh}
                   reload={async () => (await q.refetch()).data?.items ?? items}
                   onDone={(saved) => {
                     setCounting(false);
@@ -416,6 +422,18 @@ export default function StoresPage() {
             <StoreViews code={code} view="shelf" search={search} />
             {mayChange && (
               <>
+                {/* A SCAN PICKS THE ITEM (305): a USB scanner types the code
+                    and Enter; how many is typed next, then the next scan. */}
+                {all.length > 0 && (
+                  <>
+                    <Button variant="secondary" onClick={() => setScanning("receipt")}>
+                      <ScanBarcode className="size-4" /> Scan to receive
+                    </Button>
+                    <Button variant="secondary" onClick={() => setScanning("issue")}>
+                      <ScanBarcode className="size-4" /> Scan to issue
+                    </Button>
+                  </>
+                )}
                 {/* A store is a hundred lines long. The same argument the
                     menu import is built on. */}
                 <Button variant="secondary"
@@ -509,14 +527,27 @@ export default function StoresPage() {
                        onOpenChange={(o) => { if (!o) setAdding(false); }}
                        onAdded={() => { setAdding(false); refresh(); }} />
       )}
+      {scanning && (
+        <ScanItemDialog code={code} items={all} mayLink={mayCorrect}
+                        title={scanning === "receipt" ? "Receive - scan the item" : "Issue - scan the item"}
+                        onPick={(item) => { setMoving({ item, kind: scanning, scanned: true }); setScanning(null); }}
+                        onLinked={refresh} onClose={() => setScanning(null)} />
+      )}
+      {barcoding && all.some((i) => i.id === barcoding) && (
+        <BarcodesDialog code={code} item={all.find((i) => i.id === barcoding)!}
+                        onChanged={refresh} onClose={() => setBarcoding(null)} />
+      )}
       {moving && (
-        <MoveDialog code={code} item={moving.item} kind={moving.kind}
+        <MoveDialog code={code} item={moving.item} kind={moving.kind} focusQuantity={moving.scanned}
                     stores={stores} inUse={moving.item.crockery ? places.filter((p) => inUseIds.has(p.id)) : []}
                     people={q.data?.people ?? []}
                     startStoreId={picked?.id ?? null}
                     outlets={q.data?.outlets ?? []} open
                     onOpenChange={(o) => { if (!o) setMoving(null); }}
-                    onDone={() => { setMoving(null); refresh(); }} />
+                    onDone={() => {
+                      if (moving.scanned && (moving.kind === "receipt" || moving.kind === "issue")) setScanning(moving.kind);
+                      setMoving(null); refresh();
+                    }} />
       )}
       {transferring && (
         <TransferDialog code={code} item={transferring}
@@ -615,7 +646,7 @@ export function StorePicker({ places, inUseIds, value, onChange }: {
 /* ── One thing on the shelf ───────────────────────────────────────── */
 
 function ItemRow({
-  item, stores, picked, onHand, value, mayChange, mayCorrect, onMove, onTransfer, onHistory, onLevels,
+  item, stores, picked, onHand, value, mayChange, mayCorrect, onMove, onTransfer, onHistory, onLevels, onBarcodes,
 }: {
   item: StockItem;
   stores: StoreSummary[];
@@ -628,8 +659,10 @@ function ItemRow({
   onTransfer: () => void;
   onHistory: () => void;
   onLevels: () => void;
+  onBarcodes: () => void;
 }) {
   const empty = onHand === null || onHand <= 0;
+  const codes = item.barcodes ?? [];
   const neverMoved = item.movements === 0;
   const openStores = stores.filter((s) => s.isActive);
   const low = picked ? item.lowIn.includes(picked.id) : item.low;
@@ -676,6 +709,7 @@ function ItemRow({
                 ? ` · last moved ${dateShort(item.lastMovement)}`
                 : " · never moved"}
               {lastCounted ? ` · counted ${dateShort(lastCounted)}` : ""}
+              {codes.length === 1 ? ` · barcode ${codes[0]!.code}` : codes.length > 1 ? ` · ${codes.length} barcodes` : ""}
             </p>
           </div>
 
@@ -772,6 +806,11 @@ function ItemRow({
                   {mayCorrect && (
                     <MenuItem icon={Bell} onSelect={onLevels}>
                       {item.cylinder ? "Set levels and deposit" : "Set levels"}
+                    </MenuItem>
+                  )}
+                  {mayCorrect && (
+                    <MenuItem icon={ScanBarcode} onSelect={onBarcodes}>
+                      Barcodes
                     </MenuItem>
                   )}
                   <MenuSeparator />
@@ -1005,8 +1044,10 @@ const suppliersTyped = new Set<string>();
 /** For tests: forget the last delivery. */
 export function forgetLastDelivery() { lastDelivery = null; suppliersTyped.clear(); }
 
-export function MoveDialog({ code, item, kind, stores, inUse = [], people = [], startStoreId, outlets, open, onOpenChange, onDone }: {
+export function MoveDialog({ code, item, kind, stores, inUse = [], people = [], startStoreId, outlets, open, onOpenChange, onDone, focusQuantity }: {
   code: string; item: StockItem; kind: StockKind;
+  /** Opened by a scan (305): the cursor starts on how many. */
+  focusQuantity?: boolean;
   stores: StoreSummary[];
   /** Where a crockery item is in use: it breaks and is counted there too. */
   inUse?: StoreSummary[];
@@ -1187,7 +1228,7 @@ export function MoveDialog({ code, item, kind, stores, inUse = [], people = [], 
                    ? `The book says ${here} ${item.unit} in ${store.name}. Count what is there; the difference is recorded.`
                    : undefined}>
             {(f) => (
-              <Input {...fieldProps(f)} value={qty} inputMode="decimal"
+              <Input {...fieldProps(f)} value={qty} inputMode="decimal" autoFocus={focusQuantity}
                      onChange={(e) => setQty(e.target.value)} />
             )}
           </Field>
@@ -1761,9 +1802,9 @@ const sheetFor = (items: StockItem[], storeId: string, crockeryOnly = false): Sh
    sheet opens; if a line's book has moved by the save, the server refuses the
    whole save and names it, and this sheet takes the new book for those lines
    and clears their counts, so only they are counted again. */
-function CountSheet({ code, stores, inUseIds, items, startStoreId, reload, onDone }: {
+function CountSheet({ code, stores, inUseIds, items, startStoreId, reload, onLinked, onDone }: {
   code: string; stores: StoreSummary[]; inUseIds: Set<string>; items: StockItem[]; startStoreId: string | null;
-  reload: () => Promise<StockItem[]>; onDone: (saved: boolean) => void;
+  reload: () => Promise<StockItem[]>; onLinked: () => void; onDone: (saved: boolean) => void;
 }) {
   const { property } = useDocumentIdentity();
   const [storeId, setStoreId] = useState(() => startingStore(stores, startStoreId));
@@ -1776,6 +1817,26 @@ function CountSheet({ code, stores, inUseIds, items, startStoreId, reload, onDon
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const store = stores.find((s) => s.id === storeId) ?? null;
+
+  /* A SCAN (305) puts the cursor on that item's count; Enter there comes back
+     to the scan for the next one. A code no item has asks which item it is. */
+  const [scan, setScan] = useState("");
+  const [unknownCode, setUnknownCode] = useState<string | null>(null);
+  const focusLine = (item: StockItem) => {
+    const box = document.getElementById(`count-${item.id}`);
+    if (box) box.focus();
+    else toast.error(`${item.name} is not on this sheet`, store ? `It is not counted in ${store.name}.` : undefined);
+  };
+  const scanned = () => {
+    const c = scan.trim();
+    if (!c) return;
+    setScan("");
+    const hit = itemByBarcode(items, c);
+    if (hit) focusLine(hit); else setUnknownCode(c);
+  };
+  const backToScan = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") { e.preventDefault(); document.getElementById("count-scan")?.focus(); }
+  };
 
   /* What was counted, in the item's unit: a drink's full bottles and the open
      one's ml make one figure, to the thousandth of a bottle. */
@@ -1855,8 +1916,18 @@ function CountSheet({ code, stores, inUseIds, items, startStoreId, reload, onDon
                         onChange={(e) => pickStore(e.target.value)}>
             {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </NativeSelect>
+          <label htmlFor="count-scan" className="text-sm font-medium text-grey-700 sm:ml-3">Scan</label>
+          <Input id="count-scan" className="w-auto min-w-52" value={scan} autoFocus autoComplete="off"
+                 placeholder="Barcode"
+                 onChange={(e) => setScan(e.target.value)}
+                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); scanned(); } }} />
         </div>
       </div>
+      {unknownCode && (
+        <ScanItemDialog code={code} items={items} mayLink unknown={unknownCode} title="Count - which item?"
+                        onPick={(item) => { setUnknownCode(null); setTimeout(() => focusLine(item)); }}
+                        onLinked={onLinked} onClose={() => setUnknownCode(null)} />
+      )}
 
       <h2 className="hidden print:block mb-3 text-lg font-semibold text-ink-900">
         {property ? `${property} - ` : ""}Count of {store?.name}
@@ -1880,6 +1951,7 @@ function CountSheet({ code, stores, inUseIds, items, startStoreId, reload, onDon
                   </p>
                 </div>
                 <Input className="w-28 shrink-0 print:hidden tabular" inputMode="decimal"
+                       id={l.empty ? undefined : `count-${l.itemId}`} onKeyDown={backToScan}
                        aria-label={`Counted, ${l.name}, in ${l.unit}`}
                        placeholder={l.sizeMl ? "Full" : undefined}
                        invalid={n !== null && (!Number.isFinite(n) || n < 0)}

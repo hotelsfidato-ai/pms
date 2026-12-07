@@ -616,3 +616,41 @@ begin
   perform test.ok('expiry warning', 'the app may set it',
     has_column_privilege('pms_app', 'hotels', 'expiry_warn_days', 'UPDATE'));
 end $$;
+
+
+-- =============================================================================
+-- BARCODES ON STORE ITEMS (305, the owner, 6 December)
+-- =============================================================================
+-- One code names one item at a property; another property may use the same
+-- code. Digits and letters only, as the scanner reads them. The server's side
+-- (who may, the list) is api/test/modules/stores/barcodes.test.ts.
+-- =============================================================================
+do $$
+declare h uuid; other uuid; rice uuid; dal uuid; theirs uuid;
+begin
+  h     := app.provision_property_unchecked('PBC', 'Barcode Test', 'Nowhere');
+  other := app.provision_property_unchecked('PBD', 'Barcode Other', 'Nowhere');
+  insert into stock_items (hotel_id, name, unit) values (h, 'Rice', 'kg') returning id into rice;
+  insert into stock_items (hotel_id, name, unit) values (h, 'Dal', 'kg') returning id into dal;
+  insert into stock_items (hotel_id, name, unit) values (other, 'Rice', 'kg') returning id into theirs;
+
+  insert into stock_item_barcodes (hotel_id, item_id, code) values (h, rice, '8901234567890');
+  perform test.raises('store barcodes', 'one code names one item at a property',
+    format($q$insert into stock_item_barcodes (hotel_id, item_id, code) values (%L, %L, '8901234567890')$q$, h, dal),
+    '23505');
+  insert into stock_item_barcodes (hotel_id, item_id, code) values (other, theirs, '8901234567890');
+  perform test.ok('store barcodes', 'another property may use the same code',
+    (select count(*) from stock_item_barcodes where code = '8901234567890') = 2);
+  perform test.raises('store barcodes', 'a code cannot point at another property''s item',
+    format($q$insert into stock_item_barcodes (hotel_id, item_id, code) values (%L, %L, 'X1')$q$, h, theirs),
+    '23503');
+  perform test.raises('store barcodes', 'digits and letters only',
+    format($q$insert into stock_item_barcodes (hotel_id, item_id, code) values (%L, %L, '12 34')$q$, h, dal),
+    '23514');
+  perform test.ok('store barcodes', 'the app adds and takes off, never edits',
+    has_table_privilege('pms_app', 'stock_item_barcodes', 'INSERT')
+    and has_table_privilege('pms_app', 'stock_item_barcodes', 'DELETE')
+    and not has_table_privilege('pms_app', 'stock_item_barcodes', 'UPDATE'));
+  perform test.ok('store barcodes', 'a test hotel copies them with its items',
+    exists (select 1 from app.test_hotel_classes() c where c.table_name = 'stock_item_barcodes' and c.class = 'setup'));
+end $$;
