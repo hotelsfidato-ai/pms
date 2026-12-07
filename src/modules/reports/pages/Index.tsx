@@ -136,6 +136,12 @@ const GROUPS: Group[] = [
         description: "Bookings that never arrived on a day. It prints even when nobody did.",
       },
       {
+        title: "Day use",
+        icon: CalendarDays,
+        path: "/reports/day-use",
+        description: "Every day use over any days: the hours booked, the real in and out, the hours stayed and the price.",
+      },
+      {
         title: "Guest ledger",
         icon: ReceiptText,
         path: "/reports/guest-ledger",

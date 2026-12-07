@@ -22,6 +22,8 @@ export default function VoidsPage() {
 }
 export const NcBillsPage = () => <WindowReport report="nc-bills" title="NC bills" what="the NC bills" />;
 export const ItemSalesPage = () => <WindowReport report="item-sales" title="Item sales" what="the item sales" />;
+/* Every day use with its hours (the owner's D7-1): the same From-To. */
+export const DayUsePage = () => <WindowReport report="day-use" title="Day use" what="the day use report" />;
 
 /** A report over From-To; it opens on the month so far unless `start` says otherwise. */
 export function WindowReport({ report, title, what, start = monthOf(BUSINESS_DATE).from }: {

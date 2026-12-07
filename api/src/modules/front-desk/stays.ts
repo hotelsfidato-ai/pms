@@ -87,6 +87,12 @@ interface StayRow {
   btc_type: string | null;
   btc_company_id: string | null;
   btc_company: string | null;
+  /** A day use's hours (301, D7-1): booked HH:MM, and the real check-in and
+      check-out from the audit trail. Null on any other stay, and when unknown. */
+  booked_from: string | null;
+  booked_to: string | null;
+  in_at: string | null;
+  out_at: string | null;
 }
 
 const SELECT = `
@@ -140,7 +146,22 @@ const SELECT = `
          /* How to reach the guest, for the stay panel's header. The
             booking form has captured these since it was written and no
             screen that shows a stay ever asked for them. */
-         gu.phone, gu.email::text as email, gu.nationality
+         gu.phone, gu.email::text as email, gu.nationality,
+         /* A DAY USE'S HOURS (301, the owner's D7-1): booked, and the real
+            in and out from the audit trail, as the registration card reads
+            them. Asked of a day use only, so no other booking pays for it. */
+         case when r.is_day_use then to_char(r.expected_arrival, 'HH24:MI') end as booked_from,
+         case when r.is_day_use then to_char(r.expected_departure, 'HH24:MI') end as booked_to,
+         case when r.is_day_use then (
+           select to_char(a.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') from audit_log a
+            where a.table_name = 'reservations' and a.row_id = r.id::text
+              and a.after->>'status' = 'checked_in' and a.before->>'status' is distinct from 'checked_in'
+            order by a.at desc limit 1) end as in_at,
+         case when r.is_day_use then (
+           select to_char(a.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') from audit_log a
+            where a.table_name = 'reservations' and a.row_id = r.id::text
+              and a.after->>'status' = 'checked_out' and a.before->>'status' is distinct from 'checked_out'
+            order by a.at desc limit 1) end as out_at
     from reservations r
     join guests gu     on gu.id = r.guest_id
     join room_types rt on rt.id = r.room_type_id
@@ -223,6 +244,10 @@ function toStay(row: StayRow, hotelCode: string, businessDate: string) {
     children: row.children,
     status,
     isDayUse: row.is_day_use,
+    /* Its hours (301): present on a day use only. */
+    ...(row.is_day_use
+      ? { dayUse: { from: row.booked_from, to: row.booked_to, inAt: row.in_at, outAt: row.out_at } }
+      : {}),
     /* Read from the column, not inferred from the price.
        Migration 020 (D1) added `is_complimentary` precisely so this
        would stop guessing — and this line kept guessing for a turn

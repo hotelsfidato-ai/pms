@@ -23,6 +23,7 @@ import { ncBillsReport } from "./builders/ncBills.ts";
 import { itemSalesReport } from "./builders/itemSales.ts";
 import { pettyCashReport } from "./builders/pettyCash.ts";
 import { cashReconciliationReport } from "./builders/cashReconciliation.ts";
+import { dayUseReport } from "./builders/dayUse.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    buildReport — the one door to every report's figures
@@ -90,6 +91,8 @@ const BUILDERS: Partial<Record<ReportKey, Builder>> = {
   "gstr-1": (c, h, p) => gstr1Report(c, h, month(p)),
   "input-tax-credit": (c, h, p) => inputTaxCreditReport(c, h, month(p)),
   "gst-advances": (c, h, p) => gstAdvancesReport(c, h, month(p)),
+  /* Every day use over a window, with its hours (D7-1). */
+  "day-use": (c, h, p) => dayUseReport(c, h, from(p), p.asOn),
 };
 
 /* ── What each report is of (D27-383 item 5: emailing one) ──────────
@@ -134,6 +137,7 @@ export const ABOUT: Readonly<Record<ReportKey, { title: string; span: Span; pick
   "gstr-1": { title: "GSTR-1", span: "month" },
   "input-tax-credit": { title: "Input tax credit", span: "month" },
   "gst-advances": { title: "GST on advances", span: "month" },
+  "day-use": { title: "Day use", span: "window" },
 };
 
 /** The first and last day a report's question covers, as its builder above reads it. */

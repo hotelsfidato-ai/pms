@@ -8,7 +8,7 @@
 
   <!-- A11.1 -->
   <h2 id="a11-1"><span class="n">A11.1</span>Finding a report</h2>
-  <p>Reports is a place of its own since 2 December (A0.4): <span class="ui">Reports</span> in the top bar. Its menu has <span class="ui">All reports</span> (<code>/reports</code>) at the top, then every report you may open in groups: <span class="ui">Front office</span> (Manager report, Night audit report, No show), <span class="ui">Statistics</span> (the monthly occupancy and statistics, the yearly statistics), <span class="ui">Money</span> (the ledgers, what is owed, the cashier and petty cash, the supplier reports, Accounting export), <span class="ui">Tax</span> (Lodging tax, GST sales register, GSTR-1, Input tax credit, GST on advances, Form III register), <span class="ui">Restaurant</span> (Voids, NC bills, Item sales, the bar's) and <span class="ui">Store and equipment</span>. The <span class="ui">Find a report</span> box at the top of the menu keeps only the reports whose name has what you type. <span class="ui">Night audit</span>, the screen that runs the audit (A7), is the Front office's last group. Anybody with a shortened menu, reception for one, has no Reports place: their reports are one search away with <span class="ui">Find a screen</span> (Ctrl K, A0.6).</p>
+  <p>Reports is a place of its own since 2 December (A0.4): <span class="ui">Reports</span> in the top bar. Its menu has <span class="ui">All reports</span> (<code>/reports</code>) at the top, then every report you may open in groups: <span class="ui">Front office</span> (Manager report, Night audit report, No show, Day use), <span class="ui">Statistics</span> (the monthly occupancy and statistics, the yearly statistics), <span class="ui">Money</span> (the ledgers, what is owed, the cashier and petty cash, the supplier reports, Accounting export), <span class="ui">Tax</span> (Lodging tax, GST sales register, GSTR-1, Input tax credit, GST on advances, Form III register), <span class="ui">Restaurant</span> (Voids, NC bills, Item sales, the bar's) and <span class="ui">Store and equipment</span>. The <span class="ui">Find a report</span> box at the top of the menu keeps only the reports whose name has what you type. <span class="ui">Night audit</span>, the screen that runs the audit (A7), is the Front office's last group. Anybody with a shortened menu, reception for one, has no Reports place: their reports are one search away with <span class="ui">Find a screen</span> (Ctrl K, A0.6).</p>
 
   <figure class="shot" id="fig-A11-01">
     <img src="img/A11-01.png" alt="All reports: the Reports place's menu with its groups, Find a report, the group The day with its report cards, a star and Open">
@@ -29,7 +29,7 @@
     <thead><tr><th style="width:20%">Group</th><th style="width:36%">Reports</th><th>Who opens them</th></tr></thead>
     <tbody>
       <tr><td>The day</td><td>Manager report, Night audit report, Monthly occupancy, Voids, NC bills, Item sales, Monthly statistics, Yearly statistics (A11.3 to A11.5)</td><td>Owner, Admin, General Manager, Hotel Manager, Revenue Manager, Reception, Accountant, Viewer</td></tr>
-      <tr><td>Money owed</td><td>City ledger, No show, Guest ledger, Cashier shift, Supplier dues, Petty cash, Cash reconciliation (A11.6)</td><td>The same, except that the Revenue Manager does not open City ledger, Guest ledger, Cashier shift or Petty cash; Supplier dues only the Owner, Admin, General Manager and Accountant; Cash reconciliation only those who open Cash deposits - the Owner, Admin, General Manager, Accountant and Viewer</td></tr>
+      <tr><td>Money owed</td><td>City ledger, No show, Day use, Guest ledger, Cashier shift, Supplier dues, Petty cash, Cash reconciliation (A11.6)</td><td>The same, except that the Revenue Manager does not open City ledger, Guest ledger, Cashier shift or Petty cash; Supplier dues only the Owner, Admin, General Manager and Accountant; Cash reconciliation only those who open Cash deposits - the Owner, Admin, General Manager, Accountant and Viewer</td></tr>
       <tr><td>Statutory</td><td>Lodging tax, GST sales register, Form III register (A11.7)</td><td>The same as The day; the Form III register only for the Owner, Admin, General Manager, Hotel Manager and Reception</td></tr>
       <tr><td>Store and equipment</td><td>Closing stock, Stock movement by day, Consumption, Wastage and breakage, Count differences, Dead stock, Days of cover, Supplier spend, Equipment report, Bar stock, FLR-1A/2A/3A register, FLR-3 register (A11.9)</td><td>Owner, Admin, General Manager, Hotel Manager, Inventory Manager, Accountant, Viewer</td></tr>
     </tbody>
@@ -189,7 +189,7 @@
       <tr><td>The 1st of the month to the business date</td><td>Guest ledger, GST sales register, Form III register, Stock movement by day, Consumption, Wastage and breakage, Count differences, Supplier spend, Supplier dues (owed on the business date; paid in the month so far)</td></tr>
       <tr><td>The whole month</td><td>Monthly occupancy, Monthly statistics, Lodging tax</td></tr>
       <tr><td>The calendar year, January to December</td><td>Yearly statistics</td></tr>
-      <tr><td>Any days you choose</td><td>Voids, NC bills and Item sales (A11.4), Bar stock (A11.9), Accounting export (A11.8); Petty cash and Cash reconciliation, which open on the 1st of the month to the business date (A11.6)</td></tr>
+      <tr><td>Any days you choose</td><td>Voids, NC bills and Item sales (A11.4), Day use (A11.6), Bar stock (A11.9), Accounting export (A11.8); Petty cash and Cash reconciliation, which open on the 1st of the month to the business date (A11.6)</td></tr>
     </tbody>
   </table>
 
@@ -503,6 +503,15 @@
 
   <h3>No show</h3>
   <p><span class="ui">No show</span> (<code>/reports/no-show</code>) lists the bookings marked no-show that were due to arrive on the business date: booking, guest, room type, arrival, departure, pax, source and rate. On a day when everybody came, it still prints and says <span class="msg">“Nobody failed to arrive on this day.”</span> (Figure A11-22).</p>
+
+  <h3>Day use</h3>
+  <p><span class="ui">Day use</span> (<code>/reports/day-use</code>) lists every day use for the days you choose: <b>Date</b>, <b>Room</b>, <b>Guest</b>, <b>Source</b>, <b>Booked</b> (the hours on the booking, for example <span class="msg">“11:00–17:00”</span>), <b>In</b> and <b>Out</b> (the check-in and check-out), <b>Hours stayed</b> and <b>Amount</b>, the day's price before tax. The last line counts the day uses and adds the hours and the amounts. It opens on the month so far; change <span class="ui">From</span> and <span class="ui">To</span> to look at other days. Like every report it prints, and downloads as a PDF, Excel or CSV.</p>
+  <ul>
+    <li>A day use cancelled, voided or never come is not on it.</li>
+    <li>A day use not yet checked in, or still in, has no hours stayed: “-”, and it is not in the hours' total.</li>
+    <li>A day use booked before 7 December 2026 has no booked hours: “-”. A complimentary one's amount is 0; one with no price is “-”.</li>
+    <li>The people who can open it are those who open No show (A11.1).</li>
+  </ul>
 
   <h3>Guest ledger</h3>
   <p><span class="ui">Guest ledger</span> (<code>/reports/guest-ledger</code>) is every guest's bill that moved from the 1st of the month to the business date: <b>Opening</b>, <b>Charges</b>, <b>Received</b>, <b>Closing</b>.</p>

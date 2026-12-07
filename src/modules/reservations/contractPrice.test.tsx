@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import * as apiModule from "@/lib/api";
 import { startSignedIn } from "@/test/app";
+import { useSession } from "@/lib/session";
 import BookingPage from "@/modules/reservations/pages/BookingPage";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -112,6 +113,9 @@ describe("the company's contract prices the booking", () => {
      company named the contract is not asked for it either, and the typed
      price stands. */
   it("never prices a day use: the contract and the tariff are not asked", async () => {
+    /* Where the hotel offers day use (D7-1, 301). */
+    useSession.setState((s) => ({ hotels: s.hotels.map((h) =>
+      ({ ...h, deskRules: { ...h.deskRules, dayUseOn: true } as never })) }));
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
@@ -122,10 +126,9 @@ describe("the company's contract prices the booking", () => {
     await nameTheCompany();
     await screen.findByText(/₹2,500\.00 a night/);
 
-    const arrival = (screen.getByLabelText(/^Arrival/, { selector: "input" }) as HTMLInputElement).value;
     asked.length = 0;
-    fireEvent.change(screen.getByLabelText(/^Departure/, { selector: "input" }), { target: { value: arrival } });
-    await screen.findByText(/^Day use - in and out on /);
+    fireEvent.click(screen.getByRole("tab", { name: "Day use" }));
+    await screen.findByText(/^In and out the same day\./);
     fireEvent.change(screen.getByLabelText(/^Rate/, { selector: "input" }), { target: { value: "1500" } });
     await screen.findByText(/₹1,500\.00 for the day/);
     expect(document.querySelector("[data-contract-line]")).toBeNull();

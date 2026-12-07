@@ -50,6 +50,7 @@ interface HotelRow {
   pos_round_off: "off" | "manual" | "automatic";
   kpi_day_use_half: boolean;
   kpi_comp_as_sold: boolean;
+  day_use_on: boolean;
   invoice_at_checkout: string;
   invoice_copies: number;
   gm_may_undo_check_in: boolean;
@@ -106,6 +107,8 @@ hotels.get("/", async (c) => {
               default_guarantee, default_bill_to, required_booking_fields,
               hk_dirty_after_move, hk_dirty_after_unblock, hk_stayover_dirty_at_audit,
               id_types_off, status_colours, pos_round_off, kpi_day_use_half, kpi_comp_as_sold,
+              /* Day use bookings (301, D7-1). */
+              day_use_on,
               /* The tax invoice at check-out (229, D27-344). */
               invoice_at_checkout, invoice_copies,
               /* D27-397: the GM may undo a check-in (262). */
@@ -162,6 +165,7 @@ hotels.get("/", async (c) => {
           posRoundOff: h.pos_round_off,
           kpiDayUseHalf: h.kpi_day_use_half,
           kpiCompAsSold: h.kpi_comp_as_sold,
+          dayUseOn: h.day_use_on,
           invoiceAtCheckout: h.invoice_at_checkout,
           invoiceCopies: h.invoice_copies,
           gmMayUndoCheckIn: h.gm_may_undo_check_in,

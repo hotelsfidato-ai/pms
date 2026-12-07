@@ -386,6 +386,14 @@ export default function BookingPage() {
   /* A DAY USE (the owner's D27-227, D27-229): out the day it comes. Its price
      is typed on every booking - the night's tariff is never asked for it. */
   const dayUse = !!from && from === to;
+  /* THE HOTEL'S OPTION (the owner's D7-1, 301): off, no day use is offered;
+     on, it is booked from an hour to an hour - the expected check-in and
+     check-out, required. The server refuses either way. */
+  const dayUseOn = rules?.dayUseOn === true;
+  const hoursProblem = !dayUse ? null
+    : !expected || !expectedOut ? "Type the day use's hours, from and to."
+    : expectedOut <= expected ? `The day use ends after it starts: ${expectedOut} is not after ${expected}.`
+    : null;
 
   /* ── The discount in force ─────────────────────────────────────── */
   const promotion = (promotions.data ?? []).find((p) => p.id === promotionId) ?? null;
@@ -533,6 +541,8 @@ export default function BookingPage() {
       : []),
     !bookingSourceId ? "Choose the booking source." : null,
     lines.length === 0 ? "Add a room." : null,
+    dayUse && !dayUseOn ? "Day use is off at this hotel: the departure is after the arrival." : null,
+    hoursProblem,
     dayUse && lines.some((l) => !l.comp && !(Number(l.rate) > 0)) ? "Type the day-use price." : null,
     discountProblem,
     billTo === "company" && !companyId ? "Choose the company." : null,
@@ -852,8 +862,19 @@ export default function BookingPage() {
               }
             />
             <CardBody className="space-y-4">
+              {/* D7-1: offered only where the hotel switched day use on. */}
+              {dayUseOn && (
+                <Field label="Booked for">
+                  {() => (
+                    <Segmented value={dayUse ? "day" : "nights"}
+                      onChange={(v) => { if (from) setTo(v === "day" ? from : addDays(from, 1)); }}
+                      options={[{ value: "nights", label: "Nights" }, { value: "day", label: "Day use" }]} />
+                  )}
+                </Field>
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Arrival">
+                <Field label={dayUse ? "Date" : "Arrival"}
+                  {...(dayUse ? { hint: "In and out the same day. Type the day's price; it is charged at check-in." } : {})}>
                   {(f) => (
                     <Input {...fieldProps(f)} type="date" value={from}
                       onChange={(e) => {
@@ -866,16 +887,32 @@ export default function BookingPage() {
                       className="h-12 text-base" />
                   )}
                 </Field>
-                <Field label="Departure"
-                  hint={dayUse
-                    ? `Day use - in and out on ${dateShort(from)}. Type the day's price; it is charged at check-in.`
-                    : nights > 0 ? `${nights} ${nights === 1 ? "night" : "nights"}`
-                    : "The night of departure is not charged."}>
-                  {(f) => (
-                    <Input {...fieldProps(f)} type="date" value={to} min={from}
-                      onChange={(e) => setTo(e.target.value)} className="h-12 text-base" />
-                  )}
-                </Field>
+                {dayUse ? (
+                  <div className="grid grid-cols-2 gap-3" data-day-use-hours>
+                    <Field label="From" required error={tried ? hoursProblem ?? undefined : undefined}>
+                      {(f) => (
+                        <Input {...fieldProps(f)} type="time" value={expected}
+                          onChange={(e) => setExpected(e.target.value)} className="h-12 text-base" />
+                      )}
+                    </Field>
+                    <Field label="To" required>
+                      {(f) => (
+                        <Input {...fieldProps(f)} type="time" value={expectedOut}
+                          onChange={(e) => setExpectedOut(e.target.value)} className="h-12 text-base" />
+                      )}
+                    </Field>
+                  </div>
+                ) : (
+                  <Field label="Departure"
+                    hint={nights > 0 ? `${nights} ${nights === 1 ? "night" : "nights"}`
+                      : "The night of departure is not charged."}>
+                    {(f) => (
+                      <Input {...fieldProps(f)} type="date" value={to}
+                        min={from ? addDays(from, 1) : undefined}
+                        onChange={(e) => setTo(e.target.value)} className="h-12 text-base" />
+                    )}
+                  </Field>
+                )}
               </div>
               <Field label="Booking source" required error={said("source")}
                 hint="How it reached us. It cannot be filled in later.">
@@ -1132,7 +1169,8 @@ export default function BookingPage() {
                   ]} />
               )}
             </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
+            {/* A day use's hours are these two, asked as From and To above (D7-1). */}
+            {!dayUse && <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Expected check-in" required={isRequired("expectedArrival")} error={said("expectedArrival")}
                 hint={`If they said. The hotel's check-in is ${hotel?.checkInTime ?? "-"}.`}>
                 {(f) => (
@@ -1147,7 +1185,7 @@ export default function BookingPage() {
                     onChange={(e) => setExpectedOut(e.target.value)} className="h-12 text-base" />
                 )}
               </Field>
-            </div>
+            </div>}
             <div className="grid gap-3 sm:grid-cols-2">
               {/* D27-392: a company guest's only, starting on that company; the
                   list is Companies and agents, then the names on past bookings. */}

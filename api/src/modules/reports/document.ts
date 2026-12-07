@@ -123,7 +123,9 @@ export type ReportKey =
   /* Money owed by age, a statement of account, commission owed (D27-383 items 2, 3). */
   | "dues-by-age" | "company-statement" | "commission"
   /* GSTR-1, input tax credit, GST on advances (D27-383 item 4). */
-  | "gstr-1" | "input-tax-credit" | "gst-advances";
+  | "gstr-1" | "input-tax-credit" | "gst-advances"
+  /* Every day use, its hours and its price (the owner's D7-1, 301). */
+  | "day-use";
 
 export const REPORT_KEYS: readonly ReportKey[] = [
   "night-audit",
@@ -160,6 +162,7 @@ export const REPORT_KEYS: readonly ReportKey[] = [
   "gstr-1",
   "input-tax-credit",
   "gst-advances",
+  "day-use",
 ];
 
 /** The Store and equipment reports (phase 3A): read by D27-240's readers,

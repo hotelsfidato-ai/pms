@@ -57,6 +57,9 @@ export interface Stay {
   children: number;
   status: StayStatus;
   isDayUse: boolean;
+  /** A day use's hours (301, D7-1): booked "HH:MM", and the real check-in
+      and check-out (ISO). Each null when unknown; absent on any other stay. */
+  dayUse?: { from: string | null; to: string | null; inAt: string | null; outAt: string | null };
   isComplimentary: boolean;
   /** Per night, before discount. NULL when the room type has no rate
       set — shown as a dash, never ₹0 (defect 246). */

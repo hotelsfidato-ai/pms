@@ -170,18 +170,114 @@ describe("D27-225 · a day-use stay is charged its day at check-in", () => {
 /* THE OWNER'S D27-227, D27-229 (1 October): New booking makes a day use; its
    price is typed on every booking - never the night's tariff, never a zero -
    and a day use can be amended, keeping its price. */
+const book = async (lines: object[], hours: object = { expectedArrival: "11:00", expectedDeparture: "17:00" }) => {
+  const [d] = await sql<{ source: string; type: string }>(
+    `select app.walk_in_source()::text as source,
+            (select id::text from room_types where hotel_id = $1 and code = 'STD') as type`,
+    [hotelId]);
+  return call("/bookings", "POST", {
+    guestName: "Day use guest", checkIn: "2026-08-27", checkOut: "2026-08-27",
+    bookingSourceId: d!.source, ...hours,
+    lines: lines.map((l) => ({ roomTypeId: d!.type, mealPlan: "EP", adults: 1, rooms: 1, ...l })),
+  });
+};
+const reasonOf = async (res: Response) => ((await res.json()) as { reason: string }).reason;
+const dayUseOn = (on: boolean) => sql("update hotels set day_use_on = $2 where id = $1", [hotelId, on]);
+
+/* THE OWNER'S D7-1 (7 December, 301): day use is the hotel's option, off
+   unless switched on, and booked from an hour to an hour. Refused by the
+   server, not only hidden on the screen. */
+describe("D7-1 · day use is the hotel's option, booked with its hours", () => {
+  it("is refused while the hotel has not switched it on", async () => {
+    await dayUseOn(false);
+    const res = await book([{ agreedRate: 1500 }]);
+    expect(res.status).toBe(409);
+    expect(await reasonOf(res)).toBe("Day use is off at this hotel. Settings > Front desk switches it on.");
+  });
+
+  it("is refused without both hours, or with the second not after the first", async () => {
+    await dayUseOn(true);
+    for (const [hours, reason] of [
+      [{}, "A day use is booked from an hour to an hour: give both."],
+      [{ expectedArrival: "11:00" }, "A day use is booked from an hour to an hour: give both."],
+      [{ expectedArrival: "17:00", expectedDeparture: "11:00" }, "A day use ends after it starts: 11:00 is not after 17:00."],
+      [{ expectedArrival: "11:00", expectedDeparture: "11:00" }, "A day use ends after it starts: 11:00 is not after 11:00."],
+      [{ expectedArrival: "9:00", expectedDeparture: "17:00" }, "An hour is written 24-hour, like 11:00 or 17:30."],
+    ] as const) {
+      const res = await book([{ agreedRate: 1500 }], hours);
+      expect(res.status, JSON.stringify(hours)).toBe(409);
+      expect(await reasonOf(res)).toBe(reason);
+    }
+  });
+
+  it("keeps its hours, and the database holds the order too", async () => {
+    const res = await book([{ agreedRate: 1500 }], { expectedArrival: "10:30", expectedDeparture: "16:00" });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const id = ((await res.json()) as { bookings: Array<{ id: string }> }).bookings[0]!.id;
+    const [r] = await sql<{ f: string; t: string }>(
+      "select expected_arrival::text as f, expected_departure::text as t from reservations where id = $1", [id]);
+    expect(r).toEqual({ f: "10:30:00", t: "16:00:00" });
+    await expect(sql("update reservations set expected_departure = '09:00' where id = $1", [id]))
+      .rejects.toThrow(/reservations_day_use_hours/);
+  });
+
+  it("the switch is saved on Settings > Front desk and read with the hotel", async () => {
+    expect((await call("/desk-settings", "PATCH", { dayUseOn: false })).status).toBe(200);
+    expect((await sql<{ on: boolean }>("select day_use_on as on from hotels where id = $1", [hotelId]))[0]!.on).toBe(false);
+    expect((await call("/desk-settings", "PATCH", { dayUseOn: "yes" })).status).toBe(409);
+    expect((await call("/desk-settings", "PATCH", { dayUseOn: true })).status).toBe(200);
+    const hotels = (await (await app.request("/api/hotels", { headers: { "x-dev-staff-id": "dev-owner" } })).json()) as
+      { hotels: Array<{ code: string; deskRules: { dayUseOn: boolean } }> };
+    expect(hotels.hotels.find((h) => h.code === CODE)?.deskRules.dayUseOn).toBe(true);
+  });
+});
+
+describe("D7-1 · a day use's hours on the stay, and the Day use report", () => {
+  let id = "";
+  it("shows the booked hours, then the real in and out", async () => {
+    await dayUseOn(true);
+    const res = await book([{ agreedRate: 1200 }], { expectedArrival: "11:00", expectedDeparture: "17:00" });
+    expect(res.status, await res.clone().text()).toBe(200);
+    id = ((await res.json()) as { bookings: Array<{ id: string }> }).bookings[0]!.id;
+    const before = (await (await call(`/stays/${id}`)).json()) as { dayUse: unknown };
+    expect(before.dayUse).toEqual({ from: "11:00", to: "17:00", inAt: null, outAt: null });
+    /* The trail's check-in at 11:05 and check-out at 16:45 (UTC), as the
+       desk's routes write them. */
+    await sql(
+      `insert into audit_log (hotel_id, table_name, row_id, action, before, after, at)
+       values ($1, 'reservations', $2, 'update', '{"status":"confirmed"}', '{"status":"checked_in"}', '2026-08-27T11:05:00Z'),
+              ($1, 'reservations', $2, 'update', '{"status":"checked_in"}', '{"status":"checked_out"}', '2026-08-27T16:45:00Z')`,
+      [hotelId, id]);
+    const after = (await (await call(`/stays/${id}`)).json()) as { dayUse: unknown };
+    expect(after.dayUse).toEqual({
+      from: "11:00", to: "17:00", inAt: "2026-08-27T11:05:00Z", outAt: "2026-08-27T16:45:00Z" });
+  });
+
+  it("an ordinary stay carries no hours", async () => {
+    const night = await booking(`${CODE}-NIGHT`, "2026-08-28");
+    expect(((await (await call(`/stays/${night}`)).json()) as { dayUse?: unknown }).dayUse).toBeUndefined();
+  });
+
+  it("the report: every day use, its hours stayed and its price, with the totals", async () => {
+    const res = await call("/reports/day-use?from=2026-08-27&asOn=2026-08-27");
+    expect(res.status, await res.clone().text()).toBe(200);
+    const doc = (await res.json()) as { sections: Array<{ rows: Array<{ kind: string; cells: Record<string, unknown> }> }> };
+    const rows = doc.sections[0]!.rows;
+    const mine = rows.find((r) => r.kind === "row" && r.cells["in"] === "2026-08-27T11:05:00Z")!;
+    expect(mine.cells).toMatchObject({
+      day: "2026-08-27", guest: "Day use guest", booked: "11:00–17:00",
+      out: "2026-08-27T16:45:00Z", hours: 5.67, amount: 1200 });
+    /* The totals add what is on the rows; a day use not yet in has no hours. */
+    const plain = rows.filter((r) => r.kind === "row");
+    const total = rows.find((r) => r.kind === "total")!;
+    expect(total.cells["guest"]).toBe(`${plain.length} day ${plain.length === 1 ? "use" : "uses"}`);
+    expect(total.cells["hours"]).toBe(5.67);
+    expect(total.cells["amount"]).toBe(plain.reduce((s, r) => s + Number(r.cells["amount"] ?? 0), 0));
+  });
+});
+
 describe("D27-227 · a day use from New booking", () => {
-  const book = async (lines: object[]) => {
-    const [d] = await sql<{ source: string; type: string }>(
-      `select app.walk_in_source()::text as source,
-              (select id::text from room_types where hotel_id = $1 and code = 'STD') as type`,
-      [hotelId]);
-    return call("/bookings", "POST", {
-      guestName: "Day use guest", checkIn: "2026-08-27", checkOut: "2026-08-27",
-      bookingSourceId: d!.source,
-      lines: lines.map((l) => ({ roomTypeId: d!.type, mealPlan: "EP", adults: 1, rooms: 1, ...l })),
-    });
-  };
+  beforeAll(() => dayUseOn(true));
 
   it("is refused with no typed price - never the night's tariff - and with a zero", async () => {
     for (const line of [{}, { agreedRate: 0 }]) {

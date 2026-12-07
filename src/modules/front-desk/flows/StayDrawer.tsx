@@ -21,7 +21,8 @@ import { CrsFacts } from "@/modules/crs";
 import { GuestMarks } from "@/modules/front-desk/flows/GuestMarks";
 import { GroupRoomsList } from "@/modules/reservations";
 import { KeyCards } from "@/modules/room-systems";
-import { useRole } from "@/lib/session";
+import { useCurrentHotel, useRole } from "@/lib/session";
+import { dayUseHours } from "@/modules/front-desk/data/dayUse";
 import { can } from "@/lib/permissions";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -303,6 +304,7 @@ const DASH = "-";
 function StayFacts({ stay: s }: { stay: Stay }) {
   const party = `${s.adults} adult${s.adults === 1 ? "" : "s"}`
     + (s.children ? `, ${s.children} child${s.children === 1 ? "" : "ren"}` : "");
+  const timeZone = useCurrentHotel()?.timezone ?? "Asia/Kolkata";
 
   return (
     <div className="space-y-6">
@@ -310,6 +312,8 @@ function StayFacts({ stay: s }: { stay: Stay }) {
         <Fact label="Arrival" tabular>{dateShort(s.arrival)}</Fact>
         <Fact label="Departure" tabular>{dateShort(s.departure)}</Fact>
         <Fact label="Nights" tabular>{s.isDayUse ? "Day use" : s.nights}</Fact>
+        {/* A day use's hours (D7-1): booked, and stayed or in since. */}
+        {s.dayUse && <Fact label="Hours" tabular>{dayUseHours(s.dayUse, timeZone)}</Fact>}
         <Fact label="Room">
           {/* A reservation is for a room TYPE; the number arrives when a
               room is assigned. Said, not left blank. */}

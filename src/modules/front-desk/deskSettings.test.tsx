@@ -86,4 +86,14 @@ describe("the Front desk page", () => {
     fireEvent.click(screen.getByRole("switch", { name: /A complimentary room counts as sold/ }));
     await waitFor(() => expect(save).toHaveBeenCalledWith("AGR", { kpiCompAsSold: false }));
   });
+
+  /* D7-1 (301): off unless the hotel switches it on - absent is off. */
+  it("Day use bookings starts off, and switching it on saves dayUseOn", async () => {
+    const save = vi.spyOn(lists, "saveDeskSettings").mockResolvedValue({ ok: true });
+    wrap(<FrontDeskPage />);
+    const day = screen.getByRole("switch", { name: /Day use bookings/ });
+    expect(day.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(day);
+    await waitFor(() => expect(save).toHaveBeenCalledWith("AGR", { dayUseOn: true }));
+  });
 });

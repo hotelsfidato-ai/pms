@@ -186,6 +186,17 @@ export type BookingResult = BookingMade | BookingRefused;
 
 const refuse = (reason: string): BookingRefused => ({ ok: false, kind: "refused", reason });
 
+/** A day use's booked hours (D7-1): the expected check-in and check-out, both
+    given, 24-hour HH:MM, the second after the first. Null when they are right. */
+const HOUR = /^([01]\d|2[0-3]):[0-5]\d$/;
+export function dayUseHoursProblem(from: string | undefined, to: string | undefined): string | null {
+  const f = from?.trim() ?? "", t = to?.trim() ?? "";
+  if (!f || !t) return "A day use is booked from an hour to an hour: give both.";
+  if (!HOUR.test(f) || !HOUR.test(t)) return "An hour is written 24-hour, like 11:00 or 17:30.";
+  if (t <= f) return `A day use ends after it starts: ${t} is not after ${f}.`;
+  return null;
+}
+
 /* ── A booking this channel already sent (RES-3) ──────────────────── */
 
 type Received = {
@@ -478,6 +489,18 @@ export async function makeBooking(
     (Date.parse(request.checkOut) - Date.parse(request.checkIn)) / 86_400_000,
     "Nights", dayUse ? 0 : 1, MAX_NIGHTS);
   if (tooLong) return refuse(tooLong);
+  /* DAY USE IS THE HOTEL'S OPTION, BOOKED FROM AN HOUR TO AN HOUR (the
+     owner's D7-1, 301): refused where the hotel has not switched it on,
+     whoever asks - the screen hides it too, but this is the rule. */
+  if (dayUse) {
+    const { rows: on } = await client.query<{ on: boolean }>(
+      "select day_use_on as on from hotels where id = $1", [hotelId]);
+    if (!on[0]?.on) {
+      return refuse("Day use is off at this hotel. Settings > Front desk switches it on.");
+    }
+    const hours = dayUseHoursProblem(request.expectedArrival, request.expectedDeparture);
+    if (hours) return refuse(hours);
+  }
   if (lines.length === 0) return refuse("Which rooms?");
   if (!sourceId) {
     return refuse(

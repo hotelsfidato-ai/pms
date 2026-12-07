@@ -591,16 +591,29 @@ describe("a walk-in", () => {
 /* THE OWNER'S D27-227, D27-229 (1 October): New booking makes a day use - out
    the day it comes - and its price is typed on every booking: the night's
    tariff is never asked for it, and the page will not save without the price. */
+/* THE OWNER'S D7-1 (7 December, 301): only where the hotel switched day use
+   on, booked from an hour to an hour. */
+const dayUseOn = (on: boolean) => useSession.setState((s) => ({ hotels: s.hotels.map((h) =>
+  ({ ...h, deskRules: { ...h.deskRules, dayUseOn: on } as never })) }));
+
 describe("a day use", () => {
-  it("is out the day it comes: its price is typed, the tariff never asked, one day charged", async () => {
+  it("is out the day it comes, from an hour to an hour: its price is typed, the tariff never asked", async () => {
+    dayUseOn(true);
     open();
     await screen.findByRole("heading", { name: "Guest" });
     type(/^Full name/, "Anna Smith");
     pick(/^Booking source/, "src-1");
     const arrival = (screen.getByLabelText(/^Arrival/, { selector: "input" }) as HTMLInputElement).value;
     asked.length = 0;
-    type(/^Departure/, arrival);
-    await screen.findByText(/^Day use - in and out on .*Type the day's price; it is charged at check-in\.$/);
+    fireEvent.click(screen.getByRole("tab", { name: "Day use" }));
+    await screen.findByText("In and out the same day. Type the day's price; it is charged at check-in.");
+    expect(screen.queryByLabelText(/^Departure/, { selector: "input" }), "no departure date for a day use").toBeNull();
+    await waitFor(() => expect(reasons()).toContain("Type the day use's hours, from and to."));
+
+    type(/^From\*?$/, "17:00");
+    type(/^To\*?$/, "11:00");
+    await waitFor(() => expect(reasons()).toContain("The day use ends after it starts: 11:00 is not after 17:00."));
+    type(/^To\*?$/, "18:00");
     await waitFor(() => expect(reasons()).toContain("Type the day-use price."));
     expect(button("Save booking").disabled).toBe(true);
 
@@ -612,8 +625,23 @@ describe("a day use", () => {
 
     fireEvent.click(button("Save booking"));
     await waitFor(() => expect(calls.find((c) => c.path.endsWith("/bookings"))?.body).toMatchObject({
-      checkIn: arrival, checkOut: arrival, lines: [expect.objectContaining({ agreedRate: 1500 })],
+      checkIn: arrival, checkOut: arrival, expectedArrival: "17:00", expectedDeparture: "18:00",
+      lines: [expect.objectContaining({ agreedRate: 1500 })],
     }));
+  });
+
+  it("is not offered where the hotel has not switched it on", async () => {
+    dayUseOn(false);
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    expect(screen.queryByRole("tab", { name: "Day use" })).toBeNull();
+    type(/^Full name/, "Anna Smith");
+    pick(/^Booking source/, "src-1");
+    const arrival = (screen.getByLabelText(/^Arrival/, { selector: "input" }) as HTMLInputElement).value;
+    const departure = screen.getByLabelText(/^Departure/, { selector: "input" }) as HTMLInputElement;
+    expect(departure.min > arrival, "the departure starts the day after").toBe(true);
+    type(/^Departure/, arrival);
+    await waitFor(() => expect(reasons()).toContain("Day use is off at this hotel: the departure is after the arrival."));
   });
 });
 

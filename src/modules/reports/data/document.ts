@@ -92,7 +92,9 @@ export type ReportKey =
   /* Money owed by age, a statement of account, commission owed (D27-383 items 2, 3). */
   | "dues-by-age" | "company-statement" | "commission"
   /* GSTR-1, input tax credit, GST on advances (D27-383 item 4). */
-  | "gstr-1" | "input-tax-credit" | "gst-advances";
+  | "gstr-1" | "input-tax-credit" | "gst-advances"
+  /* Every day use, its hours and its price (the owner's D7-1, 301). */
+  | "day-use";
 
 export interface ReportDoc {
   /* ⚠ Kept identical to the server's copy, as the note at the top of both

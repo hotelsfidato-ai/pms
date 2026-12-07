@@ -117,6 +117,8 @@ describe("the front desk's settings", () => {
     expect(list.hotels.find((h) => h.code === CODE)?.deskRules).toMatchObject({
       defaultGuarantee: "tentative", requiredBookingFields: ["phone"], idTypesOff: ["voter"],
       posRoundOff: "manual", kpiCompAsSold: true, kpiDayUseHalf: false, holidays: [],
+      /* D7-1 (301): day use is off until the hotel switches it on. */
+      dayUseOn: false,
     });
   });
 

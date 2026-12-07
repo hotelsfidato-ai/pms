@@ -214,17 +214,25 @@ describe("a contract", () => {
   });
 
   it("never prices a day use: its price is typed even under a contract (D27-229)", async () => {
+    /* D7-1 (301): a day use is the hotel's option, booked from an hour to an hour. */
     const dayUse = (rate?: number) => call("front_desk", "POST", "/bookings", {
       guestName: `${TAG} Day use`, checkIn: "2029-05-11", checkOut: "2029-05-11",
+      expectedArrival: "11:00", expectedDeparture: "17:00",
       bookingSourceId: source, companyId: agent,
       lines: [{ roomTypeId: typeId, mealPlan: "EP", adults: 1, children: 0, rooms: 1,
                 ...(rate === undefined ? {} : { agreedRate: rate }) }],
     });
-    const untyped = await dayUse();
-    expect(untyped.status).toBe(409);
-    expect(await reasonOf(untyped)).toBe("Type the day-use price.");
-    const typed = await dayUse(1500);
-    expect(typed.status, await typed.clone().text()).toBe(200);
+    const was = (await sql("select day_use_on from hotels where id = $1", [hotelId])).rows[0].day_use_on;
+    await sql("update hotels set day_use_on = true where id = $1", [hotelId]);
+    try {
+      const untyped = await dayUse();
+      expect(untyped.status).toBe(409);
+      expect(await reasonOf(untyped)).toBe("Type the day-use price.");
+      const typed = await dayUse(1500);
+      expect(typed.status, await typed.clone().text()).toBe(200);
+    } finally {
+      await sql("update hotels set day_use_on = $2 where id = $1", [hotelId, was]);
+    }
     const { rows } = await sql(
       `select r.agreed_rate::float8 as rate, k.name as contract
          from reservations r join guests g on g.id = r.guest_id

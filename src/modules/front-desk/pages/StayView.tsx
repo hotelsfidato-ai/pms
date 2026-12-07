@@ -24,6 +24,7 @@ import { NewBookingButton, useQuickBooking } from "@/modules/reservations";
 import { StayDrawer } from "@/modules/front-desk/flows/StayDrawer";
 import { getStayView, addDays, isWeekend, type ChartBar, type ChartRoom, type BarTone } from "@/modules/front-desk/data/stayview";
 import { getStay, fetchStays } from "@/modules/front-desk/data/stays";
+import { dayUseHours } from "@/modules/front-desk/data/dayUse";
 import { queryKeys, BUSINESS_DATE, setMyPreferences, type Stay } from "@/data/repositories";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -1097,7 +1098,8 @@ function BookingBar({ bar, onOpen }: { bar: ChartBar; onOpen: () => void }) {
   const Icon = SOURCE_ICON[bar.stay.source ?? ""] ?? Globe;
   const nights = bar.stay.isDayUse ? "day use" : `${bar.stay.nights} night${bar.stay.nights === 1 ? "" : "s"}`;
   /* The hotel's own colour for this state, when it chose one (192, D27-260 Q6). */
-  const colour = useCurrentHotel()?.deskRules?.statusColours?.[bar.tone];
+  const hotel = useCurrentHotel();
+  const colour = hotel?.deskRules?.statusColours?.[bar.tone];
 
   return (
     <Tooltip
@@ -1107,6 +1109,10 @@ function BookingBar({ bar, onOpen }: { bar: ChartBar; onOpen: () => void }) {
           <p className="tabular">
             {dateShort(bar.stay.arrival)} → {dateShort(bar.stay.departure)} · {nights}
           </p>
+          {/* A day use's hours (D7-1). */}
+          {bar.stay.dayUse && (
+            <p className="tabular">{dayUseHours(bar.stay.dayUse, hotel?.timezone ?? "Asia/Kolkata")}</p>
+          )}
           <p className="tabular">
             {bar.stay.isComplimentary ? "Complimentary" : bar.stay.offeredTariff === null ? "-" : money(bar.stay.offeredTariff)}
             {/* No balance for a role given no bills (D27-143). */}

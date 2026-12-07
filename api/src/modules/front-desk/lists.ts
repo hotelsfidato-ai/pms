@@ -229,6 +229,8 @@ export type DeskSettings = {
   hkDirtyAfterMove?: boolean; hkDirtyAfterUnblock?: boolean; hkStayoverDirtyAtAudit?: boolean;
   idTypesOff?: string[]; statusColours?: Record<string, string> | null;
   posRoundOff?: string; kpiDayUseHalf?: boolean; kpiCompAsSold?: boolean;
+  /** Day use bookings (301, D7-1). */
+  dayUseOn?: boolean;
   /** The tax invoice at check-out (229, D27-344). */
   invoiceAtCheckout?: string; invoiceCopies?: number;
 };
@@ -242,7 +244,7 @@ function settingsProblem(b: DeskSettings): string | null {
   if (!one(b.defaultBillTo, ["guest", "company"])) return "A booking is billed to the guest or a company.";
   if (!some(b.requiredBookingFields, REQUIRED)) return "That is not a field New booking can ask for.";
   if (!bool(b.hkDirtyAfterMove) || !bool(b.hkDirtyAfterUnblock) || !bool(b.hkStayoverDirtyAtAudit)
-      || !bool(b.kpiDayUseHalf) || !bool(b.kpiCompAsSold)) return "A switch is on or off.";
+      || !bool(b.kpiDayUseHalf) || !bool(b.kpiCompAsSold) || !bool(b.dayUseOn)) return "A switch is on or off.";
   if (!some(b.idTypesOff, ID_TYPES)) return "That is not an ID type.";
   if (b.statusColours != null && (typeof b.statusColours !== "object"
       || Object.entries(b.statusColours).some(([k, v]) => !STATES.includes(k) || !COLOUR.test(String(v))))) {
@@ -279,14 +281,15 @@ lists.patch("/:code/desk-settings", async (c) => {
          kpi_day_use_half           = coalesce($12, kpi_day_use_half),
          kpi_comp_as_sold           = coalesce($13, kpi_comp_as_sold),
          invoice_at_checkout        = coalesce($14, invoice_at_checkout),
-         invoice_copies             = coalesce($15::smallint, invoice_copies)
+         invoice_copies             = coalesce($15::smallint, invoice_copies),
+         day_use_on                 = coalesce($16, day_use_on)
        where id = $1`,
       [hotelId, b.defaultGuarantee ?? null, b.defaultBillTo ?? null, b.requiredBookingFields ?? null,
        b.hkDirtyAfterMove ?? null, b.hkDirtyAfterUnblock ?? null, b.hkStayoverDirtyAtAudit ?? null,
        b.idTypesOff ?? null, Object.hasOwn(b, "statusColours"),
        b.statusColours ? JSON.stringify(b.statusColours) : null,
        b.posRoundOff ?? null, b.kpiDayUseHalf ?? null, b.kpiCompAsSold ?? null,
-       b.invoiceAtCheckout ?? null, b.invoiceCopies ?? null]);
+       b.invoiceAtCheckout ?? null, b.invoiceCopies ?? null, b.dayUseOn ?? null]);
     return { ok: true as const };
   });
   if (!out) return c.json({ error: "No such property." }, 404);

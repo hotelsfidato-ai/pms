@@ -433,6 +433,9 @@ export interface DeskRules {
   posRoundOff: "off" | "manual" | "automatic";
   kpiDayUseHalf: boolean;
   kpiCompAsSold: boolean;
+  /** Day use bookings (301, the owner's D7-1): New booking offers a day use
+      only when on. Absent from an older server: off. */
+  dayUseOn?: boolean;
   /** The tax invoice at check-out (229, D27-344): issued and printed (the
       default), offered as a button, or left to Invoices; and its copies. */
   invoiceAtCheckout?: "print" | "offer" | "invoices";

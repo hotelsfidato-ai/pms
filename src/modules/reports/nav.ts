@@ -73,6 +73,10 @@ export const nav: ServiceNavEntry[] = [
     keywords: ["item wise", "itemised", "dish sales", "sold", "menu", "restaurant", "bar"] },
   { section: "reports-front-office", order: 50,
     label: "No show", to: "/reports/no-show", icon: CalendarCheck, resource: "report" },
+  /* Every day use, its hours and price (D7-1): the no-show report's rule (roleGate). */
+  { section: "reports-front-office", order: 51,
+    label: "Day use", to: "/reports/day-use", icon: CalendarCheck, resource: "report",
+    keywords: ["day use", "hourly", "hours", "day room"] },
   { section: "reports-statistics", order: 60,
     label: "Monthly occupancy", to: "/reports/monthly-occupancy", icon: BarChart3, resource: "report" },
   { section: "reports-statistics", order: 70,

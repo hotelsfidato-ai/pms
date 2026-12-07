@@ -1080,6 +1080,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/reports/manager`]: REPORTS,
   [`GET ${H}/reports/night-audit`]: REPORTS,
   [`GET ${H}/reports/no-show`]: REPORTS,
+  [`GET ${H}/reports/day-use`]: REPORTS,  // D7-1: the no-show report's rule
   [`GET ${H}/reports/monthly-occupancy`]: REPORTS,
   [`GET ${H}/reports/monthly-statistics`]: REPORTS,
   [`GET ${H}/reports/yearly-statistics`]: REPORTS,

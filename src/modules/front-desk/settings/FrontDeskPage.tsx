@@ -109,6 +109,14 @@ export default function FrontDeskPage() {
           </NativeSelect>
         </Section>
 
+        {/* D7-1 (301): off unless the hotel switches it on. */}
+        <Section title="Day use"
+          why="A room for some hours of one day, in and out the same day, at a price typed on each booking.">
+          <Switch checked={r.dayUseOn === true} onCheckedChange={(v) => void save({ dayUseOn: v })}
+            label="Day use bookings"
+            description="On: New booking offers Day use, with the hours from and to. Off: it does not; day uses already booked stay as they are." />
+        </Section>
+
         <Section title="How the figures count"
           why="Occupancy = rooms sold ÷ rooms available. ADR (average daily rate) = room revenue ÷ rooms sold. RevPAR = room revenue ÷ rooms available. Rooms available leave out rooms blocked that night.">
           <p className="text-sm text-grey-600">
