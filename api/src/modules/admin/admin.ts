@@ -1138,7 +1138,8 @@ admin.get("/admin/staff", async (c) => {
    A GM MAY USE THIS, for their own property. They pass `hotelCode` and
    `role`, the person is created and rostered in one act, and
    `app.require_hotel_admin` refuses a hotel they do not run. A group
-   administrator may leave the hotel out and grant access separately.
+   administrator too names the property and the role, since the owner's
+   answer of 6 December: nobody is added to reach nothing.
    ═══════════════════════════════════════════════════════════════════ */
 admin.post("/admin/staff", async (c) => {
   type Body = {
@@ -1180,9 +1181,10 @@ admin.post("/admin/staff", async (c) => {
   /* D27-243 (5.3): the length follows the role they are given. */
   const bad = passwordProblem(password, minPasswordFor(role ? [role] : [], input.isGroupAdmin === true));
   if (bad) return c.json(refuse(bad), 409);
-  if (hotelCode && !role) {
-    return c.json(refuse("Which role at that property?"), 409);
-  }
+  /* EVERYBODY IS ADDED AT A PROPERTY, IN A ROLE (the owner, 6 December) -
+     the owner too: nobody is added to reach nothing. */
+  if (!hotelCode) return c.json(refuse("Which property do they work at? Choose one."), 409);
+  if (!role) return c.json(refuse("Which role at that property? Choose one."), 409);
 
   /* A group admin can reach every property's data. Minting one is a
      structural act, so it takes the key; an ordinary clerk does not. */
@@ -1200,38 +1202,31 @@ admin.post("/admin/staff", async (c) => {
   let made: string | null = null;
   try {
     const result = await withSession(c.get("subject"), async (client, session) => {
-      let hotelId: string | null = null;
-      /* D27-296: added at a test hotel - a tester, who works only in test hotels. */
-      let testHotel = false;
-      if (hotelCode) {
-        /* (10) the owner and the group administrators add people to a test
-           hotel: anybody else is refused before anything is read or written.
-           By its code: a GM cannot read a test hotel's row to look it up. */
-        testHotel = await isTestHotelCodeIn(client, hotelCode);
-        if (testHotel && !session.isGroupAdmin) return { ...refuse(TEST_PEOPLE), forbidden: true as const };
-        hotelId = await hotelFor(client, hotelCode);
-        if (!hotelId) return refuse(`No property with code ${hotelCode}.`);
-        /* A GM's route in. Raises for a hotel they do not run, and a
-           group administrator passes it everywhere. */
-        await client.query("select app.require_hotel_admin($1)", [hotelId]);
+      /* D27-296: added at a test hotel - a tester, who works only in test hotels.
+         (10) the owner and the group administrators add people to a test
+         hotel: anybody else is refused before anything is read or written.
+         By its code: a GM cannot read a test hotel's row to look it up. */
+      const testHotel = await isTestHotelCodeIn(client, hotelCode);
+      if (testHotel && !session.isGroupAdmin) return { ...refuse(TEST_PEOPLE), forbidden: true as const };
+      const hotelId = await hotelFor(client, hotelCode);
+      if (!hotelId) return refuse(`No property with code ${hotelCode}.`);
+      /* A GM's route in. Raises for a hotel they do not run, and a
+         group administrator passes it everywhere. */
+      await client.query("select app.require_hotel_admin($1)", [hotelId]);
 
-        const { rows: allowed } = await client.query<{ roles: string[] }>(
-          "select app.grantable_roles($1) as roles", [hotelId]);
-        if (!allowed[0]!.roles.includes(role!)) {
-          return refuse(
-            adminRefusal(role!, allowed[0]!.roles)
-            ?? (allowed[0]!.roles.length === 0
-              ? "You cannot give anybody a role at this property."
-              : `You may give: ${allowed[0]!.roles.join(", ")}.`));
-        }
-      } else {
-        /* No hotel named, so this is the group-level act it always was. */
-        await client.query("select app.require_group_admin()");
+      const { rows: allowed } = await client.query<{ roles: string[] }>(
+        "select app.grantable_roles($1) as roles", [hotelId]);
+      if (!allowed[0]!.roles.includes(role)) {
+        return refuse(
+          adminRefusal(role, allowed[0]!.roles)
+          ?? (allowed[0]!.roles.length === 0
+            ? "You cannot give anybody a role at this property."
+            : `You may give: ${allowed[0]!.roles.join(", ")}.`));
       }
 
       /* D24-28's other door: "adding" your own address with a property
          would set your own role there. Asked before Firebase is touched. */
-      if (hotelId && email) {
+      if (email) {
         const { rows: self } = await client.query<{ me: boolean }>(
           "select email = $2::citext as me from staff where id = $1",
           [session.staffId, email]);
@@ -1356,13 +1351,11 @@ admin.post("/admin/staff", async (c) => {
            password.length >= MIN_MANAGER_PASSWORD, testHotel]);
       }
 
-      if (hotelId) {
-        await client.query(
-          `insert into staff_hotels (staff_id, hotel_id, role)
-           values ($1, $2, $3)
-           on conflict (staff_id, hotel_id) do update set role = excluded.role`,
-          [id, hotelId, role]);
-      }
+      await client.query(
+        `insert into staff_hotels (staff_id, hotel_id, role)
+         values ($1, $2, $3)
+         on conflict (staff_id, hotel_id) do update set role = excluded.role`,
+        [id, hotelId, role]);
 
       return {
         ok: true as const,
@@ -1374,7 +1367,7 @@ admin.post("/admin/staff", async (c) => {
            unless this call set one — and this call always sets one. */
         accountExisted: account.existed,
         testOnly: testHotel,
-        ...(hotelCode ? { hotelCode, role } : {}),
+        hotelCode, role,
       };
     });
     /* ⚠ THE STATUS FOLLOWS THE ANSWER. This was a bare `c.json(result)`,

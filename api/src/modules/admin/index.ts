@@ -13,6 +13,7 @@ import { testHotels } from "./testHotelRoutes.ts";
 import { ownerReset } from "./ownerReset.ts";
 import { setup } from "./setup.ts";
 import { twoStep } from "./twoStep.ts";
+import { staffRecord } from "./staffRecord.ts";
 import { backfill } from "./backfill.ts";
 import { oldSystem } from "./oldSystem.ts";
 
@@ -40,6 +41,8 @@ export const mounts: readonly Mount[] = [
   ["/api", ownerReset],
   /* D27-396: two-step sign-in, the person's own and the owner's switches. */
   ["/api", twoStep],
+  /* 304: a person's own record - before admin, which has no /record. */
+  ["/api", staffRecord],
   ["/api", admin],
   ["/api/hotels", commissioning],
   ["/api/hotels", groupSettings],

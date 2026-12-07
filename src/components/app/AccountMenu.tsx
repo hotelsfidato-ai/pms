@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
-import { Check, ChevronDown, Compass, KeyRound, LogOut, Settings, ShieldCheck } from "lucide-react";
+import { Check, ChevronDown, Compass, IdCard, KeyRound, LogOut, Settings, ShieldCheck } from "lucide-react";
 import { TwoStepDialog } from "@/modules/admin";
 import { cn } from "@/lib/cn";
 import {
@@ -321,6 +321,14 @@ export function AccountMenu() {
             </span>
           </DropdownMenuItem>
         )}
+
+        {/* Their own record, read-only for them (304, the owner, 6 December). */}
+        <DropdownMenuItem onSelect={() => navigate(`/people/${scope.staffId}`)}>
+          <span className="flex items-center gap-2 text-ink-900">
+            <IdCard className="size-4 text-grey-400" />
+            My record
+          </span>
+        </DropdownMenuItem>
 
         <DropdownMenuItem onSelect={() => setTwoStep(true)}>
           <span className="flex items-center gap-2 text-ink-900">

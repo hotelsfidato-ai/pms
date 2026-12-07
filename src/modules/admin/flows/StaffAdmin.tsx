@@ -68,15 +68,19 @@ function Field({ label, value, onChange, placeholder, hint, mono }: {
 
 /* ── Creating a person ────────────────────────────────────────────── */
 
-export function NewPerson({ onDone }: { onDone: () => void }) {
+export function NewPerson({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  /* A property and a role, always - the owner, 6 December: nobody is added
+     to reach nothing, a group administrator included. */
+  const [code, setCode] = useState("");
+  const [role, setRole] = useState("front_desk");
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   /* D27-243 (5.3): a group administrator's is 10 characters. */
-  const min = minFor([], isAdmin);
+  const min = minFor([role], isAdmin);
 
   const submit = async () => {
     setBusy(true);
@@ -87,7 +91,7 @@ export function NewPerson({ onDone }: { onDone: () => void }) {
        server rejects is worse than a missing form: it looks like the
        feature is broken rather than absent. */
     const res = await createStaff(
-      { email, name, password, isGroupAdmin: isAdmin },
+      { email, name, password, isGroupAdmin: isAdmin, hotelCode: code, role },
       isAdmin ? key : undefined,
     );
     setBusy(false);
@@ -107,14 +111,13 @@ export function NewPerson({ onDone }: { onDone: () => void }) {
       res.existed ? `${name} updated` : `${name} added`,
       isAdmin
         ? "They can sign in now, and they reach every property."
-        : "They can sign in now. Give them a property below - until then "
-          + "the app opens empty for them.",
+        : `They can sign in now, and they work at ${code}.`,
     );
     setEmail(""); setName(""); setIsAdmin(false); setKey("");
     onDone();
   };
 
-  const ready = email.trim() && name.trim()
+  const ready = email.trim() && name.trim() && code
     && password.length >= min
     && (!isAdmin || key.trim());
 
@@ -138,6 +141,16 @@ export function NewPerson({ onDone }: { onDone: () => void }) {
           <Field label="Password" value={password} onChange={setPassword}
             placeholder="something they will remember"
             hint={`At least ${min} characters. Tell it to them - nothing is emailed.`} />
+
+          <div className="flex flex-wrap gap-2">
+            <NativeSelect value={code} onChange={(e) => setCode(e.target.value)} className="w-auto">
+              <option value="">Property…</option>
+              {codes.map((c) => <option key={c} value={c}>{c}</option>)}
+            </NativeSelect>
+            <NativeSelect value={role} onChange={(e) => setRole(e.target.value)} className="w-auto">
+              {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+            </NativeSelect>
+          </div>
 
           <label className="flex items-start gap-2.5 py-1 cursor-pointer">
             <input
@@ -184,9 +197,8 @@ export function NewPerson({ onDone }: { onDone: () => void }) {
               A toast is gone in four seconds, so the standing text stays
               — but it now says the thing that is still true. */}
           <p className="text-xs text-grey-600 leading-relaxed">
-            This creates their sign-in account too. Give them a property
-            below, or they sign in to an empty application with no error - 
-            which reads as a fault rather than as a setting.
+            This creates their sign-in account too, at the property and in
+            the role chosen above.
           </p>
         </div>
       </CardBody>

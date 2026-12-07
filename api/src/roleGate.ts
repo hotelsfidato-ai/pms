@@ -666,6 +666,9 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`DELETE /api/admin/staff/:id/access/:code`]: own("admin/admin.ts: app.require_hotel_admin"),
   [`PUT /api/admin/staff/:id/access/:code/shift`]: own("admin/admin.ts: app.require_hotel_admin and the grantable roles (the owner, 4 December)"),
   [`POST /api/admin/staff/:id/deactivate`]: own("admin/admin.ts: app.may_switch_person (D22-3)"),
+  /* 304: a person's record and its two photos - whoever manages them (and row security). */
+  [`PUT /api/admin/staff/:id/record`]: own("admin/staffRecord.ts: app.manages_person, and 304's row policies"),
+  [`POST /api/admin/staff/:id/record/:kind`]: own("admin/staffRecord.ts: app.manages_person, and 304's row policies"),
   /* D27-396: two-step sign-in - a person's own, and the owner's or an Admin's switches. */
   [`POST /api/me/two-step/setup`]: SELF,
   [`POST /api/me/two-step`]: SELF,
@@ -1292,6 +1295,9 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET /api/admin/staff`]: own("admin/admin.ts: row security on staff, app.may_manage_person"),
   /* D27-243 5.4, D27-245 Q-B: the owner anybody's, an Admin their hotel's people. */
   [`GET /api/admin/staff/:id/sign-ins`]: own("admin/admin.ts: app.devices_of (195)"),
+  /* 304: the person's own, or whoever manages them (and row security). */
+  [`GET /api/admin/staff/:id/record`]: own("admin/staffRecord.ts: themselves or app.manages_person, and 304's row policies"),
+  [`GET /api/admin/staff/:id/record/:kind`]: own("admin/staffRecord.ts: themselves or app.manages_person, and 304's row policies"),
   /* D27-245: a person's own "set a longer password" check. */
   [`GET /api/me/password`]: SELF,
   /* D27-396: where the signed-in person stands with two-step sign-in. */

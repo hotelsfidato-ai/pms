@@ -1,4 +1,4 @@
-import { api, ApiError, type HomeScreen, type RoomGrouping } from "@/lib/api";
+import { api, apiBase, authHeaders, ApiError, type HomeScreen, type RoomGrouping } from "@/lib/api";
 
 export type { HomeScreen, RoomGrouping };
 import {
@@ -579,3 +579,57 @@ export const switchTwoStepOff = (staffId: string, reason: string): Promise<Admin
   write(`/api/admin/staff/${staffId}/two-step/off`, { reason });
 export const setTwoStepRequired = (required: boolean): Promise<AdminResult<{ required: boolean }>> =>
   put("/api/admin/two-step-required", { required });
+
+/* ── A person's own record (304, the owner's answers of 6 December) ── */
+
+export interface StaffRecordFields {
+  dateOfBirth: string | null; address: string | null; designation: string | null;
+  joiningDate: string | null; emergencyName: string | null; emergencyRelation: string | null;
+  emergencyPhone: string | null;
+  /** aadhaar, pan, passport, driving_licence, voter or other. */
+  idType: string | null;
+  /** For Aadhaar, its last four digits: the server keeps no more. */
+  idNumber: string | null;
+}
+export interface StaffRecord {
+  id: string; name: string;
+  /** The server's answer: their manager or the owner. Never the person themselves. */
+  mayEdit: boolean;
+  /** One of the properties they work at keeps ID photos (idPhotos.ts). */
+  photosOffered: boolean;
+  record: StaffRecordFields & { hasPhoto: boolean; idPhotoSides: string[] | null };
+}
+
+export const getStaffRecord = (staffId: string) =>
+  api<StaffRecord>(`/api/admin/staff/${staffId}/record`);
+
+export const saveStaffRecord = (staffId: string, fields: StaffRecordFields): Promise<AdminResult> =>
+  put(`/api/admin/staff/${staffId}/record`, fields);
+
+export type StaffPhotoKind = "photo" | "id-photo";
+
+/** The photos back, decrypted on the server for this one request. */
+export const getStaffPhotos = (staffId: string, kind: StaffPhotoKind) =>
+  api<{ photos: { side: string; image: string }[] }>(`/api/admin/staff/${staffId}/record/${kind}`);
+
+/** A photo of them, or of their ID (front, and back if it has one). A form
+    upload: `api()` sends JSON only. `masked`: an Aadhaar's first 8 digits
+    are covered - the server keeps no other. */
+export async function addStaffPhoto(
+  staffId: string, kind: StaffPhotoKind, front: Blob, back: Blob | null, masked = false,
+): Promise<AdminResult> {
+  const form = new FormData();
+  form.append("front", front, "front");
+  if (back) form.append("back", back, "back");
+  if (masked) form.append("masked", "yes");
+  const headers = new Headers(await authHeaders());
+  headers.delete("content-type");
+  try {
+    const res = await fetch(`${await apiBase()}/api/admin/staff/${staffId}/record/${kind}`,
+      { method: "POST", headers, body: form });
+    const body = (await res.json().catch(() => null)) as { reason?: string } | null;
+    return res.ok ? { ok: true } : { ok: false, reason: body?.reason ?? `Not kept (${res.status}).` };
+  } catch {
+    return { ok: false, reason: "Could not reach the server. Try again when you are connected." };
+  }
+}
