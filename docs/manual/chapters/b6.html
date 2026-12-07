@@ -307,14 +307,15 @@
   <p>Nearby hotels' lowest public prices, from Google Hotels. Built; off per hotel, and needs a paid search account's key on the server.</p>
   <table>
     <tbody>
-      <tr><th style="width:18%">Screens</th><td>Settings, Modules and connections: <span class="ui">Rivals' prices</span>. The prices show on Revenue outlook.</td></tr>
+      <tr><th style="width:18%">Screens</th><td>Settings, Modules and connections: <span class="ui">Rivals' prices</span> (with the chosen rivals and the two per-OTA switches) and <span class="ui">Rivals' prices per OTA</span>. The lowest prices show on Revenue outlook.</td></tr>
       <tr><th>Decided</th><td>
         <ul>
           <li>Each nearby hotel's lowest public price per night is enough; 30 days ahead, checked twice a week; Fidato's own hotels first; who pays when outside hotels use it is decided when selling starts (<span class="d">D27-270</span>).</li>
           <li>Hotels only, not holiday flats; switched off, the prices already checked stay visible with their date; only beside suggestions for now; everyone who can see rates can read them, because they are public prices (<span class="d">D27-272</span>).</li>
+          <li>Each chosen rival's price per OTA, both ways, each off per hotel until switched on (<span class="d">D7-5</span>): from Google Hotels (7 nights, twice a week, at most 260 searches a month), and from the OTA reader (<code>services/ota-rates</code>), which obeys robots.txt, uses one plain name, reads one page every 10 seconds a site and 40 a site a day, never signs in, never solves a check page, uses no proxy, and stops a blocked site for the day.</li>
         </ul></td></tr>
-      <tr><th>Left out</th><td>Retrying a failed search: every try is a paid search.</td></tr>
-      <tr><th>Open</th><td>Nothing.</td></tr>
+      <tr><th>Left out</th><td>Retrying a failed search: every try is a paid search. A browser inside the OTA reader: on 7 December only Booking.com and Agoda allowed their dated pages, and neither gave a price to a plain read.</td></tr>
+      <tr><th>Open</th><td>Whether to keep the reader at all while no site gives it a price; whether 4 rivals with a Google property (the 260 a month) is enough.</td></tr>
     </tbody>
   </table>
 

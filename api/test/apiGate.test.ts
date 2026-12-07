@@ -2,6 +2,7 @@ import { describe, it, expect, afterAll } from "vitest";
 import { app, SERVICE_MOUNTS } from "../src/server.ts";
 import { closePool } from "../src/db.ts";
 import { inbound } from "../src/modules/channel-manager/index.ts";
+import { otaReaderDoor } from "../src/modules/market-rates/index.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE GATE UNDER /api — who may pass without a person (D17-79)
@@ -81,6 +82,25 @@ describe("what passes the gate without a person", () => {
     const body = (await res.json()) as { Status?: string; error?: string };
     expect(body.Status).toBe("Fail");
     expect(body.error, "the gate never answered").toBeUndefined();
+  });
+
+  /* The OTA reader (D7-5): a third machine's door, one router, its own key. */
+  it("is one router under /api/ota-reader, and it is market-rates' door", () => {
+    const reader = SERVICE_MOUNTS.filter(([prefix]) => prefix === "/api/ota-reader");
+    expect(reader).toHaveLength(1);
+    expect(reader[0]![1]).toBe(otaReaderDoor);
+  });
+
+  it("lets the OTA reader's door answer for itself, and it refuses with no key", async () => {
+    const res = await app.request("/api/ota-reader/5EL");
+    expect([401, 503]).toContain(res.status);
+    expect(((await res.json()) as { error?: string }).error).not.toBe(GATE);
+  });
+
+  it("does not let the reader's exemption leak to a route that starts the same", async () => {
+    const res = await app.request("/api/ota-readers");
+    expect(res.status).toBe(401);
+    expect(((await res.json()) as { error?: string }).error).toBe(GATE);
   });
 });
 

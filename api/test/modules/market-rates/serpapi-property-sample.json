@@ -1,0 +1,28 @@
+{
+  "_note": "A property-details answer in SerpApi's documented shape (serpapi.com/google-hotels-property-details, read 7 December 2026), with made-up names and prices. Not a real answer: no SerpApi key was used.",
+  "type": "hotel",
+  "name": "Swami Samarth Residency",
+  "property_token": "ChcIexample",
+  "rate_per_night": { "lowest": "₹2,350", "extracted_lowest": 2350 },
+  "featured_prices": [
+    {
+      "source": "MakeMyTrip",
+      "official": false,
+      "num_guests": 2,
+      "rate_per_night": { "lowest": "₹2,350", "extracted_lowest": 2350, "before_taxes_fees": "₹2,100", "extracted_before_taxes_fees": 2100 },
+      "rooms": [{ "name": "Deluxe Room", "rate_per_night": { "lowest": "₹2,350", "extracted_lowest": 2350 } }]
+    }
+  ],
+  "prices": [
+    { "source": "MakeMyTrip", "num_guests": 2, "rate_per_night": { "lowest": "₹2,450", "extracted_lowest": 2450 } },
+    { "source": "Booking.com", "num_guests": 2, "rate_per_night": { "lowest": "₹2,600", "extracted_lowest": 2600 } },
+    { "source": "Agoda", "num_guests": 2, "rate_per_night": { "lowest": "₹2,520", "extracted_lowest": 2520 } },
+    { "source": "Goibibo", "num_guests": 2, "rate_per_night": { "lowest": "₹2,400", "extracted_lowest": 2400 } },
+    { "source": "Expedia.co.in", "num_guests": 2, "rate_per_night": { "lowest": "₹2,700", "extracted_lowest": 2700 } },
+    { "source": "Trip.com", "num_guests": 2, "rate_per_night": { "lowest": "₹2,480", "extracted_lowest": 2480 } },
+    { "source": "Swami Samarth Residency", "official": true, "num_guests": 2, "rate_per_night": { "lowest": "₹2,300", "extracted_lowest": 2300 } },
+    { "source": "Hotels.com", "num_guests": 2, "rate_per_night": { "lowest": "Sold out" } },
+    { "source": "", "num_guests": 2, "rate_per_night": { "lowest": "₹999", "extracted_lowest": 999 } },
+    { "source": "Zero Rate", "num_guests": 2, "rate_per_night": { "lowest": "₹0", "extracted_lowest": 0 } }
+  ]
+}

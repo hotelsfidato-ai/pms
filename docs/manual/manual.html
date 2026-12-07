@@ -11345,7 +11345,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Front desk</td><td><span class="ui">Times and rules</span>, <span class="ui">Front desk rules</span></td><td>A17.11</td></tr>
       <tr><td>Messages</td><td><span class="ui">Guest messages on/off</span>, <span class="ui">Daily report emails</span>, <span class="ui">Scheduled reports</span></td><td>A17.12</td></tr>
       <tr><td>People and security</td><td><span class="ui">People</span> (A16), <span class="ui">Roles and permissions</span>, <span class="ui">Audit log</span>, <span class="ui">Activity</span>, <span class="ui">Sign-ins and devices</span>, <span class="ui">Signing in</span></td><td>A17.13</td></tr>
-      <tr><td>Modules and connections</td><td><span class="ui">Modules</span>, <span class="ui">Channel manager</span> (A15), <span class="ui">CRS connection</span>, <span class="ui">Rivals' prices</span>, <span class="ui">Integrations</span> (A12), <span class="ui">Connection health</span>, <span class="ui">System health</span></td><td>A17.14</td></tr>
+      <tr><td>Modules and connections</td><td><span class="ui">Modules</span>, <span class="ui">Channel manager</span> (A15), <span class="ui">CRS connection</span>, <span class="ui">Rivals' prices</span>, <span class="ui">Rivals' prices per OTA</span>, <span class="ui">Integrations</span> (A12), <span class="ui">Connection health</span>, <span class="ui">System health</span></td><td>A17.14</td></tr>
     </tbody>
   </table>
 
@@ -11362,7 +11362,7 @@ figure.shot.phone img { max-width: 72mm; }
     <figcaption><b>Figure A17-50.</b> The GM's Settings menu, signed in as the GM.</figcaption>
     <ol class="callouts">
       <li>People and security, as the GM sees it: People, Audit log, Activity, Signing in</li>
-      <li>Modules and connections: Channel manager, Rivals' prices, Connection health</li>
+      <li>Modules and connections: Channel manager, Rivals' prices, Rivals' prices per OTA, Connection health</li>
     </ol>
   </figure>
 
@@ -12642,6 +12642,16 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
   <p>Switched on, each nearby hotel's lowest price on Google Hotels is checked for the next 30 nights, on Mondays and Thursdays from 06:00, the hotel's time (about 260 searches a month). What is found shows beside each suggestion on Revenue outlook (A15). <b>Nothing here changes a price.</b></p>
 
+  <h3>Prices per OTA, and the chosen rivals</h3>
+  <p>Under the switch, the same page has <span class="ui">Prices per OTA</span> and <span class="ui">Chosen rivals</span>: what each hotel that counts for this one costs on MakeMyTrip, Goibibo, Booking.com, Agoda and Expedia.</p>
+  <ul>
+    <li><span class="ui">Add a rival</span>: the hotel's name, its Google property token if there is one, and its page on each OTA. Leave out what you do not have. A link must be that OTA's own address (for example <code>https://www.booking.com/...</code>); any other is refused with a line saying which. <span class="ui">Edit</span> and <span class="ui">Remove</span> beside each; removing a rival also removes the prices seen for it.</li>
+    <li><span class="ui">From Google Hotels</span>, off until switched on: for each rival with a Google property, Google's price at each OTA for the next 7 nights, on Mondays and Thursdays. At most 260 searches a month; the line says how many are used. Nothing is searched while the server has no search key.</li>
+    <li><span class="ui">Read the OTAs' own pages</span>, off until switched on: the OTA reader, a small program the owner runs on a computer of their choosing, reads each rival's OTA page for the next 7 nights, slowly (one page every 10 seconds a site at most, 40 a site a day), only where the site's robots.txt allows, with its own plain name and no sign-in. A site that refuses it or asks for a check is left for the rest of the day. It is refused while the server has no reader key.</li>
+  </ul>
+  <p><span class="ui">Rivals' prices per OTA</span>, beside it in the menu, shows each chosen rival with the next 7 nights and a column per OTA: the price and where it came from (<i>Google</i>, or <i>site</i> when the reader read it), or why there is none: <span class="msg">blocked</span>, <span class="msg">not allowed by the site</span> (its robots.txt says no), <span class="msg">could not read</span> (the page did not show a price in a form the reader knows). A night with nothing is a dash. Other sellers Google shows (Trip.com, the hotel's own website) are in the last column. When each rival was last checked is under its name.</p>
+  <p>What the sites allowed on 7 December 2026: MakeMyTrip, Goibibo and Expedia do not allow their dated hotel pages to be read; Booking.com answered with a check page (blocked); Agoda's page holds no price until a browser runs it (could not read). So, for now, the prices per OTA come from Google Hotels.</p>
+
   <figure class="shot" id="fig-A17-49">
     <img src="img/A17-49.png" alt="Connection health: Emails (n8n), WhatsApp (Meta), CRS bridge, Firebase sign-in, Backups, Disk and Rivals' prices, with Backups Not set up on this demo and Disk Working">
     <figcaption><b>Figure A17-49.</b> Connection health: read only.</figcaption>
@@ -12662,7 +12672,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>The module switches are the owner's and an Admin's: <span class="d">D17-36</span>. Rivals' prices, 30 nights twice a week, the lowest public price: <span class="d">D27-270</span>. One page for every outside connection: <span class="d">D27-276</span>. The disk and the off-site copies watched there too: <span class="d">D27-373</span> (plan A, A2).</p>
+    <p>The module switches are the owner's and an Admin's: <span class="d">D17-36</span>. Rivals' prices, 30 nights twice a week, the lowest public price: <span class="d">D27-270</span>. Per OTA, both from Google and read from the sites, each off until switched on, the reader within robots.txt and never round a block: <span class="d">D7-5</span>. One page for every outside connection: <span class="d">D27-276</span>. The disk and the off-site copies watched there too: <span class="d">D27-373</span> (plan A, A2).</p>
   </div>
 
   <!-- A17.15 -->
@@ -14162,14 +14172,15 @@ figure.shot.phone img { max-width: 72mm; }
   <p>Nearby hotels' lowest public prices, from Google Hotels. Built; off per hotel, and needs a paid search account's key on the server.</p>
   <table>
     <tbody>
-      <tr><th style="width:18%">Screens</th><td>Settings, Modules and connections: <span class="ui">Rivals' prices</span>. The prices show on Revenue outlook.</td></tr>
+      <tr><th style="width:18%">Screens</th><td>Settings, Modules and connections: <span class="ui">Rivals' prices</span> (with the chosen rivals and the two per-OTA switches) and <span class="ui">Rivals' prices per OTA</span>. The lowest prices show on Revenue outlook.</td></tr>
       <tr><th>Decided</th><td>
         <ul>
           <li>Each nearby hotel's lowest public price per night is enough; 30 days ahead, checked twice a week; Fidato's own hotels first; who pays when outside hotels use it is decided when selling starts (<span class="d">D27-270</span>).</li>
           <li>Hotels only, not holiday flats; switched off, the prices already checked stay visible with their date; only beside suggestions for now; everyone who can see rates can read them, because they are public prices (<span class="d">D27-272</span>).</li>
+          <li>Each chosen rival's price per OTA, both ways, each off per hotel until switched on (<span class="d">D7-5</span>): from Google Hotels (7 nights, twice a week, at most 260 searches a month), and from the OTA reader (<code>services/ota-rates</code>), which obeys robots.txt, uses one plain name, reads one page every 10 seconds a site and 40 a site a day, never signs in, never solves a check page, uses no proxy, and stops a blocked site for the day.</li>
         </ul></td></tr>
-      <tr><th>Left out</th><td>Retrying a failed search: every try is a paid search.</td></tr>
-      <tr><th>Open</th><td>Nothing.</td></tr>
+      <tr><th>Left out</th><td>Retrying a failed search: every try is a paid search. A browser inside the OTA reader: on 7 December only Booking.com and Agoda allowed their dated pages, and neither gave a price to a plain read.</td></tr>
+      <tr><th>Open</th><td>Whether to keep the reader at all while no site gives it a price; whether 4 rivals with a Google property (the 260 a month) is enough.</td></tr>
     </tbody>
   </table>
 
