@@ -293,7 +293,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li class="here"><span class="c">B3</span><a class="t" href="#b3">Money rules</a><span class="state">In this book</span>
       <span class="s">B3.1 No default prices: a dash, never a zero · B3.2 The business date · B3.3 Taxes · B3.4 The documents and their numbers · B3.5 Correcting money: nothing is rubbed out · B3.6 Rounding · B3.7 Discounts, promotions and complimentary · B3.8 Cash</span></li>
     <li class="here"><span class="c">B4</span><a class="t" href="#b4">Rooms and rates</a><span class="state">In this book</span>
-      <span class="s">B4.1 Room types and rooms · B4.2 How a price is built: a base and add-ons · B4.3 Rate plans and meal plans · B4.4 Restrictions · B4.5 Matching the CRS's and the booking sites' room types · B4.6 Revenue management: suggestions only</span></li>
+      <span class="s">B4.1 Room types and rooms · B4.2 How a price is built: a base and add-ons · B4.3 Rate plans and meal plans · B4.4 Restrictions · B4.5 Matching the CRS's and the booking sites' room types · B4.6 Revenue management: suggestions, and Approve</span></li>
     <li class="here"><span class="c">B5</span><a class="t" href="#b5">Connections</a><span class="state">In this book</span>
       <span class="s">B5.1 The connections at a glance · B5.2 The one door out: the sending workflow · B5.3 WhatsApp and its templates · B5.4 Email · B5.5 The CRS bridge · B5.6 The booking sites, through SU · B5.7 Outside tills · B5.8 The guest's ways in: codes, Google, DigiLocker, ID photos · B5.9 What the PMS only reads: the leads app and rivals' prices · B5.10 Watching the connections · B5.11 The provisioning key</span></li>
     <li class="here"><span class="c">B6</span><a class="t" href="#b6">Each module in depth</a><span class="state">In this book</span>
@@ -2676,10 +2676,12 @@ figure.shot.phone img { max-width: 72mm; }
   <h2 id="a3-8"><span class="n">A3.8</span>Express check-in: a guest who sent their ID online</h2>
   <p>A guest can send their ID and address from their own page before they arrive. The page's link comes with the voucher, and the desk can send it again (A2.4, A10.7). Online check-in is off unless the hotel switches it on: Settings, Property, <span class="ui">Online check-in</span> (A17.4), or Messages, <span class="ui">Guest messages on/off</span>. Where it is off, the voucher has no link, the desk shows no Send check-in link, and a guest who opens their page reads <span class="msg">“This hotel does not offer online check-in. The desk takes your details when you arrive.”</span> The code that opens the page goes by email only, to the booking's own address; with none, the page says <span class="msg">“There is no email address on this booking, so no code can be sent. Ask the desk.”</span> A guest cannot pay or choose a room from their page.</p>
   <p>What the guest sends is not on their record until the desk has looked at the real ID and confirmed it. Then, at check-in, the ID is not typed again.</p>
+  <p><b>Before any ID, the guest agrees to a notice</b> (7 December): what is asked for, why (the guest register the police require, Form C for a guest from another country, and the hotel's own record), who sees it (the hotel's front desk and managers), how long it is kept (with the guest's record; nothing is deleted by itself) and how to have it removed (ask the front desk). They tick <span class="msg">“I agree to … keeping my ID details for these reasons.”</span> and press <span class="ui">Continue</span>; only then are the ID questions and the ID photo shown. The yes is kept with its time, the notice's version and how they came in. Once they send their details the page says <span class="msg">“We have your ID. Reference …”</span> (the booking's reference and four letters) with the time, and the same goes to the booking's email where the hotel can send emails.</p>
+  <p><b>The guest's page opens on two phones at most</b>, each after the code. A third phone reads <span class="msg">“This page is already open on two phones. Ask the desk to reset it.”</span> The stay panel shows, under the ID photo, <span class="ui">The guest's page</span>: <span class="msg">“Consent given …”</span> (or <span class="msg">“No consent given yet.”</span>) and <span class="msg">“Open on 1 of 2 phones.”</span> <span class="ui">Reset phones</span> signs both out at once; the next phone needs the code. The people who run the desk see it: the owner, an Admin, the GM, the hotel manager and reception.</p>
 
   <h3>To confirm what a guest sent</h3>
   <ol class="steps">
-    <li>Open <span class="ui">Online check-in</span> (under <span class="ui">Front desk</span>, A1.10). Under <span class="ui">Details waiting to be checked</span>, each card shows the guest, the booking's reference and when it was sent, then what they typed: the kind of ID and its number (an Aadhaar shows only its last four digits, a passport shows whole), a passport's expiry, a visa, the address, and the photo of the ID if they sent one, to look at beside what they typed.</li>
+    <li>Open <span class="ui">Online check-in</span> (under <span class="ui">Front desk</span>, A1.10). Under <span class="ui">Details waiting to be checked</span>, each card shows the guest, the booking's reference and when it was sent, <span class="msg">“Consent given …”</span> with its time (<span class="msg">“No consent recorded”</span> for details sent before 7 December), then what they typed: the kind of ID and its number (an Aadhaar shows only its last four digits, a passport shows whole), a passport's expiry, a visa, the address, and the photo of the ID if they sent one, to look at beside what they typed.</li>
     <li>Look at the guest's real ID. If it matches, click <span class="ui">Confirm against the ID</span>.</li>
     <li>If it is not right, click <span class="ui">Not right - take them at the desk</span>. The desk then takes the ID at check-in as usual.</li>
   </ol>
@@ -2726,7 +2728,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Everything the guest sends is a submission that the desk confirms against the ID, under the clerk's name: <span class="d">D21-8</span>. An Aadhaar is shown as its last four digits on every screen: <span class="d">D21-18</span>. An Indian guest whose ID the desk confirmed just collects the key; a foreign guest still goes through the full check: <span class="d">D27-236</span>. Express counts only this stay's own confirmed submission: <span class="d">D27-242</span>. Online check-in only at the hotels switched on, and no code on WhatsApp: the owner, 2 December (it was on for every hotel, <span class="d">D27-281</span>).</p>
+    <p>Everything the guest sends is a submission that the desk confirms against the ID, under the clerk's name: <span class="d">D21-8</span>. An Aadhaar is shown as its last four digits on every screen: <span class="d">D21-18</span>. An Indian guest whose ID the desk confirmed just collects the key; a foreign guest still goes through the full check: <span class="d">D27-236</span>. Express counts only this stay's own confirmed submission: <span class="d">D27-242</span>. Online check-in only at the hotels switched on, and no code on WhatsApp: the owner, 2 December (it was on for every hotel, <span class="d">D27-281</span>). The notice and the yes before any ID, and the acknowledgement: <span class="d">D7-2</span>. Two phones per booking, the desk resets them: <span class="d">D7-3</span>.</p>
   </div>
 
   <!-- A3.9 -->
@@ -6406,6 +6408,16 @@ figure.shot.phone img { max-width: 72mm; }
     </ul>
   </div>
 
+  <h3>With a barcode scanner</h3>
+  <p>A USB barcode scanner types the code and presses Enter, like a keyboard. Plug it into the computer; nothing to set up.</p>
+  <ol class="steps">
+    <li>On the Store, tap <span class="ui">Scan to receive</span>. The window waits with the cursor in <span class="ui">Barcode</span>.</li>
+    <li>Scan the item. Its <span class="ui">Receive</span> window opens with the cursor on <span class="ui">How many</span>.</li>
+    <li>Type how many and the rest as above, and tap <span class="ui">Receive</span>. The scan window comes back for the next item, with the store, <span class="ui">Who from</span> and the bill number as you typed them. Tap <span class="ui">Cancel</span> when the delivery is done.</li>
+  </ol>
+  <p>A barcode no item has yet asks <span class="ui">Which item is this?</span> Choose the item and tap <span class="ui">Link it and carry on</span>: the code is kept on that item, so the next scan finds it. The kitchen manager sees <span class="ui">Carry on</span> instead, and the code is not kept.</p>
+  <p>To see, add or take off an item's barcodes, use <span class="ui">More</span>, <span class="ui">Barcodes</span> (A9.7). The card shows the barcode under the item's name.</p>
+
   <div class="box why">
     <h4>Why it works this way</h4>
     <p>An item has no price because the same rice costs differently in June and October; what the shelf is worth is the running average of what was actually paid, and a blank cost is a dash, never a zero. The cost before GST, then the bill's rate, amount and claimable: <span class="d">D27-238</span>, <span class="d">D27-242</span>.</p>
@@ -6499,6 +6511,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Type the <span class="ui">Department</span> if you use one (“Kitchen”, “Banquets”), and <span class="ui">Why</span>: where it went.</li>
     <li>Tap <span class="ui">Issue</span>.</li>
   </ol>
+  <p>With a barcode scanner: tap <span class="ui">Scan to issue</span> on the Store and scan the item. Its Issue window opens with the cursor on <span class="ui">How many</span>, and after each issue the scan window waits for the next item (A9.4).</p>
 
   <figure class="shot" id="fig-A9-08">
     <img src="img/A9-08.png" alt="The Issue window: Main store (50 kg), 10, Fidato Restaurant, Department Kitchen, Why lunch service, and Issue">
@@ -6550,6 +6563,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Move to another store</td><td>From one store to another, such as the Main store to the Kitchen store. Needs nobody's approval.</td></tr>
       <tr><td>Correct the count</td><td>For one store: type what the shelf holds now. The difference is recorded. To count a whole store, use Count a store (A9.9).</td></tr>
       <tr><td>Set levels</td><td>The level for each store at which to warn.</td></tr>
+      <tr><td>Barcodes</td><td>The item's barcodes, each with who added it and when. Scan or type one and press Enter to add it; <span class="ui">Take off</span> a wrong one. One barcode belongs to one item at the hotel. For the owner, an Admin, the GM, the hotel manager and the Inventory Manager.</td></tr>
       <tr><td>History</td><td>Every movement of the item, newest first, with Undo.</td></tr>
     </tbody>
   </table>
@@ -6694,6 +6708,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>On the Store, tap <span class="ui">Count a store</span>, and choose the <span class="ui">Store</span>.</li>
     <li>Tap <span class="ui">Print the sheet</span>. The paper has each item, its unit and an empty box. It has no book figure: you write what is there.</li>
     <li>Count the shelves. Then type the counts in straight away.</li>
+    <li>With a barcode scanner, the cursor waits in <span class="ui">Scan</span>: scan an item and the cursor moves to its count; type it and press Enter to go back to <span class="ui">Scan</span> for the next one.</li>
     <li>When you type a count, the line shows the book and the difference, such as <span class="msg">“Book 4 kg · 1 fewer”</span>. Where it differs, type <span class="ui">Why, if known</span>.</li>
     <li>Tap <span class="ui">Save the count</span>.</li>
   </ol>
@@ -7874,6 +7889,8 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Done with it without a reply? Tap <span class="ui">Mark handled</span>. It then reads <span class="msg">“Handled by …”</span> with the time.</li>
   </ol>
   <p>Once the guest has checked out: <span class="msg">“This guest has checked out. Replies stop at check-out.”</span></p>
+  <h3>Messages to the room</h3>
+  <p>The same box writes to an in-house guest's page even when they have not written first, for example <span class="msg">“Pool closes at 9 pm”</span>. To show it later, fill in <span class="ui">Show it on their page at</span> (<span class="msg">“Leave it empty to show it now. Up to 30 days ahead.”</span>); the list then says <span class="msg">“Shows on their page …”</span> with the time. A message for later marks nothing handled. On the day they leave, from 7:00 on the hotel's clock, the page shows by itself <span class="msg">“Check-out today at 11:00”</span> (the hotel's own check-out time). Nothing goes on WhatsApp.</p>
 
   <div class="box watch">
     <h4>Watch out</h4>
@@ -10085,7 +10102,7 @@ figure.shot.phone img { max-width: 72mm; }
     <thead><tr><th style="width:20%">Screen</th><th style="width:32%">Who sees it</th><th>What it is for</th></tr></thead>
     <tbody>
       <tr><td>Rates</td><td>Everyone who reads prices: Owner, Admin, General Manager, Revenue Manager, Hotel Manager, Reception, Viewer. Only the Owner, an Admin, the GM and the Revenue Manager change anything on it.</td><td>Each day's price for every room type, and how the day sold; Rooms left and the restrictions; how rates are built; prices set before (A15.2 to A15.5).</td></tr>
-      <tr><td>Revenue outlook</td><td>Owner, Admin, General Manager, Revenue Manager</td><td>The coming ninety nights: this month on the books, what to consider, the dates worth a look. It never changes a price (A15.6).</td></tr>
+      <tr><td>Revenue outlook</td><td>Owner, Admin, General Manager, Revenue Manager</td><td>The coming ninety nights: this month on the books, what to consider, suggested rates, the dates worth a look. A rate changes only when the Owner, an Admin or the GM presses Approve (A15.6).</td></tr>
       <tr><td>Channel manager</td><td>Owner, Admin, General Manager. The SU setup: the Owner and an Admin only.</td><td>The connection to the booking sites through SU: what it sends and takes, what it still needs, the bookings the sites sent (A15.7, A15.8).</td></tr>
       <tr><td>Contracts</td><td>Owner, Admin, General Manager, Hotel Manager, Reception, Accountant, Viewer. Contracts are kept by the Owner, an Admin and the GM.</td><td>The group's companies and travel agents, and the rates each has agreed with this hotel (A15.9).</td></tr>
     </tbody>
@@ -10341,7 +10358,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- A15.6 -->
   <h2 id="a15-6"><span class="n">A15.6</span>The Revenue outlook</h2>
-  <p>Open <span class="ui">Revenue outlook</span> (in the Back office's Sales and marketing, or the link under the Rates calendar). <span class="msg">“What the coming ninety nights look like, and what they suggest. Nothing here changes a price - Rates does that.”</span> A line at the foot says the same: <span class="msg">“A suggestion never names a price, and nothing here sets one. Rates is where a rate is changed.”</span></p>
+  <p>Open <span class="ui">Revenue outlook</span> (in the Back office's Sales and marketing, or the link under the Rates calendar). <span class="msg">“What the coming ninety nights look like, what they suggest, and a rate per room type a manager can approve. Nothing changes a price by itself.”</span> What to consider names no price: <span class="msg">“These name no price. Suggested rates, below, do.”</span></p>
 
   <figure class="shot" id="fig-A15-10">
     <img src="img/A15-10.png" alt="Revenue outlook: This month on the books with occupancy, rooms sold, room nights, against last year and a week ago; What to consider with lower-rate suggestions">
@@ -10369,6 +10386,19 @@ figure.shot.phone img { max-width: 72mm; }
   </table>
   <p>Each suggestion's reason gives the figures, for example <span class="msg">“2 days out, 47.06% sold, 9 of 17 rooms left.”</span> The sold figures are the reports' own: complimentary rooms count, over the rooms that can be sold.</p>
   <p><span class="ui">Nearby</span> shows the lowest and middle price of the hotels nearby that night, and when they were checked, where <span class="ui">Rivals' prices</span> is switched on in Settings (Modules and connections). Tap it for the list. They are other hotels' public prices, never a price this hotel sells at.</p>
+
+  <h3>Suggested rates, and Approve</h3>
+  <p><span class="ui">Suggested rates</span> works out, when the page opens, a rate for each room type for each of the next ninety nights <span class="d">D7-4</span>. Pick the <span class="ui">Room type</span>. Each night shows the rate on Rates <span class="ui">Now</span>, the <span class="ui">Suggested</span> rate, and <span class="ui">Why</span> in one line, for example <span class="msg">“72% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; +5%”</span>.</p>
+  <ul>
+    <li><b>Floor and ceiling first.</b> The Owner, an Admin or the GM types the <span class="ui">Floor (₹)</span> and <span class="ui">Ceiling (₹)</span> for the room type and taps <span class="ui">Save</span>. Without them: <span class="msg">“Set a floor and ceiling first.”</span> and no suggestion.</li>
+    <li><b>How it is worked out.</b> How full the night is now and how full it is expected to be (against the same night last year, as the books stood this far out), the middle of the nearby hotels' prices, and the rate now. A suggestion moves at most 15% from the rate now and never leaves the floor and ceiling. A nearby hotel more than 22% under the others' middle is left out. Nearby prices are each hotel's cheapest room, so they count for the base room type (or the room type priced lowest that night); the others say so. A holiday is named, not priced in.</li>
+    <li><b>Offers</b> are only words: a last-minute offer, an early-bird offer or a two-night minimum on a busy weekend. Nothing is applied.</li>
+    <li><b>Approve.</b> The Owner, an Admin or the GM may change the figure in the box, then tap <span class="ui">Approve</span>: the rate on Rates for that night and that room type changes, and nothing else. It is refused outside the floor and ceiling, and refused if the rate on Rates changed since the page was opened: <span class="msg">“The rate for this night changed since you looked …”</span>. A room type that follows the base room type is changed by approving the base's rate.</li>
+    <li><b>Never by itself.</b> No rate changes without a person pressing Approve, and nothing is sent to the booking sites.</li>
+    <li><b>Nearby hotels that count.</b> Tick the hotels to compare with and tap <span class="ui">Save</span>. None ticked: every nearby hotel counts.</li>
+    <li><b>Approved rates</b> lists every approval: when, by whom, the night, the room type, from, to, and what was suggested.</li>
+  </ul>
+  <p>The Revenue Manager sees the suggestions and the reasons; the floor, the ceiling and Approve are the Owner's, an Admin's and the GM's: <span class="msg">“Approve is for the owner, an administrator or the GM.”</span></p>
 
   <figure class="shot" id="fig-A15-11">
     <img src="img/A15-11.png" alt="Dates worth a look: each soft night with days out, rooms left, of, sold, new 1 day, 7 days and 30 days, and Soft">
@@ -10638,7 +10668,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>One price changes at several properties</td><td>Group rate change: read What will change, then Save.</td><td>A16.10</td></tr>
       <tr><td>A plan or a second guest shows a dash</td><td>How rates are built, Edit: set its add-on.</td><td>A15.4</td></tr>
       <tr><td>A date to close, or a minimum stay</td><td>Rates, Rooms left, tap the day, Apply.</td><td>A15.5</td></tr>
-      <tr><td>Which nights are soft</td><td>Revenue outlook: What to consider, Dates worth a look. Change the price on Rates.</td><td>A15.6</td></tr>
+      <tr><td>Which nights are soft</td><td>Revenue outlook: What to consider, Suggested rates, Dates worth a look. Approve a suggested rate, or change the price on Rates.</td><td>A15.6</td></tr>
       <tr><td>A booking site's booking refused or waiting</td><td>Channel manager: settle it, then I have dealt with this.</td><td>A15.7</td></tr>
       <tr><td>A booking site's bookings wait for a person</td><td>Booking sources: pick its SU code.</td><td>A15.7</td></tr>
       <tr><td>A company agrees a rate</td><td>Contracts: open the company, Add contract.</td><td>A15.9</td></tr>
@@ -13631,9 +13661,9 @@ figure.shot.phone img { max-width: 72mm; }
   </div>
 
   <!-- B4.6 -->
-  <h2 id="b4-6"><span class="n">B4.6</span>Revenue management: suggestions only</h2>
+  <h2 id="b4-6"><span class="n">B4.6</span>Revenue management: suggestions, and Approve</h2>
   <ul>
-    <li><b>Revenue outlook shows and suggests; it never changes a price by itself</b> <span class="d">D17-56</span> <span class="d">D18-15</span>. A night 14 or fewer days out and 50% sold or less is "Soft"; 85% or more is "Filling well" <span class="d">D22-14</span>.</li>
+    <li><b>Revenue outlook shows and suggests; it never changes a price by itself</b> <span class="d">D17-56</span> <span class="d">D18-15</span>, with one exception since 7 December: the Owner, an Admin or the GM presses Approve on a suggested rate, and that night's rate for that room type changes, inside the floor and ceiling they set, recorded with who, when, from and to. Never automatic; nothing to the booking sites until a channel manager is connected <span class="d">D7-4</span>. A night 14 or fewer days out and 50% sold or less is "Soft"; 85% or more is "Filling well" <span class="d">D22-14</span>.</li>
     <li><b>Rivals' prices</b>: where the hotel switches it on, each nearby hotel's lowest public price per night, 30 nights ahead, checked twice a week, beside each suggestion <span class="d">D27-269</span> <span class="d">D27-270</span> <span class="d">D27-272</span>. It needs the owner's data key in the server's settings.</li>
   </ul>
 
@@ -14178,13 +14208,13 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- B6.14 -->
   <h2 id="b6-14"><span class="n">B6.14</span>Revenue outlook</h2>
-  <p>Suggestions only: what the coming nights look like and which deserve a look. Built; it writes nothing.</p>
+  <p>What the coming nights look like, which deserve a look, and a suggested rate per room type that the Owner, an Admin or the GM can approve. Built; it changes a rate only on Approve.</p>
   <table>
     <tbody>
-      <tr><th style="width:18%">Screens</th><td><span class="ui">Revenue outlook</span>: pace against last year and a week ago, what to consider, dates worth a look, pickup over 1, 7 and 30 days, and rivals' prices beside each suggestion.</td></tr>
+      <tr><th style="width:18%">Screens</th><td><span class="ui">Revenue outlook</span>: pace against last year and a week ago, what to consider, dates worth a look, pickup over 1, 7 and 30 days, rivals' prices beside each suggestion, and Suggested rates with Approve.</td></tr>
       <tr><th>Decided</th><td>
         <ul>
-          <li><b>It never changes a price</b>; the GM or you make the change (<span class="d">D17-56</span>, <span class="d">D18-15</span>). A test holds it to that.</li>
+          <li><b>It never changes a price by itself</b> (<span class="d">D17-56</span>, <span class="d">D18-15</span>). Since 7 December the GM or you may approve a suggested rate for one night and room type, inside a floor and ceiling you set, recorded with who, when, from and to (<span class="d">D7-4</span>). A test holds it to that one write.</li>
           <li>A date is "soft" 14 days out at 50% or less sold; 85% is "filling well"; to be reviewed after a month of real bookings (<span class="d">D22-14</span>). Its figures use the reports' own definitions.</li>
           <li>Rivals' prices sit beside the suggestions (<span class="d">D27-269</span>, <span class="d">D27-270</span>; B6.15).</li>
         </ul></td></tr>
