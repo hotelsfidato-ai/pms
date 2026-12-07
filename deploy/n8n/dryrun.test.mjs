@@ -185,6 +185,15 @@ it("the check-in code by email", () => {
   expect(out.json.text).toBe("Hello Asha Rao,\n\nYour code is 482913\n\nIt works for 10 minutes. Do not share it with anyone.\n\nBooking: 5EL-1001");
 });
 
+it("the guest's ID received, by email (D7-2)", () => {
+  const out = read({ channel: "email", kind: "guest-id-received", hotel, to: { email: "asha@example.com" },
+    data: { guestName: "Asha Rao", hotelName: "5 Elements", reference: "5EL-1001", receipt: "5EL-1001-7A3C",
+      received: "7 Dec 2026, 14:05" } });
+  expect(out.json.subject).toBe("We have your ID for 5 Elements (5EL-1001-7A3C)");
+  expect(out.json.text).toBe("Hello Asha Rao,\n\n5 Elements received your ID details on 7 Dec 2026, 14:05.\n\n"
+    + "Your reference: 5EL-1001-7A3C\n\nThe front desk checks them against your ID when you arrive.\n\nBooking: 5EL-1001");
+});
+
 it("the tax invoice by email, its PDF attached; on WhatsApp as tax_invoice since 3 December", () => {
   const data = { guestName: "Asha Rao", hotelName: "5 Elements", invoiceNumber: "5EL/26-27/0042",
     invoiceDate: "06/10/2026", total: "INR 1,050.00", reference: "5EL-1001" };

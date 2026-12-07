@@ -84,7 +84,9 @@ async function unlockWith(token: string): Promise<string> {
             now() + interval '10 minutes'
        from app.guest_link_stay($1) s`, [hashForTests(token)]);
   const res = await app.request(`/api/guest/${token}/verify`, {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: "424242" }),
+    /* One phone for the whole file: a stay opens on two at most (D7-3). */
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code: "424242", device: "gallery-phone".padEnd(43, "0") }),
   });
   expect(res.status, await res.clone().text()).toBe(200);
   return ((await res.json()) as { unlock: string }).unlock;

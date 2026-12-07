@@ -310,6 +310,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
      the desk. Asked in the route, on every call. */
   [`POST ${H}/online-checkin/id-photos/:id/remove`]: own("routes/guestDoor.ts: DESK_ROLES while the details wait, then KEEPER_ROLES"),
   [`POST ${H}/stays/:id/id-photo`]: own("routes/guestDoor.ts: DESK_ROLES"),
+  /* Reset phones on the guest's page (D7-3): signs out both. */
+  [`POST ${H}/stays/:id/guest-phones/reset`]: own("routes/guestPhones.ts: DESK_ROLES"),
   [`POST ${H}/attachments`]: BILL_PHOTO,
   [`POST ${H}/attachments/:id/mirrored`]: MIRROR,
 
@@ -1007,6 +1009,8 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   /* The details guests sent from their own page: asked in the route. */
   [`GET ${H}/online-checkin`]: own("routes/guestDoor.ts: DESK_ROLES"),
   [`GET ${H}/online-checkin/messages`]: own("routes/guestDoor.ts: DESK_ROLES"),
+  /* The stay's guest page: consent and how many phones (D7-2, D7-3). */
+  [`GET ${H}/stays/:id/guest-page`]: own("routes/guestPhones.ts: DESK_ROLES"),
   /* A guest's ID photo itself, and the list of kept ones. */
   [`GET ${H}/online-checkin/id-photos`]: own("routes/guestDoor.ts: KEEPER_ROLES, a narrowing of DESK_ROLES"),
   [`GET ${H}/online-checkin/id-photos/:id`]: own("routes/guestDoor.ts: DESK_ROLES while the details wait, then KEEPER_ROLES"),

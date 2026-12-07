@@ -33,10 +33,20 @@ so no code can be sent. Ask the desk." The room and the phone (`/g/h/<hotel>`)
 still match the room and the phone, and its code goes to the booking's email.
 Rule 4 below keeps its history; where it says WhatsApp, read email.
 
+**7 December (the owner's D7-2 and D7-3, migration 302):** the guest agrees
+to a notice before any ID (details, photo or DigiLocker), and the door refuses
+those without the yes; the page says "We have your ID" with a reference, and
+emails it; the page opens on at most two phones per booking, and the desk's
+"Reset phones" on the stay signs both out; the desk sends messages to the room
+now or later, and the departure day shows "Check-out today at …" by itself.
+Rules 9 and 10 below.
+
 ```
 src/modules/online-checkin/        the guest's page, the desk's screen, their data and tests
 api/src/routes/guestDoor.ts        the door, and the desk's routes (the brief gives this lane that file)
 api/src/routes/idPhotos.ts         everything that touches a photo: the checks, and put · get · remove
+api/src/routes/guestConsent.ts     THE NOTICE'S WORDS AND VERSION (one place), and the yes behind the code
+api/src/routes/guestPhones.ts      the phone's device secret; the stay's consent and phones; Reset phones
 api/src/aesZip.ts                  the encrypted zip 7-Zip opens, written and read here
 deploy/n8n/pms-id-photos-crs.json  the Drive workflow: store, fetch, delete - ciphertext only
 db/migrations/121_…, 124_…, 167_…  everything behind the code; the guest's bill; the three ways in; where a photo is
@@ -137,6 +147,23 @@ put back (CHANGELOG, 21 September).
    OWN definer function** - taking the token's hash and the unlock's hash,
    finding the stay only through `app.guest_unlocked` - through its OWN route
    file, and its section on the page **hides itself when it has nothing**.
+
+9. **No ID without the yes to the notice (D7-2).** `POST details`, the
+   guest's `POST id-photo` and the start of DigiLocker refuse without a yes to
+   the notice's CURRENT version (`CONSENT_VERSION`, `guestConsent.ts`), asked
+   in the database (`app.guest_consent_at`). The words live in that file only;
+   the door hands them to the page in the opening answer (`notice`), so the
+   page shows exactly what a yes is recorded to. New words = a new version, and
+   every guest is asked again.
+10. **Two phones per booking (D7-3).** Every way in answers AND counts the
+   phone in one statement (`app.guest_code_answer_on`, `_google_answer_on`,
+   `_digilocker_answer_on`, 302); a third phone's unlock is deleted there and
+   then. The raw answers are not the door's to call (taken from pms_app), so a
+   new way in cannot forget to count. A phone is a device secret the page
+   keeps (`guest-device`, localStorage, beside the unlock) and sends with each
+   answer; only its hash is kept. It never opens anything by itself: a new
+   link on that phone still needs the code. `app.guest_unlocked` refuses an
+   unlock whose phone the desk reset.
 
 ### Adding a feature to the guest's page (D27-225, step 0)
 
@@ -321,6 +348,9 @@ list each unread message has "Reply", to its booking's list.
 | POST | `/api/hotels/:code/online-checkin/id-photos/:id/remove` | staff | remove with a reason (the desk's three while waiting; a keeper's own words once kept); also "Try again" for a Drive delete that failed |
 | GET | `/api/hotels/:code/online-checkin/id-photos` | staff | "ID photos kept": owner, Admin, GM |
 | POST | `/api/hotels/:code/stays/:id/id-photo` | staff | the desk adds one at check-in (D27-210): desk roles, the same checks and the same `put` |
+| GET/POST | `/api/guest/:token/consent` | **refused** | whether this stay agreed to the notice as it is now / `{agreed: true, version}`, the yes (D7-2, `guestConsent.ts`) |
+| GET | `/api/hotels/:code/stays/:id/guest-page` | staff | the stay's consent (time, way) and how many phones (D7-3, `guestPhones.ts`) |
+| POST | `/api/hotels/:code/stays/:id/guest-phones/reset` | staff | signs both phones out (D7-3) |
 
 Staff routes are for owner, admin, GM, hotel manager and reception
 (`DESK_ROLES`); anybody else is refused with a sentence naming who may.

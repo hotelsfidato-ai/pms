@@ -7,6 +7,7 @@ import { app } from "../src/server.ts";
 import { closePool } from "../src/db.ts";
 import { open as openBundle } from "../src/aesZip.ts";
 import { forgetKnocksForTests, hashForTests } from "../src/routes/guestDoor.ts";
+import { CONSENT_VERSION } from "../src/routes/guestConsent.ts";
 
 /* The file store, for ID_PHOTO_STORE=disk (2 December): a folder of this
    run's own, set before storage.ts reads UPLOAD_DIR. */
@@ -142,15 +143,22 @@ const deskAdds = (who: string, stay: string, parts: Parts = { front: jpeg("desk"
 const tokenOf = (url: string) => url.split("/g/")[1]!;
 const said = async (res: Response) => ((await res.json()) as { error: string }).error;
 
-async function unlockWith(token: string): Promise<string> {
+/** One phone for this whole file (D7-3), and the guest's yes to the notice
+    (D7-2) unless `consent` is false. */
+async function unlockWith(token: string, { consent = true } = {}): Promise<string> {
   await sql(
     `insert into guest_link_codes (link_id, reservation_id, code_hash, sent_to, expires_at)
      select s.link_id, s.reservation_id, encode(digest('424242','sha256'),'hex'), '…0000',
             now() + interval '10 minutes'
        from app.guest_link_stay($1) s`, [hashForTests(token)]);
-  const res = await asGuest(`/${token}/verify`, "POST", { code: "424242" });
+  const res = await asGuest(`/${token}/verify`, "POST", { code: "424242", device: "idphoto-phone".padEnd(43, "0") });
   expect(res.status, await res.clone().text()).toBe(200);
-  return ((await res.json()) as { unlock: string }).unlock;
+  const unlock = ((await res.json()) as { unlock: string }).unlock;
+  if (consent) {
+    const yes = await asGuest(`/${token}/consent`, "POST", { agreed: true, version: CONSENT_VERSION }, unlock);
+    expect(yes.status, await yes.clone().text()).toBe(200);
+  }
+  return unlock;
 }
 
 const sendDetails = async (token: string, held: string) => {
@@ -315,6 +323,21 @@ describe("the photo is behind the code, like everything else", () => {
     expect(calls, "the store was never asked").toEqual([]);
     expect(await rowsOf()).toEqual([]);
     expect(await rowsOf(otherStayId)).toEqual([]);
+  });
+
+  /* D7-2: no photo before the guest's yes to the notice, checked before a
+     byte of it is read. */
+  it("is refused until the guest agrees to the notice, and nothing is stored", async () => {
+    await sql("delete from guest_consents where reservation_id = $1", [stayId]);
+    try {
+      const res = await send(link, unlock);
+      expect([res.status, await said(res)]).toEqual([409, "Read the notice and tick I agree before you give your ID."]);
+      expect(calls, "the store was never asked").toEqual([]);
+      expect(await rowsOf()).toEqual([]);
+    } finally {
+      const yes = await asGuest(`/${link}/consent`, "POST", { agreed: true, version: CONSENT_VERSION }, unlock);
+      expect(yes.status).toBe(200);
+    }
   });
 
   /* OCI-5: the door asks first, so a test through the door cannot see a

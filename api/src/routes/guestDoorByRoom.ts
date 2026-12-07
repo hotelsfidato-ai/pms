@@ -4,6 +4,7 @@ import { pool } from "../db.ts";
 import { env } from "../env.ts";
 import { canSend, send } from "../sending.ts";
 import { ask, sha256, tooOften } from "./guestDoorKit.ts";
+import { PHONES_FULL, deviceFrom } from "./guestPhones.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE ROOM AND THE PHONE (D27-235 2.4) - the guest's door without a link
@@ -107,8 +108,8 @@ byRoom.post("/by-room/send", async (c) => {
 });
 
 byRoom.post("/by-room/open", async (c) => {
-  const b = await c.req.json<{ ticket?: string; code?: string }>()
-    .catch(() => ({}) as { ticket?: string; code?: string });
+  const b = await c.req.json<{ ticket?: string; code?: string; device?: unknown }>()
+    .catch(() => ({}) as { ticket?: string; code?: string; device?: unknown });
   const digits = String(b.code ?? "").replace(/\D/g, "");
   const ticket = String(b.ticket ?? "");
   if (digits.length !== 6 || ticket === "") return c.json({ verified: false, error: REFUSED }, 401);
@@ -116,8 +117,13 @@ byRoom.post("/by-room/open", async (c) => {
   if (tooOften(`verify:${sha256(ticket)}`, "open")) return c.json({ verified: false, error: REFUSED }, 429);
 
   const unlock = randomBytes(32).toString("base64url");
-  const rows = await ask<{ ok: boolean }>(
-    "select app.guest_code_answer($1, $2, $3) as ok", [sha256(ticket), digits, sha256(unlock)]);
-  if (!rows[0]?.ok) return c.json({ verified: false, error: REFUSED }, 401);
-  return c.json({ verified: true, unlock });
+  /* Two phones per booking (D7-3, 302), as the link's own verify. Said only
+     after a right code, so it tells a stranger nothing. */
+  const phone = deviceFrom(b);
+  const rows = await ask<{ ok: string }>(
+    "select app.guest_code_answer_on($1, $2, $3, $4) as ok",
+    [sha256(ticket), digits, sha256(unlock), phone.hash]);
+  if (rows[0]?.ok === "full") return c.json({ verified: false, error: PHONES_FULL }, 409);
+  if (rows[0]?.ok !== "ok") return c.json({ verified: false, error: REFUSED }, 401);
+  return c.json({ verified: true, unlock, device: phone.device });
 });

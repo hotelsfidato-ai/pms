@@ -33,6 +33,9 @@ export interface WaitingDetails {
   /** Every ID sent with them, each person's (2 December). Absent from an
       answer from before. */
   photos?: { id: string; sides: ("front" | "back")[]; at: string; person: string }[];
+  /** When the guest agreed to the notice (D7-2); null for none. Absent from
+      an older server. */
+  consentAt?: string | null;
 }
 
 export interface OpenRequest {
@@ -98,7 +101,12 @@ export interface DeskMessage {
 
 /** The desk's reply (D27-224). The guest sees "Front desk"; who sent it is
     for the desk. */
-export interface DeskReply { id: string; what: string; sentAt: string; sentBy: string | null }
+export interface DeskReply {
+  id: string; what: string; sentAt: string; sentBy: string | null;
+  /** A message to the room for later (D7-3): when the guest's page shows it.
+      Null: shown when sent. Absent from an older server. */
+  showAt?: string | null;
+}
 
 /** One booking's messages, handled ones too, its replies, and whether the
     desk may still reply (not once the guest has checked out); or every
@@ -107,10 +115,23 @@ export const getDeskMessages = (code: string, reservation?: string) =>
   api<{ messages: DeskMessage[]; replies?: DeskReply[]; canReply?: boolean }>(
     at(code, `/messages${reservation ? `?reservation=${encodeURIComponent(reservation)}` : ""}`));
 
-export const replyToGuest = (code: string, reservation: string, what: string) =>
+/** A reply, or a message to the room - now, or at `showAt` (D7-3). */
+export const replyToGuest = (code: string, reservation: string, what: string, showAt?: string) =>
   api<{ reply: DeskReply }>(at(code, `/messages/${encodeURIComponent(reservation)}/reply`), {
-    method: "POST", body: JSON.stringify({ what }),
+    method: "POST", body: JSON.stringify(showAt ? { what, at: showAt } : { what }),
   });
+
+/* ── The stay's guest page (D7-2, D7-3): the guest's yes to the notice, and
+   on how many of its two phones the page is open; Reset phones signs both
+   out. Front desk roles, as online check-in. */
+const stay = (code: string, id: string, rest: string) =>
+  `/api/hotels/${encodeURIComponent(code)}/stays/${encodeURIComponent(id)}${rest}`;
+
+export const getStayGuestPage = (code: string, id: string) =>
+  api<{ consent: { at: string; way: string } | null; phones: number }>(stay(code, id, "/guest-page"));
+
+export const resetGuestPhones = (code: string, id: string) =>
+  api<{ reset: number }>(stay(code, id, "/guest-phones/reset"), post);
 
 export const printRoomCard = (code: string, roomId: string) =>
   api<{ cards: PrintedCard[] }>(at(code, `/rooms/${roomId}/card`), post);

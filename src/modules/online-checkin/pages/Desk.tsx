@@ -132,6 +132,10 @@ function Waiting(
                   <p className="text-base font-medium text-ink-900">{d.guest}</p>
                   <p className="text-sm text-grey-600 tabular">{d.reference} · sent {dateTime(d.submittedAt)}</p>
                 </div>
+                {/* D7-2: the guest's yes to the notice, before they gave the ID. */}
+                <p className="text-sm text-grey-600 mt-0.5" data-consent-at>
+                  {d.consentAt ? `Consent given ${dateTime(d.consentAt)}` : "No consent recorded"}
+                </p>
                 {/* What they typed, under a hairline: label, then value. */}
                 <dl className="mt-3 border-t border-grey-100 pt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
                   <dt className="text-grey-500">{ID_LABEL[d.idType] ?? d.idType}</dt>

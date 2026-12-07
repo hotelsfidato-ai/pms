@@ -12,6 +12,39 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-07 · Consent before the ID, two phones only, messages to the room (lane GP, migration 302)
+
+**Asked for:** the owner's D7-2 and D7-3 (`.local/dec07/guest-page.md`): a notice and an "I agree" before any ID, recorded with time, version and how the guest came in, and the door refusing without it; "We have your ID" with a reference, by email too; DigiLocker kept off, with the owner's API Setu steps; the page on two phones at most, the desk's Reset phones; the desk's messages to the room now or later, and a departure-day reminder.
+
+**Shipped**
+- **Consent (D7-2).** The notice's words and version live in ONE place, `api/src/routes/guestConsent.ts` (`CONSENT_VERSION = "2026-12-07"`), and reach the page in the door's opening answer (`notice`). Behind the code, `ConsentSection.tsx` shows the notice and the tick before the details and the ID photo; once agreed, "You agreed to the notice on …" with the words one tap away. `GET/POST /api/guest/:token/consent`; `guest_consents` (302) keeps the stay, the guest, the link, the version, the way in (code / google / room / digilocker) and the time. `POST details` and the guest's `POST id-photo` answer 409 "Read the notice and tick I agree before you give your ID." without a yes to the current version; DigiLocker's start refuses (400) unless the page sends that version, and the yes is recorded once the guest is back and let in (`app.guest_digilocker_answer_on`). The desk sees "Consent given <time>" on each waiting card (Online check-in) and on the stay panel.
+- **Acknowledgement.** `POST details` answers `{receipt, at}` - the booking's reference and four letters of the submission (`app.guest_details_receipt`) - and `GET details` repeats it; the page says "We have your ID. Reference …". The same goes by email through `sending.ts` as kind `guest-id-received` where the booking has an address and the hotel can send; its words are in `deploy/n8n/pms-send-crs.json` (a new EMAILS entry, with its dry-run test).
+- **Two phones (D7-3).** `guest_devices` (302): a phone is a device secret the page keeps (`guest-device`, localStorage) and sends with every answer; only its sha256 is kept. `app.guest_code_answer_on`, `_google_answer_on`, `_digilocker_answer_on` answer and count the phone in one statement; a third phone's unlock is deleted and the door says "This page is already open on two phones. Ask the desk to reset it." (409, only after a right code). The raw answers are taken from pms_app, so no way in can skip the count. `app.guest_unlocked` refuses an unlock whose phone was reset; the unlocks live before 302 are ended once by the migration. The stay panel's new `GuestPhonesAtDesk` (one line in front desk's `StayDrawer.tsx`): consent, "Open on N of 2 phones", Reset phones (`GET .../stays/:id/guest-page`, `POST .../stays/:id/guest-phones/reset`, DESK_ROLES, `api/src/routes/guestPhones.ts`, two `roleGate.ts` lines).
+- **Messages to the room (D7-3).** The desk's reply box (Guest messages, one booking) also writes to an in-house guest who has not written, now or at "Show it on their page at" (up to 30 days; `guest_desk_replies.show_at`); a message for later marks nothing handled and is listed "Shows on their page …". `app.guest_desk_thread` (same signature) shows it from its time, and adds "Check-out today at <hotel's check-out time>" from 07:00 on the hotel's clock on the departure day while checked in. Wake-up calls unchanged; nothing on WhatsApp.
+- **DigiLocker** stays off; `OWNER-STEPS.md` Part 4: registering on API Setu, the redirect address, where the three keys go (names only). No Aadhaar OTP or e-KYC (D7-2).
+- Manual: A3.8 (the notice, the receipt, two phones, Reset phones, the consent line on the card) and A10.8 (messages to the room).
+
+**Found**
+- Every new app function is executable by pms_app through the database's default privileges (`pg_default_acl`), so "internal, not granted" needs an explicit `revoke ... from pms_app` - `guest_device_bind` has one. (121's `guest_link_stay` and `guest_unlocked` are in fact granted the same way; left as they are.)
+- Tests across five files answered one stay's code many times as different phones; they now name one phone each (`device`).
+- **A revoke that only held on an old database (found by the fresh API run):** 302 first took the raw answers from pms_app only; on a fresh build `db/ownership.sql` (which hands pms_app every definer function public can still run) gave `guest_code_answer` straight back. Now revoked from public too; the test "leaves the door no way to make an unlock without a phone" caught it.
+- The receipt email has a stable id per receipt (`messageIdFor`), so sending the details again does not send a second email.
+
+**Proved (run 7 December)**
+- API, `npm test` on a fresh scratch database, `--maxWorkers=2`: guestDoor, guestDoorBehindTheCode (16 new tests), guestIdPhoto (1 new), guestDoorByRoom, guestDigilocker (1 new), roleGate, admin/gallery, admin/property, pos/tableBookings, guest-services/wakeAndLost, guests/guestCare, pos/roomDining, sending: 13 files, 313 of 315 passed - the privilege test (the revoke above, fixed) and a tableBookings test timed out at 20 s under load; after the fix, a second fresh run of guestDoorBehindTheCode, guestIdPhoto and pos/tableBookings: 3 files, 105 passed.
+- Web, `--maxWorkers=2`: the online-checkin folder (with `consentAndPhones.test.tsx`, 8 new), front desk's three stay-panel tests, boundaries, migrationNumbers, manual, `deploy/n8n/dryrun.test.mjs` (1 new): 19 files, 136 of 138 passed - `manual.test.ts` (manual.html is built by the master at merge) and `migrationNumbers.test.ts` (the gap at 301 until that lane merges). `npx tsc -b --force` and the API's `tsc --noEmit` clean.
+- DB: `db/tests/modules/online-checkin.sql` (new, 19 checks) on the lane's database; each guard seen failing with its fault put back (a third phone let in, a reset phone still open, consent for any version, consent without the unlock, a message reaching another stay, a message for later shown at once), and the API's consent refusals on details, the ID photo and DigiLocker likewise. 302 replayed twice on the lane's database.
+- Screens opened on the copy's own servers (5194/8794): the guest's page at 375 px (notice, tick, form, receipt, the check-out line), Online check-in's card, the stay panel's Reset phones (both signed out, the page asked for the code again), Guest messages' "Show it on their page at".
+
+**Left open**
+- Under D27-396: the reminder from 07:00; the notice's words (the lawyer reads them); a stay's yes covers both of its phones; a message for later at most 30 days ahead; the consent is the booking's, not each person's.
+- The owner re-imports `pms-send-crs.json` for the receipt email; until then that email is refused by the workflow and the page still shows the reference.
+- `migrationNumbers.test.ts` reads a gap at 301 until the other lane's 301 is merged.
+
+**Commits:** branch `worktree-agent-a982e8152a7886b18`.
+
+---
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** Online check-in desk: PDF and Excel in the `exports` slot (no change on screen). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

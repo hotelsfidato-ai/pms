@@ -16,7 +16,7 @@ import { CheckInFlow } from "@/modules/front-desk/flows/CheckInFlow";
 import { StayActions } from "@/modules/front-desk/flows/StayActions";
 import { FolioPanel } from "@/modules/finance";
 import { StayMarks } from "@/modules/front-desk/flows/StayMarks";
-import { AddIdPhotoAtDesk } from "@/modules/online-checkin";
+import { AddIdPhotoAtDesk, GuestPhonesAtDesk } from "@/modules/online-checkin";
 import { CrsFacts } from "@/modules/crs";
 import { GuestMarks } from "@/modules/front-desk/flows/GuestMarks";
 import { GroupRoomsList } from "@/modules/reservations";
@@ -265,6 +265,8 @@ function StayBody({
               <CrsFacts code={hotelId} reservationId={stay.id} />
               {/* D27-210: the desk adds the ID photo here too; it draws nothing for anybody else. */}
               <AddIdPhotoAtDesk stayId={stay.id} />
+              {/* D7-2, D7-3: the guest's consent and phones; Reset phones. Desk roles only. */}
+              <GuestPhonesAtDesk stayId={stay.id} />
               {arrived && !justIn && <KeyCards hotelId={hotelId} stay={stay} />}
             </div>
           </TabsContent>

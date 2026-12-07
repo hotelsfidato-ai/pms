@@ -74,6 +74,7 @@ describe("every write the server mounts", () => {
     expect(doors).toEqual([
       "POST /api/channel/su/reservations",
       "POST /api/guest/:token/code",
+      "POST /api/guest/:token/consent",             // the yes to the notice before any ID (D7-2)
       "POST /api/guest/:token/details",
       /* DigiLocker, a fourth way in - off until set up (D27-235 2.5). */
       "POST /api/guest/:token/digilocker",
@@ -757,6 +758,8 @@ describe("the reads that hand out a guest's passport or ID number (D25-38)", () 
       `GET ${H}/online-checkin/id-photos`, `GET ${H}/online-checkin/id-photos/:id`,
       `GET ${H}/online-checkin/messages`,
       `GET ${H}/reports/c-form`, `GET ${H}/stays/:id/companions`,
+      /* The stay's consent and phones (D7-2, D7-3): the desk's own list, no ID number. */
+      `GET ${H}/stays/:id/guest-page`,
       `GET ${H}/stays/:id/registration-card`,
     ]);
   });

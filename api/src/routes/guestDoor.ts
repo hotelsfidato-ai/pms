@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { withSession } from "../auth.ts";
 import { pool } from "../db.ts";
 import { env } from "../env.ts";
-import { canSend, send } from "../sending.ts";
+import { canSend, messageIdFor, send } from "../sending.ts";
 import { idNumberProblem } from "../validate.ts";
 import {
   A_UUID, DESK_REFUSED, NOTHING_HERE, ask, deskAt, openedHere, refused, sha256,
@@ -26,6 +26,8 @@ import { guestGallery } from "./guestGallery.ts";
 import { guestAbout } from "./guestAbout.ts";
 import { preferencesDoor } from "./guestPreferences.ts";
 import { surveyDoor } from "./guestSurvey.ts";
+import { CONSENT_VERSION, NO_CONSENT, consentDoor, consentGiven, consentNotice } from "./guestConsent.ts";
+import { PHONES_FULL, deviceFrom, phonesDesk } from "./guestPhones.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE GUEST'S OWN DOOR — one private page per booking (D18-9, D18-10, D18-13)
@@ -145,6 +147,10 @@ guestDoor.get("/:token", async (c) => {
        page says so where the details form would be; the rest of the page -
        the bill, requests, dining - is unchanged. */
     onlineCheckIn: checkin,
+    /* The notice the guest agrees to before any ID (D7-2), in the door's own
+       words (guestConsent.ts): the page shows exactly what a yes is recorded
+       to. Before the code too, for DigiLocker. */
+    notice: consentNotice(it.hotel_name),
   });
 });
 
@@ -262,7 +268,8 @@ guestDoor.post("/:token/code", async (c) => {
 
 guestDoor.post("/:token/verify", async (c) => {
   const hash = sha256(c.req.param("token"));
-  const body = await c.req.json<{ code?: string }>().catch(() => ({}) as { code?: string });
+  const body = await c.req.json<{ code?: string; device?: unknown }>()
+    .catch(() => ({}) as { code?: string; device?: unknown });
   const digits = (body.code ?? "").replace(/\D/g, "");
 
   /* Compared in the database, where the hash lives (114). The length check is
@@ -283,16 +290,20 @@ guestDoor.post("/:token/verify", async (c) => {
     return c.json({ verified: false, error: "Too many tries. Wait a minute and try again." }, 429);
   }
   const unlock = randomBytes(32).toString("base64url");
-  const rows = await ask<{ ok: boolean }>(
-    "select app.guest_code_answer($1, $2, $3) as ok", [hash, digits, sha256(unlock)]);
+  /* TWO PHONES (D7-3, 302): the code is answered and this phone counted in
+     one statement; a third phone's unlock is deleted there and then. */
+  const phone = deviceFrom(body);
+  const rows = await ask<{ ok: string }>(
+    "select app.guest_code_answer_on($1, $2, $3, $4) as ok", [hash, digits, sha256(unlock), phone.hash]);
 
-  if (!rows[0]?.ok) {
+  if (rows[0]?.ok === "full") return c.json({ verified: false, error: PHONES_FULL }, 409);
+  if (rows[0]?.ok !== "ok") {
     return c.json({
       verified: false,
       error: "That code is not right, or it has expired. Ask for a new one.",
     }, 401);
   }
-  return c.json({ verified: true, unlock });
+  return c.json({ verified: true, unlock, device: phone.device });
 });
 
 /* ── CONTINUE WITH GOOGLE (D27-207) ────────────────────────────────
@@ -345,8 +356,8 @@ guestDoor.post("/:token/google", async (c) => {
   if (!clientId) return refused(c);
   if (tooOften(hash, "open")) return c.json({ error: NOTHING_HERE }, 429);
 
-  const body = await c.req.json<{ credential?: unknown; nonce?: unknown }>()
-    .catch(() => ({}) as { credential?: unknown; nonce?: unknown });
+  const body = await c.req.json<{ credential?: unknown; nonce?: unknown; device?: unknown }>()
+    .catch(() => ({}) as { credential?: unknown; nonce?: unknown; device?: unknown });
   const email = typeof body.credential === "string" && body.credential.length <= 4096
     && typeof body.nonce === "string" && body.nonce.length >= 16 && body.nonce.length <= 128
     ? await emailGoogleVouchesFor(body.credential, clientId, body.nonce) : null;
@@ -354,11 +365,13 @@ guestDoor.post("/:token/google", async (c) => {
   /* The unlock, as `verify` makes it: only its hash reaches the database,
      in the same statement that accepts the address. */
   const unlock = randomBytes(32).toString("base64url");
-  const rows = email === null ? [] : await ask<{ ok: boolean }>(
-    "select app.guest_google_answer($1, $2, $3) as ok", [hash, email, sha256(unlock)]);
+  const phone = deviceFrom(body);
+  const rows = email === null ? [] : await ask<{ ok: string }>(
+    "select app.guest_google_answer_on($1, $2, $3, $4) as ok", [hash, email, sha256(unlock), phone.hash]);
 
-  if (!rows[0]?.ok) return c.json({ verified: false, error: NOT_THIS_GOOGLE }, 401);
-  return c.json({ verified: true, unlock });
+  if (rows[0]?.ok === "full") return c.json({ verified: false, error: PHONES_FULL }, 409);
+  if (rows[0]?.ok !== "ok") return c.json({ verified: false, error: NOT_THIS_GOOGLE }, 401);
+  return c.json({ verified: true, unlock, device: phone.device });
 });
 
 /* ── Behind the code ───────────────────────────────────────────────
@@ -398,10 +411,13 @@ guestDoor.get("/:token/details", async (c) => {
   /* The IDs this hotel does not take leave the form (192, D27-260 Q8). */
   const off = await ask<{ ids: string[] | null }>(
     "select app.guest_ids_off($1, $2) as ids", [door.hash, door.unlock]);
+  const receipt = d ? (await receiptOf(door.hash, door.unlock))?.receipt ?? null : null;
   return c.json({
     sent: d ? {
       status: d.status, submittedAt: d.submitted_at,
       idType: d.id_type, idLastFour: d.id_last_four,
+      /* "We have your ID" (D7-2): the reference the guest can quote. */
+      receipt,
     } : null,
     idTypesOff: off[0]?.ids ?? [],
   });
@@ -412,6 +428,8 @@ guestDoor.post("/:token/details", async (c) => {
   if (!door) return refused(c);
   /* The owner, 2 December (migration 281): only where the hotel switched it on. */
   if (!(await checkinOn(door.it.hotel_id))) return c.json({ error: CHECKIN_NOT_OFFERED }, 409);
+  /* D7-2: the yes to the notice first, recorded on the server. */
+  if (!(await consentGiven(door.hash, door.unlock))) return c.json({ error: NO_CONSENT }, 409);
   const b = await c.req.json<Record<string, unknown>>().catch(() => ({}) as Record<string, unknown>);
 
   /* Checked here only so a typing slip gets a sentence rather than a fault;
@@ -461,8 +479,49 @@ guestDoor.post("/:token/details", async (c) => {
       offersAgreed: b.offersAgreed === true,
     })]);
   if (!rows[0]?.ok) return refused(c);
-  return c.json({ sent: true });
+
+  /* THE ACKNOWLEDGEMENT (D7-2): a reference and the time on the page, and the
+     same by email where the booking has an address and the hotel can send.
+     Not awaited: the guest's answer does not wait on the mail. */
+  const r = await receiptOf(door.hash, door.unlock);
+  if (r?.email && canSend()) {
+    void sendReceipt(r).catch((error) => console.error("[guest] ID receipt not sent", (error as Error).message));
+  }
+  return c.json({ sent: true, receipt: r?.receipt ?? null, at: r?.submitted_at ?? null });
 });
+
+type Receipt = {
+  receipt: string; submitted_at: string; received: string; reservation_id: string;
+  reference: string; guest_name: string; email: string | null;
+  hotel_id: string; hotel_code: string; hotel_name: string;
+};
+
+const receiptOf = async (hash: string, unlock: string): Promise<Receipt | undefined> =>
+  (await ask<Receipt>("select * from app.guest_details_receipt($1, $2)", [hash, unlock]))[0];
+
+/** Through the one door out (sending.ts); the words are the workflow's
+    ("guest-id-received", deploy/n8n/pms-send-crs.json). */
+async function sendReceipt(r: Receipt): Promise<void> {
+  const client = await pool.connect();
+  try {
+    await send(client, {
+      channel: "email",
+      /* One email a receipt: a changed submission keeps its reference, and
+         the workflow sends one id once. */
+      id: messageIdFor("guest-id-received", r.receipt),
+      kind: "guest-id-received",
+      hotel: { id: r.hotel_id, code: r.hotel_code, name: r.hotel_name },
+      to: { name: r.guest_name, email: r.email },
+      data: {
+        guestName: r.guest_name, hotelName: r.hotel_name, reference: r.reference,
+        receipt: r.receipt, received: r.received,
+      },
+      about: { kind: "reservation", id: r.reservation_id },
+    });
+  } finally {
+    client.release();
+  }
+}
 
 /* THE BILL AS IT STANDS (D21-10) - the desk's proforma bill, whole (the
    owner's D27-365 (5)): finance's one definition, `app.stay_proforma` (241:
@@ -602,6 +661,8 @@ guestDoor.post("/:token/id-photo", async (c) => {
   if (await isTestHotelCode(code)) return c.json({ error: NOTHING_SENT }, 409);
   if (!idPhotosOn(code)) return c.json({ error: PHOTO_NOT_OFFERED }, 409);
   if (!(await checkinOn(door.it.hotel_id))) return c.json({ error: CHECKIN_NOT_OFFERED }, 409);
+  /* D7-2: the yes to the notice, before a byte of the photo is read. */
+  if (!(await consentGiven(door.hash, door.unlock))) return c.json({ error: NO_CONSENT }, 409);
   if (tooOften(door.hash, "photo")) return c.json({ error: PHOTO_TOO_OFTEN }, 429);
 
   /* The length the browser declares is the length Node will read, and no
@@ -758,8 +819,12 @@ guestLinks.get("/:code/online-checkin", async (c) => {
       submitted_at: string; more: Record<string, string | boolean | null>;
       photo_id: string | null; photo_sides: string[] | null; photo_at: string | null;
       photos: { id: string; sides: string[]; at: string; person: string }[];
+      consent_at: string | null;
     }>(
       `select d.id::text, g.full_name as guest, r.reference, d.id_type, d.id_number, d.source,
+              -- D7-2: when the guest agreed to the notice as it is now.
+              (select max(c.agreed_at) from guest_consents c
+                where c.reservation_id = d.reservation_id and c.notice_version = $2) as consent_at,
               d.passport_expiry::text, d.visa_number, d.visa_expiry::text,
               d.address_line, d.city, d.country, d.submitted_at,
               -- The ID photo sent with them, if any: that it is there, never
@@ -800,7 +865,7 @@ guestLinks.get("/:code/online-checkin", async (c) => {
              from guest_id_photos x
             where x.submission_id = d.id and x.status = 'stored') ps
         where d.hotel_id = $1 and d.status = 'waiting'
-        order by d.submitted_at`, [hotelId]);
+        order by d.submitted_at`, [hotelId, CONSENT_VERSION]);
     const keeps = (await deskAt(client, c.req.param("code"), KEEPER_ROLES)) !== null;
 
     const { rows: requests } = await client.query<{
@@ -836,6 +901,7 @@ guestLinks.get("/:code/online-checkin", async (c) => {
         country: d.country, submittedAt: d.submitted_at, more: d.more,
         photo: d.photo_id ? { id: d.photo_id, sides: d.photo_sides, at: d.photo_at } : null,
         photos: d.photos,
+        consentAt: d.consent_at,
       })),
       requests: requests.map((q) => ({
         id: q.id, kind: q.kind, what: q.what, wanted: q.wanted,
@@ -1303,15 +1369,18 @@ guestLinks.get("/:code/online-checkin/messages", async (c) => {
    still reply - none once the guest has checked out (D27-224). */
 async function repliesTo(client: Db, hotelId: string, reservation: string | null) {
   if (reservation === null) return { replies: [], canReply: false };
-  const { rows } = await client.query<{ id: string; what: string; sent_at: string; sent_by: string | null }>(
-    `select d.id::text, d.what, d.sent_at, s.full_name as sent_by
+  const { rows } = await client.query<{
+    id: string; what: string; sent_at: string; sent_by: string | null; show_at: string | null;
+  }>(
+    `select d.id::text, d.what, d.sent_at, s.full_name as sent_by, d.show_at
        from guest_desk_replies d left join staff s on s.id = d.sent_by
       where d.hotel_id = $1 and d.reservation_id = $2
-      order by d.sent_at desc`, [hotelId, reservation]);
+      order by coalesce(d.show_at, d.sent_at) desc`, [hotelId, reservation]);
   const { rows: [booking] } = await client.query<{ status: string }>(
     "select status from reservations where id = $1 and hotel_id = $2", [reservation, hotelId]);
   return {
-    replies: rows.map((d) => ({ id: d.id, what: d.what, sentAt: d.sent_at, sentBy: d.sent_by })),
+    /* showAt: a message to the room for later (D7-3, 302); null, sent at once. */
+    replies: rows.map((d) => ({ id: d.id, what: d.what, sentAt: d.sent_at, sentBy: d.sent_by, showAt: d.show_at })),
     canReply: !!booking && booking.status !== "checked_out",
   };
 }
@@ -1377,6 +1446,8 @@ guestDoor.route("/", guestGallery);      // the hotel's photos (D27-243)
 guestDoor.route("/", guestAbout);        // highlights, amenities, the map (D27-257)
 guestDoor.route("/", preferencesDoor);   // the guest's own preferences (D27-383 item 10)
 guestDoor.route("/", surveyDoor);        // the feedback survey after check-out (D27-383 item 10)
+guestDoor.route("/", consentDoor);       // the notice and the yes before any ID (D7-2)
+guestLinks.route("/", phonesDesk);       // the stay's consent and phones; Reset phones (D7-3)
 
 /* Exported for the test that proves a stolen token is not a key to anything
    else: the hash the door computes is the hash the database holds. */

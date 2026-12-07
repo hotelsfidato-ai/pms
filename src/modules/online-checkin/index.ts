@@ -16,6 +16,9 @@ export { default as WaitingDetailsLink } from "./WaitingDetailsLink";
    `<AddIdPhotoAtDesk stayId={reservationId} />`, inside a `/h/:code/...`
    screen. It shows itself only to the desk's roles. */
 export { default as AddIdPhotoAtDesk } from "./AddIdPhotoAtDesk";
+/* The stay panel draws this under it (D7-2, D7-3): the guest's consent, on how
+   many of two phones their page is open, and Reset phones. Desk roles only. */
+export { default as GuestPhonesAtDesk } from "./GuestPhonesAtDesk";
 /* Lane V (2 December): the check-in's "Photo or scan" - whether the hotel
    keeps them, and the walk-in's chooser, sent once its booking is made. */
 export {
