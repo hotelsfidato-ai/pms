@@ -41,7 +41,8 @@ import { ROLES, can, type Action, type Resource, type Role } from "./permissions
    THE DOORS THAT HAVE NO PERSON are not this gate's (server.ts): the guest's
    page (/api/guest - a link, hashed), an outside till (/api/pos - an outlet
    key, whose service account is scoped by what the key opens) and SU's push
-   (/api/channel - SU's key, checked in the channel manager's door).
+   (/api/channel - SU's key, checked in the channel manager's door), and the
+   OTA reader (/api/ota-reader - its key, checked in market-rates' door, D7-5).
    ══════════════════════════════════════════════════════════════════ */
 
 type Grant = {
@@ -457,6 +458,11 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`PUT ${H}/revenue/bounds`]: grant("room_config", "edit", "Setting a floor and ceiling"),
   [`PUT ${H}/revenue/comp-set`]: grant("room_config", "edit", "Choosing which nearby hotels count"),
   [`POST ${H}/revenue/approve`]: grant("room_config", "edit", "Approving a suggested rate"),
+  /* Rivals' prices per OTA (D7-5): the chosen rivals and the two switches. */
+  [`PUT ${H}/market-rates/rivals/switches`]: grant("room_config", "edit", "Switching rivals' prices per OTA"),
+  [`POST ${H}/market-rates/rivals`]: grant("room_config", "edit", "Choosing the rivals"),
+  [`PUT ${H}/market-rates/rivals/:id{[0-9a-fA-F-]{36}}`]: grant("room_config", "edit", "Choosing the rivals"),
+  [`DELETE ${H}/market-rates/rivals/:id{[0-9a-fA-F-]{36}}`]: grant("room_config", "edit", "Choosing the rivals"),
   [`POST ${H}/vat-bills/:number{.+}/cancel`]: VAT_CANCEL,
   [`PUT ${H}/tax/:kind`]: GST,
   [`PUT ${H}/tax/:kind/sac`]: GST,   // D27-258 Q6
@@ -1155,6 +1161,8 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
      people who see prices; the switch, the people who set the hotel up. */
   [`GET ${H}/market-rates`]: PRICES,
   [`GET ${H}/market-rates/switch`]: see("room_config", "the rivals' prices switch"),
+  [`GET ${H}/market-rates/rivals`]: see("room_config", "the chosen rivals"),
+  [`GET ${H}/market-rates/per-ota`]: PRICES,
   [`GET ${H}/night-audit`]: REPORTS,
   [`GET ${H}/night-audit/runs`]: REPORTS,
   [`GET ${H}/night-audit/days/:date/charges`]: REPORTS,
@@ -1345,7 +1353,7 @@ const blank = (value: unknown, keys: readonly string[]): unknown =>
       : value;
 
 /** The prefixes server.ts lets through with no person behind them. */
-export const DOORS = ["/api/guest", "/api/pos", "/api/channel"] as const;
+export const DOORS = ["/api/guest", "/api/pos", "/api/channel", "/api/ota-reader"] as const;
 
 export const isDoor = (path: string): boolean =>
   DOORS.some((door) => path === door || path.startsWith(`${door}/`));

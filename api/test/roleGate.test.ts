@@ -69,7 +69,7 @@ describe("every write the server mounts", () => {
     expect(at).toBeLessThan(firstRoute);
   });
 
-  it("leaves exactly the three person-less doors to themselves", () => {
+  it("leaves exactly the four person-less doors to themselves", () => {
     const doors = mounted.filter((k) => isDoor(k.split(" ")[1]!)).sort();
     expect(doors).toEqual([
       "POST /api/channel/su/reservations",
@@ -92,6 +92,8 @@ describe("every write the server mounts", () => {
       "POST /api/guest/by-room/open",
       "POST /api/guest/by-room/send",
       "POST /api/guest/digilocker/finish",
+      /* The OTA reader (D7-5): its own key, checked in market-rates' door. */
+      "POST /api/ota-reader/:code",
       "POST /api/pos/tickets",
       "POST /api/pos/tickets/:ref/void",
       "PUT /api/guest/:token/preferences",          // the guest's own preferences (D27-383 item 10)

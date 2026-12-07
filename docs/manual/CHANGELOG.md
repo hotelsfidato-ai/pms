@@ -2,6 +2,8 @@
 
 One line per chapter and picture set, in the order they were committed; the decision numbers are the owner's.
 
+- 7 Dec, A17 and B6 (release 39, lane OR, D7-5): A17.14's Prices per OTA and Chosen rivals on Rivals' prices, and the new page Rivals' prices per OTA (what each reason means, what the sites allowed on 7 December); B6.15's decisions, left out and open. Pictures stale: A17-48 (the page now goes on under the switch), A17-50 (the GM's menu has Rivals' prices per OTA; its callout already says so). New pictures wanted: Rivals' prices per OTA, and the Add a rival dialog.
+
 - 2 Dec, A16 (release 27, lane T): A16.3's The training hotel - Fidato Training Hotel (DEMO), its own card with Open and Reset and no Re-copy, who may use it. Pictures stale: A16-03 and A16-21 if the retake shows the six hidden hotels' cards gone and the training hotel's card; no picture shows the training hotel yet.
 - 2 Dec, A4 and A5 (the leftovers of Waves 1-3): the Bill tab's Proforma bill, Split the bill and Change rate are under More, beside Add charge; every step that opens them says More first. Pictures stale: A4-04, A4-09b, every Bill tab picture showing the three as buttons, A5's Bill tab pictures.
 - 2 Dec, A2: New booking's reason under the buttons starts with the count when there is more than one problem ("3 things to fix · …"). No picture shows it.

@@ -24,7 +24,7 @@ import { serpApiKey } from "./sweep.ts";
 
 export const marketRates = new Hono<{ Variables: { subject: string } }>();
 
-const NO_SUCH = { error: "No such property, or it is not yours to see." };
+export const NO_SUCH = { error: "No such property, or it is not yours to see." };
 
 export interface Rival { name: string; price: number; source: string | null }
 export interface CheckedNight { date: string; checkedAt: string; hotels: Rival[] }
@@ -59,7 +59,7 @@ marketRates.get("/:code/market-rates", async (c) => {
   return nights ? c.json({ nights }) : c.json(NO_SUCH, 404);
 });
 
-const hotelManaged = async (client: Client, code: string): Promise<string | null> => {
+export const hotelManaged = async (client: Client, code: string): Promise<string | null> => {
   const { rows } = await client.query<{ id: string; may: boolean }>(
     "select id::text, app.manages_hotel(id) as may from hotels where code = upper($1)", [code]);
   return rows[0]?.may ? rows[0].id : null;

@@ -1,4 +1,5 @@
 import { withUser, type Client } from "../../db.ts";
+import { runPerOta } from "./perOta.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    RIVALS' PRICES: THE CHECK (the owner's D27-269, D27-270)
@@ -151,9 +152,11 @@ export const jobs = {
     if (timer) return;
     timer = setInterval(() => {
       if (running) return;
-      running = runOnce()
-        .catch((error) => console.error("[market-rates] sweep failed",
-          error instanceof Error ? error.message : error))
+      const failed = (error: unknown) => console.error("[market-rates] sweep failed",
+        error instanceof Error ? error.message : error);
+      /* Then the per-OTA check (perOta.ts, D7-5): its own switch, same days. */
+      running = runOnce().catch(failed)
+        .then(() => runPerOta()).catch(failed)
         .finally(() => { running = null; });
     }, LOOK_EVERY_MS);
   },

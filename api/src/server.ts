@@ -249,6 +249,17 @@ app.use("/api/*", async (c, next) => {
     return;
   }
 
+  /* THE OTA READER (D7-5): a machine of the owner's with no sign-in, reading
+     the OTAs' public pages. Its key (OTA_READER_KEY) is checked in
+     market-rates' own door (modules/market-rates/door.ts), which opens no
+     person's session and writes only the named hotel's own rivals' lines.
+     The slash matters, as above; api/test/apiGate.test.ts holds the prefix
+     to that one door. */
+  if (c.req.path === "/api/ota-reader" || c.req.path.startsWith("/api/ota-reader/")) {
+    await next();
+    return;
+  }
+
   if (c.req.path.startsWith("/api/pos")) {
     const outlet = await outletFor(c.req.header("x-pos-key"));
     if (!outlet) {

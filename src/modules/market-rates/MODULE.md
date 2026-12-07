@@ -76,11 +76,14 @@ checked is "Nearby: -". The middle is the median, to the rupee.
   signed in writes it: only `app.market_rates_record` (a definer, and only
   while the hotel's switch is on).
 
-## The server setting
+## The server settings
 
 `SERPAPI_KEY`, the owner's SerpApi key, read when asked (`serpApiKey()`), in
 `api/.env.example` with an empty value. The owner types it on the server.
 Never in the repository, a screen, a test or a chat.
+
+`OTA_READER_KEY` (D7-5), the OTA reader's key for its door, the same rules;
+the owner types the same value in the reader's own environment.
 
 ## Rules that bind it
 
@@ -98,9 +101,131 @@ npx vitest run src/modules/revenue-management src/test
 cd api; bash "/d/fidato pms/.local/dbq.sh" bash scripts/with-test-db.sh test/modules/market-rates
 ```
 
+## Per OTA (the owner's D7-5, 7 December 2026, migration 306)
+
+Each **chosen rival**'s price on each OTA (MakeMyTrip, Goibibo, Booking.com,
+Agoda, Expedia), two ways, **each off per hotel until switched on**. Beside
+everything above, which does not change: `market_rates`, its GET and
+Revenue outlook's line are untouched.
+
+```
+api/src/modules/market-rates/otas.ts      the five OTAs, their hosts, Google's seller names
+api/src/modules/market-rates/perOta.ts    way 1: Google Hotels per rival (on the same timer)
+api/src/modules/market-rates/door.ts      way 2's door: /api/ota-reader/:code
+api/src/modules/market-rates/rivals.ts    the chosen rivals, the switches, what was seen
+services/ota-rates/                        way 2: the OTA reader, its own process
+db/migrations/306_rivals_per_ota.sql       three tables, four definer functions
+```
+
+**The chosen rivals** (`market_rivals`): name, optionally Google's property
+token, and each OTA's page (`links`, `{ota: url}`). Each link must be https on
+that OTA's own host (`otas.ts`); the reader checks again before it reads.
+Removing a rival removes what was seen for it.
+
+**Way 1, Google Hotels** (`perOta.ts`, switch `google_on`). For each rival
+with a property token: SerpApi `engine=google_hotels` with `property_token`,
+one night, two adults, `currency=INR`; each seller's lowest
+`rate_per_night.extracted_lowest` from `featured_prices` and `prices` is kept,
+under the OTA's key or the seller's own name ("Trip.com"). Same days and hour
+as above, same `SERPAPI_KEY` rule (no key: nothing asked, not even the
+database), marked before searching. **The budget: 7 nights a check, and at
+most 260 paid searches a month per hotel** (`MONTHLY_SEARCHES`), counted in
+the database before each search (`app.market_rivals_google_take`). Four rivals
+with a Google property fit (4 x 7 x about 9 check days = 252); with more, the
+month runs out and the check stops until the 1st. That is on top of the 260 a
+month of rivals' prices above: about 520 a hotel with both on.
+
+**Way 2, the OTA reader** (`services/ota-rates`, switch `sites_on`). Its own
+Node process (Node 22, no packages); nothing starts it. The owner runs:
+
+```
+# wherever the owner chooses to run it (Git Bash)
+PMS_URL=https://<the API> OTA_READER_KEY=<the key> HOTELS=5EL node services/ota-rates/run.mjs
+```
+
+It asks the door (GET) for the hotel's rivals' links, its 7 nights and each
+site's day so far, reads, and posts one line per rival, night and site
+(POST): `found` with a price, or `blocked`, `not_allowed`, `unreadable`.
+**The hard limits, each a check in `polite.mjs` and a test in
+`otaRates.test.mjs`**: robots.txt obeyed (an unreadable robots.txt allows
+nothing; a disallowed page is never asked for); one plain name,
+`FidatoRateReader/1.0 (...)`, no browser identity; one page every 10 s a site
+at least (longer if Crawl-delay says), 40 pages a site a day, counted with
+what the PMS says was read today; no cookies, no sign-in; refuses to start
+with a proxy set; no packages at all (a test reads every import); a refusal
+(401, 403, 429, 503) or a challenge page stops that site for the day, the
+rest written as `blocked`; a redirect to another site is not followed; a
+reader returns a price only from the page's own rupee figure (schema.org
+`priceCurrency: INR`, or Booking.com's room table) and otherwise "could not
+read".
+
+**What the sites allowed on 7 December 2026** (robots.txt read once each, one
+page read where allowed, under a generic test name):
+
+| OTA | robots.txt, dated hotel page | One read |
+|---|---|---|
+| MakeMyTrip | not allowed (`/hotels/hotel-details*`, dated queries) | not asked |
+| Goibibo | not allowed (`/hotels/*?*`) | not asked |
+| Expedia | not allowed (`/*Hotel-Information?`) | not asked |
+| Booking.com | allowed | 202, an AWS WAF challenge page: **blocked** |
+| Agoda | allowed | 200, a page of scripts with no price: **could not read** |
+
+So today way 2 yields no price; way 1 is where the prices come from. No
+headless browser was added (the brief's rule): Agoda would need one, and
+Booking.com would still challenge it.
+
+**The door** (`door.ts`, `/api/ota-reader/:code`). The third prefix past the
+sign-in gate (`server.ts`, `mount.ts`, `roleGate.ts`'s DOORS;
+`apiGate.test.ts` holds it to this one router). The key: **`OTA_READER_KEY`**
+in the server's settings, compared as a hash in constant time; no key on the
+server, 503; a wrong one, 401 and no detail. Only a hotel whose reading is
+on, and only that hotel's own rivals' lines are kept
+(`app.market_rival_prices_record`). Any line not plain (a price without
+`found`, a nought, an unknown OTA or status) and the whole post is refused.
+
+**Tables** (306): `market_rival_settings` (the two switches, the Google
+check's last day, this month's searches; audited on the switches; refused for
+a test hotel), `market_rivals` (audited), `market_rival_prices` (hotel, rival,
+night, way, site, status, price only with `found`, never a nought; select
+only, written only by the definer). All FORCE row-secured like 196; all three
+"never" copied to a test hotel.
+
+**Routes** (beside the ones above):
+
+| What | Where | Who |
+|---|---|---|
+| the chosen rivals, the switches, the keys set or not, this month's searches | `GET /:code/market-rates/rivals` | `room_config` view, `app.manages_hotel` |
+| switch either way | `PUT /:code/market-rates/rivals/switches` | `room_config` edit; 409 for a test hotel |
+| add, change, remove a rival | `POST /:code/market-rates/rivals`, `PUT`/`DELETE .../rivals/:id` | `room_config` edit |
+| each night's latest line per rival, site and way | `GET /:code/market-rates/per-ota?from&to` | `rate` view |
+
+**Screens**: Rivals' prices gains Prices per OTA (the two switches) and Chosen
+rivals (Add a rival, Edit, Remove); a new settings page, **Rivals' prices per
+OTA** (`/settings/connections/rivals-per-ota`), shows each rival, the next 7
+nights, a column per OTA (price and Google/site, or the reason), other
+sellers, and the last check.
+
+```
+npx vitest run services/ota-rates --maxWorkers=2
+cd api; bash "/d/fidato pms/.local/dbq.sh" bash scripts/with-test-db.sh test/modules/market-rates test/apiGate.test.ts
+```
+
 ## Questions for the owner
 
 - **MR-Q1 · holiday flats.** Google lists "vacation rentals" beside hotels.
   Built: hotels only. Recommendation: as built; one line to include them.
 - **MR-Q2 · when the switch is turned off**, the prices already checked stay
   on Revenue outlook with their "checked" date. Recommendation: as built.
+- **MR-Q3 · the reader yields no price today** (the table above). Keep it,
+  switched off, for a site that later allows a plain read? Recommendation:
+  keep it, off; no headless browser.
+- **MR-Q4 · the Google per-OTA budget**: 260 searches a month a hotel (four
+  rivals, 7 nights, twice a week), on top of rivals' prices' 260.
+  Recommendation: as built; raise only after a month of real counts.
+- **MR-Q5 · where the prices per OTA show**: built as a settings page beside
+  Rivals' prices, because Revenue outlook is revenue management's (another
+  lane is changing it). Recommendation: a link from Revenue outlook later,
+  revenue management's to add.
+- **MR-Q6 · the saved Google answer** in the tests is SerpApi's documented
+  shape with made-up values; no real answer has been seen (no key here).
+  Recommendation: the first real check, compare one answer with the parser.
