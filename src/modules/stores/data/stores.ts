@@ -108,6 +108,8 @@ export interface StockItem {
   inUse: number | null;
   /** A bottle's size in ml (D27-354): counted as full bottles and ml. */
   sizeMl?: number | null;
+  /** The codes a barcode scanner reads off it (305), with who added each. */
+  barcodes?: { code: string; addedBy: string | null; addedAt: string }[];
   /** Null until something has been received. A dash, never a zero. */
   unitCost: number | null;
   value: number | null;
@@ -278,6 +280,18 @@ export async function setStockItem(
 ): Promise<Result> {
   return call(`/api/hotels/${hotelId}/stores/items/${itemId}`, "PATCH", input);
 }
+
+/** Put a barcode on an item, or take one off (305). One code, one item, per hotel. */
+export async function addBarcode(hotelId: string, itemId: string, code: string): Promise<Result> {
+  return call(`/api/hotels/${hotelId}/stores/items/${itemId}/barcodes`, "POST", { code });
+}
+export async function removeBarcode(hotelId: string, itemId: string, code: string): Promise<Result> {
+  return call(`/api/hotels/${hotelId}/stores/items/${itemId}/barcodes/${encodeURIComponent(code)}`, "DELETE");
+}
+
+/** The item a scanned code names, in this hotel's list - or none. */
+export const itemByBarcode = <T extends { barcodes?: { code: string }[] }>(items: T[], code: string): T | undefined =>
+  items.find((i) => (i.barcodes ?? []).some((b) => b.code === code));
 
 /** How many days before its use-by a delivery is flagged, 1 to 90 (D27-383 item 11). */
 export async function setExpiryWarning(hotelId: string, days: number): Promise<Result> {

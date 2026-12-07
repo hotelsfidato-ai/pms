@@ -170,6 +170,16 @@
     </ul>
   </div>
 
+  <h3>With a barcode scanner</h3>
+  <p>A USB barcode scanner types the code and presses Enter, like a keyboard. Plug it into the computer; nothing to set up.</p>
+  <ol class="steps">
+    <li>On the Store, tap <span class="ui">Scan to receive</span>. The window waits with the cursor in <span class="ui">Barcode</span>.</li>
+    <li>Scan the item. Its <span class="ui">Receive</span> window opens with the cursor on <span class="ui">How many</span>.</li>
+    <li>Type how many and the rest as above, and tap <span class="ui">Receive</span>. The scan window comes back for the next item, with the store, <span class="ui">Who from</span> and the bill number as you typed them. Tap <span class="ui">Cancel</span> when the delivery is done.</li>
+  </ol>
+  <p>A barcode no item has yet asks <span class="ui">Which item is this?</span> Choose the item and tap <span class="ui">Link it and carry on</span>: the code is kept on that item, so the next scan finds it. The kitchen manager sees <span class="ui">Carry on</span> instead, and the code is not kept.</p>
+  <p>To see, add or take off an item's barcodes, use <span class="ui">More</span>, <span class="ui">Barcodes</span> (A9.7). The card shows the barcode under the item's name.</p>
+
   <div class="box why">
     <h4>Why it works this way</h4>
     <p>An item has no price because the same rice costs differently in June and October; what the shelf is worth is the running average of what was actually paid, and a blank cost is a dash, never a zero. The cost before GST, then the bill's rate, amount and claimable: <span class="d">D27-238</span>, <span class="d">D27-242</span>.</p>
@@ -263,6 +273,7 @@
     <li>Type the <span class="ui">Department</span> if you use one (“Kitchen”, “Banquets”), and <span class="ui">Why</span>: where it went.</li>
     <li>Tap <span class="ui">Issue</span>.</li>
   </ol>
+  <p>With a barcode scanner: tap <span class="ui">Scan to issue</span> on the Store and scan the item. Its Issue window opens with the cursor on <span class="ui">How many</span>, and after each issue the scan window waits for the next item (A9.4).</p>
 
   <figure class="shot" id="fig-A9-08">
     <img src="img/A9-08.png" alt="The Issue window: Main store (50 kg), 10, Fidato Restaurant, Department Kitchen, Why lunch service, and Issue">
@@ -314,6 +325,7 @@
       <tr><td>Move to another store</td><td>From one store to another, such as the Main store to the Kitchen store. Needs nobody's approval.</td></tr>
       <tr><td>Correct the count</td><td>For one store: type what the shelf holds now. The difference is recorded. To count a whole store, use Count a store (A9.9).</td></tr>
       <tr><td>Set levels</td><td>The level for each store at which to warn.</td></tr>
+      <tr><td>Barcodes</td><td>The item's barcodes, each with who added it and when. Scan or type one and press Enter to add it; <span class="ui">Take off</span> a wrong one. One barcode belongs to one item at the hotel. For the owner, an Admin, the GM, the hotel manager and the Inventory Manager.</td></tr>
       <tr><td>History</td><td>Every movement of the item, newest first, with Undo.</td></tr>
     </tbody>
   </table>
@@ -458,6 +470,7 @@
     <li>On the Store, tap <span class="ui">Count a store</span>, and choose the <span class="ui">Store</span>.</li>
     <li>Tap <span class="ui">Print the sheet</span>. The paper has each item, its unit and an empty box. It has no book figure: you write what is there.</li>
     <li>Count the shelves. Then type the counts in straight away.</li>
+    <li>With a barcode scanner, the cursor waits in <span class="ui">Scan</span>: scan an item and the cursor moves to its count; type it and press Enter to go back to <span class="ui">Scan</span> for the next one.</li>
     <li>When you type a count, the line shows the book and the difference, such as <span class="msg">“Book 4 kg · 1 fewer”</span>. Where it differs, type <span class="ui">Why, if known</span>.</li>
     <li>Tap <span class="ui">Save the count</span>.</li>
   </ol>

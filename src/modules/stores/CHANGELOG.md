@@ -11,6 +11,47 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-07 · Barcodes in the store (release 39, migration 305)
+
+**Asked for:** the owner, 6 December (lane BC): each store item holds one or more barcodes, unique within a hotel,
+with who added each and when, shown and changed on the item; a USB scanner (it types the code and Enter) picks the
+item on Receive, Issue and the count and puts the cursor on its quantity; an unknown code asks "Which item is
+this?" and links it (as for editing items) before carrying on. Not now: the bar, the phone camera, labels.
+**Shipped:** migration 305 `stock_item_barcodes` (unique per hotel, composite key to the item, digits and letters
+1 to 64, `added_by`/`added_at`, RLS, the app inserts and deletes only, a test hotel copies them as setup).
+`POST /stores/items/:id/barcodes` and `DELETE /stores/items/:id/barcodes/:barcode` (`edit`; "That barcode is
+already on Basmati rice. Take it off there first."); `GET /stores` carries each item's `barcodes`; both routes in
+roleGate.ts as `own`. Screens: **Scan to receive** and **Scan to issue** on the Store (`create`) open a window with
+the cursor in **Barcode**; a scan opens that item's Receive or Issue with the cursor on How many, and once recorded
+the scan window waits for the next item (Cancel ends it). An unknown code: **Which item is this?** (the item search),
+**Link it and carry on** for `edit`, **Carry on** (not kept) for the kitchen manager. **Count a store** has a
+**Scan** box with the cursor in it: a scan moves the cursor to that item's count, Enter there goes back to Scan.
+More, **Barcodes** (`edit`): each code with "Added by ... on ...", Take off, and a box to scan or type one on. The
+card's line says "barcode 8901234567890" (or "2 barcodes"). `components/Barcodes.tsx`; `itemByBarcode` in
+`data/stores.ts`. Manual A9.4 (With a barcode scanner), A9.6, A9.7 (Barcodes), A9.9 (text).
+**Found:** a visible scan field that holds the cursor was chosen over listening for fast keystrokes (the brief
+allowed either): it is the one that cannot type a code into a quantity box, and needs no timing guess (under
+D27-396). The lookup is the screen's, in the hotel's own list, so no lookup route. Opened from More, the closing
+menu took the cursor back to its button after autoFocus had run (seen on screen, not in jsdom): the Barcodes box
+is focused a frame later, so the window's focus trap keeps it there.
+**Proved:** `api/test/modules/stores/barcodes.test.ts` (4), `db/tests/modules/stores.sql` "store barcodes" (6, in a
+full `db/tests/run.sh`: 2135 passed), `src/modules/stores/barcodes.test.tsx` (8); neighbours: the API's
+`roleGate.test.ts` and every `test/modules/stores/` file (13 files, 372 passed), the web's `stores`, `storeDays`,
+`deliveryPhoto`, `kitchenStock` tests (29 passed); `tsc -b --force` and the API's `tsc --noEmit` clean. Each guard
+with its fault put back: the unique key widened to (hotel, code, item) - 2 database checks fail; the server's
+duplicate check off - 500 for 409; adding a barcode at `create` - the kitchen manager gets 200 for 403;
+`itemByBarcode` never matching - the scan fails on Receive, Issue and the count; no autoFocus on How many - Receive
+and Issue fail; no `addBarcode` on "Link it" - the unknown-code test fails. Not caught: the `where hotel_id` on the
+list's barcode read taken off - the codes hang on the hotel's own items, so another hotel's never reach its list.
+On screen (own servers, own database, as the Inventory Manager, 1280 and 375 wide): an unknown code linked to Bath
+soap and 5 received with the cursor on How many, the scan window back; the same code again straight to How many;
+the duplicate on Basmati rice refused in words; the count's Scan to the soap's count and Enter back; an unknown code
+on the count linked to Toor dal and its count focused.
+**Left open:** pictures A9-06 (the Store's header now has Scan to receive and Scan to issue), A9-09 (More now has
+Barcodes) and A9-17 (the count has Scan) to retake; `manual.html` not rebuilt (the master builds after the merge).
+A Code 128 label with "-" or "/" is refused (digits and letters only, as the brief says); say if one is in use.
+**Commits:** see the lane report.
+
 ## 2026-12-05 · A photo of the supplier's bill on a delivery
 
 **Asked for:** the owner, 5 December: when stock is received, staff attach a photo of the supplier's paper bill to
