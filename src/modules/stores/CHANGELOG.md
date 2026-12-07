@@ -31,10 +31,22 @@ card's line says "barcode 8901234567890" (or "2 barcodes"). `components/Barcodes
 `data/stores.ts`. Manual A9.4 (With a barcode scanner), A9.6, A9.7 (Barcodes), A9.9 (text).
 **Found:** a visible scan field that holds the cursor was chosen over listening for fast keystrokes (the brief
 allowed either): it is the one that cannot type a code into a quantity box, and needs no timing guess (under
-D27-396). The lookup is the screen's, in the hotel's own list (RLS and `where hotel_id`), so no lookup route.
+D27-396). The lookup is the screen's, in the hotel's own list, so no lookup route. Opened from More, the closing
+menu took the cursor back to its button after autoFocus had run (seen on screen, not in jsdom): the Barcodes box
+is focused a frame later, so the window's focus trap keeps it there.
 **Proved:** `api/test/modules/stores/barcodes.test.ts` (4), `db/tests/modules/stores.sql` "store barcodes" (6, in a
-full `db/tests/run.sh`: 2135 passed), `src/modules/stores/barcodes.test.tsx` (8); neighbours below. Each guard
-seen failing with its fault put back (below).
+full `db/tests/run.sh`: 2135 passed), `src/modules/stores/barcodes.test.tsx` (8); neighbours: the API's
+`roleGate.test.ts` and every `test/modules/stores/` file (13 files, 372 passed), the web's `stores`, `storeDays`,
+`deliveryPhoto`, `kitchenStock` tests (29 passed); `tsc -b --force` and the API's `tsc --noEmit` clean. Each guard
+with its fault put back: the unique key widened to (hotel, code, item) - 2 database checks fail; the server's
+duplicate check off - 500 for 409; adding a barcode at `create` - the kitchen manager gets 200 for 403;
+`itemByBarcode` never matching - the scan fails on Receive, Issue and the count; no autoFocus on How many - Receive
+and Issue fail; no `addBarcode` on "Link it" - the unknown-code test fails. Not caught: the `where hotel_id` on the
+list's barcode read taken off - the codes hang on the hotel's own items, so another hotel's never reach its list.
+On screen (own servers, own database, as the Inventory Manager, 1280 and 375 wide): an unknown code linked to Bath
+soap and 5 received with the cursor on How many, the scan window back; the same code again straight to How many;
+the duplicate on Basmati rice refused in words; the count's Scan to the soap's count and Enter back; an unknown code
+on the count linked to Toor dal and its count focused.
 **Left open:** pictures A9-06 (the Store's header now has Scan to receive and Scan to issue), A9-09 (More now has
 Barcodes) and A9-17 (the count has Scan) to retake; `manual.html` not rebuilt (the master builds after the merge).
 A Code 128 label with "-" or "/" is refused (digits and letters only, as the brief says); say if one is in use.
