@@ -452,6 +452,11 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   /* Rivals' prices (D27-270): switched by the people who set the hotel up; the
      table asks app.manages_hotel too. */
   [`PUT ${H}/market-rates/switch`]: grant("room_config", "edit", "Switching rivals' prices"),
+  /* Suggested rates (D7-4): floors, ceilings, the comp set and Approve are the
+     owner's, an Admin's or the GM's; the tables ask app.manages_hotel too. */
+  [`PUT ${H}/revenue/bounds`]: grant("room_config", "edit", "Setting a floor and ceiling"),
+  [`PUT ${H}/revenue/comp-set`]: grant("room_config", "edit", "Choosing which nearby hotels count"),
+  [`POST ${H}/revenue/approve`]: grant("room_config", "edit", "Approving a suggested rate"),
   [`POST ${H}/vat-bills/:number{.+}/cancel`]: VAT_CANCEL,
   [`PUT ${H}/tax/:kind`]: GST,
   [`PUT ${H}/tax/:kind/sac`]: GST,   // D27-258 Q6
@@ -1142,6 +1147,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/statistics/period`]: see(["report", "rate"], "occupancy and ADR"),
   [`GET ${H}/statistics/snapshot`]: see(["report", "rate"], "occupancy and ADR"),
   [`GET ${H}/revenue/pickup`]: PRICES,
+  [`GET ${H}/revenue/suggestions`]: PRICES,
   /* Rivals' prices beside revenue management's suggestions (D27-270): the
      people who see prices; the switch, the people who set the hotel up. */
   [`GET ${H}/market-rates`]: PRICES,

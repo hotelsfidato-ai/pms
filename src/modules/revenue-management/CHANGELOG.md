@@ -12,6 +12,99 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-07 · Suggested rates with one-click approve (lane RM, migration 303)
+
+**Asked for:** the owner's D7-4 (replaces D18-15 in one way only) and the lane
+brief `.local/dec07/revenue.md`: a floor and ceiling per room type; a suggested
+rate per room type per night for 90 nights, ported from the owner's design
+source (`AI_RMS_build_guide.pdf`: `calculate_rate_and_promo`,
+`filter_rate_war_outliers`); one-click Approve by the owner, an Admin or the GM
+through the inventory service's existing rate writer, recorded; the guard test
+rewritten to allow that one write and nothing else.
+
+**Shipped**
+- `db/migrations/303_suggested_rates.sql`: `rate_bounds`, `rate_comp_set`,
+  `rate_approvals` (insert and read only). RLS: read by the hotel's staff,
+  write by `app.manages_hotel`; an approval row must carry the signed-in
+  person as `approved_by`. Re-runnable (applied twice on `fidato_rm`).
+- `api/.../engine.ts`: the guide's two functions, figure for figure, pure.
+- `api/.../suggestions.ts`: `GET /revenue/suggestions` (worked out per request,
+  nothing stored), `PUT /revenue/bounds`, `PUT /revenue/comp-set`,
+  `POST /revenue/approve`. Approve: who first; a night inside the next 90;
+  an advisory lock per room type and night; the room type's own (not a
+  follower of the base type); inside the floor and ceiling; the rate now
+  equal to `seen`; then the base writer for that one night and the record, in
+  one transaction. The suggestion recorded is worked out again on the server.
+- `api/src/roleGate.ts`: the three writes as `room_config` edit (owner, Admin,
+  GM), the read as `PRICES`. **A shared file: four lines, for the master.**
+- `pages/SuggestedRates.tsx`, `data/suggestions.ts`: the card on Revenue
+  outlook (room type, floor and ceiling, nights with Now / Suggested (editable)
+  / Why / Approve, nearby hotels that count, approved rates). The Revenue
+  Manager sees it without Approve. `Outlook.tsx`'s words changed to match.
+- `neverWritesARate.test.ts` rewritten (see MODULE.md's top rule);
+  `rivalsPrices.test.tsx` now finds the market-rates call among the calls
+  (the card asks first).
+- Manual: A15 (the screens table, A15.6 and "Suggested rates, and Approve",
+  the task table), B4.6, B6.14. Not built (the merger builds).
+
+**Decided under D27-396** (each in MODULE.md, the owner may change it): the
+guide's `base_rate` is the rate now; rivals' prices count for the base room
+type, or the type priced lowest that night, and not for the others; a holiday
+is named, not priced in; the sold-out ratio is nil; same time last year is 364
+days back with bookings created by then; offers are the guide's three, as
+words with its figures (12%, 10%, two nights), marked "not applied"; Admin
+approves too (the brief's list).
+
+**Proved**
+- API, on `fidato_rm`: `engine.test.ts` 10 of 10 (worked by hand, including
+  the 15% step both ways, floor and ceiling over the step, outliers, the three
+  offers, the line); `suggestions.test.ts` 11 of 11 (no floor: no
+  suggestion; follower; comp set narrows the middle; revenue manager reads but
+  is refused Approve and bounds; outside floor/ceiling, stale rate, follower
+  refused with nothing changed; a good approval changes that night only, the
+  follower moves with it, the rate row carries who and the label, the audit
+  row who/when/night/from/to/suggested; a second approval on the old rate
+  refused).
+- Web: `npx vitest run src/modules/revenue-management` 5 files, 37 of 37
+  (`suggestedRates.test.tsx` 3 new); `src/test/boundaries.test.ts` 4 of 4;
+  `src/data/repositories/repositories.test.ts` 18 of 18; `npx tsc -b --force`
+  clean; api `tsc --noEmit` clean; strip-check clean.
+- `cd api; npm test -- modules/revenue-management roleGate` on a scratch
+  database built from zero (so 303 applies from nothing): 4 files, 108 of 108.
+- The guard, each fault put in and taken out: all nine REFUSED - an update of
+  `rates` in pickup.ts; a second call of the base writer; the writer moved
+  out of approve into bounds; a new `.post(` route; a PUT to /pricing/base
+  from the screen; an import of the inventory service; a delete from and an
+  update of `rate_approvals`; a channel-manager import. The first run did NOT
+  catch two (the moved writer, the relative `../inventory` import); both
+  rules were tightened and the nine re-run.
+- The route's own checks, each taken out: floor/ceiling - 5 of 11 fail;
+  stale rate - 4 of 11 fail; the audit row skipped - 2 of 11 fail. The who
+  check alone taken out: 11 pass, because the role gate refuses first; with
+  the gate also loosened to `rate` edit: 1 fails. Three layers (gate, route,
+  RLS on `rate_approvals`), each enough alone.
+- Opened on my own servers (`fidato_rm`, API 8833, web 5233), 5EL: as the
+  Admin (dev) - Superior "Set a floor and ceiling first"; Deluxe's 90 nights,
+  rivals' ₹1,500 outlier dropped (middle ₹3,600), a holiday named; typed
+  ₹3,500 on 10 Dec, Approve: Now became ₹3,500, the 9th and 11th stayed
+  ₹3,699 (read back with `app.price_for`), the history row appeared; ₹2,500
+  refused "outside Deluxe's floor and ceiling". As the Revenue Manager: no
+  Approve, the sentence instead, floor and ceiling read-only. No sideways
+  scroll at 1280 or 375; no console error but the expected 409.
+
+**Found:** the history's "By" is a dash for the Revenue Manager: `staff` rows
+of other people are hidden from that role by RLS. Left as is (a dash, not a
+wrong name); the master may want a name-only read.
+
+**Left open:** the owner's questions in the lane report (base_rate; rivals'
+prices against other room types; holiday uplift; meal plan of the approved
+rate is the base plan only). Pictures to retake: A15-10, and a new one of
+Suggested rates. `docs/briefs/revenue-management.md` still says "no migration".
+
+**Commits:** branch `worktree-agent-aa0025c8e5297150d`.
+
+---
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** Revenue outlook: PDF and Excel in the `exports` slot (no change on screen). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

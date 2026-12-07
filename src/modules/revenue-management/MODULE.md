@@ -2,14 +2,23 @@
 
 What the coming nights look like, and what they suggest.
 
-**IT SHOWS AND IT SUGGESTS. IT NEVER CHANGES A PRICE BY ITSELF** (D18-15, the
-owner's own words, 18 September). Nothing here writes to a rate, a restriction
-or the channel manager. The GM or the owner makes the change on the Rate
-calendar, exactly as today. That promise is a test, not a habit:
-`neverWritesARate.test.ts` reads every file in both of this service's folders
-and refuses an SQL write, a write over HTTP, a router answering anything but a
-GET, the inventory service's rate setters by name, or a word to the channel
-manager. Seen to fail on all three shapes before the first commit.
+**ONE-CLICK APPROVE (D7-4, the owner, 7 December). It replaces D18-15 ("never
+changes a price by itself") in one way only: the GM or the owner presses
+Approve on a suggestion and the PMS rate for that date and room type changes,
+recorded with who, when, from and to, inside the floor and ceiling they set.
+Never automatic. No OTA push until a channel manager is connected.** An Admin
+approves too (the brief: GM, owner, Admin; the role gate's `room_config` edit
+and `app.manages_hotel`).
+
+That promise is a test, not a habit: `neverWritesARate.test.ts` reads every
+file in both of this service's folders and refuses an SQL write to any table
+but this service's own three (and any update or delete of `rate_approvals`), a
+router or screen writing to any address but `/revenue/bounds`,
+`/revenue/comp-set` and `/revenue/approve`, an address of the inventory
+service's price writers, an import of the inventory service, and the channel
+manager; and it holds the ONE rate write to exactly one line - the base
+writer, inside the approve route of `api/.../suggestions.ts`. Seen to fail on
+nine faults put in and taken out on 7 December (CHANGELOG).
 
 **BUILT 18 September**, first version. Its brief is
 `docs/briefs/revenue-management.md`; the plan is
@@ -21,11 +30,14 @@ reports door exported the `NIGHTS` fragment R1 asked for.
 ```
 src/modules/revenue-management/      the screen, its menu entry and its address
 api/src/modules/revenue-management/  the front door, and the pickup route
-db/tests/modules/revenue-management.sql   does not exist: this service has no table
+db/migrations/303_suggested_rates.sql      its three tables (7 December)
 ```
 
-**No migration, and no table.** Everything here is read from what already
-exists, which is what the brief predicted.
+**Three tables since 7 December (migration 303)**: `rate_bounds` (a floor and
+ceiling per room type), `rate_comp_set` (which nearby hotels count; none: all)
+and `rate_approvals` (every approval: who, when, night, room type, from, to,
+the suggestion; insert and read only). Written only by the owner, an Admin or
+the GM (`app.manages_hotel`). Everything else is still read from what exists.
 
 ---
 
@@ -126,10 +138,34 @@ sideways scroll and no console error; Reception is refused by name.
    night nobody checked is "Nearby: -", never a nought. These are other
    hotels' public prices on Google; nothing here sets a price from them.
 
+6. **Suggested rates, with one-click approve**, added 7 December (D7-4;
+   `pages/SuggestedRates.tsx`, `api/.../suggestions.ts`, `engine.ts`). Per
+   room type, the next ninety nights, worked out on the server when the screen
+   asks (no scheduler, nothing stored): the guide's `calculate_rate_and_promo`
+   and `filter_rate_war_outliers` (`AI_RMS_build_guide.pdf`, steps 5 and 9),
+   with its weights. Inputs: the inventory service's `app.inventory_grid`
+   (sellable, occupied per type), the same night 52 weeks back as the books
+   stood that many days out (bookings created by then; one cancelled since is
+   not counted), the rate now (`app.price_for`, the base plan), rivals'
+   prices (the comp set's, outliers dropped) and the floor and ceiling. One
+   line says why. Offers are words only. No floor and ceiling: no suggestion.
+
+   **Approve** goes through the inventory service's own base writer (the Rates
+   screen's), for that night only, in one transaction with its record;
+   refused outside the floor and ceiling, if the rate changed since the page
+   loaded (`seen`), on a type that follows the base type, and to anybody but
+   the owner, an Admin or the GM.
+
+   Decided under D27-396 (the owner may change any of them): the guide's
+   base_rate is the rate now; rivals' prices (each hotel's cheapest room)
+   count for the base room type, or the type priced lowest that night, and not
+   for the others; a holiday is named in the line, not priced in (Settings
+   holds no uplift figure); the guide's sold-out ratio is nil (not recorded).
+
 ## What it does not show
 
-Automatic rules, forecasting past the comparison above, and anything that
-writes: **not in the first version**, by the brief.
+Auto-pilot, overbooking, group displacement, reputation, weather, OTA push and
+the OTA collector: **not now**, by the 7 December brief.
 
 ---
 
@@ -198,12 +234,18 @@ Nothing below is decided, and nothing below is deployed.
   files.
 - **market-rates** (`@/modules/market-rates`) for rivals' prices: its door,
   one GET. It owns the check, the table and the switch.
-- **inventory** owns the Rate calendar, which is where a rate is actually
-  changed. This service links nobody to it and calls nothing in it.
+- **inventory** owns the Rates screen and the base writer. Approve calls that
+  writer in SQL (as `inventory/groupRates.ts` does) and imports nothing of the
+  inventory service; `app.inventory_grid` and `app.price_for` are read the
+  same way.
+- **market-rates**: on the server the suggestion reads the `market_rates`
+  table directly (read only), as `pickup.ts` reads `reservations`; its door
+  exports no reader.
 
 ## Rules that bind it
 
-- **It never changes a price** (D18-15). `neverWritesARate.test.ts`.
+- **It never changes a price by itself; a person's Approve is the one
+  exception** (D7-4, replacing D18-15 in that one way). `neverWritesARate.test.ts`.
 - **One definition of every figure**, the reports service's.
 - **No figure is invented; a missing one is a dash, never a zero**
   (`HANDOVER.md` § 5).
@@ -217,6 +259,10 @@ npx tsc -b --force
 npx vitest run src/modules/revenue-management src/test
 cd api; npm test -- modules/revenue-management
 ```
+
+Since 7 December the API folder also holds `engine.test.ts` (the guide's
+arithmetic, by hand) and `suggestions.test.ts` (a property of its own: the
+permission, the floor and ceiling, the stale rate, the follower, the audit row).
 
 **The API suite has something to run now** (19 September):
 `api/test/modules/revenue-management/pickup.test.ts` — 7 checks, the first of

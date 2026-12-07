@@ -49,7 +49,8 @@ describe("rivals' prices beside each suggestion", () => {
     const spy = serve([]);
     mount();
     expect(await screen.findByText("Nearby: -")).toBeTruthy();
-    expect(spy.mock.calls[0]![0]).toBe("/api/hotels/5EL/market-rates?from=2026-10-05&to=2027-01-03");
+    /* Not the first call since 7 December: the suggested rates card asks too. */
+    expect(spy.mock.calls.map((c) => c[0])).toContain("/api/hotels/5EL/market-rates?from=2026-10-05&to=2027-01-03");
     expect(spy.mock.calls.every((c) => !c[1]?.method || c[1].method === "GET")).toBe(true);
   });
 
