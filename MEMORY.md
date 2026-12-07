@@ -6561,6 +6561,19 @@ copy will see of theirs.**
 
 ---
 
+### 502 · MINE: my release 39 lane brief made the database suite optional, and two lanes' tables slipped it (7 December)
+
+**What happened.** The shared brief (`.local/dec07/README.md`) said to run the database checks "if the service
+has them". Lane RM (303) never put its three tables in a test-hotel class, and lane GP (302) left
+`guest_consents.guest_id` without the mixing guard. Both are caught only by `db/tests/modules/test-hotels.sql`,
+which every migration must pass. The first full run after the merges was red on them (and on two smaller
+things: a menu label too long, a time column the clock test did not know). Fixed in migration 307.
+
+**The rule.** A lane that adds a migration runs `db/tests/run.sh` on its own database before it reports,
+whatever its service; a brief says so in those words, not "if it has them".
+
+---
+
 ### 501 · MINE: I sent the owner to a slip setting the Fidato Printer app never honoured (6 December)
 
 **What happened.** The owner's photos showed long blank paper on KOTs and bills from the Fidato Printer app. I told

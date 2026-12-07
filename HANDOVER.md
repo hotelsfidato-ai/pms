@@ -48,6 +48,16 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **7 December: RELEASE 38 NOT LIVE YET (server still cc304ea5, checked read-only); the owner launches it with
+> `.local/LAUNCH-ALL-r38.md`. RELEASE 39 IS BUILT ON cp6 (a731fdd5 + the log commit), full gates green
+> (`r39-all-2`, main folder: web 2,013, API 3,664, db 2,154 on 307).** Decisions `.local/dec07/decisions.md`
+> (D7-1 to D7-5); 301 day use, 302 guest page (consent, 2 phones, room messages), 303 suggested rates + one-click
+> approve, 304 staff record + Add person, 305 store barcodes, 306 rival prices by site, 307 gate fixes. The six
+> helper copies are recycled. Fidato Printer 1.3.0 (e7a89020) waits for the owner's Tenax test.
+> Next: the owner's answers (`.local/dec07/questions.md`); the picture retakes (CHANGELOG 7 Dec); after r38 is
+> live, `release/r39` + its clean copy + the gates there + `LAUNCH-ALL-r39.md` (owner steps: n8n re-import,
+> SerpApi key, OTA_READER_KEY only if they want the reader).
+
 > **5 December, 18:00 IST: RELEASE r37 = cc304ea5 IS GREEN AND BUILT; THE OWNER LAUNCHES IT WITH `.local/LAUNCH-ALL-r37.md`.**
 > - Gates green 10:53-11:48 (web 285/1,953, API 287/3,570, db 298/2,119), website `index-B9D_XgZl.js`. r37 adds to
 >   r36: the arrival-date fix (298), the supplier's bill photo on deliveries, guest e-mails from notifications@.

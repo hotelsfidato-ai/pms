@@ -50,6 +50,48 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-07 · Release 39 built: six lanes merged, full gates green
+
+**Asked for:** the owner, 7 December: day use as an option with its hours; Aadhaar through API Setu/DigiLocker
+with the guest's own ID under a consent form and an acknowledgement; the room page on the phone that verified
+only; messages and reminders to the room; the AI revenue manager from their build guide (PDF), with competitor
+prices from the main OTAs ("both" ways); plus 6 December's staff record page, Add person, store barcodes.
+Decisions D7-1 to D7-5: `.local/dec07/decisions.md`.
+
+**Shipped** (six helper lanes, briefs `.local/dec07/*.md`, merged into cp6)
+- Day use (301): per-hotel switch, booked From/To, real in/out and hours stayed, Reports › Day use.
+- Guest page (302): consent notice before any ID (versioned, recorded), "We have your ID" reference + email,
+  two phones per booking with Reset phones, desk messages to the room (now or timed), check-out-day reminder.
+  DigiLocker still off; owner steps in online-checkin OWNER-STEPS.md Part 4.
+- Suggested rates (303): floor/ceiling per room type, 90-night suggestions from the guide's engine, one-click
+  Approve through the existing rate writer, an approvals record; `neverWritesARate.test.ts` now allows only that.
+- Staff record page and Add person needs property and role (304).
+- Store barcodes (305): Scan to receive / issue, the count's Scan box, unknown code linked to an item.
+- Rival prices by site (306): chosen rivals; per-OTA prices from Google Hotels (SerpApi); the OTA-reading
+  service `services/ota-rates` (robots.txt, honest name, low rate, no CAPTCHA/proxy/stealth) — no site gives a
+  price today (three forbid it, Booking.com blocks, Agoda needs a browser).
+- Gate fixes (307, a731fdd5): rate tables classed, consent's guest guarded, label "Rival prices by site".
+
+**Found**
+- MEMORY 502 (mine): the brief made the database suite optional; two lanes missed the test-hotel checks.
+- Lanes GP and OR stopped on API connection errors and were resumed from their copies; nothing lost.
+
+**Proved**
+- Full gates `r39-all-2` on cp6 a731fdd5 (main folder, a rehearsal — the release run goes in its clean copy):
+  web 294 files / 2,013, API 295 / 3,664, database 2,154 on 307, replay, PG16, restore 42, to minute. The run
+  before (`r39-all`) was red on the four things 307 fixed.
+
+**Left open**
+- The owner's answers: `.local/dec07/questions.md` (day use early fee, barcode characters, store buttons,
+  holiday uplift, staff notice / photo view log / masked Aadhaar, the OTA reader off, guest page full Aadhaar).
+- Pictures to retake: A17-39, A2 and A11 new (day use); A9-06, A9-09, A9-17 (barcodes); A15-10 + new (rates);
+  A16-09..11, A0-5 + new (staff); A17-48, A17-50 + new (rivals); A3-T8, A10-13 + new (guest page).
+- Release 38 still not live; r39 release copy and steps after it. Owner: re-import pms-send-crs.json.
+
+**Commits:** `f5ca3309` (day use) … `a731fdd5` (gate fixes)
+
+---
+
 ## 2026-12-06 · Release 38 video guides (three videos, one chapter)
 
 **Asked for:** the owner, in the video chat (6 Dec): "make the release 38 videos after the gates".
