@@ -11,7 +11,7 @@ import { marketRates } from "./routes.ts";
    management's suggestions. Revenue management reads it through the GET
    below and nothing else. `jobs` is the check's timer, started by server.ts.
 
-   Rivals' prices per OTA (D7-5): the chosen rivals and what each OTA asks
+   Rival prices by site (D7-5): the chosen rivals and what each OTA asks
    for them (rivals.ts), from Google (perOta.ts, on the same timer) and from
    the OTA reader (services/ota-rates), which posts through its own door at
    /api/ota-reader (door.ts) - a machine's door with its own key, let past

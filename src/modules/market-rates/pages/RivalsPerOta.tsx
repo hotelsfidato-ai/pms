@@ -51,7 +51,7 @@ export default function RivalsPerOta() {
 
   return (
     <Page>
-      <PageHeader title="Rivals' prices per OTA"
+      <PageHeader title="Rival prices by site"
         description="Each chosen rival's price for a night on each OTA, and where it came from. Nothing here changes a price." />
       {rivals.isError && <ReadFailed error={rivals.error} what="the chosen rivals" onRetry={() => void rivals.refetch()} />}
       {seen.isError && <ReadFailed error={seen.error} what="the prices per OTA" onRetry={() => void seen.refetch()} />}

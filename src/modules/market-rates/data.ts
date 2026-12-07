@@ -40,7 +40,7 @@ export function nearbySummary(night: CheckedNight | undefined) {
   return { lowest: prices[0]!, middle, count: prices.length, checkedAt: night.checkedAt };
 }
 
-/* ── Rivals' prices per OTA (D7-5) ─────────────────────────────────
+/* ── Rival prices by site (D7-5) ─────────────────────────────────
    The chosen rivals and the two switches (the people who set the hotel
    up), and each night's lines per rival and site (the people who see
    prices). The five OTAs' names are the server's (api/.../otas.ts). */

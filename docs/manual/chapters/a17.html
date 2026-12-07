@@ -34,7 +34,7 @@
       <tr><td>Front desk</td><td><span class="ui">Times and rules</span>, <span class="ui">Front desk rules</span></td><td>A17.11</td></tr>
       <tr><td>Messages</td><td><span class="ui">Guest messages on/off</span>, <span class="ui">Daily report emails</span>, <span class="ui">Scheduled reports</span></td><td>A17.12</td></tr>
       <tr><td>People and security</td><td><span class="ui">People</span> (A16), <span class="ui">Roles and permissions</span>, <span class="ui">Audit log</span>, <span class="ui">Activity</span>, <span class="ui">Sign-ins and devices</span>, <span class="ui">Signing in</span></td><td>A17.13</td></tr>
-      <tr><td>Modules and connections</td><td><span class="ui">Modules</span>, <span class="ui">Channel manager</span> (A15), <span class="ui">CRS connection</span>, <span class="ui">Rivals' prices</span>, <span class="ui">Rivals' prices per OTA</span>, <span class="ui">Integrations</span> (A12), <span class="ui">Connection health</span>, <span class="ui">System health</span></td><td>A17.14</td></tr>
+      <tr><td>Modules and connections</td><td><span class="ui">Modules</span>, <span class="ui">Channel manager</span> (A15), <span class="ui">CRS connection</span>, <span class="ui">Rivals' prices</span>, <span class="ui">Rival prices by site</span>, <span class="ui">Integrations</span> (A12), <span class="ui">Connection health</span>, <span class="ui">System health</span></td><td>A17.14</td></tr>
     </tbody>
   </table>
 
@@ -51,7 +51,7 @@
     <figcaption><b>Figure A17-50.</b> The GM's Settings menu, signed in as the GM.</figcaption>
     <ol class="callouts">
       <li>People and security, as the GM sees it: People, Audit log, Activity, Signing in</li>
-      <li>Modules and connections: Channel manager, Rivals' prices, Rivals' prices per OTA, Connection health</li>
+      <li>Modules and connections: Channel manager, Rivals' prices, Rival prices by site, Connection health</li>
     </ol>
   </figure>
 
@@ -1339,7 +1339,7 @@
     <li><span class="ui">From Google Hotels</span>, off until switched on: for each rival with a Google property, Google's price at each OTA for the next 7 nights, on Mondays and Thursdays. At most 260 searches a month; the line says how many are used. Nothing is searched while the server has no search key.</li>
     <li><span class="ui">Read the OTAs' own pages</span>, off until switched on: the OTA reader, a small program the owner runs on a computer of their choosing, reads each rival's OTA page for the next 7 nights, slowly (one page every 10 seconds a site at most, 40 a site a day), only where the site's robots.txt allows, with its own plain name and no sign-in. A site that refuses it or asks for a check is left for the rest of the day. It is refused while the server has no reader key.</li>
   </ul>
-  <p><span class="ui">Rivals' prices per OTA</span>, beside it in the menu, shows each chosen rival with the next 7 nights and a column per OTA: the price and where it came from (<i>Google</i>, or <i>site</i> when the reader read it), or why there is none: <span class="msg">blocked</span>, <span class="msg">not allowed by the site</span> (its robots.txt says no), <span class="msg">could not read</span> (the page did not show a price in a form the reader knows). A night with nothing is a dash. Other sellers Google shows (Trip.com, the hotel's own website) are in the last column. When each rival was last checked is under its name.</p>
+  <p><span class="ui">Rival prices by site</span>, beside it in the menu, shows each chosen rival with the next 7 nights and a column per OTA: the price and where it came from (<i>Google</i>, or <i>site</i> when the reader read it), or why there is none: <span class="msg">blocked</span>, <span class="msg">not allowed by the site</span> (its robots.txt says no), <span class="msg">could not read</span> (the page did not show a price in a form the reader knows). A night with nothing is a dash. Other sellers Google shows (Trip.com, the hotel's own website) are in the last column. When each rival was last checked is under its name.</p>
   <p>What the sites allowed on 7 December 2026: MakeMyTrip, Goibibo and Expedia do not allow their dated hotel pages to be read; Booking.com answered with a check page (blocked); Agoda's page holds no price until a browser runs it (could not read). So, for now, the prices per OTA come from Google Hotels.</p>
 
   <figure class="shot" id="fig-A17-49">

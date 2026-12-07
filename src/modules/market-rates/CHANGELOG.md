@@ -30,7 +30,7 @@ GET untouched (lane RM reads them).
 - The door, `/api/ota-reader/:code` (`door.ts`), key `OTA_READER_KEY`.
 - Routes for the rivals, the switches and the per-OTA lines (`rivals.ts`).
 - Screens: Rivals' prices gains Prices per OTA and Chosen rivals; new page
-  Rivals' prices per OTA.
+  Rival prices by site.
 - Manual: A17.14, B6.15, the manual's CHANGELOG; `manual.html` rebuilt.
 
 **Outside this service (said here so the master sees it, not finds it):**

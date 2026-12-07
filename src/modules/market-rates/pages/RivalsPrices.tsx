@@ -102,7 +102,7 @@ function PerOta({ hotel }: { hotel: string }) {
           <p className="text-base font-medium text-ink-900">Prices per OTA</p>
           <p className="text-sm text-grey-600 mt-0.5">
             What each chosen rival costs on MakeMyTrip, Goibibo, Booking.com, Agoda and Expedia, shown
-            on <Link className="underline" to="/settings/connections/rivals-per-ota">Rivals' prices per OTA</Link>.
+            on <Link className="underline" to="/settings/connections/rivals-per-ota">Rival prices by site</Link>.
           </p>
         </div>
         <div className="px-4 py-3.5 border-t border-grey-100">

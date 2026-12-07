@@ -460,7 +460,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`PUT ${H}/revenue/bounds`]: grant("room_config", "edit", "Setting a floor and ceiling"),
   [`PUT ${H}/revenue/comp-set`]: grant("room_config", "edit", "Choosing which nearby hotels count"),
   [`POST ${H}/revenue/approve`]: grant("room_config", "edit", "Approving a suggested rate"),
-  /* Rivals' prices per OTA (D7-5): the chosen rivals and the two switches. */
+  /* Rival prices by site (D7-5): the chosen rivals and the two switches. */
   [`PUT ${H}/market-rates/rivals/switches`]: grant("room_config", "edit", "Switching rivals' prices per OTA"),
   [`POST ${H}/market-rates/rivals`]: grant("room_config", "edit", "Choosing the rivals"),
   [`PUT ${H}/market-rates/rivals/:id{[0-9a-fA-F-]{36}}`]: grant("room_config", "edit", "Choosing the rivals"),
