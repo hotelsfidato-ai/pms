@@ -13,7 +13,8 @@ import { noteSignIn, isSignedOut } from "./signIns.ts";
 
    The subject that goes into `app.user_id` is the raw Firebase uid.
    `app.current_user_id()` accepts either a staff uuid or a 28-character
-   uid and resolves the latter through `staff.firebase_uid`, so there
+   uid and resolves the latter through `staff.firebase_uid` or a Google
+   login joined to the person (`staff_logins`, 310), so there
    is no lookup here that could run outside a policy.
    ══════════════════════════════════════════════════════════════════ */
 
@@ -72,10 +73,31 @@ async function verified(app: App, token: string) {
   const key = `${decoded.uid}:${decoded.iat}`;
   if (Date.now() - (askedGoogle.get(key) ?? 0) >= ASK_GOOGLE_EVERY_MS) {
     await auth.verifyIdToken(token, true);
+    await joinGoogle(decoded);
     if (askedGoogle.size >= 10_000) askedGoogle.clear(); // tokens last an hour; the next ask fills it again
     askedGoogle.set(key, Date.now());
   }
   return decoded;
+}
+
+/* SIGN IN WITH GOOGLE (the owner, 8 December; migration 310). A Google login
+   is its own Firebase uid. The first time one arrives it is joined to the ONE
+   active, non-test person whose email on People is the email Google verified
+   (app.join_google_login); anything else joins nothing, and the uid resolves
+   to nobody - a 401, as for any stranger. Asked with the once-a-minute check
+   above, so before the first request of a token is answered. A join that
+   cannot be written is a line in the log: the person is refused, never let in. */
+export async function joinGoogle(decoded: {
+  uid: string; email?: string; email_verified?: boolean;
+  firebase?: { sign_in_provider?: string };
+}): Promise<void> {
+  if (decoded.firebase?.sign_in_provider !== "google.com") return;
+  if (decoded.email_verified !== true || !decoded.email) return;
+  await withUser("", (client) =>
+    client.query("select app.join_google_login($1, $2)", [decoded.uid, decoded.email]))
+    .catch((error: unknown) => {
+      console.warn("[auth] Google login not joined:", error instanceof Error ? error.message : error);
+    });
 }
 
 /**

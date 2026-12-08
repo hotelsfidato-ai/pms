@@ -33,6 +33,7 @@ import { useDocumentTitle } from "@/lib/documentTitle";
 export default function SignInPage() {
   const signIn = useSession((s) => s.signIn);
   const signInAsDev = useSession((s) => s.signInAsDev);
+  const signInWithGoogle = useSession((s) => s.signInWithGoogle);
   const busy = useSession((s) => s.busy);
   const error = useSession((s) => s.error);
   const notice = useSession((s) => s.notice);
@@ -200,6 +201,20 @@ export default function SignInPage() {
               </p>
             )}
           </form>
+
+          {/* Sign in with Google (the owner, 8 December; 310): for whoever's
+              email on People is their Google account. Text only - Google's
+              mark has its own usage rules. */}
+          <Button
+            type="button"
+            variant="secondary"
+            size="lg"
+            className="w-full mt-3"
+            disabled={!isConfigured || busy}
+            onClick={() => void signInWithGoogle()}
+          >
+            Sign in with Google
+          </Button>
 
           {/* The recovery line the panel carries on a wide screen — a
               phone never sees that panel, and this is the one thing on

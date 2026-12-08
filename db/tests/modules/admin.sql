@@ -1947,3 +1947,91 @@ begin
   select 'old system import', x ->> 'n', coalesce((x ->> 'ok')::boolean, false), x ->> 'd'
     from jsonb_array_elements(res) x;
 end $$;
+
+
+-- =============================================================================
+-- SIGN IN WITH GOOGLE (the owner, 8 December, SI-2): a person's Google logins
+-- =============================================================================
+do $$
+declare
+  res jsonb := '[]';
+  p uuid; quiet uuid; tester uuid; owner uuid; si bigint;
+begin
+  begin
+    insert into staff (email, full_name, firebase_uid)
+    values ('gs-person@gmail.com', 'GS Person', 'gs-password-uid-000000000001') returning id into p;
+    insert into staff (email, full_name, is_active)
+    values ('gs-quiet@gmail.com', 'GS Switched Off', false) returning id into quiet;
+    insert into staff (email, full_name, test_only)
+    values ('gs-tester@gmail.com', 'GS Tester', true) returning id into tester;
+    select id into owner from staff where is_group_admin and is_active limit 1;
+
+    res := res || jsonb_build_object('n', 'an unknown Google uid resolves to nobody',
+      'ok', app.staff_of_uid('gs-google-uid-0000000000001') is null);
+    res := res || jsonb_build_object('n', 'joined to the one person with that email, in any case',
+      'ok', app.join_google_login('gs-google-uid-0000000000001', 'GS-Person@Gmail.com') = p);
+    res := res || jsonb_build_object('n', 'and then resolves to them, as does their password login',
+      'ok', app.staff_of_uid('gs-google-uid-0000000000001') = p
+            and app.staff_of_uid('gs-password-uid-000000000001') = p
+            and app.signs_in_with_google(p));
+    perform set_config('app.user_id', 'gs-google-uid-0000000000001', true);
+    res := res || jsonb_build_object('n', 'the session is theirs through the Google login',
+      'ok', app.current_user_id() = p);
+    perform set_config('app.user_id', '', true);
+    res := res || jsonb_build_object('n', 'the join is written in the audit log',
+      'ok', exists (select 1 from audit_log where table_name = 'staff_logins' and action = 'INSERT'
+                      and after ->> 'staff_id' = p::text));
+    res := res || jsonb_build_object('n', 'a uid already joined is not joined again',
+      'ok', app.join_google_login('gs-google-uid-0000000000001', 'gs-person@gmail.com') is null
+            and (select count(*) from staff_logins where staff_id = p) = 1);
+    res := res || jsonb_build_object('n', 'a password login is never joined to anybody',
+      'ok', app.join_google_login('gs-password-uid-000000000001', 'gs-quiet@gmail.com') is null);
+    res := res || jsonb_build_object('n', 'nobody with that email: nothing joined',
+      'ok', app.join_google_login('gs-google-uid-0000000000002', 'nobody-here@gmail.com') is null);
+    res := res || jsonb_build_object('n', 'a switched-off person: nothing joined',
+      'ok', app.join_google_login('gs-google-uid-0000000000003', 'gs-quiet@gmail.com') is null);
+    res := res || jsonb_build_object('n', 'a test-only person: nothing joined',
+      'ok', app.join_google_login('gs-google-uid-0000000000004', 'gs-tester@gmail.com') is null);
+    res := res || jsonb_build_object('n', 'an empty email: nothing joined',
+      'ok', app.join_google_login('gs-google-uid-0000000000005', ' ') is null
+            and (select count(*) from staff_logins where firebase_uid like 'gs-google-uid-%') = 1);
+
+    -- A device signed out is refused for every login of the person.
+    perform app.note_sign_in('gs-google-uid-0000000000001', '2026-12-08 10:00+00', 'phone', null);
+    select id into si from sign_ins where staff_id = p and auth_time = '2026-12-08 10:00+00';
+    res := res || jsonb_build_object('n', 'a Google sign-in is in the sign-in history',
+      'ok', si is not null);
+    perform set_config('app.user_id', owner::text, true);
+    res := res || jsonb_build_object('n', 'signing its device out hands back both logins',
+      'ok', (select array_agg(firebase_uid order by firebase_uid) from app.sign_out_device(si))
+            = array['gs-google-uid-0000000000001', 'gs-password-uid-000000000001']);
+    perform set_config('app.user_id', '', true);
+    res := res || jsonb_build_object('n', 'and both are on the signed-out list',
+      'ok', (select count(*) from app.signed_out_sign_ins()
+              where auth_time = '2026-12-08 10:00+00'
+                and firebase_uid in ('gs-google-uid-0000000000001', 'gs-password-uid-000000000001')) = 2);
+
+    update staff set is_active = false where id = p;
+    res := res || jsonb_build_object('n', 'switched off: the Google login resolves to nobody',
+      'ok', app.staff_of_uid('gs-google-uid-0000000000001') is null);
+    update staff set is_active = true where id = p;
+
+    update staff set full_name = 'GS Person Renamed' where id = p;
+    res := res || jsonb_build_object('n', 'another change to the person keeps the link',
+      'ok', app.signs_in_with_google(p));
+    update staff set email = 'gs-person-new@gmail.com' where id = p;
+    res := res || jsonb_build_object('n', 'a new email drops the Google login, audited',
+      'ok', not app.signs_in_with_google(p)
+            and app.staff_of_uid('gs-google-uid-0000000000001') is null
+            and exists (select 1 from audit_log where table_name = 'staff_logins' and action = 'DELETE'
+                          and before ->> 'staff_id' = p::text));
+
+    raise exception using errcode = 'GS001', message = 'undo';
+  exception when sqlstate 'GS001' then
+    null;
+  end;
+
+  insert into test.results (suite, name, passed, detail)
+  select 'sign in with google', x ->> 'n', coalesce((x ->> 'ok')::boolean, false), x ->> 'd'
+    from jsonb_array_elements(res) x;
+end $$;
