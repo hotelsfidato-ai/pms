@@ -8,6 +8,17 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-08 · Bill to company in Quick booking (lane QB, D8-1, no migration)
+
+**Asked for:** the owner's D8-1: "where we are giving the payment options it's not showing BTC". Quick booking's Payment was None / Advance / Full payment, and a hotel billing companies by default was told "use More details".
+**Shipped:** `flows/BillToCompanyFields.tsx`: New booking's company block (the searchable company, its GSTIN line, "The company pays", its sentence) and `OverLimit` (D27-275), lifted out of `BookingPage` unchanged, which now uses them. Quick booking: Payment None | Advance | Full payment | Bill to company (only with the Company section on, D27-372); the company, then what it pays; "Guest's own advance" only for Room + taxes (+ travel), none for Entire bill; the company's contract prices it (`useQuotes` `contractOf`, D27-184) and the price line names the contract; `companyId` + `btcType` in the same POST /bookings body; over the credit limit, the same sentence and "Allow, with reason" for the owner, an administrator or the GM. A hotel whose default bill-to is the company starts on Bill to company; the "use More details" refusal is gone. More details carries the company and its way to the full page (`QuickCarry.companyId`, `btcType`). Under D27-396: the price line shows "· Contract: <name>" (the full page's words, on one line).
+**Found:** nothing new on the server: the quick booking sends what the full page sends, and the server prices and refuses the same way. The Booked card's "Advance … Balance ₹…" counts the whole total, the company's room included, as the full page's Booked card already does.
+**Proved:** web `quickBooking.test.tsx` 11/11, 3 new (Bill to company: contract total ₹2,625 not ₹3,150, the contract line, no advance box with Entire bill, body `companyId: co-1, btcType: room`, no `agreedRate`; the hotel's default starts on it with no "More details"; over the limit, the GM's reason is sent the second time). BookingPage's own, unchanged: onePage, contractPrice, overCreditLimit, guestCompany, groupMasterBill, newBookingFields, newBookingReturning - 7 files, 58 passed. `src/test/boundaries.test.ts` 4, `src/test/manual.test.ts` 3. Web `tsc -p tsconfig.app.json` clean. Screen opened on the lane's own servers (fidato_qb, 5EL, Test Reception, a 10% contract added to Fidato Hotels in that database): Quick booking › Bill to company › Fidato Hotels › Room + taxes, ₹3,883.95 became ₹3,495.56 with "Contract: Fidato Hotels 2026-27"; booked FH-5EL-2612-5031 (company Fidato Hotels, btc_type room, agreed_rate 3,329.10, the contract on it); its Bill tab: "Bill to company, Room + taxes. The room and its GST go on Fidato Hotels's bill…". New booking's Payment card still shows the block.
+**Left open:** pictures: none of Quick booking in the manual today (A2.2 text updated); the master may want one of its Payment row with Bill to company.
+**Commits:** branch worktree-agent-a757535e8fbd222b9.
+
+---
+
 ## 2026-12-07 · New booking's day use: the hotel's option, from an hour to an hour (lane DU, migration 301)
 
 **Asked for:** the owner's D7-1.

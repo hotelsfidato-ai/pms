@@ -3,6 +3,7 @@ import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-li
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import * as apiModule from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { startSignedIn, withDemoHotel, signedIn, DEMO_HOTEL_ID } from "@/test/app";
 import { useSession } from "@/lib/session";
 import BookingPage from "@/modules/reservations/pages/BookingPage";
@@ -26,17 +27,23 @@ import { NewBookingButton, QuickBookingProvider, useQuickBooking } from "@/modul
 
 const calls: Array<{ method: string; path: string; body: Record<string, unknown> }> = [];
 let unpriced = false;
+let overLimit = false;
+const SAID = "Tata Motors is over its credit limit by ₹2,150.00.";
 
 beforeEach(() => {
   startSignedIn();
   withDemoHotel();
   calls.length = 0;
   unpriced = false;
+  overLimit = false;
   vi.spyOn(apiModule, "api").mockImplementation(async (path: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     if (method !== "GET") {
       calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : {} });
       if (path.endsWith("/bookings")) {
+        if (overLimit && !calls.at(-1)!.body["overLimitReason"]) {
+          throw Object.assign(new ApiError(409, SAID), { body: { ok: false, reason: SAID, needs: "credit-limit" } });
+        }
         return { ok: true, groupId: null, rooms: 1, guest: "Rohit Deshpande", status: "confirmed",
           bookings: [{ id: "r-1", reference: "FH-5EL-2608-0042", roomType: "Deluxe", rate: 3000 }], nightly: 3000 } as never;
       }
@@ -56,6 +63,12 @@ beforeEach(() => {
                  { roomTypeId: "rt-2", roomType: "Suite", date: "2026-08-25", sellable: 2, occupied: 0, sold: 0, available: 2 },
                ] } as never;
     }
+    if (path.includes("/contract-price")) {
+      return { total: 2500, unpriced: null, note: null,
+               nights: [{ night: "2026-08-25", total: 2500, unpriced: null }],
+               contract: { id: "k-1", name: "Tata Motors 2026-27" } } as never;
+    }
+    if (path.includes("/billing-companies")) return [{ id: "co-1", name: "Tata Motors", gstin: "27AAACT2727Q1ZW" }] as never;
     if (path.includes("/tariff")) {
       return unpriced
         ? { roomType: "Deluxe", total: null, unpriced: "2 adults", nights: [{ night: "2026-08-25", total: null, unpriced: "2 adults" }] } as never
@@ -251,5 +264,73 @@ describe("Quick booking", () => {
     expect((box("Adults") as HTMLInputElement).value).toBe("3");
     expect((box("Booking source") as HTMLSelectElement).value).toBe("src-1");
     expect((box("Room") as HTMLSelectElement).value).toBe("102");
+  });
+
+  /* D8-1 (the owner, 8 December): Bill to company, as the full page has it. */
+  const billTheCompany = async () => {
+    await waitFor(() => expect((box("Room") as HTMLSelectElement).value).toBe("102"));
+    set("Phone", "9822012345"); set("Full name", "Rohit Deshpande"); set("Booking source", "src-1");
+    fireEvent.click(screen.getByRole("tab", { name: "Bill to company" }));
+    fireEvent.click(screen.getByLabelText((t) => t === "Company" || t === "Company*", { selector: "button" }));
+    fireEvent.click(await screen.findByRole("option", { name: /^Tata Motors/ }));
+  };
+
+  it("bills a company: its contract prices it, the guest's own advance only for the room, and the body carries it", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Book room 102" }));
+    await dialog();
+    await waitFor(() => expect(document.querySelector("[data-quick-total]")?.textContent).toBe("₹3,150.00"));
+    await billTheCompany();
+    expect(document.querySelector("[data-gstin]")?.textContent).toContain("27AAACT2727Q1ZW");
+    /* ₹2,500 by the contract + 5% = ₹2,625, not the calendar's ₹3,150. */
+    await waitFor(() => expect(document.querySelector("[data-quick-total]")?.textContent).toBe("₹2,625.00"));
+    expect(document.querySelector("[data-contract-line]")?.textContent).toContain("Contract: Tata Motors 2026-27");
+    expect(document.querySelector("[data-quick-reason]")?.textContent).toContain("Choose what the company pays.");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Entire bill" }));
+    expect(screen.queryByLabelText(/Guest's own advance/)).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Room + taxes" }));
+    expect(box("Guest's own advance")).toBeTruthy();
+
+    await waitFor(() => expect((document.querySelector("[data-quick-book]") as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(document.querySelector("[data-quick-book]")!);
+    await screen.findByRole("dialog", { name: "Booked" });
+    const booking = calls.find((c) => c.path.endsWith("/bookings"))!;
+    expect(booking.body).toMatchObject({ companyId: "co-1", btcType: "room" });
+    /* No price is sent: the server prices it by the same contract. */
+    expect((booking.body["lines"] as Array<Record<string, unknown>>)[0]).not.toHaveProperty("agreedRate");
+    /* No advance typed, none taken. */
+    expect(calls.some((c) => c.body["heldAsCredit"] === true)).toBe(false);
+  });
+
+  it("starts on Bill to company where the hotel bills a company by default, without sending the clerk to More details", async () => {
+    useSession.setState((s) => ({ hotels: s.hotels.map((h) =>
+      ({ ...h, deskRules: { ...h.deskRules, defaultBillTo: "company" } as never })) }));
+    show();
+    fireEvent.click(screen.getByRole("button", { name: /New booking/ }));
+    await dialog();
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Bill to company" }).getAttribute("aria-selected")).toBe("true"));
+    set("Phone", "9822012345"); set("Full name", "Rohit Deshpande"); set("Booking source", "src-1");
+    expect(document.querySelector("[data-quick-reason]")?.textContent).toContain("Choose the company.");
+    expect(document.querySelector("[data-quick-reason]")?.textContent).not.toContain("More details");
+  });
+
+  it("says the company is over its credit limit, and the GM books it with a reason", async () => {
+    overLimit = true;
+    useSession.setState((s) => ({ scope: { ...s.scope!, hotels: s.scope!.hotels.map((h) => ({ ...h, role: "gm" })) } }));
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Book room 102" }));
+    await dialog();
+    await billTheCompany();
+    fireEvent.click(screen.getByRole("tab", { name: "Entire bill" }));
+    await waitFor(() => expect((document.querySelector("[data-quick-book]") as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(document.querySelector("[data-quick-book]")!);
+    await screen.findByText(SAID);
+    fireEvent.change(screen.getByLabelText("Why it is allowed"), { target: { value: "Cleared by the owner" } });
+    fireEvent.click(screen.getByRole("button", { name: "Allow, with reason" }));
+    await screen.findByRole("dialog", { name: "Booked" });
+    const posts = calls.filter((c) => c.path.endsWith("/bookings"));
+    expect(posts).toHaveLength(2);
+    expect(posts[1]!.body).toMatchObject({ companyId: "co-1", btcType: "all", overLimitReason: "Cleared by the owner" });
   });
 });
