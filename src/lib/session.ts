@@ -3,6 +3,10 @@ import {
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   onAuthStateChanged,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  type User,
 } from "firebase/auth";
 import { auth } from "./firebase";
 import {
@@ -114,6 +118,8 @@ interface SessionState {
 
   /** `name`: an email, or a user ID (anything without "@", 287). */
   signIn: (name: string, password: string) => Promise<void>;
+  /** Sign in with Google (the owner, 8 December; migration 310). */
+  signInWithGoogle: () => Promise<void>;
   signInAsDev: (subject: string) => Promise<void>;
   signOut: () => Promise<void>;
   setHotelId: (id: string) => void;
@@ -158,6 +164,15 @@ export const signInAddress = (typed: string): string => {
     wrong password read the same, so nobody learns which names are staff. */
 export const SIGN_IN_REFUSED = "That user ID or email and that password do not match.";
 
+/* SIGN IN WITH GOOGLE (310). Said only after Google itself let the person in,
+   so it tells them nothing about anybody's email but their own. */
+export const GOOGLE_REFUSED = "This Google account is not linked to anybody at this property. "
+  + "Ask your manager to put this email on your record in People.";
+export const GOOGLE_FAILED = "Google sign-in did not work. Sign in with your user ID or email and password.";
+
+const isGoogle = (user: User | null | undefined) =>
+  user?.providerData.some((p) => p.providerId === "google.com") ?? false;
+
 export const useSession = create<SessionState>()((set, get) => ({
   status: "starting",
   twoStep: null,
@@ -188,6 +203,42 @@ export const useSession = create<SessionState>()((set, get) => ({
           error instanceof ApiError
             ? error.message
             : SIGN_IN_REFUSED,
+      });
+    }
+  },
+
+  /* A popup; where a popup cannot open (blocked, or a phone's browser), the
+     page goes to Google and comes back, and restore() finishes it there. */
+  signInWithGoogle: async () => {
+    if (!auth) {
+      set({ error: "Firebase is not configured. See .env.example." });
+      return;
+    }
+    set({ busy: true, error: null, notice: null });
+    const provider = new GoogleAuthProvider();
+    /* A shared desk machine: always ask which Google account. */
+    provider.setCustomParameters({ prompt: "select_account" });
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-environment") {
+        await signInWithRedirect(auth, provider);
+        return;
+      }
+      const closed = code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request";
+      set({ busy: false, status: "signed-out", error: closed ? null : GOOGLE_FAILED });
+      return;
+    }
+    try {
+      await load(set);
+    } catch (error) {
+      await firebaseSignOut(auth);
+      forgetSession();
+      set({
+        busy: false,
+        status: "signed-out",
+        error: error instanceof ApiError && error.status !== 401 ? error.message : GOOGLE_REFUSED,
       });
     }
   },
@@ -299,7 +350,16 @@ export const useSession = create<SessionState>()((set, get) => ({
         if (get().status !== "signed-in") set({ status: "signed-out" });
         return;
       }
-      loadOrRecall(set, () => set({ status: "signed-out" }));
+      loadOrRecall(set, () => {
+        /* Back from Google (a phone's redirect) and not anybody's here:
+           out of Firebase too, and said why. */
+        if (isGoogle(user) && auth) {
+          void firebaseSignOut(auth);
+          set({ status: "signed-out", busy: false, error: GOOGLE_REFUSED });
+          return;
+        }
+        set({ status: "signed-out" });
+      });
     });
   },
 }));

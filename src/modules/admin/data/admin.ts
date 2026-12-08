@@ -80,6 +80,8 @@ export interface AdminStaff {
   /** Two-step sign-in on (D27-396) - told only to whoever may switch it off. */
   twoStepOn?: boolean;
   mayTwoStepOff?: boolean;
+  /** A Google login joined to them (310). */
+  googleToo?: boolean;
   /** `shift`: their shift at that hotel, HH:MM hotel time - an end before
       the start runs past midnight; null when none is set (294). */
   access: { code: string; role: string; shift?: { start: string; end: string } | null }[];
