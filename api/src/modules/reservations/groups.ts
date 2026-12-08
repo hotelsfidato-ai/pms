@@ -181,28 +181,34 @@ groups.post("/:code/groups/:id/master", async (c) => {
       return { ok: true as const, id: existing[0].id, created: false };
     }
 
-    /* ADDRESSED TO THE COMPANY THE GROUP IS BILLED TO (D27-305 (10)), as a
-       function's bill is (060): the group's own, else its lead room's - one
-       booking made every room, with one company. "Bill to company" then
-       sends it to that company's City ledger, which reads the bill's own
-       company (cityLedgerMoves, app.company_owes). */
-    const { rows } = await client.query<{ id: string }>(
-      `insert into folios (hotel_id, group_id, bill_to, company_id)
-       select $1, g.id, case when x.co is null then 'guest' else 'company' end, x.co
-         from reservation_groups g
-        cross join lateral (select coalesce(g.company_id,
-                   (select r.company_id from reservations r where r.id = app.group_lead(g.id))) as co) x
-        where g.id = $2
-       returning id::text`,
-      [hotelId, groupId]);
-    if (!rows[0]) return refuse("No such group.");
+    const id = await insertMaster(client, hotelId, groupId);
+    if (!id) return refuse("No such group.");
 
-    return { ok: true as const, id: rows[0].id, created: true };
+    return { ok: true as const, id, created: true };
   });
 
   if (!result) return c.json({ error: "No such property." }, 404);
   return c.json(result, result.ok ? 200 : 409);
 });
+
+/* ADDRESSED TO THE COMPANY THE GROUP IS BILLED TO (D27-305 (10)), as a
+   function's bill is (060): the group's own, else its lead room's - one
+   booking made every room, with one company. "Bill to company" then
+   sends it to that company's City ledger, which reads the bill's own
+   company (cityLedgerMoves, app.company_owes). Opens an empty bill: no
+   charge is posted here. Null: no such group. */
+async function insertMaster(client: Client, hotelId: string, groupId: string): Promise<string | null> {
+  const { rows } = await client.query<{ id: string }>(
+    `insert into folios (hotel_id, group_id, bill_to, company_id)
+     select $1, g.id, case when x.co is null then 'guest' else 'company' end, x.co
+       from reservation_groups g
+      cross join lateral (select coalesce(g.company_id,
+                 (select r.company_id from reservations r where r.id = app.group_lead(g.id))) as co) x
+      where g.id = $2
+     returning id::text`,
+    [hotelId, groupId]);
+  return rows[0]?.id ?? null;
+}
 
 /* ── Who leads the group (D22-52) ──────────────────────────────────
    By default the room booked first that still stands; the desk may pick
@@ -410,8 +416,16 @@ groups.post("/:code/bookings", async (c) => {
     guestCompany?: GuestCompany;
     /* 267, 268 (D27-383 item 8): taken from an allotment; for a waitlist entry. */
     allotmentId?: string; waitlistId?: string;
+    /* D8-2: a group booking - the rooms after the first wait for their
+       guests' names; the organiser, optional; and "Host pays all", every
+       room's accommodation on the group's master bill (056). */
+    unnamedRooms?: boolean; organiserName?: string; organiserPhone?: string;
+    hostPays?: boolean;
   };
   const input = await c.req.json<Body>().catch(() => ({}) as Body);
+  if (input.hostPays === true && typeof input.companyId === "string" && input.companyId) {
+    return c.json({ ok: false, reason: "Host pays all or Bill to company: choose one." }, 409);
+  }
 
   /* X-2 (the owner, 28 September): an impossible phone or email is refused
      where a person types it. Here, not in makeBooking: a booking site's
@@ -474,6 +488,9 @@ groups.post("/:code/bookings", async (c) => {
     ...(input.guestCompany && typeof input.guestCompany === "object" ? { guestCompany: input.guestCompany } : {}),
     ...(typeof input.allotmentId === "string" && input.allotmentId ? { allotmentId: input.allotmentId } : {}),
     ...(typeof input.waitlistId === "string" && input.waitlistId ? { waitlistId: input.waitlistId } : {}),
+    ...(input.unnamedRooms === true ? { unnamedRooms: true } : {}),
+    ...(typeof input.organiserName === "string" ? { organiserName: input.organiserName } : {}),
+    ...(typeof input.organiserPhone === "string" ? { organiserPhone: input.organiserPhone } : {}),
   });
 
   const result = await withSession(c.get("subject"), async (client) => {
@@ -491,6 +508,15 @@ groups.post("/:code/bookings", async (c) => {
         [input.phone ?? null, input.email ?? null]);
     }
     if (made.ok && !made.duplicate) await addGuestCompany(client, hotelId, input.guestCompany);
+    /* HOST PAYS ALL (D8-2): the group's master bill opened - empty, nothing
+       is charged here - and every room routed to it, as the group page's
+       Host pays tick does one room at a time. The nights reach it at the
+       night audit, as any routed room's. */
+    if (made.ok && !made.duplicate && input.hostPays === true && made.groupId) {
+      await insertMaster(client, hotelId, made.groupId);
+      await client.query("update reservations set route_room_to_group = true where id = any($1::uuid[])",
+        [made.reservationIds]);
+    }
     return made;
   }).catch(async (error: unknown) => {
     /* TWO COPIES AT ONCE. Both passed the already-received check before

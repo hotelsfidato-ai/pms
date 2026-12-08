@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Client } from "../../db.ts";
-import { countProblem, countryProblem, dateProblem, gstinProblem, MAX_NIGHTS } from "../../validate.ts";
+import { countProblem, countryProblem, dateProblem, gstinProblem, phoneProblem, MAX_NIGHTS } from "../../validate.ts";
 import { roomRateBeforeGst, overCreditLimit } from "../finance/index.ts";
 import { allotmentPickup } from "../contracts/index.ts";
 
@@ -145,6 +145,13 @@ export interface BookingRequest {
   allotmentId?: string;
   /** Booked for this waitlist entry (268), which then says "booked". */
   waitlistId?: string;
+  /** A GROUP BOOKING (D8-2, D8-3), where the hotel's Group bookings switch is
+      on: the first room is the booker's, every other room waits for its
+      guest's name - "Guest 3 · Sharma Wedding" - with the organiser's name
+      and phone, both optional, on the group. The desk's only. */
+  unnamedRooms?: boolean;
+  organiserName?: string;
+  organiserPhone?: string;
 }
 
 export interface GuestCompany { name?: string; gstin?: string; address?: string }
@@ -444,6 +451,20 @@ async function deskTerms(
   if (badGstin) return refuse(badGstin);
   if ((guestCompany.name?.length ?? 0) > 200) return refuse("A company's name is at most 200 characters.");
   if ((guestCompany.address?.length ?? 0) > 500) return refuse("A company's address is at most 500 characters.");
+
+  /* A GROUP BOOKING (D8-2): only where the hotel turned it on, and only for
+     a group - two rooms or more. */
+  if (request.unnamedRooms === true) {
+    const { rows } = await client.query<{ on: boolean }>(
+      "select app.module_enabled($1, 'group_bookings') as on", [hotelId]);
+    if (!rows[0]?.on) return refuse("Group bookings are off at this hotel. They are switched on in Settings, Modules.");
+    if (lines.reduce((n, l) => n + Math.max(1, l.rooms ?? 1), 0) < 2) {
+      return refuse("A group booking is two rooms or more.");
+    }
+    if ((text(request.organiserName)?.length ?? 0) > 120) return refuse("The organiser's name is at most 120 characters.");
+    const badPhone = phoneProblem(request.organiserPhone);
+    if (badPhone) return refuse(`The organiser's phone: ${badPhone}`);
+  }
 
   return { discount, companyId, btcType, title, nationality, guestCompany };
 }
@@ -831,12 +852,14 @@ export async function makeBooking(
     }
 
     let groupId: string | null = null;
+    const groupName = request.groupName?.trim() || `${request.guestName} - ${total} rooms`;
     if (total > 1) {
       const { rows: g } = await client.query<{ id: string }>(
-        `insert into reservation_groups (name, block_code, lead_hotel_id)
-         values ($1, nullif($2,''), $3) returning id::text`,
-        [request.groupName?.trim() || `${request.guestName} - ${total} rooms`,
-         request.blockCode?.trim() ?? "", hotelId]);
+        `insert into reservation_groups (name, block_code, lead_hotel_id, organiser_name, organiser_phone)
+         values ($1, nullif($2,''), $3, $4, $5) returning id::text`,
+        [groupName, request.blockCode?.trim() ?? "", hotelId,
+         request.unnamedRooms === true ? text(request.organiserName) : null,
+         request.unnamedRooms === true ? text(request.organiserPhone) : null]);
       groupId = g[0]!.id;
     }
 
@@ -865,6 +888,19 @@ export async function makeBooking(
         const { rows: ref } = await client.query<{ reference: string }>(
           "select app.next_reference($1) as reference", [hotelId]);
 
+        /* A GROUP BOOKING'S ROOM WITH NO NAME YET (D8-3): a guest of its own,
+           "Guest 3 · Sharma Wedding", numbered in the booking's order, with no
+           phone or email - so every list shows it by that name and nothing is
+           ever sent to it. The first room stays the booker's. */
+        const unnamed = request.unnamedRooms === true && groupId !== null && made.length > 0;
+        let roomGuest = guestId;
+        if (unnamed) {
+          const { rows: placeholder } = await client.query<{ id: string }>(
+            "insert into guests (full_name) values ($1) returning id::text",
+            [`Guest ${made.length + 1} · ${groupName}`]);
+          roomGuest = placeholder[0]!.id;
+        }
+
         const { rows: booked } = await client.query<{ id: string }>(
           `insert into reservations
              (hotel_id, reference, guest_id, room_type_id, check_in, check_out,
@@ -885,7 +921,7 @@ export async function makeBooking(
                    $31,$36,$32,$33::uuid, coalesce($34::boolean, true),
                    app.current_user_id(), coalesce($37::boolean, app.new_bookings_send_nothing($1)), $38)
            returning id::text`,
-          [hotelId, ref[0]!.reference, guestId, line.roomTypeId,
+          [hotelId, ref[0]!.reference, roomGuest, line.roomTypeId,
            request.checkIn, request.checkOut, adults, children, adults + children,
            /* The legacy column keeps the source's NAME rather than a
               second free-text answer. Two fields describing one fact is
@@ -952,6 +988,9 @@ export async function makeBooking(
             order by b.n
            returning id::text`,
           [hotelId, booked[0]!.id, terms.companyId, terms.btcType]);
+        if (unnamed) {
+          await client.query("update reservations set awaiting_name = true where id = $1", [booked[0]!.id]);
+        }
         made.push({ id: booked[0]!.id, reference: ref[0]!.reference, roomType: typeName,
                     rate });
         reservationIds.push(booked[0]!.id);

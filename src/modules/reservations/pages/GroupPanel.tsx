@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, Link } from "react-router";
-import { Users, Wallet, Check, Flag, FileText, ListChecks } from "lucide-react";
+import { Users, Wallet, Check, Flag, FileText, FileDown, FileUp, LogIn, LogOut } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { money, dateShort } from "@/lib/format";
 import { useUi } from "@/lib/ui";
@@ -11,13 +11,19 @@ import { BUSINESS_DATE } from "@/data/repositories";
 import {
   Page, PageHeader, Card, CardBody, CardHeader, Button, Skeleton,
   EmptyState, StatusPill, FigureRow, FigureTile, Tooltip, toast, type Tone,
+  Input, Checkbox, Menu, MenuItem, Dialog, DialogContent,
 } from "@/components/ui";
+import type { Stay } from "@/data/repositories";
 import {
   getGroup, openMasterFolio, routeRoomToGroup, setGroupLead, type GroupRoom,
 } from "@/modules/reservations/data/groups";
 import {
+  getRoomingList, readRoomingFile, saveRoomingList, downloadRoomingList, type FileRead,
+} from "@/modules/reservations/data/roomingList";
+import {
   SettleDialog, IssueInvoiceDialog, settleGroupBill, issueGroupInvoice,
 } from "@/modules/finance";
+import { AssignRoomFlow, CheckInFlow, checkOut, getStay } from "@/modules/front-desk";
 
 /* ══════════════════════════════════════════════════════════════════
    THE GROUP PANEL
@@ -38,7 +44,16 @@ import {
    ROOM CHARGES ONLY. A bar tab follows whoever signed for it unless
    somebody says otherwise — the arrangement every hotel operates, and
    the one a guest expects when they sign a chit.
+
+   ONE PAGE DOES EVERYTHING (the owner, 8 December, D8-2): the rooming
+   list folded in - each room's guest name and phone typed in its row, or
+   read from the group's file, saved through the rooming list's own PUT -
+   its room given (AssignRoomFlow), rooms ticked and checked in one after
+   the other in check-in's own window (the name first where there is none,
+   then the ID, D8-3), Check out all, and the host's bill.
    ══════════════════════════════════════════════════════════════════ */
+
+type Typed = Record<string, { guestName: string; phone: string }>;
 
 function useHotel(): string {
   const params = useParams();
@@ -91,13 +106,49 @@ export default function GroupPanelPage() {
     enabled: Boolean(id),
   });
 
-  const refresh = () =>
+  /* The rooming list's read (phones, still to arrive, awaiting a name, the
+     organiser): the same rooms, the guests' details withheld as there. */
+  const list = useQuery({
+    queryKey: ["rooming-list", hotelId, id],
+    queryFn: () => getRoomingList(hotelId, id ?? ""),
+    enabled: Boolean(id),
+    retry: false,
+  });
+  const [typed, setTyped] = useState<Typed>({});
+  useEffect(() => {
+    /* A room awaiting its name starts empty, its "Guest 3 · …" shown greyed. */
+    if (list.data) {
+      setTyped(Object.fromEntries(list.data.rows.map((r) => [r.reservationId,
+        { guestName: r.awaitingName ? "" : r.guest, phone: r.phone ?? "" }])));
+    }
+  }, [list.data]);
+  const [read, setRead] = useState<FileRead | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
+  /* Ticked for Check in; the rooms still to check in, one at a time. */
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
+  const [queue, setQueue] = useState<string[]>([]);
+  const [queued, setQueued] = useState(0);
+  const current = useQuery({
+    queryKey: ["stay", hotelId, queue[0]],
+    queryFn: () => getStay(hotelId, queue[0] ?? ""),
+    enabled: queue.length > 0,
+  });
+  const [assigning, setAssigning] = useState<Stay | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [notOut, setNotOut] = useState<string[]>([]);
+
+  const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["group", hotelId, id] });
+    void qc.invalidateQueries({ queryKey: ["rooming-list", hotelId, id] });
+  };
 
   /* SETTLE THE MASTER BILL (the owner's D27-305 (10)): the bill's own Settle
      and Invoices' own "are you sure", on the host's account. Money moved, so
      every read is asked again, as the Bill tab does. */
   const role = useRole();
+  /* Names, rooms, check-in and check-out: whoever may change a booking (roleGate). */
+  const mayEdit = can(role, "edit", "reservation");
   const mayPay = can(role, "create", "payment");
   const mayInvoice = can(role, "create", "invoice");
   const [confirming, setConfirming] = useState(false);
@@ -166,6 +217,105 @@ export default function GroupPanelPage() {
     refresh();
   };
 
+  /* ── The rooming list, in the rows (D8-2) ─────────────────────── */
+  const rowOf = new Map((list.data?.rows ?? []).map((r) => [r.reservationId, r]));
+  const organiser = list.data?.group.organiser ?? null;
+  const changed = (list.data?.rows ?? []).filter((r) => {
+    const t = typed[r.reservationId];
+    if (!r.editable || !t) return false;
+    return r.awaitingName ? t.guestName.trim() !== "" || t.phone.trim() !== (r.phone ?? "")
+      : t.guestName.trim() !== r.guest || t.phone.trim() !== (r.phone ?? "");
+  });
+  const blank = changed.find((r) => !typed[r.reservationId]!.guestName.trim());
+  const saveReason = changed.length === 0 ? "Type a guest's name, or read the group's file."
+    : blank ? `${blank.reference} has no guest name.` : null;
+  const type = (rid: string, k: "guestName" | "phone", v: string) =>
+    setTyped((t) => ({ ...t, [rid]: { guestName: "", phone: "", ...t[rid], [k]: v } }));
+
+  const readFile = async (file: File) => {
+    setBusy("read");
+    setProblems([]);
+    const result = await readRoomingFile(hotelId, g.id, file);
+    setBusy(null);
+    if (!("rows" in result)) { setRead(null); return toast.error("Not read", result.reason); }
+    setRead(result);
+    /* Filled in only when the whole file is right: nothing half-read. */
+    if (!result.ok) return;
+    setTyped((t) => {
+      const next = { ...t };
+      for (const r of result.rows) next[r.reservationId] = { guestName: r.guestName, phone: r.phone };
+      return next;
+    });
+    toast.success(`${result.rows.length} ${result.rows.length === 1 ? "name" : "names"} read`,
+      "Check them, then Save names. Nothing is saved yet.");
+  };
+
+  const saveNames = async () => {
+    setBusy("names");
+    const result = await saveRoomingList(hotelId, g.id, changed.map((r) => ({
+      reservationId: r.reservationId,
+      guestName: typed[r.reservationId]!.guestName.trim(),
+      phone: typed[r.reservationId]!.phone.trim(),
+    })));
+    setBusy(null);
+    if (!result.ok) {
+      const p = (result as { problems?: string[] }).problems;
+      setProblems(p ?? [result.reason]);
+      return toast.error("Not saved", "Nothing was saved. Every problem is listed above the rooms.");
+    }
+    setProblems([]);
+    setRead(null);
+    toast.success("Names saved",
+      result.changed === 1 ? "1 room has its guest's name." : `${result.changed} rooms have their guests' names.`);
+    refresh();
+  };
+
+  const download = (as: "pdf" | "xlsx" | "csv") => {
+    downloadRoomingList(hotelId, g.id, as).catch((e: Error) => toast.error("Not downloaded", e.message));
+  };
+
+  /* ── Rooms, check-in and check-out ─────────────────────────────── */
+  const assign = async (room: GroupRoom) => {
+    setBusy(`room:${room.reservationId}`);
+    const stay = await getStay(hotelId, room.reservationId).catch(() => null);
+    setBusy(null);
+    if (!stay) return toast.error("Not opened", "The booking could not be read. Try again.");
+    setAssigning(stay);
+  };
+  const due = g.rooms.filter((r) => r.status === "confirmed");
+  const startCheckIn = () => {
+    const ids = due.filter((r) => ticked.has(r.reservationId)).map((r) => r.reservationId);
+    setQueue(ids);
+    setQueued(ids.length);
+  };
+  const nextRoom = () => {
+    setQueue((q) => q.slice(1));
+    setTicked((t) => { const n = new Set(t); n.delete(queue[0] ?? ""); return n; });
+    refresh();
+  };
+
+  /* CHECK OUT ALL (D8-2): the rooms in house whose own bill is settled - a
+     routed room's nights are on the host's bill; the rest are listed with
+     what they owe, never checked out. The server decides each one again. */
+  const inHouse = g.rooms.filter((r) => r.status === "checked_in");
+  const owing = inHouse.filter((r) => r.balance != null && r.balance > 0.5);
+  const leavable = inHouse.filter((r) => !owing.includes(r));
+  const checkOutAll = async () => {
+    setBusy("out");
+    const refused: string[] = [];
+    for (const r of leavable) {
+      const res = await checkOut(hotelId, r.reservationId).catch((e: Error) => ({ ok: false as const, reason: e.message }));
+      if (!res.ok) refused.push(`${r.guest}${r.room ? `, room ${r.room}` : ""}: ${res.reason}`);
+    }
+    setBusy(null);
+    setLeaving(false);
+    setNotOut(refused);
+    const out = leavable.length - refused.length;
+    if (out > 0) toast.success(`${out} ${out === 1 ? "room" : "rooms"} checked out`, "Each room is marked dirty for housekeeping.");
+    if (refused.length > 0) toast.error("Some rooms are still in house", "Each is listed above the rooms, with why.");
+    void qc.invalidateQueries();
+  };
+
   const toggle = async (room: GroupRoom) => {
     setBusy(room.reservationId);
     const res = await routeRoomToGroup(
@@ -191,15 +341,29 @@ export default function GroupPanelPage() {
           g.blockCode,
           g.company,
           `${g.rooms.length} ${g.rooms.length === 1 ? "room" : "rooms"}`,
+          /* D8-2: the organiser, the contact of the rooms not named yet (D8-3). */
+          organiser && `Organiser ${[organiser.name, organiser.phone].filter(Boolean).join(", ")}`,
         ].filter(Boolean).join(" · ")}
-        /* D27-383 item 8: the guests' names, typed or read from the group's file. */
-        actions={
-          <Button asChild variant="secondary">
-            <Link to={`/h/${hotelId}/groups/${g.id}/rooming-list`}>
-              <ListChecks className="size-4" /> Rooming list
-            </Link>
-          </Button>
-        }
+        /* The rooming list (D27-383 item 8), on this page since D8-2: printed
+           or downloaded, and the names read from the group's file. */
+        actions={list.data ? (
+          <div className="flex flex-wrap gap-2">
+            <Menu label="Print or download">
+              <MenuItem icon={FileDown} onSelect={() => download("pdf")}>Rooming list, PDF</MenuItem>
+              <MenuItem icon={FileDown} onSelect={() => download("xlsx")}>Rooming list, Excel</MenuItem>
+              <MenuItem icon={FileDown} onSelect={() => download("csv")}>Rooming list, CSV</MenuItem>
+            </Menu>
+            {mayEdit && (
+              <Button leadingIcon={<FileUp />} loading={busy === "read"}
+                onClick={() => fileInput.current?.click()}>
+                Read the group&rsquo;s file
+              </Button>
+            )}
+            <input ref={fileInput} type="file" className="hidden" aria-label="The group's file"
+              accept=".xlsx,.csv,.txt"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void readFile(f); }} />
+          </div>
+        ) : undefined}
       />
 
       {/* ── The two balances ─────────────────────────────────────── */}
@@ -253,10 +417,38 @@ export default function GroupPanelPage() {
       </p>
 
       {/* ── The rooms ────────────────────────────────────────────── */}
+      {(problems.length > 0 || (read && !read.ok) || notOut.length > 0) && (
+        <Card className="mt-5 border-brand-red-200" data-group-problems>
+          <CardHeader title={notOut.length > 0 ? "Still in house" : "Nothing was saved"}
+            description={read && !read.ok ? "The file was not filled in. Correct it, or the rooms below, and try again." : undefined} />
+          <CardBody>
+            <ul className="list-disc pl-5 space-y-1 text-sm text-brand-red-700">
+              {[...notOut, ...problems, ...(read && !read.ok ? read.problems.map((p) => p.reason) : [])]
+                .map((p, i) => <li key={i}>{p}</li>)}
+            </ul>
+          </CardBody>
+        </Card>
+      )}
+      {read?.ok && read.unknownColumns.length > 0 && (
+        <p className="mt-3 text-sm text-grey-600">Columns not read: {read.unknownColumns.join(", ")}.</p>
+      )}
+
       <Card className="mt-5">
         <CardHeader
           title="Rooms"
-          description="Tick a room to put its accommodation on the host's account."
+          description="Type each guest's name in their row, give rooms, tick the rooms arriving and check them in together. Host pays puts a room's nights on the host's account."
+          actions={mayEdit ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" disabled={ticked.size === 0} onClick={startCheckIn}>
+                <LogIn className="size-4" />
+                Check in{ticked.size > 0 ? ` ${ticked.size}` : ""}
+              </Button>
+              <Button variant="secondary" disabled={inHouse.length === 0} onClick={() => setLeaving(true)}>
+                <LogOut className="size-4" />
+                Check out all
+              </Button>
+            </div>
+          ) : undefined}
         />
         <CardBody className="p-0">
           {/* The table's look (DESIGN.md, Tables): a 40px grey-50 head in
@@ -266,7 +458,16 @@ export default function GroupPanelPage() {
             <table className="w-full text-base border-collapse">
               <thead className="bg-grey-50 border-b border-grey-200">
                 <tr className="[&>th]:px-4 [&>th]:h-10 [&>th]:whitespace-nowrap [&>th]:text-xs [&>th]:font-semibold [&>th]:text-grey-600">
+                  {mayEdit && (
+                    <th className="w-12">
+                      <Checkbox aria-label="Tick every room arriving"
+                        checked={due.length > 0 && due.every((r) => ticked.has(r.reservationId))}
+                        disabled={due.length === 0}
+                        onCheckedChange={(on) => setTicked(on ? new Set(due.map((r) => r.reservationId)) : new Set())} />
+                    </th>
+                  )}
                   <th className="text-left">Guest</th>
+                  <th className="text-left">Phone</th>
                   <th className="text-left">Room</th>
                   <th className="text-left">Dates</th>
                   <th className="text-right">Rate</th>
@@ -276,19 +477,49 @@ export default function GroupPanelPage() {
                 </tr>
               </thead>
               <tbody>
-                {g.rooms.map((r) => (
+                {g.rooms.map((r) => {
+                  const lr = rowOf.get(r.reservationId);
+                  /* Named in its row while it is still to arrive (the rooming list's rule). */
+                  const typing = mayEdit && lr?.editable === true;
+                  const t = typed[r.reservationId] ?? { guestName: "", phone: "" };
+                  return (
                   <tr key={r.reservationId} className="border-b border-grey-100 last:border-b-0 [&>td]:align-middle">
-                    <td className="px-4 py-3">
+                    {mayEdit && (
+                      <td className="px-4 py-3">
+                        <Checkbox aria-label={`Check in ${r.guest}`}
+                          checked={ticked.has(r.reservationId)} disabled={r.status !== "confirmed"}
+                          onCheckedChange={(on) => setTicked((s) => {
+                            const n = new Set(s);
+                            if (on) n.add(r.reservationId); else n.delete(r.reservationId);
+                            return n;
+                          })} />
+                      </td>
+                    )}
+                    <td className="px-4 py-2.5 min-w-52">
+                      {typing ? (
+                        /* A room with no name yet shows "Guest 3 · …" greyed (D8-3). */
+                        <Input aria-label={`Guest name, ${r.reference}`} value={t.guestName} maxLength={120}
+                          placeholder={lr?.awaitingName ? r.guest : undefined}
+                          onChange={(e) => type(r.reservationId, "guestName", e.target.value)} />
+                      ) : (
+                        <span className={cn("font-medium", lr?.awaitingName ? "text-grey-500" : "text-ink-900")}>{r.guest}</span>
+                      )}
                       {/* It opens the stay: a link, so orange (the Tappable Rule). */}
                       <Link
                         to={`/h/${hotelId}/stay?res=${r.reservationId}`}
-                        className="font-medium text-brand-orange-700 hover:underline underline-offset-4"
+                        className="block text-xs tabular text-brand-orange-700 hover:underline underline-offset-4"
                       >
-                        {r.guest}
-                      </Link>
-                      <span className="block text-xs text-grey-500">
                         {r.reference}
-                      </span>
+                      </Link>
+                    </td>
+                    <td className="px-4 py-2.5 min-w-40">
+                      {typing ? (
+                        <Input aria-label={`Phone, ${r.reference}`} value={t.phone} inputMode="tel"
+                          placeholder={lr?.awaitingName && organiser?.phone ? organiser.phone : "-"}
+                          onChange={(e) => type(r.reservationId, "phone", e.target.value)} />
+                      ) : (
+                        <span className="tabular text-sm">{lr?.phone ?? "-"}</span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       {/* A dash once they have left. The assignment is
@@ -296,6 +527,11 @@ export default function GroupPanelPage() {
                           somebody back in a room they have vacated. */}
                       {r.room ? (
                         <span className="tabular">{r.room}</span>
+                      ) : mayEdit && r.status === "confirmed" ? (
+                        <Button size="sm" variant="secondary" loading={busy === `room:${r.reservationId}`}
+                          onClick={() => void assign(r)}>
+                          Give a room
+                        </Button>
                       ) : (
                         <span className="text-grey-500">-</span>
                       )}
@@ -361,12 +597,76 @@ export default function GroupPanelPage() {
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
         </CardBody>
+        {mayEdit && list.data && (
+          <CardBody className="flex flex-wrap items-center gap-3 border-t border-grey-100">
+            <Button variant="secondary" disabled={saveReason !== null} loading={busy === "names"}
+              onClick={() => void saveNames()}>
+              Save names
+            </Button>
+            <span className="text-sm text-grey-600">
+              {saveReason ?? `${changed.length} ${changed.length === 1 ? "room" : "rooms"} will take the name typed.`}
+            </span>
+          </CardBody>
+        )}
       </Card>
+
+      {/* CHECK IN, one room after the other in check-in's own window: the
+          name first where there is none, then the ID (D8-3). */}
+      {queue.length > 0 && current.data && (
+        <CheckInFlow key={current.data.id} hotelId={hotelId} stay={current.data} businessDate={BUSINESS_DATE}
+          open step={`Room ${queued - queue.length + 1} of ${queued}`}
+          onOpenChange={(o) => { if (!o) { setQueue([]); refresh(); } }}
+          onDone={nextRoom} />
+      )}
+      {assigning && (
+        <AssignRoomFlow hotelId={hotelId} stay={assigning} open
+          onOpenChange={(o) => { if (!o) { setAssigning(null); refresh(); } }} />
+      )}
+      <Dialog open={leaving} onOpenChange={setLeaving}>
+        <DialogContent title="Check out all"
+          description={`${g.name}: the rooms in house whose own bill is settled.`}
+          footer={
+            <div className="grid w-full grid-cols-2 gap-2">
+              <Button variant="secondary" disabled={busy === "out"} onClick={() => setLeaving(false)}>Cancel</Button>
+              <Button variant="primary" loading={busy === "out"} disabled={leavable.length === 0}
+                onClick={() => void checkOutAll()}>
+                <LogOut className="size-4" />
+                Check out {leavable.length}
+              </Button>
+            </div>
+          }>
+          <div className="space-y-3 text-base" data-check-out-all>
+            <p>
+              {leavable.length === 0 ? "No room can leave yet: every room in house still owes on its own bill."
+                : `${leavable.length} ${leavable.length === 1 ? "room checks" : "rooms check"} out: `
+                  + leavable.map((r) => r.room ?? r.guest).join(", ") + "."}
+            </p>
+            {owing.length > 0 && (
+              <div>
+                <p className="text-sm font-medium text-ink-900">Still owing, not checked out</p>
+                <ul className="mt-1 space-y-1 text-sm">
+                  {owing.map((r) => (
+                    <li key={r.reservationId} className="flex justify-between gap-4">
+                      <span>{r.guest}{r.room ? `, room ${r.room}` : ""}</span>
+                      <span className="tabular">{money(r.balance)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <p className="text-sm text-grey-600">
+              The host&rsquo;s bill is settled below, on the host&rsquo;s account. A room leaving late or early is
+              refused here with why; check it out from its own stay.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* ── The host's account ───────────────────────────────────── */}
       {g.master && (

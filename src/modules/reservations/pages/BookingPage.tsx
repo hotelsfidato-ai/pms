@@ -169,6 +169,12 @@ export default function BookingPage() {
   const [expected, setExpected] = useState("");
   const [expectedOut, setExpectedOut] = useState("");
   const [groupName, setGroupName] = useState("");
+  /* D8-2: a group booking - the rooms held without guests' names, the
+     organiser, and "Host pays all". */
+  const [grouped, setGrouped] = useState(false);
+  const [organiserName, setOrganiserName] = useState("");
+  const [organiserPhone, setOrganiserPhone] = useState("");
+  const [hostPays, setHostPays] = useState(false);
   const [from, setFrom] = useState<string | null>(null);
   const [to, setTo] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
@@ -234,9 +240,14 @@ export default function BookingPage() {
   const show = {
     company: modules.data?.["booking_company"] !== false,
     notes: modules.data?.["booking_notes"] !== false,
+    /* D8-2: OFF unless the hotel turned it on - unreadable is off here. */
+    groups: modules.data?.["group_bookings"] === true,
   };
   /* Bill to company only where the hotel's Company section is on (D27-372). */
   const billTo = show.company && payKind === "company" ? "company" : "guest";
+  const group = show.groups && grouped;
+  /* Host pays all (D8-2): every room's nights on the group's master bill. */
+  const hostPaysAll = group && hostPays && billTo !== "company";
   /* D27-392: Companies and agents, for the GSTIN typed and Business source. */
   const companyList = useQuery({
     queryKey: ["company-records", hotelId],
@@ -541,6 +552,8 @@ export default function BookingPage() {
       : []),
     !bookingSourceId ? "Choose the booking source." : null,
     lines.length === 0 ? "Add a room." : null,
+    group && totalRooms < 2 ? "A group booking is two rooms or more." : null,
+    group ? phoneProblem(organiserPhone) : null,
     dayUse && !dayUseOn ? "Day use is off at this hotel: the departure is after the arrival." : null,
     hoursProblem,
     dayUse && lines.some((l) => !l.comp && !(Number(l.rate) > 0)) ? "Type the day-use price." : null,
@@ -579,6 +592,7 @@ export default function BookingPage() {
     setBookingSourceId(""); setBusinessSource(null); setMarketSegment("");
     setSalesPick(""); setSalesOther(""); setCompanyId(""); setBtcType("");
     setWaiting(rules?.defaultGuarantee === "tentative"); setExpected(""); setExpectedOut(""); setGroupName("");
+    setGrouped(false); setOrganiserName(""); setOrganiserPhone(""); setHostPays(false);
     setLines([]); setSeeded(false); setDiscountMode("none"); setDiscountPct(""); setDiscountReason("");
     setPromotionId(""); setNotes(""); setAdvance(""); setAdvanceBy(rules?.defaultPaymentMethod ?? "Cash"); setPrepaid(true);
     setPayKind(rules?.defaultBillTo === "company" ? "company" : "advance"); setMoreWays([]);
@@ -631,6 +645,13 @@ export default function BookingPage() {
       /* D27-383 item 8: taken from an allotment; for a waitlist entry. */
       ...(madeFrom?.allotmentId ? { allotmentId: madeFrom.allotmentId } : {}),
       ...(madeFrom?.waitlistId ? { waitlistId: madeFrom.waitlistId } : {}),
+      /* D8-2: the rooms after the first wait for their guests' names. */
+      ...(group ? {
+        unnamedRooms: true,
+        ...(organiserName.trim() ? { organiserName: organiserName.trim() } : {}),
+        ...(organiserPhone.trim() ? { organiserPhone: organiserPhone.trim() } : {}),
+        ...(hostPaysAll ? { hostPays: true } : {}),
+      } : {}),
       ...(show.company && companyGuest
         ? { guestCompany: { name: companyName.trim(), gstin: companyGstin.trim(), address: companyAddress.trim() } }
         : {}),
@@ -732,7 +753,7 @@ export default function BookingPage() {
     setLines((ls) => ls.map((l) => (l.key === key ? next : l)));
   /* Half-typed: leaving asks first (PAT-15). The rooms and dates alone
      are not, since a link from the Calendar fills them in. */
-  const typed = [guestName, phone, email, companyName, groupName, notes, specialRequest, advance]
+  const typed = [guestName, phone, email, companyName, groupName, organiserName, organiserPhone, notes, specialRequest, advance]
     .some((v) => v.trim() !== "");
 
   return (
@@ -933,7 +954,13 @@ export default function BookingPage() {
                   label="Prepaid on the booking site"
                   description="Untick when the guest pays at the hotel: the advance before check-in is then asked." />
               )}
-              {totalRooms > 1 && (
+              {/* D8-2: only where the hotel turned Group bookings on. */}
+              {show.groups && (
+                <Switch checked={grouped} onCheckedChange={setGrouped}
+                  label="Group booking"
+                  description="Many rooms held without guests' names. The first room is the booker's; the others read Guest 2, Guest 3 and so on, and are named, given rooms and checked in on the group's page." />
+              )}
+              {(totalRooms > 1 || group) && (
                 <Field label="Group name"
                   hint="More than one room becomes a group. Left empty, it is named after the guest.">
                   {(f) => (
@@ -942,6 +969,44 @@ export default function BookingPage() {
                   )}
                 </Field>
               )}
+              {group && <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Organiser or leader" hint="Optional.">
+                    {(f) => (
+                      <Input {...fieldProps(f)} value={organiserName} maxLength={120}
+                        onChange={(e) => setOrganiserName(e.target.value)} className="h-12 text-base" />
+                    )}
+                  </Field>
+                  <Field label="Organiser's phone" hint="Optional. The contact of the rooms not named yet."
+                    error={organiserPhone.trim() ? phoneProblem(organiserPhone) ?? undefined : undefined}>
+                    {(f) => (
+                      <Input {...fieldProps(f)} value={organiserPhone} inputMode="tel"
+                        onChange={(e) => setOrganiserPhone(e.target.value)} className="h-12 text-base" />
+                    )}
+                  </Field>
+                </div>
+                <Field label="Who pays">
+                  {() => (
+                    <div data-group-pays>
+                      <Segmented<"host" | "own" | "company">
+                        value={billTo === "company" ? "company" : hostPays ? "host" : "own"}
+                        className="flex-wrap"
+                        onChange={(w) => {
+                          setHostPays(w === "host");
+                          if (w === "company") setPayKind("company");
+                          else if (payKind === "company") setPayKind("advance");
+                          /* The host's advance is taken on the group's page, on the host's bill. */
+                          if (w === "host") { setAdvance(""); setMoreWays([]); }
+                        }}
+                        options={[
+                          { value: "host", label: "Host pays all" },
+                          { value: "own", label: "Each room its own" },
+                          ...(show.company ? [{ value: "company" as const, label: "Bill to company" }] : []),
+                        ]} />
+                    </div>
+                  )}
+                </Field>
+              </>}
               <div className="divide-y divide-grey-100">
                 {lines.map((line, i) => (
                   <RoomLine
@@ -1017,10 +1082,19 @@ export default function BookingPage() {
 
           <Card>
             <CardHeader title="Payment"
-              description={billTo === "company"
+              description={hostPaysAll ? "Host pays all."
+                : billTo === "company"
                 ? "The company's bill goes to the city ledger at check-out."
                 : "Held as the guest's credit until the nights are charged."} />
             <CardBody className="space-y-3">
+              {/* HOST PAYS ALL (D8-2): no advance here - it would land on the
+                  first room's own bill while the nights go to the host's. */}
+              {hostPaysAll ? (
+                <p className="text-base text-grey-600" data-host-pays>
+                  Every room&rsquo;s nights go to the group&rsquo;s master bill, the host&rsquo;s. Take the
+                  host&rsquo;s advance on the group&rsquo;s page, after saving.
+                </p>
+              ) : <>
               <Segmented<PayKind> value={billTo === "company" ? "company" : payKind}
                 onChange={(k) => {
                   setPayKind(k); setMoreWays([]);
@@ -1110,6 +1184,7 @@ export default function BookingPage() {
                 <MoreWays ways={payingWays(rules, false)} first={{ method: advanceBy, amount: advance }}
                   more={moreWays} onChange={setMoreWays} fieldClass="h-12 text-base"
                   target={payKind === "full" ? total : null} />
+              </>}
               </>}
             </CardBody>
           </Card>
