@@ -1947,3 +1947,52 @@ begin
   select 'old system import', x ->> 'n', coalesce((x ->> 'ok')::boolean, false), x ->> 'd'
     from jsonb_array_elements(res) x;
 end $$;
+
+
+-- =============================================================================
+-- SIGNING IN WITH THE EMAIL OR THE USER ID (the owner, 8 December, SI-1)
+-- =============================================================================
+-- The API asks, with nobody signed in, which user ID and Firebase account an
+-- email belongs to. Only an active person with both; nothing else answers.
+-- =============================================================================
+do $$
+declare
+  both_ uuid; no_uid uuid; no_id uuid; gone uuid; n int; r record;
+begin
+  perform set_config('app.user_id', '', true);
+  insert into staff (email, full_name, user_id, firebase_uid)
+  values ('si-both@fidato.in', 'SI Both', 'si.both', 'si-uid-both') returning id into both_;
+  insert into staff (email, full_name, user_id)
+  values ('si-nouid@fidato.in', 'SI No Account', 'si.nouid') returning id into no_uid;
+  insert into staff (email, full_name, firebase_uid)
+  values ('si-noid@fidato.in', 'SI No User ID', 'si-uid-noid') returning id into no_id;
+  insert into staff (email, full_name, user_id, firebase_uid, is_active)
+  values ('si-gone@fidato.in', 'SI Gone', 'si.gone', 'si-uid-gone', false) returning id into gone;
+
+  select * into r from app.sign_in_by_email('  SI-Both@Fidato.in ');
+  perform test.ok('sign in by email', 'an active person with a user ID: their user ID and account, any case',
+    r.user_id = 'si.both' and r.firebase_uid = 'si-uid-both', coalesce(r.user_id, 'null'));
+
+  select count(*) into n from app.sign_in_by_email('si-nouid@fidato.in');
+  perform test.ok('sign in by email', 'no Firebase account yet: nothing', n = 0);
+  select count(*) into n from app.sign_in_by_email('si-noid@fidato.in');
+  perform test.ok('sign in by email', 'no user ID (the email is their Firebase address): nothing', n = 0);
+  select count(*) into n from app.sign_in_by_email('si-gone@fidato.in');
+  perform test.ok('sign in by email', 'somebody deactivated: nothing', n = 0);
+  select count(*) into n from app.sign_in_by_email('nobody-at-all@fidato.in');
+  perform test.ok('sign in by email', 'an unknown email: nothing', n = 0);
+  select count(*) into n from app.sign_in_by_email('si.both@users.fidatohotels.internal');
+  perform test.ok('sign in by email', 'a user ID''s own address is not an email here', n = 0);
+
+  perform test.ok('sign in by email', 'the application may ask',
+    has_function_privilege('pms_app', 'app.sign_in_by_email(text)', 'execute'));
+  perform test.ok('sign in by email', 'PUBLIC may not',
+    not exists (select 1 from information_schema.routine_privileges
+                 where routine_schema = 'app' and routine_name = 'sign_in_by_email'
+                   and grantee = 'PUBLIC'));
+
+  delete from staff where id in (both_, no_uid, no_id, gone);
+end $$;
+
+select set_config('app.user_id',
+       (select id::text from staff where email = 'owner@fidato.in'), false);

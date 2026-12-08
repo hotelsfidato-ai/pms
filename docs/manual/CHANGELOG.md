@@ -2,6 +2,8 @@
 
 One line per chapter and picture set, in the order they were committed; the decision numbers are the owner's.
 
+- 8 Dec, A0 and A16 (lane SI, SI-1): somebody with both a user ID and an email signs in with either, with the same password (A0.1's step 2; A16's Email (optional) and the User ID hint on Edit). No picture shows the changed words.
+
 - 7 Dec, A17 and B6 (release 39, lane OR, D7-5): A17.14's Prices per OTA and Chosen rivals on Rivals' prices, and the new page Rivals' prices per OTA (what each reason means, what the sites allowed on 7 December); B6.15's decisions, left out and open. Pictures stale: A17-48 (the page now goes on under the switch), A17-50 (the GM's menu has Rivals' prices per OTA; its callout already says so). New pictures wanted: Rivals' prices per OTA, and the Add a rival dialog.
 
 - 2 Dec, A16 (release 27, lane T): A16.3's The training hotel - Fidato Training Hotel (DEMO), its own card with Open and Reset and no Re-copy, who may use it. Pictures stale: A16-03 and A16-21 if the retake shows the six hidden hotels' cards gone and the training hotel's card; no picture shows the training hotel yet.
