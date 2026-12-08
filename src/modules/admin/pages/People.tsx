@@ -799,7 +799,7 @@ function EditPersonDialog({ person, onClose, onSaved }: {
           {person.maySetPassword ? (
             <Field label="User ID"
                    hint={givingId && !person.userId && person.email
-                     ? `From now on they sign in with this, not with ${person.email}.`
+                     ? `From now on they sign in with this or with ${person.email}, with the same password.`
                      : "What they sign in with: lowercase letters, digits and dots."}
                    error={newId && userIdProblem(newId) ? userIdProblem(newId)! : undefined}>
               {(f) => (
@@ -1154,7 +1154,7 @@ export function SignInNameFields({ name, code, userId, onUserId, email, onEmail 
         )}
       </Field>
       <Field label="Email (optional)"
-             hint={id ? "Kept on their record. They sign in with the user ID."
+             hint={id ? "Kept on their record. They sign in with the user ID or this email."
                : "With no user ID, they sign in with this email instead."}>
         {(f) => (
           <Input {...fieldProps(f)} type="email" value={email}

@@ -86,6 +86,12 @@ export const env = {
      config in src/lib/firebase.ts, this IS a secret. */
   firebaseServiceAccount: process.env["FIREBASE_SERVICE_ACCOUNT"] ?? null,
 
+  /* The website's PUBLIC Firebase web key (VITE_FIREBASE_API_KEY), so the
+     server can check a password typed with an email (routes/signInByEmail.ts,
+     SI-1). Not a secret; read only from here, never from a request. Unset:
+     signing in with an email that has a user ID is refused, nothing else. */
+  firebaseWebApiKey: process.env["FIREBASE_WEB_API_KEY"] ?? "",
+
   allowDevAuth,
 
   /* A LIST, not one origin. The staff app, the admin console and any

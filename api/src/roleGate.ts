@@ -42,7 +42,9 @@ import { ROLES, can, type Action, type Resource, type Role } from "./permissions
    page (/api/guest - a link, hashed), an outside till (/api/pos - an outlet
    key, whose service account is scoped by what the key opens) and SU's push
    (/api/channel - SU's key, checked in the channel manager's door), and the
-   OTA reader (/api/ota-reader - its key, checked in market-rates' door, D7-5).
+   OTA reader (/api/ota-reader - its key, checked in market-rates' door, D7-5),
+   and the email sign-in (/api/sign-in - before anybody is signed in: the
+   password, checked by Firebase in routes/signInByEmail.ts, SI-1).
    ══════════════════════════════════════════════════════════════════ */
 
 type Grant = {
@@ -1357,7 +1359,7 @@ const blank = (value: unknown, keys: readonly string[]): unknown =>
       : value;
 
 /** The prefixes server.ts lets through with no person behind them. */
-export const DOORS = ["/api/guest", "/api/pos", "/api/channel", "/api/ota-reader"] as const;
+export const DOORS = ["/api/guest", "/api/pos", "/api/channel", "/api/ota-reader", "/api/sign-in"] as const;
 
 export const isDoor = (path: string): boolean =>
   DOORS.some((door) => path === door || path.startsWith(`${door}/`));

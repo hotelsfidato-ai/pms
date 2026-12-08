@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import {
   signInWithEmailAndPassword,
+  signInWithCustomToken,
   signOut as firebaseSignOut,
   onAuthStateChanged,
   GoogleAuthProvider,
@@ -10,7 +11,7 @@ import {
 } from "firebase/auth";
 import { auth } from "./firebase";
 import {
-  getSession, setDevSubject, getDevSubject, devAuth, ApiError, currentSubject,
+  getSession, setDevSubject, getDevSubject, devAuth, ApiError, currentSubject, apiBase,
   type ApiHotel, type ApiScope,
 } from "./api";
 import { waiting } from "./outbox";
@@ -164,6 +165,28 @@ export const signInAddress = (typed: string): string => {
     wrong password read the same, so nobody learns which names are staff. */
 export const SIGN_IN_REFUSED = "That user ID or email and that password do not match.";
 
+/* ══════════════════════════════════════════════════════════════════
+   THE EMAIL OF SOMEBODY WITH A USER ID (SI-1, the owner, 8 December)
+
+   Their one Firebase account is at the user ID's address, so Firebase
+   refuses their email. Then the API is asked: it checks the password on
+   that account and answers a token for it (api/src/routes/signInByEmail.ts).
+   Null for any refusal; a 429 says to wait, in the server's words.
+   ══════════════════════════════════════════════════════════════════ */
+async function tokenForEmail(email: string, password: string): Promise<string | null> {
+  const res = await fetch(`${await apiBase()}/api/sign-in/email`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: email.trim(), password }),
+  });
+  if (res.status === 429) {
+    const said = await res.json().catch(() => null) as { error?: string } | null;
+    throw new ApiError(429, said?.error ?? SIGN_IN_REFUSED);
+  }
+  if (!res.ok) return null;
+  return ((await res.json()) as { token?: string }).token ?? null;
+}
+
 /* SIGN IN WITH GOOGLE (310). Said only after Google itself let the person in,
    so it tells them nothing about anybody's email but their own. */
 export const GOOGLE_REFUSED = "This Google account is not linked to anybody at this property. "
@@ -190,7 +213,14 @@ export const useSession = create<SessionState>()((set, get) => ({
     }
     set({ busy: true, error: null, notice: null });
     try {
-      await signInWithEmailAndPassword(auth, signInAddress(name), password);
+      try {
+        await signInWithEmailAndPassword(auth, signInAddress(name), password);
+      } catch (refused) {
+        /* An email, refused: perhaps somebody with a user ID (SI-1). */
+        const token = name.includes("@") ? await tokenForEmail(name, password) : null;
+        if (!token) throw refused;
+        await signInWithCustomToken(auth, token);
+      }
       await load(set);
     } catch (error) {
       /* Firebase distinguishes "no such user" from "wrong password".

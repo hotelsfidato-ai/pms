@@ -69,7 +69,7 @@ describe("every write the server mounts", () => {
     expect(at).toBeLessThan(firstRoute);
   });
 
-  it("leaves exactly the four person-less doors to themselves", () => {
+  it("leaves exactly the five person-less doors to themselves", () => {
     const doors = mounted.filter((k) => isDoor(k.split(" ")[1]!)).sort();
     expect(doors).toEqual([
       "POST /api/channel/su/reservations",
@@ -97,12 +97,15 @@ describe("every write the server mounts", () => {
       "POST /api/ota-reader/:code",
       "POST /api/pos/tickets",
       "POST /api/pos/tickets/:ref/void",
+      /* The email sign-in, before anybody is signed in (SI-1). */
+      "POST /api/sign-in/email",
       "PUT /api/guest/:token/preferences",          // the guest's own preferences (D27-383 item 10)
     ]);
     /* The channel manager's OWN settings start with the same letters and
        need a person (MEMORY 295). */
     expect(isDoor("/api/channel-manager/su/login")).toBe(false);
     expect(isDoor("/api/guests")).toBe(false);
+    expect(isDoor("/api/sign-ins")).toBe(false);
   });
 
   it("asks a role only where it can find the hotel in the address", () => {

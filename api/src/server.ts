@@ -53,6 +53,7 @@ import { myShift } from "./routes/myShift.ts";
 import { places } from "./routes/places.ts";
 import { reportFiles } from "./routes/reportFiles.ts";
 import { guestDoor, guestLinks } from "./routes/guestDoor.ts";
+import { signInByEmail } from "./routes/signInByEmail.ts";
 import { attachments } from "./routes/attachments.ts";
 import { notifications } from "./routes/notifications.ts";
 
@@ -260,6 +261,16 @@ app.use("/api/*", async (c, next) => {
     return;
   }
 
+  /* SIGNING IN WITH AN EMAIL FOR A PERSON WITH A USER ID (SI-1, 8 December).
+     Before there is a session, so there is no person yet: the email and the
+     password are the whole request, checked by Firebase on that person's one
+     account in routes/signInByEmail.ts, which answers a token or one refusal.
+     The slash matters, as above. */
+  if (c.req.path === "/api/sign-in" || c.req.path.startsWith("/api/sign-in/")) {
+    await next();
+    return;
+  }
+
   if (c.req.path.startsWith("/api/pos")) {
     const outlet = await outletFor(c.req.header("x-pos-key"));
     if (!outlet) {
@@ -335,6 +346,8 @@ app.route("/api/hotels", reportFiles);
    a service's: this is the one door a person the hotel does not employ opens,
    so it stays where the master keeps it. */
 app.route("/api/guest", guestDoor);
+/* The email sign-in for a person with a user ID (SI-1): no person yet. */
+app.route("/api/sign-in", signInByEmail);
 app.route("/api/hotels", guestLinks);
 app.route("/api/hotels", attachments);
 

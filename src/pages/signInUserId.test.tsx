@@ -11,18 +11,33 @@ import { MemoryRouter } from "react-router";
    stood in for; nothing here reaches a real project.
    ══════════════════════════════════════════════════════════════════ */
 
-const { asked } = vi.hoisted(() => ({ asked: vi.fn() }));
+const { asked, withToken, session } = vi.hoisted(() => ({
+  asked: vi.fn(), withToken: vi.fn(), session: vi.fn(),
+}));
 vi.mock("@/lib/firebase", () => ({ auth: {}, isConfigured: true }));
 vi.mock("firebase/auth", async (orig) => ({
   ...(await orig<typeof import("firebase/auth")>()),
   signInWithEmailAndPassword: asked,
+  signInWithCustomToken: withToken,
 }));
+vi.mock("@/lib/api", async (orig) => ({
+  ...(await orig<typeof import("@/lib/api")>()),
+  apiBase: async () => "http://api.test",
+  getSession: session,
+}));
+
+/* The API's email door (SI-1): what it answers, and what it was sent. */
+const door = vi.fn();
+vi.stubGlobal("fetch", door);
 
 import { useSession, signInAddress, SIGN_IN_REFUSED } from "@/lib/session";
 import SignInPage from "@/pages/SignIn";
 
 beforeEach(() => {
   asked.mockReset();
+  withToken.mockReset();
+  session.mockReset().mockRejectedValue(new Error("not in these tests"));
+  door.mockReset().mockResolvedValue(new Response(JSON.stringify({ error: "no" }), { status: 401 }));
   useSession.setState({ status: "signed-out", error: null, busy: false });
 });
 
@@ -48,6 +63,34 @@ describe("Email or user ID", () => {
       said.push(useSession.getState().error);
     }
     expect(said).toEqual([SIGN_IN_REFUSED, SIGN_IN_REFUSED, SIGN_IN_REFUSED]);
+  });
+
+  it("an email Firebase refuses is asked of the API, and its token signs in (SI-1)", async () => {
+    asked.mockRejectedValue({ code: "auth/invalid-credential" });
+    door.mockResolvedValue(new Response(JSON.stringify({ token: "tok-1" }), { status: 200 }));
+    await useSession.getState().signIn(" shalini@fidatohotels.com ", "pw");
+    expect(door).toHaveBeenCalledTimes(1);
+    const [url, init] = door.mock.calls[0]!;
+    expect(url).toBe("http://api.test/api/sign-in/email");
+    expect(JSON.parse(init.body)).toEqual({ email: "shalini@fidatohotels.com", password: "pw" });
+    expect(withToken).toHaveBeenCalledWith({}, "tok-1");
+    expect(session).toHaveBeenCalled();
+  });
+
+  it("the API's refusal reads as the same one sentence, and a user ID never asks it", async () => {
+    asked.mockRejectedValue({ code: "auth/invalid-credential" });
+    await useSession.getState().signIn("x@y.in", "pw");
+    expect(useSession.getState().error).toBe(SIGN_IN_REFUSED);
+    expect(withToken).not.toHaveBeenCalled();
+    await useSession.getState().signIn("ravi.amr", "pw");
+    expect(door).toHaveBeenCalledTimes(1);
+    expect(useSession.getState().error).toBe(SIGN_IN_REFUSED);
+  });
+
+  it("an email Firebase takes does not ask the API", async () => {
+    asked.mockResolvedValue({});
+    await useSession.getState().signIn("sunita@fidatohotels.com", "pw");
+    expect(door).not.toHaveBeenCalled();
   });
 
   it("labels the box for both, and lets a user ID be typed (not an email-only box)", () => {
