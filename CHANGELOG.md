@@ -50,6 +50,40 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-08 (evening) · Sign in with the email or the user ID; Sign in with Google; the Bill-to-company plan
+
+**Asked for:** the owner could not sign in as SHALINI with her email after resetting her password: "when they
+enter via mail or user ID, both work". Then "yes do google sign in also". And a "BTC" section in Bills, with a
+company's payment settling its bills ("if we add a BTC bill it is recorded as an open amount").
+
+**Shipped** (cp6, nothing pushed or deployed)
+- Lane SI (migration 309, merge 91977e3f): `POST /api/sign-in/email` (`api/src/routes/signInByEmail.ts`) - a
+  person with a user ID signs in with their email too: found by email, the password checked by Firebase on their
+  one account (the server's own web key, `localId` must match), a custom token; one refusal sentence, a 1.5 s
+  floor, 10 tries per email and 30 per address in 10 minutes. `src/lib/session.ts` asks it only after Firebase
+  refused an email. Needs `FIREBASE_WEB_API_KEY` in the server's api/.env (owner step).
+- Lane GS (migration 310, merge 35af7338): "Sign in with Google" on the sign-in page; a Google login is joined to
+  the ONE active, non-test person whose People email Google verified (`staff_logins`, `app.staff_of_uid`,
+  `app.join_google_login`); an email change drops it; "Signs in with Google too" on People; the 2-step still asked.
+- Manual A0.1 and A16.
+
+**Found**
+- MEMORY 505: since 287 a user-ID person's email never signed in (proved read-only on live, Firebase and Postgres).
+- MEMORY 504 (mine): two lanes in admin at once - a refused claim and a port clash.
+- The trap (lane GS, proved on the Firebase emulator): with Firebase's "one account per email" (live today), a
+  Google sign-in REMOVES the password of an unverified account with that email. Recommended to the owner: switch
+  to "multiple accounts per identity provider" BEFORE enabling Google. Waiting for the owner.
+- BTC (read-only on live): Bill to company already closes a bill to the company's account (city ledger) and revenue
+  counts once; Raana's ₹8,925 shows owed because no company payment was ever recorded; Room 402's company bill was
+  settled in CASH. Plan and questions BT-1..4 in `.local/dec08/decisions.md` - not built.
+
+**Proved:** gates `r39-signin` (see HANDOVER § 2). Lanes: SI api 154/154, web 17/17, db 2,179; GS api 71/71, web 53/53.
+
+**Left open:** the owner's answers (Firebase linking setting; BT-1..4; QB-1, GB-1..4); Google not tried against real
+Firebase (provider off); "Last seen" reads only the password login; no nginx rate limit on `/api/sign-in`.
+
+---
+
 ## 2026-12-08 · Bill to company in the quick booking, and big group bookings on one page
 
 **Asked for (the owner, 7-8 Dec):** "it's not showing BTC" where payment options are given; a large group

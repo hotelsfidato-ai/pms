@@ -334,7 +334,7 @@ describe("a foreign walk-in", () => {
     /* D27-197: the ID block opens on IN, and that default must not take
        somebody off the register. A wrong nationality is corrected on the
        guest's record, not by a check-in. */
-    const phone = `+44 7700 ${process.pid}`;
+    const phone = `+44 7700 ${String(process.pid).padStart(6, "0")}`; // a 3-digit pid made a 9-digit phone (r39-signin)
     const db = await admin();
     let guestId: string;
     try {

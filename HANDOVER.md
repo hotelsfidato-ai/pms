@@ -48,6 +48,16 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **8-9 December (night): sign-in, on cp6 for release 39, gates `r39-signin`: web 2,027, db 2,179 on 310, replay,
+> PG16, restore 42, to minute all green; API 3,688 + 1 fail = a test's phone made from a 3-digit process id
+> (formIII.test.ts, padded; the file re-run 16/16).** Lane SI (309): a person with a user ID signs in with their
+> email too (`POST /api/sign-in/email`; owner step: `FIREBASE_WEB_API_KEY` in the server's api/.env). Lane GS (310):
+> Sign in with Google, joined to the person whose People email Google verified. ⚠ BEFORE the owner enables Google
+> in Firebase: Authentication › Settings › User account linking › "Create multiple accounts for each identity
+> provider" (with live's "one account per email", a Google sign-in removes an unverified account's password -
+> proved on the emulator; owner's answer pending). BTC section in Bills: planned, NOT built (BT-1..4 in
+> `.local/dec08/decisions.md`). MEMORY 504, 505.
+
 > **8 December: two more on cp6 for release 39, full gates green (`r39-gb`, main folder: web 2,021, API 3,668,
 > db 2,154 on 308).** Decisions `.local/dec08/decisions.md`: D8-1 Bill to company in the QUICK booking (lane QB,
 > 13153fe3, no migration); D8-2/D8-3 big group bookings (lane GB, migration 308): Settings › Modules › Group
@@ -1022,6 +1032,11 @@ npx vitest run          197 passed, 13 files
 ---
 
 ## 3 · What to do next, in order
+
+> **9 December:** (1) the owner's answers: the Firebase linking setting, BT-1..4 (BTC section), QB-1, GB-1..4; (2) on
+> a yes to BT-1/2, a lane for the BTC section (customer side of the supplier dues ledger, 249); (3) release 39's
+> launch file must carry FIREBASE_WEB_API_KEY and the two Firebase console steps in that order; try Google against
+> real Firebase on the day it is enabled.
 
 > **6 December, 10:56, videos:** release 38's three videos are made (recorded on 87ecbfd8 after its green gates), as
 > release 37's four were (cc304ea5). Only if the owner changes a screen of r37 or r38 before it goes live, record that

@@ -6561,6 +6561,32 @@ copy will see of theirs.**
 
 ---
 
+### 505 · A person given a user ID could never sign in with their email, and the screen could not say so (8 December)
+
+**What happened.** Since 287, a person with a user ID has ONE Firebase account, at `<userid>@users.fidatohotels.internal`.
+Their email stayed on People but no account had it, and the sign-in page sent what was typed straight to Firebase.
+The owner reset SHALINI's password (FXVM, user ID `shalini`) and typed her email with the new password: refused,
+with the one sentence that is the same for every refusal - so it looked like a wrong password. Proved read-only
+on live (Firebase: no account at the email; the reset at 17:39:04 GMT on the internal one). Fixed by lane SI
+(migration 309, `POST /api/sign-in/email`): either name signs in to the one account.
+
+**The rule.** When one person can be named two ways, every door that takes a name takes both - or the screen that
+gives the second name says plainly which one works.
+
+---
+
+### 504 · MINE: I ran two lanes in one service at once without splitting what they share (8 December)
+
+**What happened.** Lanes SI (sign in by email) and GS (Sign in with Google) both work in admin and in
+`src/lib/session.ts`. GS's `npm run claim` was refused (SI held admin) and it worked unclaimed; SI started its
+servers on ports 8797/5197, which GS was already using, and its first probe hit GS's API (one refused sign-in,
+nothing written). Both finished green; the conflicts merged cleanly.
+
+**The rule.** Two lanes in one service: the master's brief names the shared files (done), gives each lane its own
+ports, and says the second lane works under the first's claim and names it in its CHANGELOG.
+
+---
+
 ### 503 · A helper claimed its service at the end, and missed the lane beside it (8 December)
 
 **What happened.** Lane QB ran `npm run claim` only when it finished; reservations was already claimed by lane
