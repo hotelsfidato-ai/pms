@@ -18,6 +18,8 @@ import { countProblem } from "../../../../api/src/validate.ts";
 import { RoomTiles } from "./RoomTiles";
 import { AddIdPhotoAtDesk, WaitingDetailsLink, useIdPhotos } from "@/modules/online-checkin";
 import { getTaxRate } from "@/modules/finance";
+import { saveRoomingList } from "@/modules/reservations";
+import { phoneProblem } from "../../../../api/src/validate.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    FLOW A — arrival to in house, ON ONE PAGE (D27-163)
@@ -36,8 +38,14 @@ import { getTaxRate } from "@/modules/finance";
    ══════════════════════════════════════════════════════════════════ */
 
 export function CheckInFlow({
-  hotelId, stay, businessDate, onDone, startId,
+  hotelId, stay, businessDate, onDone, startId, open: openFrom, onOpenChange, step,
 }: {
+  /** OPENED FROM OUTSIDE (D8-2): the group page checks several rooms in, one
+      after the other in this one window, and draws no trigger. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** "Room 2 of 5", said under the title. */
+  step?: string;
   hotelId: string;
   stay: Stay;
   businessDate: string;
@@ -49,8 +57,13 @@ export function CheckInFlow({
   startId?: GuestId;
 }) {
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [openHere, setOpen] = useState(false);
+  const open = openFrom ?? openHere;
   const [busy, setBusy] = useState(false);
+  /* A GROUP ROOM WITH NO GUEST'S NAME YET (D8-3): the name, and the phone if
+     they give one, asked first - the server refuses the check-in without. */
+  const [newName, setNewName] = useState("");
+  const [newPhone, setNewPhone] = useState("");
 
   /* As typed (FD-8): "abc" used to become 0 adults, and 0 reached the
      database's own check as "Something went wrong". */
@@ -170,8 +183,10 @@ export function CheckInFlow({
 
   /* RULE 6: the one button says why it is greyed, under it. */
   const chosen = (rooms.data ?? []).find((r) => r.number === roomNumber);
+  const unnamed = express.data?.awaitingName ?? false;
   const blocked =
-    partyWrong
+    (unnamed ? (!newName.trim() ? "Type the guest's name." : phoneProblem(newPhone)) : null)
+      ?? partyWrong
       ?? (!roomNumber || !chosen ? "Pick a room."
         : !chosen.allowed ? `Room ${roomNumber}: ${chosen.reason ?? "not available."}` : null)
       ?? (byExpress ? null : id.blocked)
@@ -183,10 +198,22 @@ export function CheckInFlow({
     setRoomNumber(stay.roomNumber); setGuestId(firstId());
     setEarlyReason(""); setWaiveEarly(false); setOffersAgreed(false); setRatePlan(stay.ratePlan);
     setConfirming(false); setChanging({}); setOtherId(false); setPrepaid(undefined);
+    setNewName(""); setNewPhone("");
   };
 
   const submit = async () => {
     setBusy(true);
+    /* The name first, through the group's rooming list (D8-3); kept even if
+       the check-in below is then refused. */
+    const groupId = stay.group?.id ?? stay.groupId;
+    if (unnamed && groupId) {
+      const named = await saveRoomingList(hotelId, groupId,
+        [{ reservationId: stay.id, guestName: newName.trim(), phone: newPhone.trim() }]);
+      if (!named.ok) {
+        setBusy(false);
+        return toast.error("Could not check in", named.reason);
+      }
+    }
     const res = await checkIn(hotelId, stay.id, {
       roomNumber, adults, children, ratePlan,
       /* The nationality always - with the ID skipped too, or a foreign
@@ -206,7 +233,7 @@ export function CheckInFlow({
     if (res.ok) {
       /* Another type is said out loud, in Assign room's words (D27-328). */
       const given = res.data?.givenRoomType;
-      toast.success(`${stay.guest} is in house`, `Room ${roomNumber} · the arrivals count has dropped.`
+      toast.success(`${unnamed ? newName.trim() : stay.guest} is in house`, `Room ${roomNumber} · the arrivals count has dropped.`
         + (given ? ` Note: ${given} is not the room type they booked.` : ""));
       setOpen(false);
       reset();
@@ -239,17 +266,19 @@ export function CheckInFlow({
   );
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-      <DialogTrigger asChild>
-        {/* NO TOOLTIP: a tooltip needs a pointer, and on the desk's tablet
-            it can never be opened; the reason is written under it. */}
-        {trigger}
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={(o) => { setOpen(o); onOpenChange?.(o); if (!o) reset(); }}>
+      {openFrom === undefined && (
+        <DialogTrigger asChild>
+          {/* NO TOOLTIP: a tooltip needs a pointer, and on the desk's tablet
+              it can never be opened; the reason is written under it. */}
+          {trigger}
+        </DialogTrigger>
+      )}
 
       <DialogContent
         size="lg"
         title={`Check in ${stay.guest}`}
-        description={`${stay.reference} · ${stay.roomType}`}
+        description={[step, stay.reference, stay.roomType].filter(Boolean).join(" · ")}
         footer={
           confirming ? (
             <div className="w-full space-y-2" data-checkin-move>
@@ -290,6 +319,21 @@ export function CheckInFlow({
             dates, the party, the meal plan and the rate - on the right. */}
         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_260px]">
           <div className="space-y-5 min-w-0">
+            {/* D8-3: the real name before anything else; the ID below is theirs. */}
+            {unnamed && (
+              <section className="grid gap-3 sm:grid-cols-2 pb-4 border-b border-grey-200" data-checkin-name>
+                <Field label="Guest's name" required hint="This room has no guest's name yet.">
+                  {({ id: f }) => (
+                    <Input id={f} value={newName} maxLength={120} onChange={(e) => setNewName(e.target.value)} />
+                  )}
+                </Field>
+                <Field label="Phone" hint="Optional.">
+                  {({ id: f }) => (
+                    <Input id={f} value={newPhone} inputMode="tel" onChange={(e) => setNewPhone(e.target.value)} />
+                  )}
+                </Field>
+              </section>
+            )}
             <section className="space-y-2" data-checkin-room>
               {chosen && chosen.allowed && !changing.room ? (
                 <>

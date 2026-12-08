@@ -51,13 +51,18 @@ export interface ListRoom {
   roomType: string; roomTypeCode: string; room: string | null;
   checkIn: string; checkOut: string; mealPlan: string;
   whoPays: "host" | "guest"; status: string; editable: boolean;
+  /** A group booking's room with no guest's name yet (308, D8-3). */
+  awaitingName: boolean;
 }
 
 /** The group's rooms that stand, with what the list shows; null: no such group. */
 async function listFor(client: Client, hotelId: string, groupId: string) {
   if (!A_UUID.test(groupId)) return null;
-  const { rows: g } = await client.query<{ name: string; block_code: string | null; company: string | null }>(
-    `select g.name, g.block_code, co.name as company
+  const { rows: g } = await client.query<{
+    name: string; block_code: string | null; company: string | null;
+    organiser_name: string | null; organiser_phone: string | null;
+  }>(
+    `select g.name, g.block_code, co.name as company, g.organiser_name, g.organiser_phone
        from reservation_groups g left join companies co on co.id = g.company_id
       where g.id = $1`, [groupId]);
   if (!g[0]) return null;
@@ -66,7 +71,8 @@ async function listFor(client: Client, hotelId: string, groupId: string) {
             rt.name as "roomType", rt.code as "roomTypeCode", app.stay_room(r.id) as room,
             r.check_in::text as "checkIn", r.check_out::text as "checkOut", r.meal_plan as "mealPlan",
             case when r.route_room_to_group then 'host' else 'guest' end as "whoPays",
-            r.status, r.status in ('confirmed', 'tentative') as editable
+            r.status, r.status in ('confirmed', 'tentative') as editable,
+            r.awaiting_name as "awaitingName"
        from reservations r
        join guests gu     on gu.id = r.guest_id
        join room_types rt on rt.id = r.room_type_id
@@ -75,7 +81,12 @@ async function listFor(client: Client, hotelId: string, groupId: string) {
       order by rt.sort_order, rt.name, r.reference`,
     [hotelId, groupId]);
   if (rows.length === 0) return null;
-  return { group: { id: groupId, name: g[0].name, blockCode: g[0].block_code, company: g[0].company }, rows };
+  /* The organiser (D8-2): the contact of the rooms not named yet (D8-3). Its
+     phone is under the key "phone", so the gate withholds it as a guest's
+     (roleGate's WITHHELD). */
+  const organiser = g[0].organiser_name || g[0].organiser_phone
+    ? { name: g[0].organiser_name, phone: g[0].organiser_phone } : null;
+  return { group: { id: groupId, name: g[0].name, blockCode: g[0].block_code, company: g[0].company, organiser }, rows };
 }
 
 const WHO_PAYS = { host: "Host", guest: "Guest" } as const;
@@ -314,7 +325,9 @@ export function matchRows(rows: unknown[][], rooms: ListRoom[]): {
       }
     } else {
       if (!type || !arrival || !departure) return say("say the booking, or the room type, arrival and departure.");
-      room = rooms.find((r) => r.editable && !taken.has(r.reservationId) && fits(r));
+      /* A room still awaiting its name first (D8-3), then any. */
+      const free = (r: ListRoom) => r.editable && !taken.has(r.reservationId) && fits(r);
+      room = rooms.find((r) => r.awaitingName && free(r)) ?? rooms.find(free);
       if (!room) {
         return say(`no ${type} room of this group from ${day(arrival)} to ${day(departure)}`
           + `${plan ? ` on ${plan}` : ""} is left to name.`);
@@ -390,10 +403,11 @@ rooming.put("/:code/groups/:id/rooming-list", async (c) => {
       if (name.length > 120) { problems.push(`${room.reference}: a name is at most 120 characters.`); continue; }
       const badPhone = phoneProblem(phone);
       if (badPhone) { problems.push(`${room.reference}: ${badPhone}`); continue; }
-      if (name === room.guest && (phone === null || phone === room.phone)) continue;
+      /* A room awaiting its name (D8-3) is always written: its name clears the mark. */
+      if (!room.awaitingName && name === room.guest && (phone === null || phone === room.phone)) continue;
       /* A record's phone is filled, never overwritten (book.ts's rule): a
          different number is changed on the guest's own record. */
-      if (name === room.guest && room.phone) {
+      if (!room.awaitingName && name === room.guest && room.phone) {
         problems.push(`${room.reference}: ${name} has ${room.phone} on file; change it on the guest's record.`);
         continue;
       }
@@ -410,6 +424,28 @@ rooming.put("/:code/groups/:id/rooming-list", async (c) => {
        (guests are never deleted, 015); the same name with a phone fills
        that guest's blank phone. */
     for (const ch of changes) {
+      /* A ROOM AWAITING ITS NAME (D8-3): its own "Guest 3 · …" record takes
+         the name and phone - it was made for this room alone and is nobody
+         else's - and the room is named. Should the record be on another
+         booking too, the room gets a guest of its own instead, as below. */
+      if (ch.room.awaitingName) {
+        const { rowCount } = await client.query(
+          `update guests g set full_name = $2, phone = $3
+             from reservations r
+            where r.id = $1 and g.id = r.guest_id
+              and not exists (select 1 from reservations o where o.guest_id = g.id and o.id <> r.id)`,
+          [ch.room.reservationId, ch.name, ch.phone]);
+        if (rowCount === 0) {
+          const { rows } = await client.query<{ id: string }>(
+            "insert into guests (full_name, phone) values ($1, $2) returning id::text",
+            [ch.name, ch.phone]);
+          await client.query("update reservations set guest_id = $2 where id = $1",
+            [ch.room.reservationId, rows[0]!.id]);
+        }
+        await client.query("update reservations set awaiting_name = false where id = $1",
+          [ch.room.reservationId]);
+        continue;
+      }
       if (ch.name === ch.room.guest) {
         await client.query(
           `update guests set phone = $2

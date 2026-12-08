@@ -103,6 +103,9 @@ export const MODULE_GROUPS: readonly { title: string; line: string; modules: rea
           "Off, every new booking is billed to the guest and those three fields are not shown." },
       { module: "booking_notes", label: "Notes section",
         note: "A note kept on the booking. Off, New booking does not show the section." },
+      { module: "group_bookings", label: "Group bookings",
+        note: "Off until you turn it on. On, New booking offers Group booking: many rooms held without " +
+          "guests' names, named, given rooms and checked in on the group's own page. Off, New booking is as before." },
     ],
   },
 ];

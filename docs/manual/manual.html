@@ -1720,6 +1720,17 @@ figure.shot.phone img { max-width: 72mm; }
     </ol>
   </figure>
 
+  <h3 id="a2-group-booking">A big group: Group booking</h3>
+  <p>For a wedding or a tour of 16 or 20 rooms whose guests' names come later. It shows only where the owner or an Admin turned on <span class="ui">Group bookings</span> in Settings, Modules (A17); it is off until then, and New booking is as above.</p>
+  <ol class="steps">
+    <li>On New booking, type the booker in <span class="ui">Guest</span>, as for any booking: the booking's contact.</li>
+    <li>Turn on <span class="ui">Group booking</span>. Set <span class="ui">Rooms</span> on each room type's line, and the dates. A group booking is two rooms or more: <span class="msg">“A group booking is two rooms or more.”</span></li>
+    <li>Type the <span class="ui">Group name</span>, and if you have them the <span class="ui">Organiser or leader</span> and the <span class="ui">Organiser's phone</span> (both optional).</li>
+    <li>Choose <span class="ui">Who pays</span>: <span class="ui">Host pays all</span> (every room's nights on the host's account; the host's advance is taken on the group's page after saving), <span class="ui">Each room its own</span>, or <span class="ui">Bill to company</span> (the company and what it pays, as for any booking).</li>
+    <li>Save. Every room holds the calendar. The first room is the booker's; the others have no guest's name yet and read <b>Guest 2 · Sharma Wedding</b>, <b>Guest 3 · Sharma Wedding</b> and so on, everywhere a guest's name shows. Nothing is sent to them; the organiser's phone is their contact.</li>
+  </ol>
+  <p>The names, the rooms, the check-in and the check-out are all done on the group's page (below).</p>
+
   <h3>The Groups screen</h3>
   <p><span class="ui">Groups</span> lists every group: its name, rooms, room-nights and dates, and two figures that are never added together: <span class="ui">Rooms owe</span> (the guests' own bills) and <span class="ui">Host owes</span> (the host's account; a dash when there is none). <span class="ui">Here and coming</span> shows the groups in the house or due; <span class="ui">All</span> adds the past ones. Tap a group to list its rooms, then <span class="ui">Open the group</span>.</p>
 
@@ -1740,6 +1751,10 @@ figure.shot.phone img { max-width: 72mm; }
     <li><b>The guests.</b> What the rooms owe on their own bills, across all of them.</li>
     <li><b>Host pays.</b> Tick a room to put its accommodation on the host's account; untick to give it back. It changes only the nights not yet charged.</li>
     <li><b>Lead guest.</b> The flag marks the guest who gets the group's one confirmation and its review request. It starts on the room booked first; tap another room's box to change it.</li>
+    <li><b>Each room's guest and phone</b> are typed in its row while it is still to arrive; a room with no name yet shows <b>Guest 3 · Sharma Wedding</b> greyed in its box. <span class="ui">Save names</span> under the rooms (the rooming list, below).</li>
+    <li><b>Give a room.</b> A room due in with no room number has <span class="ui">Give a room</span>: the rooms are the Calendar's Assign room's.</li>
+    <li><b>Check in.</b> Tick the rooms arriving (the box at the top ticks every one), then <span class="ui">Check in</span>. The check-in window opens for the first room, <span class="msg">“Room 1 of 3”</span> under its name, and goes to the next when it is done. A room with no guest's name yet asks <span class="ui">Guest's name</span> and <span class="ui">Phone</span> first, then the ID as always: <span class="msg">“Type the guest's name.”</span> until it is typed. Closing the window stops there; the rooms already in stay in.</li>
+    <li><b>Check out all.</b> The window lists the rooms in house whose own bill is settled (a room on Host pays has its nights on the host's account) and checks them out; a room still owing is listed with what it owes and stays in. A room leaving late or early is refused with why and listed under <span class="msg">“Still in house”</span>: check it out from its own booking. The host's account is settled in its own card.</li>
   </ul>
 
   <figure class="shot" id="fig-A2-14">
@@ -1775,7 +1790,8 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
-      <li>A group's rooms are given later, from Arrivals or the Calendar's Assign room: the Room box is not on the line when it books more than one room.</li>
+      <li>A group's rooms are given later, on the group's page (<span class="ui">Give a room</span>), from Arrivals or the Calendar's Assign room: the Room box is not on the line when it books more than one room.</li>
+      <li>A room with no guest's name yet cannot be checked in anywhere: <span class="msg">“This group room has no guest's name yet. Type the guest's name first.”</span> So no unnamed guest reaches the guest register or Form C.</li>
       <li>Ticking Host pays before the host account is open is refused: <span class="msg">“This group has no open master folio yet. Open one, and the room charges will go to it.”</span></li>
       <li>Nights already charged stay on the bill they were posted to. Moving one is a correction on the bill, with a reason (A4).</li>
       <li>Host pays moves the room's accommodation only. Food and drink stay on the bill of the guest who signed for them.</li>
@@ -1788,23 +1804,23 @@ figure.shot.phone img { max-width: 72mm; }
   </div>
 
   <h3 id="a2-rooming">The rooming list: each room's guest</h3>
-  <p>A group is booked in one guest's name; the group sends the names later, often as an Excel sheet. On the group's page tap <span class="ui">Rooming list</span>. Each room is a row: its booking, room type and room, the dates, the plan, who pays (<span class="ui">Host</span> or <span class="ui">Guest</span>), the <span class="ui">Guest name</span> and the <span class="ui">Phone</span>.</p>
+  <p>A group is booked in one guest's name; the group sends the names later, often as an Excel sheet. The rooming list is on the group's page itself: each room's row has its <span class="ui">Guest</span> and <span class="ui">Phone</span> boxes while it is still to arrive. (The old address of a separate Rooming list page opens the group's page.)</p>
   <ol class="steps">
-    <li><b>By hand:</b> type each guest's name, and a phone if you have one. Under the list: <span class="msg">“2 bookings will take the name typed.”</span></li>
-    <li><b>From the group's file:</b> tap <span class="ui">Read the group's file</span> and choose the Excel (.xlsx) or CSV file. Its columns are matched by their headings: <span class="ui">Booking</span>, or <span class="ui">Room type</span>, <span class="ui">Arrival</span> and <span class="ui">Departure</span> (dates as 12/11/2026, day first); <span class="ui">Guest name</span>; <span class="ui">Phone</span>; <span class="ui">Plan</span> and <span class="ui">Who pays</span> if the file has them. When every row is right the names fill in: <span class="msg">“4 names read. Check them, then Save the rooming list. Nothing is saved yet.”</span></li>
+    <li><b>By hand:</b> type each guest's name in their room's row, and a phone if you have one. Under the rooms: <span class="msg">“2 rooms will take the name typed.”</span></li>
+    <li><b>From the group's file:</b> tap <span class="ui">Read the group's file</span> at the top of the page and choose the Excel (.xlsx) or CSV file. Its columns are matched by their headings: <span class="ui">Booking</span>, or <span class="ui">Room type</span>, <span class="ui">Arrival</span> and <span class="ui">Departure</span> (dates as 12/11/2026, day first); <span class="ui">Guest name</span>; <span class="ui">Phone</span>; <span class="ui">Plan</span> and <span class="ui">Who pays</span> if the file has them. A row with no Booking goes to a room with no name yet first. When every row is right the names fill in: <span class="msg">“4 names read. Check them, then Save names. Nothing is saved yet.”</span></li>
     <li>When a row is wrong, nothing is filled in. The card <span class="msg">“Nothing was saved”</span> lists every problem by its row, such as <span class="msg">“Row 4: no Deluxe room of this group from 14 Nov 2026 to 16 Nov 2026 is left to name.”</span> Correct the file and read it again.</li>
-    <li>Tap <span class="ui">Save rooming list</span>. Each name becomes the guest of its booking: on Arrivals, the bill and the registration card. <span class="msg">“Rooming list saved”</span>. If one row is wrong, no name is saved.</li>
-    <li><b>To print or send it:</b> <span class="ui">Print or download</span>, then <span class="ui">PDF, to print or send</span>, <span class="ui">Excel</span> or <span class="ui">CSV</span>. The copy has the bookings, names, room types, rooms, dates, plan and who pays; no phone numbers. The group's leader can fill the Excel copy in and send it back: its <span class="ui">Booking</span> column finds each room.</li>
+    <li>Tap <span class="ui">Save names</span>. Each name becomes the guest of its booking: on Arrivals, the bill and the registration card. <span class="msg">“Names saved”</span>. If one row is wrong, no name is saved. A room that read Guest 3 · Sharma Wedding now reads its guest's name.</li>
+    <li><b>To print or send it:</b> <span class="ui">Print or download</span>, then <span class="ui">Rooming list, PDF</span>, <span class="ui">Rooming list, Excel</span> or <span class="ui">Rooming list, CSV</span>. The copy has the bookings, names, room types, rooms, dates, plan and who pays; no phone numbers. The group's leader can fill the Excel copy in and send it back: its <span class="ui">Booking</span> column finds each room.</li>
   </ol>
 
   <figure class="shot" id="fig-A2-38">
-    <img src="img/A2-38.png" alt="Rooming list of the A2 Test Mehta wedding: two rooms with Booking, Room type, Dates, Plan, Who pays, Guest name and Phone boxes, Print or download, Read the group's file and Save rooming list">
-    <figcaption><b>Figure A2-38.</b> A group's rooming list.</figcaption>
+    <img src="img/A2-38.png" alt="A group's page: each room's Guest and Phone boxes, Print or download, Read the group's file and Save names">
+    <figcaption><b>Figure A2-38.</b> The rooming list, in the group's page's rows.</figcaption>
     <ol class="callouts">
       <li>Print or download: PDF, Excel or CSV</li>
       <li>Read the group's file</li>
       <li>A room's guest name and phone</li>
-      <li>Save rooming list: every name, or none</li>
+      <li>Save names: every name, or none</li>
     </ol>
   </figure>
 
@@ -2271,7 +2287,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>The voucher</td><td>Booked: Send voucher, once.</td><td>A2.4</td></tr>
       <tr><td>A walk-in</td><td>Rooms: tap a free room, name, phone, ID, Check in now.</td><td>A2.5</td></tr>
       <tr><td>Several rooms</td><td>Rooms more than 1, a Group name. Groups for the host's account and the lead guest.</td><td>A2.6</td></tr>
-      <tr><td>The group sent its names</td><td>The group's page: Rooming list, type them or Read the group's file, Save rooming list.</td><td>A2.6</td></tr>
+      <tr><td>The group sent its names</td><td>The group's page: type them in the rows or Read the group's file, Save names.</td><td>A2.6</td></tr>
       <tr><td>A room from a company's allotment</td><td>Contracts, the company, Book from it.</td><td>A2.12</td></tr>
       <tr><td>The room type is full</td><td>New booking: Put on the waitlist. The Waitlist shows when a room frees up.</td><td>A2.13</td></tr>
       <tr><td>Not accepted yet</td><td>Booking details: Waiting for the hotel. Then Confirm the booking.</td><td>A2.7</td></tr>
@@ -3540,7 +3556,7 @@ figure.shot.phone img { max-width: 72mm; }
       <li><b>Who may:</b> the owner, an Admin, the GM, the hotel manager and reception. A role that sees bills but may not change bookings, such as the accountant, sees the bill without the button.</li>
       <li>A stay with no bill at all shows a dash, never ₹0, and can be checked out without settling.</li>
       <li>A guest stays <span class="ui">In house</span> until checked out, even after the departure date has passed (A1.5).</li>
-      <li><b>A group's rooms</b> are checked out one at a time, each from its own booking. A room whose nights a group's company pays has those nights on the group's own bill, so the guest's Check out counts only the guest's own bill (A4.8). The group's bill is settled on the group's page (A2.6).</li>
+      <li><b>A group's rooms</b> are checked out each from its own booking, or together with <span class="ui">Check out all</span> on the group's page (A2.6), which leaves out a room still owing. A room whose nights a group's company pays has those nights on the group's own bill, so the guest's Check out counts only the guest's own bill (A4.8). The group's bill is settled on the group's page (A2.6).</li>
       <li><b>A guest who checks in and out on the same day</b> owes that night, charged at check-in (A3.1): Check out waits until it is paid, or the charge is reversed with a reason (A4.4).</li>
     </ul>
   </div>
@@ -12678,7 +12694,7 @@ figure.shot.phone img { max-width: 72mm; }
         <li><b>Front office:</b> <span class="ui">Online check-in</span>, <span class="ui">Minibar</span>, <span class="ui">Wake-up calls</span>, <span class="ui">Lost property</span>, <span class="ui">Guest requests</span>, <span class="ui">Work orders</span>, <span class="ui">Checklists</span>, <span class="ui">Feedback survey</span>.</li>
         <li><b>Restaurant:</b> <span class="ui">Point of sale</span>, <span class="ui">Serves alcohol</span>, <span class="ui">Bar stock</span>, <span class="ui">Reception can use the POS</span>.</li>
         <li><b>Back office:</b> <span class="ui">Banquet hall</span>, <span class="ui">Spa</span>, <span class="ui">Laundry</span>, <span class="ui">Loyalty</span>, <span class="ui">Channel manager</span>.</li>
-        <li><b>Booking page:</b> <span class="ui">Company section</span>, <span class="ui">Notes section</span>: the sections that fold open on New booking. Off hides one at this property; nothing already booked changes.</li>
+        <li><b>Booking page:</b> <span class="ui">Company section</span>, <span class="ui">Notes section</span>: the sections that fold open on New booking. Off hides one at this property; nothing already booked changes. <span class="ui">Group bookings</span>: off until you turn it on; on, New booking offers <span class="ui">Group booking</span> (A2.6).</li>
       </ul>
     </li>
     <li>Off means gone from every menu, and the server refuses its screens: not just a hidden menu entry. A screen opened by its address says <span class="msg">“This hotel does not use Minibar. Switch it on in Settings → Modules.”</span> (with that module's name). Point of sale off also stops an outside till posting bills to this property.</li>

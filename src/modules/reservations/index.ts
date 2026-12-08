@@ -18,3 +18,5 @@ export { CancelConfirmedFlow } from "./flows/CancelConfirmedFlow";
 export { QuickBookingProvider, useQuickBooking, NewBookingButton, type QuickStart } from "./flows/QuickBooking";
 /* Bill to company and its way, changed before check-in (292). */
 export { BillToFlow } from "./flows/BillToFlow";
+/* D8-3: front desk's check-in names a group room with no guest's name yet. */
+export { saveRoomingList } from "./data/roomingList";

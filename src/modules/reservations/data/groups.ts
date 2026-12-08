@@ -215,6 +215,12 @@ export async function createBooking(
     /** D27-383 item 8: taken from this allotment (267); for this waitlist entry (268). */
     allotmentId?: string;
     waitlistId?: string;
+    /** D8-2: a group booking - the rooms after the first wait for their
+        guests' names; the organiser; every room's nights to the host. */
+    unnamedRooms?: boolean;
+    organiserName?: string;
+    organiserPhone?: string;
+    hostPays?: boolean;
   },
 ): Promise<
   | { ok: true; groupId: string | null; rooms: number; guest: string;

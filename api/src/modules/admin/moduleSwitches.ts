@@ -45,6 +45,9 @@ export const SWITCHABLE = [
      configuration setting." Six modules, each ON where it was used and OFF
      where it never was (283); a hotel added after starts with them OFF. */
   "minibar", "wake_up_calls", "lost_property", "work_orders", "checklists", "guest_requests",
+  /* D8-2, 8 December: big group bookings on New booking, per hotel, OFF
+     until the hotel turns it on (308). */
+  "group_bookings",
 ] as const;
 
 

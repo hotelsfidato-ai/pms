@@ -21,10 +21,17 @@ export interface RoomingRoom {
   status: string;
   /** Still to arrive: its guest can be named here. */
   editable: boolean;
+  /** A group booking's room with no guest's name yet: "Guest 3 · …" (D8-3). */
+  awaitingName?: boolean;
 }
 
 export interface RoomingList {
-  group: { id: string; name: string; blockCode: string | null; company: string | null };
+  group: {
+    id: string; name: string; blockCode: string | null; company: string | null;
+    /** The organiser or leader (D8-2), null when none was given; the phone
+        null for a role that does not read guests' details. */
+    organiser?: { name: string | null; phone: string | null } | null;
+  };
   rows: RoomingRoom[];
 }
 

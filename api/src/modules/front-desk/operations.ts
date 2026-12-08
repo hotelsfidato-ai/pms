@@ -310,12 +310,15 @@ operations.get("/:code/stays/:id/express-check-in", async (c) => {
     const a = s[0] ? await advanceOwed(client, hotelId, c.req.param("id"), s[0].arrival, prepaid) : null;
     const advance = a && a.owed > 0 ? { ...a, words: advanceWords(a) } : null;
     /* Whether the booking came from a booking site, and its tick (D27-246). */
-    const { rows: site } = await client.query<{ site: boolean; prepaid: boolean }>(
-      `select coalesce(bs.kind, r.source) = 'ota' as site, r.prepaid_on_site as prepaid
+    const { rows: site } = await client.query<{ site: boolean; prepaid: boolean; awaiting: boolean }>(
+      `select coalesce(bs.kind, r.source) = 'ota' as site, r.prepaid_on_site as prepaid,
+              r.awaiting_name as awaiting
          from reservations r left join booking_sources bs on bs.id = r.booking_source_id
         where r.hotel_id = $1 and r.id = $2`, [hotelId, c.req.param("id")]);
     const bookingSite = site[0]?.site ?? false;
     const prepaidOnSite = site[0]?.prepaid ?? true;
+    /* A group room with no guest's name yet (D8-3): the screen asks it first. */
+    const awaitingName = site[0]?.awaiting ?? false;
     /* THE YES ALREADY GIVEN (UXF-34, DPDP): the day the guest's phone or email
        agreed to offers, so the desk does not ask again. Any no on either -
        nothing: the screen's switch stays, off. */
@@ -335,8 +338,8 @@ operations.get("/:code/stays/:id/express-check-in", async (c) => {
     /* The booker's ID photo or scan kept (lane V): the number is then optional. */
     const idPhoto = await bookerIdPhotoKept(client, hotelId, c.req.param("id"));
     return d
-      ? { express: true, document: { type: d.type, number: `${"•".repeat(Math.max(0, d.number.length - 4))}${d.number.slice(-4)}` }, advance, bookingSite, prepaidOnSite, offersAgreedOn, idPhoto }
-      : { express: false, advance, bookingSite, prepaidOnSite, offersAgreedOn, idPhoto };
+      ? { express: true, document: { type: d.type, number: `${"•".repeat(Math.max(0, d.number.length - 4))}${d.number.slice(-4)}` }, advance, bookingSite, prepaidOnSite, offersAgreedOn, idPhoto, awaitingName }
+      : { express: false, advance, bookingSite, prepaidOnSite, offersAgreedOn, idPhoto, awaitingName };
   });
   return body ? c.json(body) : c.json({ error: "No such property." }, 404);
 });
@@ -487,11 +490,12 @@ operations.post("/:code/stays/:id/check-in", async (c) => {
         guest_id: string;
         nationality: string;
         unpriced: boolean;
+        awaiting_name: boolean;
       }>(
         `select id, status, check_in::text, check_out::text, room_type_id,
                 notes, guest_id,
                 (select g.nationality from guests g where g.id = guest_id) as nationality,
-                agreed_rate is null as unpriced
+                agreed_rate is null as unpriced, awaiting_name
            from reservations
           where hotel_id = $1 and id = $2
           for update`,
@@ -510,6 +514,12 @@ operations.post("/:code/stays/:id/check-in", async (c) => {
          migration "old system import"): never checked in on a dash. */
       if (stay.unpriced) {
         return refuse("This booking came in from the old system with no rate. Set its rate first: Change rate, on its bill.");
+      }
+      /* A GROUP ROOM WITH NO GUEST'S NAME YET (D8-3): the real name first, then
+         the ID - an unnamed guest never reaches the register or Form C. The
+         database refuses it too (308). */
+      if (stay.awaiting_name) {
+        return refuse("This group room has no guest's name yet. Type the guest's name first.");
       }
 
       /* FD-8 (QA, 28 September): adults 0 reached the database's own check

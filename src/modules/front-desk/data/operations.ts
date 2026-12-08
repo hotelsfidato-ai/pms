@@ -475,6 +475,8 @@ export async function expressCheckIn(
   offersAgreedOn?: string | null;
   /** The booker's ID photo or scan is kept on the stay (lane V): the number is then optional. */
   idPhoto?: boolean;
+  /** A group room with no guest's name yet (D8-3): its check-in asks the name first. */
+  awaitingName?: boolean;
 }> {
   try {
     return await api(`/api/hotels/${hotelId}/stays/${stayId}/express-check-in`

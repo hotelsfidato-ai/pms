@@ -37,9 +37,9 @@ Find a screen (Ctrl K).
 |---|---|---|---|
 | All bookings (Bookings) | `/h/:code/reservations` | `pages/Reservations.tsx` | Reception |
 | Groups (Bookings) | `/h/:code/groups` | `pages/Groups.tsx` | none — search-only for Reception |
-| (no menu entry) one group; its heading is the group's name | `/h/:code/groups/:id` | `pages/GroupPanel.tsx` | — |
+| (no menu entry) one group; its heading is the group's name. The ONE group page (D8-2): the rooming list in its rows, Give a room, Check in (several, one after the other), Check out all, the host's bill | `/h/:code/groups/:id` | `pages/GroupPanel.tsx` | — |
 | New booking (Bookings) | `/h/:code/book` (`?room=&date=` from an empty room, `?lead=` from a lead, `?allotment=` from an allotment, `?waitlist=` from a waitlist entry) | `pages/BookingPage.tsx` | Reception |
-| (no menu entry) a group's rooming list | `/h/:code/groups/:id/rooming-list` | `pages/RoomingList.tsx` | - (the group page's Rooming list) |
+| (no menu entry) a group's rooming list: since D8-2 a redirect to the group page | `/h/:code/groups/:id/rooming-list` | `routes.tsx` (`ToGroup`) | - |
 | Waitlist (Bookings) | `/h/:code/waitlist` | `pages/Waitlist.tsx` | none - search-only for Reception |
 
 Four addresses, four page files. The menu gate is `reservation` for all
@@ -71,7 +71,7 @@ of 15 September (`3424882`).
 | POST | `/:code/groups/:id/lead` | make a room that still stands the group's lead (D22-52): its guest gets the group's one confirmation and its one review request. `reservation: edit` |
 | POST | `/:code/groups/:id/master` | open the host's master bill for the group (056); a second press returns the one already open. Since D27-305 (10) it is addressed to the company the group is billed to - the group's own, else its lead room's (one booking made every room) - as a function's bill is (060), so "Bill to company" reaches that company's City ledger |
 | POST | `/:code/stays/:id/routing` | send a room's charges to the group's master bill, or back (`reservations.route_room_to_group`, 056) |
-| POST | `/:code/bookings` | New booking: the guest, a group when there is more than one room, one reservation per room with its channel and commission, the rate from `app.tariff_for` (057) - except a DAY USE (departure = arrival, D27-227), whose price must be typed and is never looked up (D27-229) - and a folio for each booking. A sender's `externalRef` makes it safe to send twice (091) |
+| POST | `/:code/bookings` | New booking: the guest, a group when there is more than one room, one reservation per room with its channel and commission, the rate from `app.tariff_for` (057) - except a DAY USE (departure = arrival, D27-227), whose price must be typed and is never looked up (D27-229) - and a folio for each booking. A sender's `externalRef` makes it safe to send twice (091). A GROUP BOOKING (D8-2, 308, the hotel's `group_bookings` switch on): `unnamedRooms` makes every room after the first a "Guest <n> · <group>" guest record of its own, `awaiting_name`, with the group's `organiserName`/`organiserPhone`; `hostPays` opens the master bill and routes every room (refused with a company) |
 
 **`api/src/modules/reservations/roomingList.ts`** and **`waitlist.ts`** (D27-383 item 8, 7 November)
 
@@ -79,7 +79,7 @@ of 15 September (`3424882`).
 |---|---|---|
 | GET | `/:code/groups/:id/rooming-list` | the group's standing rooms: guest, phone, type, room, dates, plan, who pays, still to arrive; `?as=pdf\|xlsx\|csv` the copy (no phones), drawn by `reportRender.ts`. STAYS; phone withheld without `customer` view |
 | POST | `/:code/groups/:id/rooming-list/read` | `{ name, data: base64 }`: an .xlsx or CSV read, each row tied to a room, every problem listed; nothing written. `reservation: edit` |
-| PUT | `/:code/groups/:id/rooming-list` | `{ rows: [{ reservationId, guestName, phone }] }`: all or none; a new name is a new guest on that booking. `reservation: edit` |
+| PUT | `/:code/groups/:id/rooming-list` | `{ rows: [{ reservationId, guestName, phone }] }`: all or none; a new name is a new guest on that booking - a room `awaiting_name` (308) renames its own placeholder record and is named. Rows carry `awaitingName`, the group its `organiser`. `reservation: edit` |
 | GET | `/:code/waitlist` | waiting entries, oldest first, each with `free` now (`app.inventory_grid`). STAYS; phone withheld |
 | POST | `/:code/waitlist` | add one (migration 268). `reservation: create` |
 | POST | `/:code/waitlist/:id/remove` | removed, with who and why; nothing deleted. `reservation: create` |
@@ -138,8 +138,8 @@ that made or changed them:
 
 | Table | What reservations does to it | Migrations |
 |---|---|---|
-| `reservations` | inserts one row per room booked; sets `route_room_to_group` | created `005_reservations.sql`; `011_model_additions.sql` (meal plan, group, occupancy; the room moved out to `room_assignments`), `015_edge_cases.sql` (dates in order, day use), `016_audit_coverage.sql` (rate sane), `020_deferred_fixes.sql` (`is_complimentary`), `036_cancellation_terms.sql` (the terms columns), `037_terms_on_booking.sql` (a trigger freezes the hotel's terms onto each new booking), `042_void_and_sources.sql` (business source, market segment), `056_group_billing.sql` (`route_room_to_group`), `064_expected_arrival.sql`, `082_booking_sources.sql` (`booking_source_id`, `commission_pct`), `091_booking_external_ref.sql` (`ota_line`, `ota_fingerprint`, the unique index that makes a sender's repeat one booking) |
-| `reservation_groups` | one row when a booking has more than one room | created `011_model_additions.sql` |
+| `reservations` | inserts one row per room booked; sets `route_room_to_group` | created `005_reservations.sql`; `011_model_additions.sql` (meal plan, group, occupancy; the room moved out to `room_assignments`), `015_edge_cases.sql` (dates in order, day use), `016_audit_coverage.sql` (rate sane), `020_deferred_fixes.sql` (`is_complimentary`), `036_cancellation_terms.sql` (the terms columns), `037_terms_on_booking.sql` (a trigger freezes the hotel's terms onto each new booking), `042_void_and_sources.sql` (business source, market segment), `056_group_billing.sql` (`route_room_to_group`), `064_expected_arrival.sql`, `082_booking_sources.sql` (`booking_source_id`, `commission_pct`), `091_booking_external_ref.sql` (`ota_line`, `ota_fingerprint`, the unique index that makes a sender's repeat one booking), `308_group_bookings.sql` (`awaiting_name` and `reservations_named_before_arrival`: an unnamed room is never checked in) |
+| `reservation_groups` | one row when a booking has more than one room; the organiser (D8-2) | created `011_model_additions.sql`; `308_group_bookings.sql` (`organiser_name`, `organiser_phone`) |
 
 It also writes into other services' tables, directly in SQL: `guests` (one
 guest per booking — guests' table, which can never be deleted from,
