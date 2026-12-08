@@ -50,6 +50,32 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-08 · Bill to company in the quick booking, and big group bookings on one page
+
+**Asked for (the owner, 7-8 Dec):** "it's not showing BTC" where payment options are given; a large group
+(16-20 rooms) booked under the organiser, the rooms holding the calendar, names and IDs added later at check-in,
+an opt-in, and one interface instead of three pages. Also: where DigiLocker stands.
+
+**Shipped (local only):**
+- D8-1, lane QB (13153fe3): the quick booking window offers Bill to company like New booking (the company, what it
+  pays, its contract price, the credit-limit warning); a hotel billing companies by default opens on it. The
+  company block is one shared component (`flows/BillToCompanyFields.tsx`).
+- D8-2/D8-3, lane GB (5da05229, a0754b18; migration 308): the Group bookings switch (off by default); Group
+  booking on New booking; unnamed rooms "Guest N · group", never sent anything, refused at check-in by the
+  server and by the database until named; one group page (names inline, rooms, check in several, check out all,
+  the host's bill); RoomingList.tsx deleted, its address redirects.
+
+**Found:** Bill to company is On for every live hotel (read-only check); the gap was the quick booking only.
+DigiLocker is built and off: waiting for the lawyer's answer and the API Setu partner keys.
+
+**Proved:** gates `r39-gb` (main folder, 3,207 s): web 2,021 (1 skipped), API 3,668, database 2,154 on 308,
+replay, PG16, restore 42, to minute, all green.
+
+**Left open:** QB-1, GB-1..4 (`.local/dec08/decisions.md`); the picture retakes; release 39 waits for r38 live.
+MEMORY 503.
+
+**Commits:** 6915adc5 (merge QB), c58bbbda (merge GB), and this log commit.
+
 ## 2026-12-07 · Release 39 built: six lanes merged, full gates green
 
 **Asked for:** the owner, 7 December: day use as an option with its hours; Aadhaar through API Setu/DigiLocker

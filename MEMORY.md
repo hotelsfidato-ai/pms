@@ -6561,6 +6561,20 @@ copy will see of theirs.**
 
 ---
 
+### 503 · A helper claimed its service at the end, and missed the lane beside it (8 December)
+
+**What happened.** Lane QB ran `npm run claim` only when it finished; reservations was already claimed by lane
+GB, running at the same time on BookingPage.tsx. No harm (the master merged QB first and told GB to merge cp6;
+no conflict), but the claim exists to be seen BEFORE the work. Lane GB, for its part, first broke seven group
+tests by reading the rooming list without checking its shape (fixed in its lane), and found the local Postgres
+down (0xC000013A, 14:00:53) and restarted it itself.
+
+**The rule.** The claim is step one, before reading code. And when two lanes must share a service, the master's
+brief names the other lane and the file they share (QB's did, for QuickBooking.tsx; it should have named
+BookingPage.tsx too).
+
+---
+
 ### 502 · MINE: my release 39 lane brief made the database suite optional, and two lanes' tables slipped it (7 December)
 
 **What happened.** The shared brief (`.local/dec07/README.md`) said to run the database checks "if the service

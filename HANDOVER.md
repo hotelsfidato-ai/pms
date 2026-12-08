@@ -48,6 +48,17 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **8 December: two more on cp6 for release 39, full gates green (`r39-gb`, main folder: web 2,021, API 3,668,
+> db 2,154 on 308).** Decisions `.local/dec08/decisions.md`: D8-1 Bill to company in the QUICK booking (lane QB,
+> 13153fe3, no migration); D8-2/D8-3 big group bookings (lane GB, migration 308): Settings › Modules › Group
+> bookings (off by default), New booking › Group booking (organiser name/phone, who pays), unnamed rooms
+> "Guest N · group", the server and the database refuse checking in an unnamed room, ONE group page (names,
+> rooms, check in several, check out all, host's bill; the rooming-list page is gone, its address redirects).
+> Both copies recycled. Open for the owner: QB-1 and GB-1..4 in `.local/dec08/decisions.md`. DigiLocker:
+> built and off, waiting for the lawyer and the API Setu partner keys (online-checkin OWNER-STEPS.md Part 4).
+> Pictures to retake added: A2-14, A2-38, A2-39, the A17 Modules picture; new: Group booking section, the
+> check-in window asking a name, the quick booking's Payment row.
+
 > **7 December: RELEASE 38 NOT LIVE YET (server still cc304ea5, checked read-only); the owner launches it with
 > `.local/LAUNCH-ALL-r38.md`. RELEASE 39 IS BUILT ON cp6 (a731fdd5 + the log commit), full gates green
 > (`r39-all-2`, main folder: web 2,013, API 3,664, db 2,154 on 307).** Decisions `.local/dec07/decisions.md`
