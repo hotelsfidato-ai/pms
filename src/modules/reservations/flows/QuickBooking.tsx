@@ -11,14 +11,16 @@ import { emailProblem, gstinProblem, phoneProblem } from "../../../../api/src/va
 import {
   Button, Dialog, DialogContent, Field, fieldProps, Input, NativeSelect, Segmented, Switch,
 } from "@/components/ui";
-import { listAllRooms, getModules } from "@/data/repositories";
+import { listAllRooms, getModules, type BtcType } from "@/data/repositories";
 import { getInventory } from "@/modules/inventory";
 import { listBookingSources, ReturningGuest, deskGuestId, EditGuestFlow } from "@/modules/guests";
 import { settle, MoreWays, waysPayload, waysProblem, waysTotal, waysWords, type WayLine } from "@/modules/finance";
 import { assignRoom, getStay } from "@/modules/front-desk";
 import { createBooking } from "@/modules/reservations/data/groups";
+import { LIST_KEEPERS } from "@/modules/reservations/data/booking";
 import { paidWords } from "@/modules/reservations/flows/BookedCard";
 import { GuestCompanyFields, type GuestCompany } from "@/modules/reservations/flows/GuestCompanyFields";
+import { BillToCompanyFields, OverLimit } from "@/modules/reservations/flows/BillToCompanyFields";
 import {
   PLANS, newLine, addDays, useQuotes, bookingBill, type Line,
 } from "@/modules/reservations/flows/bookingPrice";
@@ -51,8 +53,11 @@ export interface QuickCarry {
   from: string; to: string; line: Line;
   guestName: string; phone: string; email: string; returning: { id: string; name: string } | null;
   companyGuest: boolean; company: GuestCompany; bookingSourceId: string; recordOnly: boolean | null;
-  payKind: "none" | "advance" | "full"; advance: string; advanceBy: string; moreWays: WayLine[];
+  payKind: PayKind; advance: string; advanceBy: string; moreWays: WayLine[];
+  companyId: string; btcType: BtcType | "";
 }
+
+type PayKind = "none" | "advance" | "full" | "company";
 
 const Opener = createContext<((start?: QuickStart) => void) | null>(null);
 
@@ -136,7 +141,14 @@ export function QuickBooking({ hotelId, start, onClose }: {
      applies the default as it stands, not this tab's copy (audit 10). */
   const [recordOnly, setRecordOnly] = useState<boolean | null>(null);
   const recordOnlyShown = recordOnly ?? rules?.recordOnly === true;
-  const [payKind, setPayKind] = useState<"none" | "advance" | "full">("none");
+  /* D8-1: Bill to company as the full page has it (292); the hotel's
+     default bill-to starts it (192), as there. */
+  const [payKind, setPayKind] = useState<PayKind>(rules?.defaultBillTo === "company" ? "company" : "none");
+  const [companyId, setCompanyId] = useState("");
+  const [btcType, setBtcType] = useState<BtcType | "">("");
+  /* Over the company's credit limit (D27-275): the server's sentence. */
+  const [overLimit, setOverLimit] = useState<string | null>(null);
+  const [allowReason, setAllowReason] = useState("");
   const [advance, setAdvance] = useState("");
   const [advanceBy, setAdvanceBy] = useState(rules?.defaultPaymentMethod ?? "Cash");
   const [moreWays, setMoreWays] = useState<WayLine[]>([]);
@@ -160,6 +172,8 @@ export function QuickBooking({ hotelId, start, onClose }: {
   const modules = useQuery({ queryKey: ["modules", hotelId], queryFn: () => getModules(hotelId) });
   const showCompany = modules.data?.["booking_company"] !== false;
   const siteSource = (channels.data ?? []).find((s) => s.id === bookingSourceId)?.kind === "ota";
+  /* Bill to company only where the hotel's Company section is on (D27-372). */
+  const billTo = showCompany && payKind === "company";
 
   /* The hotel's operating day, not the browser's clock. */
   const [today, setToday] = useState<string | null>(null);
@@ -190,7 +204,8 @@ export function QuickBooking({ hotelId, start, onClose }: {
   }, [line, types, today, start.room, start.date, rooms.data, channels.data]);
 
   const lines = line ? [line] : [];
-  const { tariffs, quotes } = useQuotes({ hotelId, from, to, dayUse: false, lines });
+  /* The company billed prices it by its contract (D27-184), as the full page. */
+  const { tariffs, quotes } = useQuotes({ hotelId, from, to, dayUse: false, lines, contractOf: billTo ? companyId : "" });
   const quote = quotes[0];
   const bill = bookingBill(nights, false, lines, quotes);
   const total = bill.bill;
@@ -209,7 +224,8 @@ export function QuickBooking({ hotelId, start, onClose }: {
 
   const ways = [{ method: advanceBy, amount: advance }, ...moreWays];
   const advanceRead = parseAmount(advance);
-  const paying = payKind !== "none";
+  /* The guest's own advance: not with the entire bill to the company (292). */
+  const paying = billTo ? btcType === "room" || btcType === "room_travel" : payKind === "advance" || payKind === "full";
   const advanceAmount = !paying ? null : moreWays.length ? waysTotal(ways) : advance.trim() === "" ? null : advanceRead;
   const advanceProblem = !paying ? null : moreWays.length ? waysProblem(ways)
     : advance.trim() !== "" && !(advanceRead !== null && advanceRead > 0) ? "An amount is above 0." : null;
@@ -224,6 +240,8 @@ export function QuickBooking({ hotelId, start, onClose }: {
     source: !bookingSourceId ? "Choose the booking source." : null,
     gstin: !showCompany || !companyGuest ? null : !company.gstin.trim() ? "Type the company's GSTIN." : gstinProblem(company.gstin),
     companyName: !showCompany || !companyGuest ? null : !company.name.trim() ? "Type the company's name." : null,
+    billCompany: billTo && !companyId ? "Choose the company." : null,
+    btcType: billTo && !btcType ? "Choose what the company pays." : null,
     advance: advanceProblem,
   };
   const said = (k: keyof typeof problem) => ((tried || touched.has(k)) && problem[k]) || undefined;
@@ -236,21 +254,23 @@ export function QuickBooking({ hotelId, start, onClose }: {
     quote?.unpriced ? `No price for ${quote.unpriced}. Set it on Rates, or type a rate on More details.` : null,
     line && quote?.nightly === null && !quote.unpriced ? "Pricing the room…" : null,
     elsewhere.length ? `This hotel needs ${elsewhere.join(", ")} for a booking: use More details.` : null,
-    rules?.defaultBillTo === "company" ? "This hotel bills a company by default: use More details." : null,
+    problem.billCompany, problem.btcType,
     advanceProblem,
   ].filter((r): r is string => !!r);
   const reason = fixes[0] ?? null;
 
   const carry = (): QuickCarry | null => (from && to && line ? {
     from, to, line, guestName, phone, email, returning, companyGuest, company, bookingSourceId, recordOnly,
-    payKind, advance, advanceBy, moreWays,
+    payKind, advance, advanceBy, moreWays, companyId, btcType,
   } : null);
 
-  const book = async () => {
+  const book = async (overLimitReason?: string) => {
     if (!from || !to || !today || !line || reason) return;
     setSaving(true);
+    setOverLimit(null);
     const nationality = deskGuestId(rules).nationality;
     const res = await createBooking(hotelId, {
+      ...(overLimitReason ? { overLimitReason } : {}),
       guestName: guestName.trim(),
       phone: phone.trim(),
       ...(email.trim() ? { email: email.trim() } : {}),
@@ -261,13 +281,18 @@ export function QuickBooking({ hotelId, start, onClose }: {
       whatsappAgreed: false, offersAgreed: false, tentative: waiting, ...(recordOnly !== null ? { messagesOff: recordOnly } : {}),
       ...(rules?.defaultTitle ? { title: rules.defaultTitle } : {}),
       ...(nationality ? { nationality } : {}),
+      ...(billTo && companyId ? { companyId, ...(btcType ? { btcType } : {}) } : {}),
       ...(showCompany && companyGuest
         ? { businessSource: company.name.trim(),
             guestCompany: { name: company.name.trim(), gstin: company.gstin.trim(), address: company.address.trim() } }
         : {}),
       lines: [{ roomTypeId: line.roomTypeId, mealPlan: line.mealPlan, adults: line.adults, children: 0, rooms: 1 }],
     });
-    if (!res.ok) { setSaving(false); setServerNo(res.reason); return; }
+    if (!res.ok) {
+      setSaving(false);
+      /* Over the credit limit: said under the buttons, with the allow. */
+      return res.needs === "credit-limit" ? setOverLimit(res.reason) : setServerNo(res.reason);
+    }
     const made = res.bookings[0];
     /* The advance first, held as the guest's credit (D27-4), as the page does. */
     let paid: Done["paid"];
@@ -343,6 +368,11 @@ export function QuickBooking({ hotelId, start, onClose }: {
                 Book
               </Button>
             </div>
+            {overLimit && (
+              <OverLimit reason={overLimit} mayAllow={(LIST_KEEPERS as readonly string[]).includes(role)}
+                allowReason={allowReason} onReason={setAllowReason} saving={saving}
+                onAllow={() => void book(allowReason.trim())} />
+            )}
           </div>
         }>
         {!from || !line ? (
@@ -398,7 +428,8 @@ export function QuickBooking({ hotelId, start, onClose }: {
               {quote?.unpriced ? <span className="text-warning-dark font-medium">No price for {quote.unpriced}</span>
                 : quote?.nightly == null ? (tariffs[0]?.isLoading ? "Pricing…" : "-")
                   : <>{moneyPrecise(quote.nightly)} a night + {quote.taxPerNight === null ? "-" : moneyPrecise(quote.taxPerNight)} tax
-                    {quote.taxRate != null && ` (${quote.taxRate}%)`}</>}
+                    {quote.taxRate != null && ` (${quote.taxRate}%)`}
+                    {quote.contract && <span data-contract-line> · Contract: {quote.contract}</span>}</>}
             </p>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -450,15 +481,28 @@ export function QuickBooking({ hotelId, start, onClose }: {
 
             <Field label="Payment">
               {() => (
-                <Segmented<"none" | "advance" | "full"> value={payKind}
+                <Segmented<PayKind> value={payKind === "company" && !billTo ? "none" : payKind}
                   onChange={(k) => { setPayKind(k); setMoreWays([]); if (k !== "full") setAdvance(""); }}
                   options={[{ value: "none", label: "None" }, { value: "advance", label: "Advance" },
-                    { value: "full", label: "Full payment" }]} />
+                    { value: "full", label: "Full payment" },
+                    /* D27-372: the Company section switched off, no Bill to company. */
+                    ...(showCompany ? [{ value: "company" as const, label: "Bill to company" }] : [])]} />
               )}
             </Field>
+            {billTo && (
+              <BillToCompanyFields hotelId={hotelId} boxClass="h-11"
+                companyId={companyId} onCompany={(v) => { setCompanyId(v); leave("billCompany")(); }}
+                btcType={btcType}
+                onBtcType={(t) => {
+                  setBtcType(t); leave("btcType")();
+                  /* The entire bill is the company's: no advance from the guest. */
+                  if (t === "all") { setAdvance(""); setMoreWays([]); }
+                }}
+                errors={{ company: said("billCompany"), btcType: said("btcType") }} />
+            )}
             {paying && <>
               <div className="grid gap-3 grid-cols-2">
-                <Field label="Amount" error={said("advance")}>
+                <Field label={billTo ? "Guest's own advance" : "Amount"} error={said("advance")}>
                   {(f) => <Input {...fieldProps(f)} numeric inputMode="decimal" value={advance} placeholder="-"
                     className={`${box} tabular`} onBlur={leave("advance")} onChange={(e) => setAdvance(e.target.value)} />}
                 </Field>
