@@ -921,11 +921,14 @@ admin.post("/admin/sign-ins/:id/sign-out", async (c) => {
   const id = c.req.param("id");
   if (!/^[0-9]+$/.test(id)) return c.json({ error: "No such sign-in." }, 404);
   try {
-    const row = await withSession(c.get("subject"), async (client) =>
+    /* One row per login of the person: the password one and each Google one (310). */
+    const rows = await withSession(c.get("subject"), async (client) =>
       (await client.query<{ firebase_uid: string | null; t: string }>(
         `select firebase_uid, extract(epoch from auth_time)::bigint::text as t
-           from app.sign_out_device($1)`, [id])).rows[0]);
-    if (row?.firebase_uid) await markSignedOut(row.firebase_uid, Number(row.t));
+           from app.sign_out_device($1)`, [id])).rows);
+    for (const row of rows) {
+      if (row.firebase_uid) await markSignedOut(row.firebase_uid, Number(row.t));
+    }
     return c.json({ ok: true as const });
   } catch (error) {
     if ((error as { code?: string }).code === "42501") {
@@ -1030,7 +1033,7 @@ admin.get("/admin/staff", async (c) => {
       phone: string | null; is_group_admin: boolean; is_active: boolean; hotels: string | null;
       can_sign_in: boolean; home_screen: string; test_only: boolean; last_sign_in: string | null;
       may_edit: boolean; may_switch: boolean; may_password: boolean;
-      two_step: boolean | null; may_two_step_off: boolean;
+      two_step: boolean | null; may_two_step_off: boolean; google: boolean;
     }>(
       /* RLS decides what comes back. A group admin sees everyone; a
          clerk sees themselves and the colleagues they share a property
@@ -1072,7 +1075,9 @@ admin.get("/admin/staff", async (c) => {
               app.may_set_password(s.id)  as may_password,
               /* D27-396: two-step on - told to whoever may switch it off. */
               app.has_two_step(s.id)      as two_step,
-              app.may_see_sign_ins(s.id)  as may_two_step_off
+              app.may_see_sign_ins(s.id)  as may_two_step_off,
+              /* 310: a Google login joined to them. */
+              app.signs_in_with_google(s.id) as google
          from staff s
         order by s.is_group_admin desc, s.full_name`,
     );
@@ -1110,6 +1115,7 @@ admin.get("/admin/staff", async (c) => {
         maySetPassword: r.may_password,
         twoStepOn: r.two_step === true,
         mayTwoStepOff: r.may_two_step_off && r.two_step === true,
+        googleToo: r.google,
         access: (r.hotels ?? "").split(",").filter(Boolean).map((pair) => {
           const [code, role, testOf, ...time] = pair.split(":");
           const [start, end] = time.length ? time.join(":").split("~") : [];

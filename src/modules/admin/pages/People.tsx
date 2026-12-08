@@ -435,6 +435,9 @@ function PersonCard({ person, places, testCodes, onGrant, onChanged }: {
                   {person.lastSignIn ? `Last signed in ${dateTime(person.lastSignIn)}` : "Not signed in yet"}
                 </p>
               )}
+              {person.isActive && person.googleToo && (
+                <p className="text-sm text-grey-500">Signs in with Google too</p>
+              )}
             </div>
 
             {person.isActive ? (
