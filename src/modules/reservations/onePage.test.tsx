@@ -454,6 +454,43 @@ describe("Bill to company, three ways (292, the owner 3 December)", () => {
   });
 });
 
+/* D8-2: Group booking, only where the hotel turned Group bookings on. */
+describe("a group booking", () => {
+  it("is not offered while the switch is off, nor when the switches cannot be read", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    await waitFor(() => expect(asked.some((p) => p.endsWith("/modules"))).toBe(true));
+    expect(screen.queryByRole("switch", { name: /Group booking/ })).toBeNull();
+  });
+
+  it("sends the rooms unnamed, the organiser and Host pays all, with no advance", async () => {
+    modules = { group_bookings: true };
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    fireEvent.click(await screen.findByRole("switch", { name: /Group booking/ }));
+    type(/^Full name/, "Anna Smith");
+    pick(/^Booking source/, "src-1");
+    await waitFor(() => expect(reasons()).toBe("A group booking is two rooms or more."));
+    type(/^Rooms/, "16");
+    type(/^Group name/, "Sharma Wedding");
+    type(/^Organiser or leader/, "Rahul Sharma");
+    type(/^Organiser's phone/, "91234 56789");
+    fireEvent.click(within(document.querySelector("[data-group-pays]")!).getByRole("tab", { name: "Host pays all" }));
+    expect(document.querySelector("[data-host-pays]")).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Full payment" })).toBeNull();
+    await waitFor(() => expect(button("Save booking").disabled).toBe(false));
+    fireEvent.click(button("Save booking"));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith("/bookings"))).toBe(true));
+    const sent = calls.find((c) => c.path.endsWith("/bookings"))!.body;
+    expect(sent).toMatchObject({
+      unnamedRooms: true, organiserName: "Rahul Sharma", organiserPhone: "91234 56789", hostPays: true,
+      groupName: "Sharma Wedding",
+    });
+    expect((sent["lines"] as { rooms: number }[])[0]!.rooms).toBe(16);
+    expect(calls.some((c) => c.path.includes("/payments"))).toBe(false);
+  });
+});
+
 /* "Book this lead" (D27-170): the leads view's token fills the guest, the
    channel and the campaign; an expired or erased one says so and leaves the
    page blank. */

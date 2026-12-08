@@ -8,6 +8,15 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-08 · A group room with no guest's name is named at check-in (lane GB, D8-3, migration 308)
+
+**Asked for:** the owner's D8-3: the real name and ID before an unnamed group room checks in. Full entry: reservations' CHANGELOG of today.
+**Shipped:** `operations.ts` POST `/stays/:id/check-in` refuses `awaiting_name` before any write: "This group room has no guest's name yet. Type the guest's name first." (308's constraint holds every other way in). GET `/express-check-in` answers `awaitingName`. `CheckInFlow`: for such a room, **Guest's name** (required) and **Phone** (optional) first; Check in saves them through reservations' rooming list PUT (`saveRoomingList`, now on reservations' front door), then checks in as before, the ID asked as always. New optional props `open`, `onOpenChange`, `step`: opened from outside with no trigger, "Room 2 of 5" in its description - the group page's Check in uses them.
+**Proved:** api `groupBooking.test.ts` (the refusal, `awaitingName`), `expressCheckIn`, `deskChecks`, `firstNight`, `idScanCheckIn`; web front desk's check-in tests unchanged and passing, `groupPage.test.tsx` (the name asked first). Screen: the group page's Check in, the second room asked its name.
+**Commits:** branch worktree-agent-ae0783f7691fe38bd.
+
+---
+
 ## 2026-12-07 · Day use as each hotel's option, with its hours (lane DU, migration 301)
 
 **Asked for:** the owner's D7-1: day use per hotel, OFF unless switched on; its price stays typed on each booking (no slabs, no default); booked from/to times, the real in/out, hours stayed, and a Day use report.

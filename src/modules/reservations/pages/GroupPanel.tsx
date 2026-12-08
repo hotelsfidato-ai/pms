@@ -110,7 +110,11 @@ export default function GroupPanelPage() {
      organiser): the same rooms, the guests' details withheld as there. */
   const list = useQuery({
     queryKey: ["rooming-list", hotelId, id],
-    queryFn: () => getRoomingList(hotelId, id ?? ""),
+    /* Not a list (every room cancelled answers 404): the page works without it. */
+    queryFn: async () => {
+      const l = await getRoomingList(hotelId, id ?? "");
+      return Array.isArray(l?.rows) ? l : null;
+    },
     enabled: Boolean(id),
     retry: false,
   });
@@ -495,7 +499,7 @@ export default function GroupPanelPage() {
                           })} />
                       </td>
                     )}
-                    <td className="px-4 py-2.5 min-w-52">
+                    <td className="px-4 py-2.5 min-w-60">
                       {typing ? (
                         /* A room with no name yet shows "Guest 3 · …" greyed (D8-3). */
                         <Input aria-label={`Guest name, ${r.reference}`} value={t.guestName} maxLength={120}
