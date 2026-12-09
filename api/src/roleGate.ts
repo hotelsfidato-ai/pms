@@ -467,6 +467,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/market-rates/rivals`]: grant("room_config", "edit", "Choosing the rivals"),
   [`PUT ${H}/market-rates/rivals/:id{[0-9a-fA-F-]{36}}`]: grant("room_config", "edit", "Choosing the rivals"),
   [`DELETE ${H}/market-rates/rivals/:id{[0-9a-fA-F-]{36}}`]: grant("room_config", "edit", "Choosing the rivals"),
+  /* Rival prices from TripAdvisor (release 40): the area and this hotel. */
+  [`PUT ${H}/market-rates/tripadvisor`]: grant("room_config", "edit", "Choosing the rivals"),
   [`POST ${H}/vat-bills/:number{.+}/cancel`]: VAT_CANCEL,
   [`PUT ${H}/tax/:kind`]: GST,
   [`PUT ${H}/tax/:kind/sac`]: GST,   // D27-258 Q6
@@ -1169,6 +1171,8 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/market-rates/switch`]: see("room_config", "the rivals' prices switch"),
   [`GET ${H}/market-rates/rivals`]: see("room_config", "the chosen rivals"),
   [`GET ${H}/market-rates/per-ota`]: PRICES,
+  [`GET ${H}/market-rates/tripadvisor/hotels`]: see("room_config", "TripAdvisor's hotels in your area"),
+  [`GET ${H}/market-rates/tripadvisor/five`]: see("room_config", "TripAdvisor's hotels in your area"),
   [`GET ${H}/night-audit`]: REPORTS,
   [`GET ${H}/night-audit/runs`]: REPORTS,
   [`GET ${H}/night-audit/days/:date/charges`]: REPORTS,

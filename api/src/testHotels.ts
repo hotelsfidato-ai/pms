@@ -79,6 +79,9 @@ export const OUTSIDE: Readonly<Record<string, string>> = {
   "PUT /api/hotels/:code/crs/setup": NOTHING_SENT,
   "PUT /api/hotels/:code/market-rates/switch": NOTHING_SENT,
   "PUT /api/hotels/:code/market-rates/rivals/switches": NOTHING_SENT,
+  "PUT /api/hotels/:code/market-rates/tripadvisor": NOTHING_SENT,
+  "GET /api/hotels/:code/market-rates/tripadvisor/hotels": NOTHING_SENT,
+  "GET /api/hotels/:code/market-rates/tripadvisor/five": NOTHING_SENT,
   /* Google Drive: a guest's ID photo, and the bills' mirror */
   "POST /api/hotels/:code/stays/:id/id-photo": NOTHING_SENT,
   "POST /api/hotels/:code/online-checkin/id-photos/:id/remove": NOTHING_SENT,
