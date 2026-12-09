@@ -50,6 +50,29 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-09 · Release 39 ready to launch; one menu; Rival prices on one page; release 40 planned
+
+**Asked for:** the owner tested release 39 locally: "this needs to be inside the side menu", "I don't want this white
+color thing", "combine both of them into one" (the rival pages), example rivals with a floor and ceiling, one launch
+for 38 and 39, then release 40: "all the sections separated by module type", and the rivals' UI and a free price
+source; a guide to how revenue management tools work.
+
+**Shipped (cp6, nothing pushed or deployed)**
+- d90d898d: Settings' pages in the dark side menu, Find a setting at its top; the console's own column gone.
+- c9e3d26f: the white settings list deleted (phone: the drawer opens on Settings); Rival prices one page (your rivals
+  with their week by site, then where the prices come from); manual A17.
+- `release/r39` = c9e3d26f, gates `r39-release` all green in its clean copy; `.local/LAUNCH-ALL-r39.md` filled.
+- Local only: `fidato` to 310; three made-up rivals and example prices; floor/ceiling 2,500/6,000 on 5EL.
+
+**Found:** the website dev server hung (no module served for minutes) - the owner's grey Settings page; restarted.
+Xotelo (TripAdvisor, free): Solapur prices come back, Akkalkot has none, no MakeMyTrip. The guide
+(`.local/r40/revenue-tools-guide.html`): DataForSEO about $1 a month at this volume; Google sued SerpApi (Dec 2025).
+
+**Left open:** the owner's launch; the price-source answer; lane MOD running; R39-6 video and retakes (A17-48..50,
+A17-01, A0-6).
+
+---
+
 ## 2026-12-08 (evening) · Sign in with the email or the user ID; Sign in with Google; the Bill-to-company plan
 
 **Asked for:** the owner could not sign in as SHALINI with her email after resetting her password: "when they

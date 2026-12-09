@@ -48,6 +48,20 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **9 December: RELEASE 39 IS READY TO LAUNCH = `release/r39` c9e3d26f (it carries release 38: ONE launch), full gates
+> green in its clean copy (`.local/gates/r39-release.log`: web 2,027, API 3,689, db 2,179 on 310, replay, PG16,
+> restore 42, to minute), website `index-BEEzn186.js`. The owner launches with `.local/LAUNCH-ALL-r39.md` (A, K =
+> FIREBASE_WEB_API_KEY and optional SERPAPI_KEY, N, P = Fidato Printer 1.3.0 from `.local/printer-1.3.0`, G = Google,
+> T).** Added today on the owner's testing: Settings' pages in the dark side menu, the white list deleted (phone
+> too); Rival prices one page (d90d898d, c9e3d26f). Local demo `fidato` migrated to 310 (backup
+> `.local/fidato-before-r39-local-9dec.dump`) with three MADE-UP rivals ("Example Hotel A/B/C (made up)") and
+> floor 2,500 / ceiling 6,000 on 5EL's two room types - local only. Postgres died overnight (keeper restart, 8 min
+> recovery). Videos: r39a five done (`C:\videos\out\r39a`, 797ba898); r39b four done, R39-6 left (helper stopped
+> on the Postgres outage); the rival and Settings shots predate today's two changes. RELEASE 40 started: lane MOD
+> (menu by module, `.local/r40/lane-modules.md`, copy `r40-modules`, API 8901 / web 5301, db r40mod); lane RV
+> (rivals) waits for the owner: DataForSEO as the main price source (recommended) vs TripAdvisor/Xotelo first
+> (tested: Solapur works, Akkalkot empty). Guide sent: `.local/r40/revenue-tools-guide.html`.
+
 > **8-9 December (night): sign-in, on cp6 for release 39, gates `r39-signin`: web 2,027, db 2,179 on 310, replay,
 > PG16, restore 42, to minute all green; API 3,688 + 1 fail = a test's phone made from a 3-digit process id
 > (formIII.test.ts, padded; the file re-run 16/16).** Lane SI (309): a person with a user ID signs in with their
@@ -1032,6 +1046,10 @@ npx vitest run          197 passed, 13 files
 ---
 
 ## 3 · What to do next, in order
+
+> **9 December, later:** (1) the owner launches release 39; (2) lane MOD's report → merge → release 40 gates; (3) the
+> owner's answer on the rivals' price source, then lane RV (`.local/r40/lane-rivals.md`, swap step 1 to DataForSEO on
+> a yes); (4) finish r39b's R39-6 and retake the rival/Settings shots after r39 is live; (5) the earlier answers below.
 
 > **9 December:** (1) the owner's answers: the Firebase linking setting, BT-1..4 (BTC section), QB-1, GB-1..4; (2) on
 > a yes to BT-1/2, a lane for the BTC section (customer side of the supplier dues ledger, 249); (3) release 39's
