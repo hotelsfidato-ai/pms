@@ -6561,6 +6561,18 @@ copy will see of theirs.**
 
 ---
 
+### 506 · MINE: a Windows path written through a Python string again (9 December)
+
+**What happened.** Logging 9 December into HANDOVER.md, I put `C:\videos\out\r39a` inside a Python string in a bash
+heredoc: `\v` became a vertical tab and `\r` a carriage return, and the line read "C:ideos\out39a". MEMORY 481 is
+this exact trap. Caught by `cat -A` before anyone read it, fixed by a script that builds the backslash from its
+character code, and the commit amended.
+
+**The rule (481, again):** a Windows path goes into a file with the Edit tool only; after any scripted write that
+holds a path, `cat -A` the line.
+
+---
+
 ### 505 · A person given a user ID could never sign in with their email, and the screen could not say so (8 December)
 
 **What happened.** Since 287, a person with a user ID has ONE Firebase account, at `<userid>@users.fidatohotels.internal`.
