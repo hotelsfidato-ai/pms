@@ -250,10 +250,10 @@ describe("D17-36 - the switches are the owner's and an administrator's", () => {
     const minibar = await screen.findByRole("switch", { name: /Minibar/ });
     const online = await screen.findByRole("switch", { name: /Online check-in/ });
     const groupOf = (el: HTMLElement) => el.closest(".rounded-lg.border-grey-200")?.textContent ?? "";
-    expect(groupOf(minibar)).toContain("Front office");
+    expect(groupOf(minibar)).toContain("Housekeeping");
     expect(groupOf(online)).toContain("Front office");
-    expect(groupOf(await screen.findByRole("switch", { name: /^Point of sale/ }))).toContain("Restaurant");
-    expect(groupOf(await screen.findByRole("switch", { name: /^Banquet hall/ }))).toContain("Back office");
+    expect(groupOf(await screen.findByRole("switch", { name: /^Point of sale/ }))).toContain("Restaurant and bar");
+    expect(groupOf(await screen.findByRole("switch", { name: /^Banquet hall/ }))).toContain("Banquet");
     expect(groupOf(await screen.findByRole("switch", { name: /Notes section/ }))).toContain("Booking page");
     expect(screen.queryByRole("switch", { name: /Spa/ }), "not offered by the server, not drawn").toBeNull();
 

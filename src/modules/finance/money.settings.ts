@@ -16,7 +16,7 @@ export const settingsPages: SettingsPage[] = [
   { group: "money", slug: "commission", section: "accounts-setup", label: "Commission", icon: HandCoins, order: 40,
     keywords: ["agent", "booking source", "OTA"],
     load: () => import("./pages/money/Commission") },
-  { group: "money", slug: "pickup", label: "Pickup and drop", icon: Car, order: 50,
+  { group: "money", slug: "pickup", section: "accounts-setup", label: "Pickup and drop", icon: Car, order: 50,
     keywords: ["airport", "transport"],
     load: () => import("./pages/money/Pickup") },
   /* The owner, 3 December: an expense's bill photo, required or not. */

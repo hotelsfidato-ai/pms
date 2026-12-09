@@ -88,7 +88,7 @@ describe("each module's menu", () => {
     const owner = sidebarFor("owner", "5EL", ALL_ON, "settings");
     /* The hotel only (9 December): each module's own setup is in its module. */
     expect(owner.map((s) => s.label)).toEqual([
-      "Property", "Rooms", "Money", "Messages", "People and security", "Modules and connections",
+      "Property", "Rooms", "Messages", "People and security", "Modules and connections",
       /* Settings' screens no console page links (2 December). */
       "System",
     ]);
@@ -291,8 +291,8 @@ describe("the addresses", () => {
       "Sales and guests", "Banquet", "Spa", "Settings", "Across properties"]);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.getByRole("navigation", { name: "Phone bar" })).toBeTruthy();
-    /* The top bar's + New booking only on a Front office screen; the phone bar's everywhere. */
-    expect(screen.getAllByRole("button", { name: "New booking" })).toHaveLength(1);
+    /* + New booking on every module (r40): the top bar's and the phone bar's, CSS shows one at a time. */
+    expect(screen.getAllByRole("button", { name: "New booking" })).toHaveLength(2);
     cleanup();
 
     as("group-admin");

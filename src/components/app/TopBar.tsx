@@ -4,16 +4,15 @@ import { useUi } from "@/lib/ui";
 import { NotificationBell } from "./NotificationBell";
 import { AccountMenu } from "./AccountMenu";
 import { BusinessDateBehind } from "./BusinessDateBehind";
-import { SpaceSwitcher, useHere } from "./SpaceSwitcher";
+import { SpaceSwitcher } from "./SpaceSwitcher";
 import { useNewBooking, useNewBookingKey } from "./newBooking";
 import { Button } from "@/components/ui";
 import { SetupBar } from "@/modules/admin";
 
 /* ══════════════════════════════════════════════════════════════════
    TOP BAR
-   Find a screen, the modules, + New booking on the Front office
-   (the owner's plan of 2 December, as eZee keeps "+ Add reservation"
-   on every screen), notifications, the account. Other create actions
+   Find a screen, the modules, + New booking on every module (r40: as
+   eZee keeps "+ Add reservation" on every screen), notifications, the account. Other create actions
    belong to the page header, beside that screen's other actions.
    ══════════════════════════════════════════════════════════════════ */
 
@@ -26,10 +25,8 @@ export function TopBar() {
   const setCommandOpen = useUi((s) => s.setCommandOpen);
   const setMobileNavOpen = useUi((s) => s.setMobileNavOpen);
   const newBooking = useNewBooking();
-  /* All reports keeps the module it was opened from (useHere). */
-  const front = useHere() === "front";
-  /* N opens it on every Front office screen (2 December). */
-  useNewBookingKey(front ? newBooking : null);
+  /* N opens it on every screen, for whoever may book (r40). */
+  useNewBookingKey(newBooking);
 
   return (
     <>
@@ -84,10 +81,10 @@ export function TopBar() {
 
         <SpaceSwitcher className="mr-1.5" />
 
-        {/* On every Front office screen, for whoever may book; from 768px -
+        {/* On every screen, for whoever may book; from 768px -
             the phone has the orange + in its bottom bar. Secondary, not
             orange: the page keeps its one primary action. */}
-        {newBooking && front && (
+        {newBooking && (
           <Button variant="secondary" onClick={newBooking} title="New booking (N)" aria-keyshortcuts="N"
             leadingIcon={<Plus className="size-4" />}
             className="hidden md:inline-flex mr-1.5">

@@ -28,7 +28,6 @@
     <tbody>
       <tr><td>Property</td><td><span class="ui">Profile</span>, <span class="ui">Set up this hotel</span>, <span class="ui">Backfill data</span>, <span class="ui">Bring in old data</span>, <span class="ui">Import data</span>, <span class="ui">Logo and photos</span>, <span class="ui">Highlights</span>, <span class="ui">Amenities</span>, <span class="ui">Cancellation terms</span> (A2), <span class="ui">Group</span>, <span class="ui">Policies</span>, <span class="ui">Documents</span></td><td>A17.2 to A17.4</td></tr>
       <tr><td>Rooms</td><td><span class="ui">Room types</span></td><td>A17.5</td></tr>
-      <tr><td>Money</td><td><span class="ui">Pickup and drop</span></td><td>A17.9</td></tr>
       <tr><td>Messages</td><td><span class="ui">Guest messages on/off</span>, <span class="ui">Daily report emails</span>, <span class="ui">Scheduled reports</span></td><td>A17.12</td></tr>
       <tr><td>People and security</td><td><span class="ui">People</span> (A16), <span class="ui">Roles and permissions</span>, <span class="ui">Audit log</span>, <span class="ui">Activity</span>, <span class="ui">Sign-ins and devices</span>, <span class="ui">Signing in</span></td><td>A17.13</td></tr>
       <tr><td>Modules and connections</td><td><span class="ui">Modules</span>, <span class="ui">CRS connection</span>, <span class="ui">Integrations</span> (A12), <span class="ui">Connection health</span>, <span class="ui">System health</span></td><td>A17.14</td></tr>
@@ -42,7 +41,7 @@
       <tr><td>Front office</td><td><span class="ui">Online check-in setup</span>, <span class="ui">Booking sources</span> (A2), <span class="ui">Market segments</span>, <span class="ui">Reservation types</span>, <span class="ui">ID types</span>, <span class="ui">VIP levels</span>, <span class="ui">Times and rules</span>, <span class="ui">Front desk rules</span></td><td>A17.4, A17.10, A17.11</td></tr>
       <tr><td>Housekeeping</td><td><span class="ui">Ready reasons</span></td><td>A17.10</td></tr>
       <tr><td>Revenue</td><td><span class="ui">Rates</span> (A15), <span class="ui">Rate plans</span>, <span class="ui">Meal plans</span>, <span class="ui">Room discounts</span>, <span class="ui">Holidays</span>, <span class="ui">Channel manager</span> (A15), <span class="ui">Rival prices</span></td><td>A17.6, A17.9, A17.10, A17.14</td></tr>
-      <tr><td>Accounts</td><td><span class="ui">Taxes</span>, <span class="ui">Bank details</span>, <span class="ui">Payment methods</span>, <span class="ui">Extra charges</span>, <span class="ui">Commission</span>, <span class="ui">Petty cash rules</span></td><td>A17.7 to A17.9</td></tr>
+      <tr><td>Accounts</td><td><span class="ui">Taxes</span>, <span class="ui">Bank details</span>, <span class="ui">Payment methods</span>, <span class="ui">Extra charges</span>, <span class="ui">Commission</span>, <span class="ui">Pickup and drop</span>, <span class="ui">Petty cash rules</span></td><td>A17.7 to A17.9</td></tr>
     </tbody>
   </table>
 
@@ -1314,11 +1313,12 @@
   </figure>
   <ul>
     <li><b>The owner and an Admin only.</b> A switch saves at once: <span class="msg">“Turned on”</span> or <span class="msg">“Turned off”</span>.</li>
-    <li>Every module is in one list, in four groups, each switch with one line under it saying what it does:
+    <li>Every module is in one list, grouped by the modules of the menu, each switch with one line under it saying what it does:
       <ul>
-        <li><b>Front office:</b> <span class="ui">Online check-in</span>, <span class="ui">Minibar</span>, <span class="ui">Wake-up calls</span>, <span class="ui">Lost property</span>, <span class="ui">Guest requests</span>, <span class="ui">Work orders</span>, <span class="ui">Checklists</span>, <span class="ui">Feedback survey</span>.</li>
-        <li><b>Restaurant:</b> <span class="ui">Point of sale</span>, <span class="ui">Serves alcohol</span>, <span class="ui">Bar stock</span>, <span class="ui">Reception can use the POS</span>.</li>
-        <li><b>Back office:</b> <span class="ui">Banquet hall</span>, <span class="ui">Spa</span>, <span class="ui">Laundry</span>, <span class="ui">Loyalty</span>, <span class="ui">Channel manager</span>.</li>
+        <li><b>Front office:</b> <span class="ui">Online check-in</span>, <span class="ui">Lost property</span>, <span class="ui">Guest requests</span>.</li>
+        <li><b>Housekeeping:</b> <span class="ui">Minibar</span>, <span class="ui">Wake-up calls</span>, <span class="ui">Work orders</span>, <span class="ui">Checklists</span>, <span class="ui">Laundry</span>.</li>
+        <li><b>Restaurant and bar:</b> <span class="ui">Point of sale</span>, <span class="ui">Serves alcohol</span>, <span class="ui">Bar stock</span>, <span class="ui">Reception can use the POS</span>.</li>
+        <li><b>Revenue:</b> <span class="ui">Channel manager</span>. <b>Sales and guests:</b> <span class="ui">Loyalty</span>, <span class="ui">Feedback survey</span>. <b>Banquet:</b> <span class="ui">Banquet hall</span>. <b>Spa:</b> <span class="ui">Spa</span>.</li>
         <li><b>Booking page:</b> <span class="ui">Company section</span>, <span class="ui">Notes section</span>: the sections that fold open on New booking. Off hides one at this property; nothing already booked changes. <span class="ui">Group bookings</span>: off until you turn it on; on, New booking offers <span class="ui">Group booking</span> (A2.6).</li>
       </ul>
     </li>

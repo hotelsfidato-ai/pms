@@ -61,7 +61,6 @@ const COVERS: Record<string, string> = {
   "system": "a12",
   "settings-property": "a17",
   "settings-rooms": "a17",
-  "settings-money": "a17",
   "settings-messages": "a17",
   "settings-people": "a17",
   "settings-connections": "a17",

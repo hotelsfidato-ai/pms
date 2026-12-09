@@ -50,6 +50,26 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-09 (evening) · Release 40: lane MOD's three follow-ups
+
+**Asked for:** "lets do the 39 launch first then do the local fixes then continue". The three questions left open by
+lane MOD, taken on my recommendations (D27-396).
+
+- Pickup and drop -> Accounts › Setup (`section: "accounts-setup"`, money.settings.ts); Settings' Money group is gone.
+  Address unchanged (/settings/money/pickup).
+- + New booking and the N key on every module for whoever may book (TopBar.tsx), as eZee keeps it on every screen.
+- Settings › Modules grouped by the menu's modules (moduleList.ts): Front office, Housekeeping, Restaurant and bar,
+  Revenue, Sales and guests, Banquet, Spa, Booking page.
+- Manual A0, A13, A17 and the build. Reception keeping four modules: unchanged (as the map places them).
+
+**Proved:** quick gates r40-fixes: types, strip, web 2,028 passed, 1 failed (manual.test naming the removed Money
+group), fixed, its file 3/3. Opened on localhost:5173 as the owner: the Modules page in the new groups; Pickup and
+drop under the Accounts module with + New booking in the top bar.
+
+**Release 39:** the owner has the launch file; live checked read-only (cc304ea5, healthy, the push fast-forwards).
+
+---
+
 ## 2026-12-09 · Release 39 ready to launch; one menu; Rival prices on one page; release 40 planned
 
 **Asked for:** the owner tested release 39 locally: "this needs to be inside the side menu", "I don't want this white

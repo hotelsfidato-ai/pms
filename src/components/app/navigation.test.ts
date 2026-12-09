@@ -540,7 +540,7 @@ describe("the modules", () => {
       "Setup": ["Rates", "Rate plans", "Meal plans", "Room discounts", "Holidays", "Channel manager", "Rival prices"],
     });
     expect(items("owner", "accounts")["Setup"]).toEqual(
-      ["Taxes", "Bank details", "Payment methods", "Extra charges", "Commission", "Petty cash rules"]);
+      ["Taxes", "Bank details", "Payment methods", "Extra charges", "Commission", "Pickup and drop", "Petty cash rules"]);
     expect(groups("owner", "accounts")).toEqual(["Cashiering", "Finance", "Reports", "Tax reports", "Setup"]);
     expect(groups("owner", "stores")).toEqual(["Stores and purchasing", "Reports"]);
     expect(groups("owner", "sales")).toEqual(["Guests", "Sales and marketing"]);
@@ -549,8 +549,6 @@ describe("the modules", () => {
       "Property": ["Profile", "Set up this hotel", "Backfill data", "Bring in old data", "Import data",
         "Logo and photos", "Highlights", "Amenities", "Cancellation terms", "Group", "Policies", "Documents"],
       "Rooms": ["Room types"],
-      /* Not on the owner's map: stays where it was, asked (r40 report). */
-      "Money": ["Pickup and drop"],
       "Messages": ["Guest messages on/off", "Daily report emails", "Scheduled reports"],
       "People and security": ["People", "Roles and permissions", "Audit log", "Activity", "Sign-ins and devices", "Signing in"],
       "Modules and connections": ["Modules", "CRS connection", "Integrations", "Connection health", "System health"],
@@ -588,7 +586,7 @@ describe("the modules", () => {
       ["/pos/5EL/tables", "pos"], ["/pos/5EL/bill/abc", "pos"], ["/reports/voids", "pos"], ["/pos/5EL/setup", "pos"],
       ["/h/5EL/revenue-outlook", "revenue"], ["/h/5EL/rates", "revenue"], ["/settings/rates/rates", "revenue"],
       ["/settings/connections/rivals-prices", "revenue"], ["/reports/monthly-stats", "revenue"],
-      ["/h/5EL/folios", "accounts"], ["/settings/rates/taxes", "accounts"], ["/reports/gstr-1", "accounts"],
+      ["/h/5EL/folios", "accounts"], ["/settings/rates/taxes", "accounts"], ["/settings/money/pickup", "accounts"], ["/reports/gstr-1", "accounts"],
       ["/reports/accounting", "accounts"], ["/h/5EL/supplier-dues", "accounts"],
       ["/h/5EL/stores", "stores"], ["/reports/stock-on-hand", "stores"],
       ["/guests/abc", "sales"], ["/companies/abc", "sales"], ["/h/5EL/leads", "sales"],

@@ -8,7 +8,7 @@ import { mayReach } from "./navigation";
 /* ══════════════════════════════════════════════════════════════════
    "+ NEW BOOKING" - ONE OPENER (the owner's plan of 2 December)
 
-   The top bar's button on every Front office screen and the phone bar's
+   The top bar's button on every screen and the phone bar's
    orange + both call this, and nothing else opens a booking from the
    chrome. It opens lane Q's Quick booking (one dialog for the whole app,
    QuickBookingProvider in the shell); outside the shell, where there is no
@@ -26,7 +26,7 @@ export function useNewBooking(): (() => void) | null {
   return quick ? () => quick.open() : () => navigate(`/h/${code}/book`);
 }
 
-/** The N key on every Front office screen, through the same opener. Where a
+/** The N key on every screen, through the same opener. Where a
     page draws lane Q's own New booking button (`data-new-booking`: the
     Dashboard, Calendar, Rooms), that button's handler answers and this one
     stands aside, so one press opens one dialog. Not while typing, with a
