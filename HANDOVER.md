@@ -1047,6 +1047,15 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **9 December, evening:** release 40 so far on cp6: lane MOD (a873eda5), its three follow-ups (21e45403: Pickup and
+> drop in Accounts › Setup, New booking on every module, Modules grouped by module), lane RV merged (TripAdvisor
+> prices via Xotelo, add a rival by name, Find my five, migration 311; quick gates r40-rv green, market-rates and
+> revenue API tests 71/71). Owner decided: free sources first; DataForSEO only if a hotel still shows dashes after a
+> week (not built). Next: (1) the owner launches release 39 (`.local/LAUNCH-ALL-r39.md`); (2) release 40 full gates in
+> a release-r40 copy and its launch file; (3) retake A17-48 on demo data (it shows Solapur hotels as 5EL's rivals);
+> (4) MR-Q7 (a lawyer on TripAdvisor's terms before a paying customer) and MR-Q8 (Akkalkot thin on TripAdvisor);
+> (5) the items below.
+
 > **9 December, later:** (1) the owner launches release 39; (2) lane MOD's report → merge → release 40 gates; (3) the
 > owner's answer on the rivals' price source, then lane RV (`.local/r40/lane-rivals.md`, swap step 1 to DataForSEO on
 > a yes); (4) finish r39b's R39-6 and retake the rival/Settings shots after r39 is live; (5) the earlier answers below.
