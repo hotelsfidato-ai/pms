@@ -34,7 +34,7 @@
       <tr><td>Front desk</td><td><span class="ui">Times and rules</span>, <span class="ui">Front desk rules</span></td><td>A17.11</td></tr>
       <tr><td>Messages</td><td><span class="ui">Guest messages on/off</span>, <span class="ui">Daily report emails</span>, <span class="ui">Scheduled reports</span></td><td>A17.12</td></tr>
       <tr><td>People and security</td><td><span class="ui">People</span> (A16), <span class="ui">Roles and permissions</span>, <span class="ui">Audit log</span>, <span class="ui">Activity</span>, <span class="ui">Sign-ins and devices</span>, <span class="ui">Signing in</span></td><td>A17.13</td></tr>
-      <tr><td>Modules and connections</td><td><span class="ui">Modules</span>, <span class="ui">Channel manager</span> (A15), <span class="ui">CRS connection</span>, <span class="ui">Rivals' prices</span>, <span class="ui">Rival prices by site</span>, <span class="ui">Integrations</span> (A12), <span class="ui">Connection health</span>, <span class="ui">System health</span></td><td>A17.14</td></tr>
+      <tr><td>Modules and connections</td><td><span class="ui">Modules</span>, <span class="ui">Channel manager</span> (A15), <span class="ui">CRS connection</span>, <span class="ui">Rival prices</span>, <span class="ui">Integrations</span> (A12), <span class="ui">Connection health</span>, <span class="ui">System health</span></td><td>A17.14</td></tr>
     </tbody>
   </table>
 
@@ -51,7 +51,7 @@
     <figcaption><b>Figure A17-50.</b> The GM's Settings menu, signed in as the GM.</figcaption>
     <ol class="callouts">
       <li>People and security, as the GM sees it: People, Audit log, Activity, Signing in</li>
-      <li>Modules and connections: Channel manager, Rivals' prices, Rival prices by site, Connection health</li>
+      <li>Modules and connections: Channel manager, Rival prices, Connection health</li>
     </ol>
   </figure>
 
@@ -1330,16 +1330,17 @@
       <li>The server has no search key yet, so nothing is checked</li>
     </ol>
   </figure>
-  <p>Switched on, each nearby hotel's lowest price on Google Hotels is checked for the next 30 nights, on Mondays and Thursdays from 06:00, the hotel's time (about 260 searches a month). What is found shows beside each suggestion on Revenue outlook (A15). <b>Nothing here changes a price.</b></p>
+  <p><span class="ui">Nearby hotels on Google</span>, switched on: each nearby hotel's lowest price on Google Hotels is checked for the next 30 nights, on Mondays and Thursdays from 06:00, the hotel's time (about 260 searches a month). What is found shows beside each suggestion on Revenue outlook (A15). <b>Nothing here changes a price.</b></p>
 
-  <h3>Prices per OTA, and the chosen rivals</h3>
-  <p>Under the switch, the same page has <span class="ui">Prices per OTA</span> and <span class="ui">Chosen rivals</span>: what each hotel that counts for this one costs on MakeMyTrip, Goibibo, Booking.com, Agoda and Expedia.</p>
+  <h3>Your rivals, and where the prices come from</h3>
+  <p><span class="ui">Rival prices</span> is one page (since 9 December 2026). At its top, <span class="ui">Your rivals</span>: each hotel that counts for this one, with the next 7 nights and a column per site (MakeMyTrip, Goibibo, Booking.com, Agoda, Expedia). Under them, <span class="ui">Where the prices come from</span>: three switches, each off until switched on.</p>
   <ul>
     <li><span class="ui">Add a rival</span>: the hotel's name, its Google property token if there is one, and its page on each OTA. Leave out what you do not have. A link must be that OTA's own address (for example <code>https://www.booking.com/...</code>); any other is refused with a line saying which. <span class="ui">Edit</span> and <span class="ui">Remove</span> beside each; removing a rival also removes the prices seen for it.</li>
-    <li><span class="ui">From Google Hotels</span>, off until switched on: for each rival with a Google property, Google's price at each OTA for the next 7 nights, on Mondays and Thursdays. At most 260 searches a month; the line says how many are used. Nothing is searched while the server has no search key.</li>
-    <li><span class="ui">Read the OTAs' own pages</span>, off until switched on: the OTA reader, a small program the owner runs on a computer of their choosing, reads each rival's OTA page for the next 7 nights, slowly (one page every 10 seconds a site at most, 40 a site a day), only where the site's robots.txt allows, with its own plain name and no sign-in. A site that refuses it or asks for a check is left for the rest of the day. It is refused while the server has no reader key.</li>
+    <li><span class="ui">Nearby hotels on Google</span>: the switch above, described in the paragraph before this list.</li>
+    <li><span class="ui">Your rivals on each site, from Google</span>, off until switched on: for each rival with a Google property, Google's price at each OTA for the next 7 nights, on Mondays and Thursdays. At most 260 searches a month; the line says how many are used. Nothing is searched while the server has no search key.</li>
+    <li><span class="ui">Read the sites' own pages</span>, off until switched on: the OTA reader, a small program the owner runs on a computer of their choosing, reads each rival's OTA page for the next 7 nights, slowly (one page every 10 seconds a site at most, 40 a site a day), only where the site's robots.txt allows, with its own plain name and no sign-in. A site that refuses it or asks for a check is left for the rest of the day. It is refused while the server has no reader key.</li>
   </ul>
-  <p><span class="ui">Rival prices by site</span>, beside it in the menu, shows each chosen rival with the next 7 nights and a column per OTA: the price and where it came from (<i>Google</i>, or <i>site</i> when the reader read it), or why there is none: <span class="msg">blocked</span>, <span class="msg">not allowed by the site</span> (its robots.txt says no), <span class="msg">could not read</span> (the page did not show a price in a form the reader knows). A night with nothing is a dash. Other sellers Google shows (Trip.com, the hotel's own website) are in the last column. When each rival was last checked is under its name.</p>
+  <p>Under each rival's name, the next 7 nights and a column per site: the price and where it came from (<i>Google</i>, or <i>site</i> when the reader read it), or why there is none: <span class="msg">blocked</span>, <span class="msg">not allowed by the site</span> (its robots.txt says no), <span class="msg">could not read</span> (the page did not show a price in a form the reader knows). A night with nothing is a dash. Other sellers Google shows (Trip.com, the hotel's own website) are in the last column. When each rival was last checked is under its name, or <span class="msg">No prices yet</span>.</p>
   <p>What the sites allowed on 7 December 2026: MakeMyTrip, Goibibo and Expedia do not allow their dated hotel pages to be read; Booking.com answered with a check page (blocked); Agoda's page holds no price until a browser runs it (could not read). So, for now, the prices per OTA come from Google Hotels.</p>
 
   <figure class="shot" id="fig-A17-49">
@@ -1353,7 +1354,7 @@
       <li>Disk: how full the server's disk is, here Working</li>
     </ol>
   </figure>
-  <p>Every outside connection, for the hotel in the top bar: <span class="ui">Emails (n8n)</span>, <span class="ui">WhatsApp (Meta)</span>, <span class="ui">CRS bridge</span>, <span class="ui">Firebase sign-in</span>, <span class="ui">Backups</span>, <span class="ui">Disk</span>, <span class="ui">File store</span> and <span class="ui">Rivals' prices</span>. Backups, the disk, the file store and Firebase are the server's own. The line under the list says whether the owner is emailed when a connection turns red. Nothing is changed here: a connection is set up on the server.</p>
+  <p>Every outside connection, for the hotel in the top bar: <span class="ui">Emails (n8n)</span>, <span class="ui">WhatsApp (Meta)</span>, <span class="ui">CRS bridge</span>, <span class="ui">Firebase sign-in</span>, <span class="ui">Backups</span>, <span class="ui">Disk</span>, <span class="ui">File store</span> and <span class="ui">Rival prices</span>. Backups, the disk, the file store and Firebase are the server's own. The line under the list says whether the owner is emailed when a connection turns red. Nothing is changed here: a connection is set up on the server.</p>
   <ul>
     <li><span class="ui">Disk</span> says how full the server's disk is and how much is free. Needs a look from 80% used; Not working from 90%, because the database stops when the disk is full. Tell whoever looks after the server at once.</li>
     <li><span class="ui">File store</span> says where the hotel's files are kept (bill photos, receipts, and the copies kept of every invoice and voucher), how much of its disk is used and how much is free. Not working under 10% free, or when the server cannot write there: no more files can be kept. Tell whoever looks after the server at once.</li>

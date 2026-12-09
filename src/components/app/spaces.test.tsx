@@ -4,6 +4,7 @@ import { AGRA_HOTEL, go, signedIn, startSignedIn } from "@/test/app";
 import App from "@/App";
 import { flatNavigationFor, mayReach, sidebarFor, spaceOf, spacesFor, type Space } from "./navigation";
 import type { Role } from "@/lib/permissions";
+import { useUi } from "@/lib/ui";
 
 /* ══════════════════════════════════════════════════════════════════
    THE PLACES, ONE SIGN-IN (D27-249, D27-256; five since 2 December,
@@ -233,19 +234,19 @@ describe("the addresses", () => {
     expect(within(rail).getByText("No setting called that.")).toBeTruthy();
   });
 
-  it("on a phone, /settings is the list, and a page opens under a way back to it", async () => {
+  it("on a phone, Settings opens the one side menu on Settings' pages, never a second list", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === "(max-width: 767px)", addEventListener() {}, removeEventListener() {},
     }));
     as("group-admin");
     go("/settings");
     render(<App />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Settings" }, { timeout: 10000 })).toBeTruthy();
-    const list = screen.getByRole("navigation", { name: "Settings pages" });
-    expect(window.location.pathname).toBe("/settings");
-    fireEvent.click(within(list).getByRole("link", { name: "Taxes" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Taxes" }, { timeout: 10000 })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "All settings" }).getAttribute("href")).toBe("/settings");
+    /* The first page opens, and the menu drawer is open over it. */
+    await waitFor(() => expect(window.location.pathname).not.toBe("/settings"), { timeout: 10000 });
+    expect(useUi.getState().mobileNavOpen).toBe(true);
+    expect(screen.queryByRole("navigation", { name: "Settings pages" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "All settings" })).toBeNull();
+    useUi.getState().setMobileNavOpen(false);
   });
 
   it("opens a console page, and sends the GM from one they may not see to their first", async () => {

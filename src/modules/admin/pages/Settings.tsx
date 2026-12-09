@@ -1,14 +1,10 @@
-import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore, type ComponentType, type LazyExoticComponent } from "react";
-import { Link, NavLink, Navigate, useLocation, useParams } from "react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ChevronRight, Search } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { Suspense, lazy, useEffect, useSyncExternalStore, type ComponentType, type LazyExoticComponent } from "react";
+import { Navigate, useParams } from "react-router";
 import { useUi } from "@/lib/ui";
 import { useRole } from "@/lib/session";
-import { mayReach, sidebarFor } from "@/components/app/navigation";
+import { mayReach } from "@/components/app/navigation";
 import { SETTINGS_PAGES, addressOf, type SettingsPage } from "@/components/app/settingsConsole";
-import { getModules } from "@/data/repositories";
-import { Input, Page, PageHeader, Skeleton } from "@/components/ui";
+import { Page, Skeleton } from "@/components/ui";
 
 /* ══════════════════════════════════════════════════════════════════
    THE SETTINGS CONSOLE (D27-249, D27-256): /settings/<group>/<slug>
@@ -26,8 +22,8 @@ import { Input, Page, PageHeader, Skeleton } from "@/components/ui";
    ONE SHAPE FOR EVERY PAGE (R30; the owner, 9 December: "inside the side
    menu"): on a computer the pages are listed in the side menu itself (the
    Settings place's sidebarFor, Find a setting at its top, the open page
-   marked) and the page fills the rest. On a phone /settings is this list,
-   and a page opens full width under a way back to it.
+   marked) and the page fills the rest. On a phone the same side menu opens
+   (the drawer) when Settings is chosen; there is no second list anywhere.
    ══════════════════════════════════════════════════════════════════ */
 
 /* Settings' tabs before the console - the five of 1 October and the eight
@@ -47,6 +43,8 @@ const MOVED: Record<string, string> = {
   "people-and-access": "people/signing-in",
   "connections": "connections/modules",
   "modules-and-connections": "connections/modules",
+  /* The two rival pages became one (the owner, 9 December). */
+  "connections/rivals-per-ota": "connections/rivals-prices",
 };
 
 type Loaded = SettingsPage & { load: () => Promise<{ default: ComponentType }> };
@@ -80,12 +78,14 @@ export default function SettingsConsole() {
   const [group = "", slug = ""] = (useParams()["*"] ?? "").split("/");
   const open = PAGES.filter((p) => mayReach(role, addressOf(p)));
   const page = open.find((p) => p.group === group && p.slug === slug);
+  /* ONE MENU (the owner, 9 December: "I don't want this white color thing"):
+     on a phone, Settings opens the side menu itself on Settings' pages. */
+  const setMobileNavOpen = useUi((s) => s.setMobileNavOpen);
+  const bare = !group;
+  useEffect(() => { if (bare && phone) setMobileNavOpen(true); }, [bare, phone, setMobileNavOpen]);
 
   if (!page) {
-    if (!group && phone) {
-      return <Page><PageHeader title="Settings" /><SettingsList /></Page>;
-    }
-    const moved = slug ? undefined : MOVED[group];
+    const moved = MOVED[slug ? `${group}/${slug}` : group];
     const to = open.find((p) => `${p.group}/${p.slug}` === moved)
       ?? open.find((p) => !slug && p.group === group)
       ?? open[0];
@@ -97,74 +97,11 @@ export default function SettingsConsole() {
     <div className="md:flex md:h-full">
       {/* Keyed by the page, so another page starts at its top. */}
       <div key={addressOf(page)} className="flex-1 min-w-0 md:overflow-y-auto scrollbar-quiet">
-        <Link to="/settings" className="md:hidden flex items-center gap-1.5 px-5 pt-4 text-sm font-medium text-grey-600">
-          <ArrowLeft className="size-4" aria-hidden /> All settings
-        </Link>
         <Suspense fallback={<Page className="max-w-6xl"><Skeleton className="h-64 w-full" /></Page>}>
           <Component />
         </Suspense>
       </div>
     </div>
-  );
-}
-
-/** The section list: the Settings place's menu for this person, its groups
-    in order, filtered by what is typed (a page's name or its keywords). */
-function SettingsList({ className }: { className?: string }) {
-  const role = useRole();
-  const hotelId = useUi((s) => s.hotelId);
-  const modules = useQuery({
-    queryKey: ["modules", hotelId],
-    queryFn: () => getModules(hotelId),
-    enabled: Boolean(hotelId),
-    staleTime: 5 * 60_000,
-  });
-  const [find, setFind] = useState("");
-  const q = find.trim().toLowerCase();
-  /* The open page's entry in view: the list is longer than the window. */
-  const ref = useRef<HTMLElement>(null);
-  const { pathname } = useLocation();
-  useEffect(() => {
-    ref.current?.querySelector('a[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
-  }, [pathname]);
-  const sections = sidebarFor(role, hotelId, modules.data, "settings")
-    .map((s) => ({ ...s, items: s.items.filter((i) =>
-      !q || [i.label, ...(i.keywords ?? [])].some((w) => w.toLowerCase().includes(q))) }))
-    .filter((s) => s.items.length > 0);
-
-  return (
-    <nav ref={ref} aria-label="Settings pages" className={className}>
-      <div className="mb-4">
-        <Input type="search" value={find} onChange={(e) => setFind(e.currentTarget.value)}
-          placeholder="Find a setting" aria-label="Find a setting"
-          leadingIcon={<Search className="size-4" aria-hidden />} />
-      </div>
-      {q && sections.length === 0 && <p className="px-2.5 text-sm text-grey-500">No setting called that.</p>}
-      {sections.map((section) => (
-        <div key={section.key ?? section.label} className="mb-4 last:mb-0">
-          {section.label && (
-            <h2 className="px-2.5 mb-1 text-[11px] uppercase tracking-[0.08em] font-semibold text-grey-500">
-              {section.label}
-            </h2>
-          )}
-          <ul className="space-y-0.5">
-            {section.items.map((item) => (
-              <li key={item.to}>
-                <NavLink to={item.to} className={({ isActive }) => cn(
-                  "flex items-center gap-2.5 rounded-md px-2.5 h-9 max-md:h-12 text-base transition-colors duration-150",
-                  isActive ? "bg-grey-100 text-ink-900 font-medium" : "text-grey-700 hover:bg-grey-50 hover:text-ink-900",
-                )}>
-                  <item.icon className="size-4 shrink-0 text-grey-500" aria-hidden />
-                  <span className="truncate">{item.label}</span>
-                  {item.notBuilt && <span className="ml-auto text-xs text-grey-500">Not built yet</span>}
-                  <ChevronRight className="md:hidden ml-auto size-4 text-grey-400" aria-hidden />
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </nav>
   );
 }
 

@@ -133,7 +133,7 @@ export const LABELS: Record<Key, string> = {
   backups: "Backups",
   disk: "Disk",
   files: "File store",
-  rivals: "Rivals' prices",
+  rivals: "Rival prices",
 };
 
 /** Connections whose facts are one hotel's; the others are the server's. */

@@ -1,150 +1,88 @@
 import { useState } from "react";
-import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Button, Card, Dialog, DialogContent, Field, Input, Page, PageHeader, ReadFailed, Switch, fieldProps, toast,
 } from "@/components/ui";
-import { dateShort } from "@/lib/format";
+import { addDays, dateShort, isoDate } from "@/lib/format";
 import { useUi } from "@/lib/ui";
 import {
-  OTA_KEYS, OTA_LABELS, addRival, getRivals, getRivalsSwitch, removeRival, saveRival, setRivalSwitches,
-  setRivalsSwitch, type ChosenRival, type RivalInput,
+  OTA_KEYS, OTA_LABELS, addRival, getPerOta, getRivals, getRivalsSwitch, removeRival, saveRival, setRivalSwitches,
+  setRivalsSwitch, type ChosenRival, type RivalInput, type RivalNight,
 } from "../data";
+import { NIGHTS, RivalWeek } from "./RivalWeek";
 
 /* ══════════════════════════════════════════════════════════════════
-   SETTINGS → MODULES AND CONNECTIONS → RIVALS' PRICES (D27-270, D7-5)
+   SETTINGS → MODULES AND CONNECTIONS → RIVAL PRICES (D27-270, D7-5)
 
-   One switch for this hotel: whether nearby hotels' lowest public prices
-   are checked (Google Hotels, through SerpApi), the next 30 nights, on
-   Mondays and Thursdays from 06:00. Off until switched on. It searches
-   nothing while the server has no SERPAPI_KEY, and says so. Revenue
-   outlook shows what was found; nothing here changes a price.
-
-   Per OTA (D7-5): the rivals that count, chosen here, and two more
-   switches, each off until turned on: Google's price at each OTA for each
-   rival with a Google property, and the OTA reader (the owner's own small
-   program) reading each rival's OTA pages. What they find is on Rivals'
-   prices per OTA.
+   ONE PAGE (the owner, 9 December: "combine both of them into one"): your
+   rivals first, each with its next 7 nights on each site, then where the
+   prices come from - three switches, each off until turned on:
+   - nearby hotels' lowest price on Google Hotels (SerpApi), the next 30
+     nights, Mondays and Thursdays from 06:00: what Suggested rates and the
+     Revenue outlook compare with;
+   - each chosen rival's price at each OTA, as Google shows it (a rival with
+     a Google property);
+   - the OTA reader (the owner's own small program) reading each rival's OTA
+     pages, only where the site allows.
+   Nothing is searched while the server has no key, and the page says so.
+   Nothing here changes a price.
    ══════════════════════════════════════════════════════════════════ */
 
 export default function RivalsPrices() {
   const hotel = useUi((s) => s.hotelId);
-  const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["rivals-switch", hotel], queryFn: () => getRivalsSwitch(hotel), enabled: !!hotel });
-  const save = useMutation({
-    mutationFn: (isOn: boolean) => setRivalsSwitch(hotel, isOn),
-    onSuccess: () => { toast.success("Saved"); void qc.invalidateQueries({ queryKey: ["rivals-switch", hotel] }); },
-    onError: (e) => toast.error("Not saved", e instanceof Error ? e.message : undefined),
-  });
-
   return (
     <Page>
-      <PageHeader title="Rivals' prices"
-        description="Nearby hotels' lowest public prices, shown beside each suggestion on Revenue outlook. Nothing here changes a price." />
-      {q.isError && <ReadFailed error={q.error} what="the rivals' prices switch" onRetry={() => void q.refetch()} />}
-      {q.data && (
-        <Card>
-          <div className="px-4 py-3.5 flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-base font-medium text-ink-900">Check nearby hotels' prices</p>
-              <p className="text-sm text-grey-600 mt-0.5">
-                The next 30 nights, on Mondays and Thursdays from 06:00, the hotel's time:
-                each nearby hotel's lowest price on Google Hotels. About 260 searches a month.
-              </p>
-              {q.data.lastRunOn && (
-                <p className="text-sm text-grey-600 mt-0.5">Last checked {dateShort(q.data.lastRunOn)}.</p>
-              )}
-              {q.data.changedBy && <p className="text-xs text-grey-500 mt-0.5">Last changed by {q.data.changedBy}</p>}
-            </div>
-            <Switch checked={q.data.isOn} disabled={save.isPending}
-              label={<span className="sr-only">Check nearby hotels' prices</span>}
-              onCheckedChange={(isOn) => save.mutate(isOn)} />
-          </div>
-          {!q.data.keySet && (
-            <p className="px-4 py-3 text-sm text-grey-600 border-t border-grey-100">
-              The server has no search key yet (SERPAPI_KEY), so nothing is checked for any hotel.
-            </p>
-          )}
-        </Card>
-      )}
-      {hotel && <PerOta hotel={hotel} />}
+      <PageHeader title="Rival prices"
+        description="What the hotels you compete with charge, night by night, on each site. Nothing here changes a price." />
+      {hotel && <Rivals hotel={hotel} />}
+      {hotel && <Sources hotel={hotel} />}
     </Page>
   );
 }
 
-/* ── Per OTA: the two switches and the chosen rivals (D7-5) ──────── */
+/* ── Your rivals, each with its week by site ─────────────────────── */
 
-function PerOta({ hotel }: { hotel: string }) {
+function Rivals({ hotel }: { hotel: string }) {
   const qc = useQueryClient();
   const key = ["rivals-per-ota-setup", hotel];
   const q = useQuery({ queryKey: key, queryFn: () => getRivals(hotel) });
+  const from = isoDate(new Date());
+  const nights = Array.from({ length: NIGHTS }, (_, i) => addDays(from, i));
+  const seen = useQuery({
+    queryKey: ["rivals-per-ota", hotel, from], queryFn: () => getPerOta(hotel, from, nights[NIGHTS - 1]!) });
   const [editing, setEditing] = useState<ChosenRival | "new" | null>(null);
   const [removing, setRemoving] = useState<ChosenRival | null>(null);
   const done = (what: string) => () => { toast.success(what); void qc.invalidateQueries({ queryKey: key }); };
-  const failed = (e: unknown) => toast.error("Not saved", e instanceof Error ? e.message : undefined);
-  const switches = useMutation({
-    mutationFn: (body: { googleOn?: boolean; sitesOn?: boolean }) => setRivalSwitches(hotel, body),
-    onSuccess: done("Saved"), onError: failed,
-  });
   const remove = useMutation({
     mutationFn: (id: string) => removeRival(hotel, id),
-    onSuccess: () => { setRemoving(null); done("Removed")(); }, onError: failed,
+    onSuccess: () => { setRemoving(null); done("Removed")(); },
+    onError: (e) => toast.error("Not removed", e instanceof Error ? e.message : undefined),
   });
 
-  if (q.isError) return <ReadFailed error={q.error} what="the chosen rivals" onRetry={() => void q.refetch()} />;
+  const lines = new Map<string, RivalNight>();
+  for (const n of seen.data?.nights ?? []) for (const r of n.rivals) lines.set(`${n.date}|${r.id}`, r);
+
+  if (q.isError) return <ReadFailed error={q.error} what="your rivals" onRetry={() => void q.refetch()} />;
   if (!q.data) return null;
-  const s = q.data;
 
   return (
     <>
-      <Card>
-        <div className="px-4 py-3.5">
-          <p className="text-base font-medium text-ink-900">Prices per OTA</p>
-          <p className="text-sm text-grey-600 mt-0.5">
-            What each chosen rival costs on MakeMyTrip, Goibibo, Booking.com, Agoda and Expedia, shown
-            on <Link className="underline" to="/settings/connections/rivals-per-ota">Rival prices by site</Link>.
-          </p>
-        </div>
-        <div className="px-4 py-3.5 border-t border-grey-100">
-          <Switch checked={s.googleOn} disabled={switches.isPending}
-            label="From Google Hotels"
-            description={`For each rival with a Google property: the next 7 nights, on Mondays and Thursdays. `
-              + `At most ${s.googleMonthlySearches} searches a month; ${s.googleSearchesThisMonth} used this month.`
-              + (s.googleLastRunOn ? ` Last checked ${dateShort(s.googleLastRunOn)}.` : "")}
-            onCheckedChange={(googleOn) => switches.mutate({ googleOn })} />
-          {!s.googleKeySet && (
-            <p className="text-sm text-grey-600 mt-2">The server has no search key yet (SERPAPI_KEY), so nothing is searched.</p>
-          )}
-        </div>
-        <div className="px-4 py-3.5 border-t border-grey-100">
-          <Switch checked={s.sitesOn} disabled={switches.isPending}
-            label="Read the OTAs' own pages"
-            description="The OTA reader, a small program the owner runs, reads each rival's OTA pages slowly, only where the site's robots.txt allows. A site that blocks it is left for the day."
-            onCheckedChange={(sitesOn) => switches.mutate({ sitesOn })} />
-          {!s.readerKeySet && (
-            <p className="text-sm text-grey-600 mt-2">The server has no reader key yet (OTA_READER_KEY), so the reader is refused.</p>
-          )}
-        </div>
-      </Card>
-
-      <Card>
-        <div className="px-4 py-3.5 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-base font-medium text-ink-900">Chosen rivals</p>
-            <p className="text-sm text-grey-600 mt-0.5">The hotels whose prices count for this hotel.</p>
-          </div>
-          <Button size="sm" onClick={() => setEditing("new")}>Add a rival</Button>
-        </div>
-        {s.rivals.length === 0 && (
-          <p className="px-4 py-3 text-sm text-grey-600 border-t border-grey-100">None chosen yet.</p>
-        )}
-        {s.rivals.map((r) => (
-          <div key={r.id} className="px-4 py-3 border-t border-grey-100 flex items-start justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-lg font-semibold text-ink-900">Your rivals</h2>
+        <Button size="sm" onClick={() => setEditing("new")}>Add a rival</Button>
+      </div>
+      {seen.isError && <ReadFailed error={seen.error} what="the prices by site" onRetry={() => void seen.refetch()} />}
+      {q.data.rivals.length === 0 && (
+        <Card><p className="px-4 py-3.5 text-sm text-grey-600">No rivals yet. Add the hotels you compete with.</p></Card>
+      )}
+      {q.data.rivals.map((r) => (
+        <Card key={r.id}>
+          <div className="px-4 pt-3.5 pb-1 flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-base text-ink-900">{r.name}</p>
+              <p className="text-base font-medium text-ink-900">{r.name}</p>
               <p className="text-sm text-grey-600 mt-0.5">
                 {[r.googleToken ? "Google" : null, ...OTA_KEYS.filter((k) => r.links[k]).map((k) => OTA_LABELS[k])]
-                  .filter(Boolean).join(", ") || "No Google property or OTA page yet"}
+                  .filter(Boolean).join(", ") || "No Google property or site page yet"}
               </p>
             </div>
             <div className="flex gap-2 shrink-0">
@@ -152,8 +90,9 @@ function PerOta({ hotel }: { hotel: string }) {
               <Button size="sm" variant="ghost" onClick={() => setRemoving(r)}>Remove</Button>
             </div>
           </div>
-        ))}
-      </Card>
+          <RivalWeek rival={r} nights={nights} lines={lines} />
+        </Card>
+      ))}
 
       {removing && (
         <Dialog open onOpenChange={(open) => { if (!open) setRemoving(null); }}>
@@ -171,6 +110,73 @@ function PerOta({ hotel }: { hotel: string }) {
       {editing && (
         <RivalDialog hotel={hotel} rival={editing === "new" ? null : editing}
           onClose={() => setEditing(null)} onSaved={() => { setEditing(null); done("Saved")(); }} />
+      )}
+    </>
+  );
+}
+
+/* ── Where the prices come from: the three switches ──────────────── */
+
+function Sources({ hotel }: { hotel: string }) {
+  const qc = useQueryClient();
+  const nearby = useQuery({ queryKey: ["rivals-switch", hotel], queryFn: () => getRivalsSwitch(hotel) });
+  const setup = useQuery({ queryKey: ["rivals-per-ota-setup", hotel], queryFn: () => getRivals(hotel) });
+  const failed = (e: unknown) => toast.error("Not saved", e instanceof Error ? e.message : undefined);
+  const saveNearby = useMutation({
+    mutationFn: (isOn: boolean) => setRivalsSwitch(hotel, isOn),
+    onSuccess: () => { toast.success("Saved"); void qc.invalidateQueries({ queryKey: ["rivals-switch", hotel] }); },
+    onError: failed,
+  });
+  const switches = useMutation({
+    mutationFn: (body: { googleOn?: boolean; sitesOn?: boolean }) => setRivalSwitches(hotel, body),
+    onSuccess: () => { toast.success("Saved"); void qc.invalidateQueries({ queryKey: ["rivals-per-ota-setup", hotel] }); },
+    onError: failed,
+  });
+  const n = nearby.data;
+  const s = setup.data;
+
+  return (
+    <>
+      <h2 className="text-lg font-semibold text-ink-900">Where the prices come from</h2>
+      {nearby.isError && <ReadFailed error={nearby.error} what="the nearby hotels switch" onRetry={() => void nearby.refetch()} />}
+      {(n || s) && (
+        <Card>
+          {n && (
+            <div className="px-4 py-3.5">
+              <Switch checked={n.isOn} disabled={saveNearby.isPending}
+                label="Nearby hotels on Google"
+                description={"Each nearby hotel's lowest price on Google Hotels, the next 30 nights, on Mondays and "
+                  + "Thursdays from 06:00. Suggested rates compare with these. About 260 searches a month."
+                  + (n.lastRunOn ? ` Last checked ${dateShort(n.lastRunOn)}.` : "")}
+                onCheckedChange={(isOn) => saveNearby.mutate(isOn)} />
+            </div>
+          )}
+          {s && (
+            <div className="px-4 py-3.5 border-t border-grey-100">
+              <Switch checked={s.googleOn} disabled={switches.isPending}
+                label="Your rivals on each site, from Google"
+                description={`For each rival with a Google property: the next 7 nights, on Mondays and Thursdays. `
+                  + `At most ${s.googleMonthlySearches} searches a month; ${s.googleSearchesThisMonth} used this month.`
+                  + (s.googleLastRunOn ? ` Last checked ${dateShort(s.googleLastRunOn)}.` : "")}
+                onCheckedChange={(googleOn) => switches.mutate({ googleOn })} />
+            </div>
+          )}
+          {s && (
+            <div className="px-4 py-3.5 border-t border-grey-100">
+              <Switch checked={s.sitesOn} disabled={switches.isPending}
+                label="Read the sites' own pages"
+                description="The OTA reader, a small program the owner runs, reads each rival's page on each site slowly, only where the site allows it. A site that blocks it is left for the day."
+                onCheckedChange={(sitesOn) => switches.mutate({ sitesOn })} />
+            </div>
+          )}
+          {((n && !n.keySet) || (s && (!s.googleKeySet || !s.readerKeySet))) && (
+            <p className="px-4 py-3 text-sm text-grey-600 border-t border-grey-100">
+              {[(n && !n.keySet) || (s && !s.googleKeySet) ? "The server has no search key yet (SERPAPI_KEY), so Google is not searched." : null,
+                s && !s.readerKeySet ? "The server has no reader key yet (OTA_READER_KEY), so the reader is refused." : null]
+                .filter(Boolean).join(" ")}
+            </p>
+          )}
+        </Card>
       )}
     </>
   );
