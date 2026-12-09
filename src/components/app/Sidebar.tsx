@@ -5,7 +5,8 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Pin, PinOff, Search } from "lucid
 import { cn } from "@/lib/cn";
 import { useUi } from "@/lib/ui";
 import { useRole } from "@/lib/session";
-import { flatNavigationFor, sidebarFor, spaceOf, spacesFor, PLACE_NAMES, type NavItem } from "./navigation";
+import { flatNavigationFor, sidebarFor, spacesFor, PLACE_NAMES, type NavItem } from "./navigation";
+import { useHere } from "./SpaceSwitcher";
 import { Tooltip } from "@/components/ui";
 import { getModules } from "@/data/repositories";
 import { decidesSomething, listApprovals } from "@/data/repositories/approvals";
@@ -23,7 +24,8 @@ import { decidesSomething, listApprovals } from "@/data/repositories/approvals";
    Their words: keep the main things as default and let the rest be a
    toggle. Since the five places (2 December) each menu is one place's
    work and short, so only what a property may not even have comes folded:
-   the banquet, the laundry and the spa, in the Back office.
+   the laundry, in Housekeeping. The banquet and the spa are modules of
+   their own since 9 December, each its one section: never folded.
 
    ⚠ NOT A PERMISSION, AND NOT A HIDING PLACE. A folded section is
    still in the menu, still found by "Find a screen", and still reached
@@ -37,7 +39,7 @@ import { decidesSomething, listApprovals } from "@/data/repositories/approvals";
    A section not named here opens. That is deliberate: a service built
    next month appears where somebody can see it, rather than folded
    away by a default nobody wrote. */
-const FOLDED_AS_IT_COMES = new Set(["banquet", "laundry", "spa"]);
+const FOLDED_AS_IT_COMES = new Set(["laundry"]);
 
 /* ══════════════════════════════════════════════════════════════════
    THE RAIL THAT OPENS UNDER THE MOUSE (the owner, 2 December: "make the
@@ -121,13 +123,13 @@ export function Sidebar({ onNavigate, desktop = false }: { onNavigate?: () => vo
   /* THE SPACE'S OWN MENU (D27-249): the address says which, among the ones
      this person has; somebody with one space always sees its menu. */
   const spaces = spacesFor(role, hotelId, modules.data);
-  const here = spaceOf(location.pathname);
+  const here = useHere();
   const space = spaces.includes(here) ? here : spaces[0]!;
   /* In the Settings console its pages are this menu's (the owner, 9 December:
      "this needs to be inside the side menu"), with Find a setting at its top. */
   const inConsole = space === "settings" && location.pathname.startsWith("/settings");
-  /* The Reports place's own search over its reports' names (2 December), and Settings'. */
-  const searchable = space === "reports" || inConsole;
+  /* Settings' own search over its pages' names. */
+  const searchable = inConsole;
   const [find, setFind] = useState("");
   const q = searchable ? find.trim().toLowerCase() : "";
   const sections = sidebarFor(role, hotelId, modules.data, space)
@@ -244,12 +246,12 @@ export function Sidebar({ onNavigate, desktop = false }: { onNavigate?: () => vo
       <nav ref={navRef} className="relative flex-1 min-h-0 overflow-y-auto scrollbar-quiet py-3 px-2.5">
         {searchable && !collapsed && (
           <input type="search" value={find} onChange={(e) => setFind(e.currentTarget.value)}
-            placeholder={inConsole ? "Find a setting" : "Find a report"} aria-label={inConsole ? "Find a setting" : "Find a report"}
+            placeholder="Find a setting" aria-label="Find a setting"
             className={cn("w-full h-9 mb-4 px-2.5 rounded-md bg-white/8 text-base text-white",
               "placeholder:text-on-navy-faint outline-none focus-visible:ring-1 focus-visible:ring-white/40", FADE)} />
         )}
         {q && sections.length === 0 && (
-          <p className={cn("px-2.5 text-sm text-on-navy-faint", FADE)}>{inConsole ? "No setting called that." : "No report called that."}</p>
+          <p className={cn("px-2.5 text-sm text-on-navy-faint", FADE)}>No setting called that.</p>
         )}
         {space === "settings" && (
           <ul className="mb-4">

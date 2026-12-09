@@ -11,7 +11,7 @@ import type { SettingsPage } from "@/components/app/settingsConsole";
    server's `rate` view); the owner, an Admin and the GM are all of them. */
 export const settingsPages: SettingsPage[] = [
   {
-    group: "connections", slug: "rivals-prices", label: "Rival prices", icon: Store, order: 35,
+    group: "connections", slug: "rivals-prices", section: "revenue-setup", label: "Rival prices", icon: Store, order: 35,
     keywords: ["competitors", "competitor rates", "rate shopping", "nearby hotels", "Google Hotels", "SerpApi",
       "chosen rivals", "OTA reader", "OTA", "MakeMyTrip", "Goibibo", "Booking.com", "Agoda", "Expedia",
       "rival prices by site", "rivals' prices"],

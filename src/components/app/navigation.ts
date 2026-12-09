@@ -2,7 +2,7 @@ import { CheckCircle2, Bell, ClipboardList, MapPin, Palette, type LucideIcon } f
 import { canAccess, type Resource, type Role } from "@/lib/permissions";
 import { seesMyShift } from "@/lib/homeScreen";
 import { decidesSomething } from "@/data/repositories/approvals";
-import { SETTINGS_GROUPS, SETTINGS_PAGES, addressOf } from "./settingsConsole";
+import { SETTINGS_GROUPS, SETTINGS_PAGES, addressOf, type SettingsPage } from "./settingsConsole";
 /* Each service's own menu entries (docs/SERVICE-FOLDERS-PLAN.md). */
 import { nav as frontDesk } from "@/modules/front-desk/nav";
 import { nav as reservations } from "@/modules/reservations/nav";
@@ -161,13 +161,19 @@ export function entryFor(path: string): NavItem | undefined {
 
 const everyItem = (items: NavItem[]): NavItem[] => items.flatMap((i) => [i, ...everyItem(i.children ?? [])]);
 
-/** The five places, each with its own menu (D27-249; the owner's plan of 2
-    December, `.local/dec02/structure-plan.md` § 3). The top bar's order. */
-export type Space = "front" | "pos" | "reports" | "back" | "settings";
-export const PLACES: readonly Space[] = ["front", "pos", "reports", "back", "settings"];
-/** Setup is the code's `settings`: today's Settings console, renamed in the bar only. */
+/** The MODULES, each with its own menu: its work, its reports and its own setup
+    (the owner's map of 9 December, `.local/r40/modules-plan.md`, M-1 and M-2).
+    The switcher's order. The code still says "space" and "place" for one. */
+export type Space =
+  | "front" | "housekeeping" | "pos" | "revenue" | "accounts" | "stores" | "sales"
+  | "banquet" | "spa" | "settings" | "group";
+export const PLACES: readonly Space[] = [
+  "front", "housekeeping", "pos", "revenue", "accounts", "stores", "sales", "banquet", "spa", "settings", "group",
+];
 export const PLACE_NAMES: Record<Space, string> = {
-  front: "Front office", pos: "Restaurant", reports: "Reports", back: "Back office", settings: "Settings",
+  front: "Front office", housekeeping: "Housekeeping", pos: "Restaurant and bar", revenue: "Revenue",
+  accounts: "Accounts", stores: "Stores and purchasing", sales: "Sales and guests", banquet: "Banquet",
+  spa: "Spa", settings: "Settings", group: "Across properties",
 };
 
 export interface NavSection {
@@ -211,36 +217,55 @@ export interface NavSection {
    ══════════════════════════════════════════════════════════════════ */
 
 /* ══════════════════════════════════════════════════════════════════
-   FIVE PLACES, EACH ITS OWN MENU (the owner's plan of 2 December, § 3)
+   ONE PLACE PER MODULE (the owner, 9 December: "grouped by what module they
+   are and how are we using it"; M-1, M-2)
 
-   The Front office menu had grown to sixteen sections: the six things a desk
-   does all day were lost among stores, finance, sales and setup. So:
+   The five places of 2 December spread one module over three or four of
+   them: revenue's Rates in Settings, its outlook in the Back office, its
+   statistics in Reports. Now each module holds its work, then its
+   "Reports", then its "Setup":
 
-     FRONT OFFICE  the daily seven - Home, Rooms, Bookings, Guests, Cashiering,
-                   Housekeeping, Night audit (the owner's list)
-     RESTAURANT    as it was (/pos/...)
-     REPORTS       every report, in groups, with a search; All reports its home
-     BACK OFFICE   finance, stores and purchasing, CRM, sales and marketing,
-                   banquet, laundry, spa, across properties
-     SETUP         the Settings console, renamed in the bar only, and the
-                   configuration screens it links to
+     FRONT OFFICE     Home, Rooms, Bookings, Guests in house, Night audit
+     HOUSEKEEPING     Housekeeping, Laundry
+     RESTAURANT/BAR   the point of sale (/pos/...)
+     REVENUE          Revenue outlook; Rates and the rest in its Setup
+     ACCOUNTS         Cashiering, Finance, money and tax reports
+     STORES           the Store, Equipment, Purchasing
+     SALES AND GUESTS Guests, companies, CRM, sales and marketing
+     BANQUET, SPA     where switched on
+     SETTINGS         the hotel only: Property, Room types, People, Modules
+                      and connections, Messages, Import data
+     ACROSS PROPERTIES
+
+   Back office and Reports are no places now. "All reports" is every
+   module's: it heads each module's Reports (`sidebarFor`) and Find a screen.
+   A console page that is one module's (`section` on its registration) is
+   listed in that module's Setup; its address stays /settings/...
 
    Regrouping only: no address changed, no permission changed. A section's
-   `space` says its place; the place of a screen is its entry's section's
-   (`spaceOf`), so a record opens in its list's place. */
+   `space` says its module; the module of a screen is its entry's section's
+   (`spaceOf`), so a record opens in its list's module. */
 export type SectionKey =
   /* Front office */
-  | "home" | "rooms" | "bookings" | "guests" | "cashiering" | "housekeeping" | "night-audit"
-  /* Restaurant */
-  | "point-of-sale"
-  /* Reports */
-  | "reports" | "reports-front-office" | "reports-statistics" | "reports-money" | "reports-tax"
-  | "reports-restaurant" | "reports-store"
-  /* Back office */
-  | "finance" | "store-and-equipment" | "guests-crm" | "sales-marketing" | "banquet"
-  | "laundry" | "spa" | "across-properties"
-  /* Setup */
-  | "configuration" | "inventory" | "distribution" | "system";
+  | "home" | "rooms" | "bookings" | "guests" | "night-audit" | "reports-front-office" | "front-setup"
+  /* Housekeeping */
+  | "housekeeping" | "laundry" | "reports-housekeeping" | "housekeeping-setup"
+  /* Restaurant and bar */
+  | "point-of-sale" | "reports-restaurant" | "pos-setup"
+  /* Revenue */
+  | "revenue" | "reports-statistics" | "revenue-setup"
+  /* Accounts */
+  | "cashiering" | "finance" | "reports-money" | "reports-tax" | "accounts-setup"
+  /* Stores and purchasing */
+  | "store-and-equipment" | "reports-store"
+  /* Sales and guests */
+  | "guests-crm" | "sales-marketing"
+  /* Banquet, Spa, Across properties */
+  | "banquet" | "spa" | "across-properties"
+  /* All reports: every module's (`sidebarFor`) */
+  | "reports"
+  /* Settings */
+  | "configuration" | "system";
 
 /** A menu entry as a service declares it. */
 export interface ServiceNavEntry extends NavItem {
@@ -250,59 +275,65 @@ export interface ServiceNavEntry extends NavItem {
 }
 
 const SECTION_LAYOUT: Array<Omit<NavSection, "items"> & { key: SectionKey }> = [
-  /* ── FRONT OFFICE: the daily seven (the owner, 2 December) ──
-     A group may share its name with one screen in it (Rooms, Guests,
-     Cashiering, Housekeeping, Night audit): the heading says where you are. */
+  /* ── FRONT OFFICE ──
+     A group may share its name with one screen in it (Rooms, Cashiering,
+     Housekeeping, Night audit): the heading says where you are. */
   { key: "home", label: "Home" },
   { key: "rooms", label: "Rooms and calendar" },
   { key: "bookings", label: "Bookings" },
-  { key: "guests", label: "Guests" },
-  { key: "cashiering", label: "Cashiering" },
-  { key: "housekeeping", label: "Housekeeping" },
+  { key: "guests", label: "Guests in house" },
   { key: "night-audit", label: "Night audit" },
-  /* ── RESTAURANT ──
+  { key: "reports-front-office", label: "Reports" },
+  { key: "front-setup", label: "Setup" },
+  /* ── HOUSEKEEPING ── */
+  { key: "housekeeping", label: "Housekeeping", space: "housekeeping" },
+  { key: "laundry", label: "Laundry", module: "laundry", space: "housekeeping" },
+  { key: "reports-housekeeping", label: "Reports", space: "housekeeping" },
+  { key: "housekeeping-setup", label: "Setup", space: "housekeeping" },
+  /* ── RESTAURANT AND BAR ──
      POINT OF SALE IS ITS OWN CATEGORY: taking an order, pricing a menu and
      settling a bill are a restaurant's work, on a restaurant's terminal.
      Not every property has a restaurant: absent, not greyed, where it is off.
      The API refuses these routes on its own; a hidden entry is still a URL.
      Its own space since 3 October (D27-249), at /pos/:code/... */
   { key: "point-of-sale", label: "Point of sale", module: "pos", receptionNeeds: "reception_pos", space: "pos" },
-  /* ── REPORTS: All reports at the top, then the reports by what they are
-     about. Listed here, a search away in the Front office (Find a screen). */
-  { key: "reports", space: "reports" },
-  { key: "reports-front-office", label: "Front office", space: "reports" },
-  { key: "reports-statistics", label: "Statistics", space: "reports" },
-  { key: "reports-money", label: "Money", space: "reports" },
-  { key: "reports-tax", label: "Tax", space: "reports" },
-  { key: "reports-restaurant", label: "Restaurant", space: "reports" },
-  { key: "reports-store", label: "Store and equipment", space: "reports" },
-  /* ── BACK OFFICE ──
+  /* Restaurant reports were listed whether the restaurant is on or not (in
+     Reports, 2 December): they still are. Its setup goes with its till. */
+  { key: "reports-restaurant", label: "Reports", space: "pos" },
+  { key: "pos-setup", label: "Setup", module: "pos", receptionNeeds: "reception_pos", space: "pos" },
+  /* ── REVENUE ── */
+  { key: "revenue", label: "Revenue", space: "revenue" },
+  { key: "reports-statistics", label: "Reports", space: "revenue" },
+  { key: "revenue-setup", label: "Setup", space: "revenue" },
+  /* ── ACCOUNTS ──
      NO "COMING SOON" SECTION (the owner, 28 September, D27-87): a service not
      built yet sits where it will belong, marked "Not built yet" (`notBuilt`),
      for the owner, admins and GMs (`seesComingSoon`). */
-  { key: "finance", label: "Finance", space: "back" },
-  /* Stock and durable things: the Store, Equipment, Purchasing. */
-  { key: "store-and-equipment", label: "Stores and purchasing", space: "back" },
-  /* Guests & CRM (the owner, 21 September) less the desk's guest screens,
-     which are the Front office's Guests now: companies, reviews, the CRM. */
-  { key: "guests-crm", label: "CRM", space: "back" },
-  { key: "sales-marketing", label: "Sales and marketing", space: "back" },
+  { key: "cashiering", label: "Cashiering", space: "accounts" },
+  { key: "finance", label: "Finance", space: "accounts" },
+  { key: "reports-money", label: "Reports", space: "accounts" },
+  { key: "reports-tax", label: "Tax reports", space: "accounts" },
+  { key: "accounts-setup", label: "Setup", space: "accounts" },
+  /* ── STORES AND PURCHASING: the Store, Equipment, Purchasing ── */
+  { key: "store-and-equipment", label: "Stores and purchasing", space: "stores" },
+  { key: "reports-store", label: "Reports", space: "stores" },
+  /* ── SALES AND GUESTS: the guest list, companies, the CRM; sales ── */
+  { key: "guests-crm", label: "Guests", space: "sales" },
+  { key: "sales-marketing", label: "Sales and marketing", space: "sales" },
   /* THE SERVICES BEHIND A PER-HOTEL SWITCH (D17-54): absent, not greyed,
      where it is off; the API asks `app.module_enabled` on every route too. */
-  { key: "banquet", label: "Banquet", module: "banquet", space: "back" },
-  { key: "laundry", label: "Laundry", module: "laundry", space: "back" },
-  { key: "spa", label: "Spa", module: "spa", space: "back" },
+  { key: "banquet", label: "Banquet", module: "banquet", space: "banquet" },
+  { key: "spa", label: "Spa", module: "spa", space: "spa" },
   /* Above every hotel: the property switcher does not touch it. NOT "Group":
      the Dashboard was called that once (8 September). */
-  { key: "across-properties", label: "Across properties", space: "back" },
-  /* ── SETUP: the Settings console's groups (CONSOLE_SECTIONS) draw these
-     screens as their links; a screen no console page links stays under its
-     section's name, after the console's groups (`sidebarFor`). ──
-     "Property setup" (D27-196), "Rooms and rates" not "Inventory" (S1): the
-     keys stay because every service's nav.ts names them. */
+  { key: "across-properties", label: "Across properties", space: "group" },
+  /* ALL REPORTS: no module's own; `sidebarFor` puts it at the head of each
+     module's Reports, and the menu stays on the module it was opened from
+     (`useHere`). */
+  { key: "reports" },
+  /* ── SETTINGS: the hotel only. The console's groups (CONSOLE_SECTIONS),
+     then a screen no console page links, under its section's name. ── */
   { key: "configuration", label: "Property setup", space: "settings" },
-  { key: "inventory", label: "Rooms and rates", space: "settings" },
-  { key: "distribution", label: "Distribution", space: "settings" },
   { key: "system", label: "System", space: "settings" },
 ];
 
@@ -395,23 +426,31 @@ function asItem(entry: NavItem): NavItem {
 /* THE SETTINGS CONSOLE'S PAGES (D27-249), one section a group, from what
    the services register (settingsConsole.ts). In mayReach and Find a screen
    like any entry. Its links (`to`) are not here: each is the Front office
-   entry it points at. The console needs `setting` before a page's own rule. */
+   entry it points at. The console needs `setting` before a page's own rule.
+   A page that is one module's (`section`, 9 December) is in that module's
+   section instead, after its entries. */
+const consoleItem = (page: SettingsPage): NavItem => ({
+  label: page.label, to: addressOf(page), icon: page.icon, matchPrefix: true,
+  resource: page.resource ?? "setting",
+  ...(page.keywords ? { keywords: page.keywords } : {}),
+  canSee: (role: Role) => canAccess(role, "setting")
+    && (page.canSee ? page.canSee(role) : canAccess(role, page.resource ?? "setting")),
+});
+const loaded = (page: SettingsPage) => "load" in page;
+
 const CONSOLE_SECTIONS: NavSection[] = SETTINGS_GROUPS.map(({ key, label }) => ({
   key: `settings-${key}`, label, space: "settings",
-  items: SETTINGS_PAGES.flatMap((page) => page.group !== key || !("load" in page) ? [] : [{
-    label: page.label, to: addressOf(page), icon: page.icon, matchPrefix: true,
-    resource: page.resource ?? "setting",
-    ...(page.keywords ? { keywords: page.keywords } : {}),
-    canSee: (role: Role) => canAccess(role, "setting")
-      && (page.canSee ? page.canSee(role) : canAccess(role, page.resource ?? "setting")),
-  }]),
+  items: SETTINGS_PAGES.filter((page) => page.group === key && !page.section && loaded(page)).map(consoleItem),
 }));
 
 const SECTIONS: NavSection[] = [
   ...SECTION_LAYOUT.map(({ key, ...section }) => ({
     ...section,
     key,
-    items: entriesIn(key).map(asItem),
+    items: [
+      ...entriesIn(key).map(asItem),
+      ...SETTINGS_PAGES.filter((page) => page.section === key && loaded(page)).map(consoleItem),
+    ],
   })),
   ...CONSOLE_SECTIONS,
 ];
@@ -576,12 +615,12 @@ const WORKING_MENUS: Partial<Record<Role, readonly string[]>> = (() => {
 })();
 
 /* ══════════════════════════════════════════════════════════════════
-   THE FIVE PLACES (D27-249, D27-256; five since 2 December)
+   THE MODULES (D27-249, D27-256; places on 2 December, modules on 9 December)
 
-   A screen's place is its menu entry's section's: /settings... and the
-   screens Setup links to are Setup; /pos/... the Restaurant; the reports
-   Reports; and so on. A place is drawn for whoever has something in its menu
-   (a place a person may reach nothing in is not drawn); the Front office
+   A screen's module is its menu entry's section's: /pos/... the Restaurant
+   and bar; a report its module's; a console page Settings unless it names a
+   module's section. A module is drawn for whoever has something in its menu
+   (a module a person may reach nothing in is not drawn); the Front office
    always. The waiter, the bar (D27-324), the chef and the kitchen manager
    have the Restaurant ONLY, and their menu there is their whole working
    menu, as the owner chose it (Q3). Nothing here changes who may open a
@@ -619,7 +658,7 @@ function consoleMenu(role: Role, code: string, modules?: Record<string, boolean>
   return CONSOLE_SECTIONS.map((section, i) => ({
     ...section,
     items: SETTINGS_PAGES.flatMap((page) => {
-      if (page.group !== SETTINGS_GROUPS[i]!.key) return [];
+      if (page.group !== SETTINGS_GROUPS[i]!.key || page.section) return [];
       const item = reach.get("to" in page ? resolve(page.to, code) : addressOf(page));
       const place = "to" in page ? spaceOf(page.to) : "settings";
       return item ? [{ ...item, ...(place !== "settings" ? { leaves: place } : {}) }] : [];
@@ -639,8 +678,10 @@ export function sidebarFor(
     item.listed !== false
     && (!working || working.some((path) => resolve(path, code) === item.to));
 
-  const menu = navigationFor(role, code, modules)
-    .filter((section) => !CONSOLE_KEYS.has(section.key) && (only || (section.space ?? "front") === space))
+  const nav = navigationFor(role, code, modules);
+  const menu: NavSection[] = nav
+    .filter((section) => !CONSOLE_KEYS.has(section.key) && section.key !== "reports"
+      && (only || (section.space ?? "front") === space))
     .map((section) => ({
       ...section,
       items: section.items
@@ -648,6 +689,10 @@ export function sidebarFor(
         .filter((item) => keep(item) || (item.children?.length ?? 0) > 0),
     }))
     .filter((section) => section.items.length > 0);
+  /* All reports heads the module's (first) Reports, where it has one. */
+  const reports = menu.find((section) => section.key?.startsWith("reports-"));
+  const all = nav.find((section) => section.key === "reports")?.items[0];
+  if (reports && all) reports.items = [all, ...reports.items];
   if (space !== "settings" || only) return menu;
 
   /* A shortened menu keeps its own list here too (reception reads Rates, but

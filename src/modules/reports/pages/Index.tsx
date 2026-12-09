@@ -254,7 +254,7 @@ const GROUPS: Group[] = [
         description: "Deliveries per supplier, and each item's first and last price." },
       { title: "Equipment report", icon: Refrigerator, path: "/reports/equipment",
         description: "What is out of the store, under repair, and when warranties and AMCs end." },
-      { title: "Bar stock", icon: Wine, path: "/reports/bar-stock",
+      { title: "Bar stock report", icon: Wine, path: "/reports/bar-stock",
         description: "The bar's day: each drink's opening, purchases, sales, count and closing." },
       { title: "FLR-1A/2A/3A register", icon: Wine, path: "/reports/flr-daily",
         description: "The daily excise register: each brand's opening, receipts, sales and closing, by bottle size." },

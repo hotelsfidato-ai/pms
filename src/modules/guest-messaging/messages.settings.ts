@@ -9,7 +9,7 @@ export const settingsPages: SettingsPage[] = [
     /* The owner, 2 December: online check-in a switch per hotel, off unless
        switched on (migration 281) - found where the hotel is set up, and
        still on Guest messages on/off below. */
-    group: "property", slug: "online-checkin", label: "Online check-in", icon: Smartphone, order: 55,
+    group: "property", slug: "online-checkin", section: "front-setup", label: "Online check-in setup", icon: Smartphone, order: 55,
     keywords: ["web check-in", "pre check-in", "check-in link", "guest page", "qr"],
     load: () => import("./pages/MessageSwitches").then((m) => ({ default: m.OnlineCheckIn })),
   },

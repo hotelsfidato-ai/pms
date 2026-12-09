@@ -11,12 +11,12 @@ import { Sidebar } from "./Sidebar";
 /* ══════════════════════════════════════════════════════════════════
    A MENU SECTION OPENS AND FOLDS ON THE FIRST CLICK (D27-316 (3))
 
-   Banquet, Laundry and Spa (the Back office's, since the five places of
-   2 December) start folded because of what they ARE, not because
-   anything was stored. The toggle used to flip the STORED value, which is
-   unset for a person who has never touched it, so the first click said
-   "folded" again and nothing moved. The toggle now follows the state on
-   screen: whatever is shown, the click shows the other.
+   Laundry (Housekeeping's, since the modules of 9 December) starts folded
+   because of what it IS, not because anything was stored. The toggle used to
+   flip the STORED value, which is unset for a person who has never touched
+   it, so the first click said "folded" again and nothing moved. The toggle
+   now follows the state on screen: whatever is shown, the click shows the
+   other.
    ══════════════════════════════════════════════════════════════════ */
 
 function menu(at = "/h/AGR/stores") {
@@ -42,25 +42,21 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("a menu section's first click", () => {
   it("opens a section that came folded", () => {
-    menu();
-    expect(shown(/^Banquet/)).toBe("false");
-    fireEvent.click(section(/^Banquet/));
-    expect(shown(/^Banquet/)).toBe("true");
-    fireEvent.click(section(/^Banquet/));
-    expect(shown(/^Banquet/)).toBe("false");
+    menu("/h/AGR/housekeeping");
+    expect(shown(/^Laundry/)).toBe("false");
+    fireEvent.click(section(/^Laundry/));
+    expect(shown(/^Laundry/)).toBe("true");
+    fireEvent.click(section(/^Laundry/));
+    expect(shown(/^Laundry/)).toBe("false");
   });
 
-  it("opens each of the sections that come folded, one click each", () => {
-    menu();
-    for (const name of [/^Laundry/, /^Spa/]) {
-      expect(shown(name), String(name)).toBe("false");
-      fireEvent.click(section(name));
-      expect(shown(name), String(name)).toBe("true");
-    }
+  it("never folds a module's one section (the banquet, 9 December)", () => {
+    menu("/h/AGR/banquet/setup");
+    expect(shown(/^Banquet/)).toBe("true");
   });
 
   it("folds a section that came open, on the first click", () => {
-    menu();
+    menu("/h/AGR/folios");
     const open = /^Finance/;
     expect(shown(open)).toBe("true");
     fireEvent.click(section(open));
@@ -70,20 +66,23 @@ describe("a menu section's first click", () => {
   });
 });
 
-describe("the place's menu (2 December)", () => {
-  it("draws the Front office's seven groups, all open, and nothing of another place", () => {
+describe("the module's menu (9 December)", () => {
+  it("draws the Front office's groups, all open, and nothing of another module", () => {
     menu("/h/AGR/stay");
-    for (const name of ["Home", "Rooms", "Bookings", "Guests", "Cashiering", "Housekeeping", "Night audit"]) {
+    for (const name of ["Home", "Rooms and calendar", "Bookings", "Guests in house", "Night audit", "Reports", "Setup"]) {
       expect(shown(new RegExp(`^${name}`)), name).toBe("true");
     }
     expect(screen.queryByRole("button", { name: /^Finance/ })).toBeNull();
     expect(screen.queryByRole("link", { name: "Lodging tax" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Manager report" })).toBeTruthy();
   });
 
-  it("finds a report by its name in the Reports place", () => {
+  it("keeps the module it came from on All reports, which heads each module's Reports", () => {
+    menu("/h/AGR/folios");
+    cleanup();
     menu("/reports");
     expect(screen.getByRole("link", { name: "Lodging tax" })).toBeTruthy();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Find a report" }), { target: { value: "gstr-1" } });
-    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["GSTR-1"]);
+    expect(screen.getByRole("link", { name: "All reports" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByRole("link", { name: "Manager report" })).toBeNull();
   });
 });

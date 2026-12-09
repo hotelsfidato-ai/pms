@@ -7,67 +7,68 @@ import type { Role } from "@/lib/permissions";
 import { useUi } from "@/lib/ui";
 
 /* ══════════════════════════════════════════════════════════════════
-   THE PLACES, ONE SIGN-IN (D27-249, D27-256; five since 2 December,
-   navigation.test.ts pins the Reports and Back office places)
+   THE MODULES, ONE SIGN-IN (D27-249, D27-256; five places on 2 December,
+   modules on 9 December - navigation.test.ts pins each module's menu)
 
-   Front office, Restaurant (/pos/:code/...) and the Settings console
-   (/settings/<group>/<slug>), each with its own menu. The owner, an Admin
-   and the GM switch between all three; the hotel manager, reception (where
-   "Reception can use the POS" is on), the accountant and a viewer between
-   the first two; the waiter, the chef and the kitchen manager have the
-   Restaurant only. No permission changes: who may open a screen is as it was.
+   Each module its own menu; the waiter, the chef and the kitchen manager
+   have the Restaurant and bar only. No permission changes: who may open a
+   screen is as it was.
    ══════════════════════════════════════════════════════════════════ */
 
 const ALL_ON = { pos: true, banquet: true, reception_pos: true, laundry: true };
 const labels = (role: Role, space: Space) =>
   sidebarFor(role, "5EL", ALL_ON, space).flatMap((s) => s.items.map((i) => i.label));
 
-describe("who has which space", () => {
+const ALL: Space[] = ["front", "housekeeping", "pos", "revenue", "accounts", "stores", "sales", "banquet", "spa", "settings", "group"];
+describe("who has which module", () => {
   it.each([
-    ["owner", ["front", "pos", "reports", "back", "settings"]],
-    ["admin", ["front", "pos", "reports", "back", "settings"]],
-    ["gm", ["front", "pos", "reports", "back", "settings"]],
-    ["hotel_manager", ["front", "pos", "reports", "back", "settings"]],
-    ["front_desk", ["front", "pos", "back"]],
-    ["finance", ["front", "pos", "reports", "back", "settings"]],
-    ["read_only", ["front", "pos", "reports", "back", "settings"]],
+    ["owner", ALL],
+    ["admin", ALL],
+    ["gm", ALL],
+    ["hotel_manager", ALL],
+    ["front_desk", ["front", "housekeeping", "pos", "accounts", "sales"]],
+    /* Settings for the accountant and a viewer: the developers' Design system only, in a development build. */
+    ["finance", ["front", "housekeeping", "pos", "revenue", "accounts", "stores", "sales", "banquet", "settings", "group"]],
+    ["read_only", ["front", "housekeeping", "pos", "revenue", "accounts", "stores", "sales", "banquet", "settings", "group"]],
     ["pos", ["pos"]],
     ["bar", ["pos"]],
     ["chef", ["pos"]],
     ["kitchen_manager", ["pos"]],
-    ["housekeeping", ["front", "back"]],
-    ["stores", ["front", "back"]],
-    ["revenue_manager", ["front", "reports", "back", "settings"]],
+    ["housekeeping", ["front", "housekeeping", "stores"]],
+    ["stores", ["front", "stores"]],
+    ["revenue_manager", ["front", "housekeeping", "pos", "revenue", "accounts", "banquet", "settings", "group"]],
   ] as const)("%s: %j", (role, spaces) => {
     expect(spacesFor(role, "5EL", ALL_ON)).toEqual(spaces);
   });
 
-  it("gives reception the Restaurant only where the hotel lets reception use the POS", () => {
-    expect(spacesFor("front_desk", "5EL", { ...ALL_ON, reception_pos: false })).toEqual(["front", "back"]);
+  it("gives reception the Restaurant and bar only where the hotel lets reception use the POS", () => {
+    expect(spacesFor("front_desk", "5EL", { ...ALL_ON, reception_pos: false }))
+      .toEqual(["front", "housekeeping", "accounts", "sales"]);
   });
 
-  it("gives nobody a Restaurant at a hotel without one", () => {
-    expect(spacesFor("owner", "5EL", { ...ALL_ON, pos: false })).toEqual(["front", "reports", "back", "settings"]);
+  it("keeps the restaurant's reports for whoever reads them at a hotel without a restaurant, not its till", () => {
+    expect(spacesFor("owner", "5EL", { ...ALL_ON, pos: false })).toContain("pos");
+    expect(sidebarFor("owner", "5EL", { ...ALL_ON, pos: false }, "pos").map((s) => s.label)).toEqual(["Reports"]);
   });
 
-  it("tells the space from the address", () => {
+  it("tells the module from the address", () => {
     expect(spaceOf("/settings")).toBe("settings");
-    expect(spaceOf("/settings/rates/taxes")).toBe("settings");
+    expect(spaceOf("/settings/rates/taxes")).toBe("accounts");
     expect(spaceOf("/pos/5EL/tables")).toBe("pos");
     expect(spaceOf("/h/5EL/stay")).toBe("front");
     expect(spaceOf("/")).toBe("front");
-    expect(spaceOf("/reports/manager")).toBe("reports");
-    expect(spaceOf("/h/5EL/stores")).toBe("back");
-    expect(spaceOf("/h/5EL/rates")).toBe("settings");
+    expect(spaceOf("/reports/manager")).toBe("front");
+    expect(spaceOf("/h/5EL/stores")).toBe("stores");
+    expect(spaceOf("/h/5EL/rates")).toBe("revenue");
   });
 });
 
-describe("each space's menu", () => {
+describe("each module's menu", () => {
   it("moves the restaurant's screens out of the Front office menu and into its own", () => {
     for (const gone of ["Tables", "Till", "Kitchen", "Charges to rooms", "Settings"]) {
       expect(labels("owner", "front"), gone).not.toContain(gone);
     }
-    const pos = sidebarFor("owner", "5EL", ALL_ON, "pos").flatMap((s) => s.items);
+    const pos = sidebarFor("owner", "5EL", ALL_ON, "pos").filter((s) => s.label !== "Reports").flatMap((s) => s.items);
     expect(pos.map((i) => i.label)).toEqual([
       "Tables", "Table bookings", "Till", "Bill history", "Terminal", "Kitchen", "Bar stock", "Menu",
       "Close restaurant day", "Charges to rooms", "Restaurant setup",
@@ -85,10 +86,10 @@ describe("each space's menu", () => {
 
   it("groups the console as the plan does, and draws a group only when it holds something", () => {
     const owner = sidebarFor("owner", "5EL", ALL_ON, "settings");
+    /* The hotel only (9 December): each module's own setup is in its module. */
     expect(owner.map((s) => s.label)).toEqual([
-      "Property", "Rooms", "Rates and tax", "Money", "Lists", "Front desk", "Messages",
-      "People and security", "Modules and connections",
-      /* Setup's screens no console page links (2 December). */
+      "Property", "Rooms", "Money", "Messages", "People and security", "Modules and connections",
+      /* Settings' screens no console page links (2 December). */
       "System",
     ]);
     expect(owner.at(-1)!.items.map((i) => i.label)).toEqual(["Design system", "Room systems"]);
@@ -99,20 +100,22 @@ describe("each space's menu", () => {
        old entries gone for whoever opens the page), and nothing leaves for
        another place: the day's screens (Guest messages) are their own place's. */
     const all = owner.flatMap((s) => s.items);
-    expect(all.filter((i) => i.label === "Rates")).toEqual([expect.objectContaining({ to: "/settings/rates/rates" })]);
+    const revenue = sidebarFor("owner", "5EL", ALL_ON, "revenue").flatMap((s) => s.items);
+    expect(revenue.filter((i) => i.label === "Rates")).toEqual([expect.objectContaining({ to: "/settings/rates/rates" })]);
+    expect(all.filter((i) => i.label === "Rates")).toEqual([]);
     expect(all.filter((i) => i.label === "People")).toEqual([expect.objectContaining({ to: "/settings/people/people" })]);
     expect(all.filter((i) => i.leaves)).toEqual([]);
     expect(all.find((i) => i.label === "Guest messages")).toBeUndefined();
     expect(flatNavigationFor("owner", "5EL", ALL_ON).map((i) => i.to))
       .not.toEqual(expect.arrayContaining(["/h/5EL/rates", "/people", "/admin/integrations"]));
-    /* The Hotel Manager has no Settings: Rates and People stay at their old addresses. */
-    expect(labels("hotel_manager", "settings")).toEqual(expect.arrayContaining(["Rates", "People"]));
-    expect(sidebarFor("hotel_manager", "5EL", ALL_ON, "settings").flatMap((s) => s.items.map((i) => i.to)))
-      .toEqual(expect.arrayContaining(["/h/5EL/rates", "/people"]));
+    /* The Hotel Manager has no console: Rates and People stay at their old addresses. */
+    expect(labels("hotel_manager", "settings")).toEqual(expect.arrayContaining(["People"]));
+    expect(sidebarFor("hotel_manager", "5EL", ALL_ON, "revenue").flatMap((s) => s.items.map((i) => i.to)))
+      .toContain("/h/5EL/rates");
     expect(mayReach("hotel_manager", "/settings/people/people")).toBe(false);
     const roomTypes = owner.find((s) => s.label === "Rooms")!.items[0]!;
     expect(roomTypes).toMatchObject({ to: "/settings/rooms/room-types" });   // P3 took it over (D27-258)
-    expect(owner.flatMap((s) => s.items).find((i) => i.label === "Taxes"))
+    expect(sidebarFor("owner", "5EL", ALL_ON, "accounts").flatMap((s) => s.items).find((i) => i.label === "Taxes"))
       .toMatchObject({ to: "/settings/rates/taxes" });
 
     /* The GM: no module switches, no roles matrix, no sign-ins, integrations or system health. */
@@ -120,7 +123,7 @@ describe("each space's menu", () => {
     for (const gone of ["Modules", "Roles and permissions", "Sign-ins", "Integrations", "System health"]) {
       expect(gm, gone).not.toContain(gone);
     }
-    expect(gm).toContain("Taxes");
+    expect(labels("gm", "accounts")).toContain("Taxes");
     expect(labels("owner", "settings")).toEqual(expect.arrayContaining(["Modules", "Integrations", "System health"]));
   });
 
@@ -215,23 +218,37 @@ describe("the addresses", () => {
 
   it("lists every console page in the side menu itself: its groups, Find a setting, the open page marked", async () => {
     as("group-admin");
-    go("/settings/rates/taxes");
+    go("/settings/rooms/room-types");
     render(<App />);
-    await screen.findByRole("heading", { level: 1, name: "Taxes" }, { timeout: 10000 });
     /* The owner, 9 December: the list is inside the side menu, not a second one beside it. */
     expect(screen.queryByRole("navigation", { name: "Settings pages" })).toBeNull();
     const rail = screen.getAllByRole("complementary")[0]!;
-    const taxes = within(rail).getAllByRole("link").find((a) => a.getAttribute("href") === "/settings/rates/taxes")!;
-    expect(taxes.getAttribute("aria-current")).toBe("page");
+    const hrefs = () => within(rail).getAllByRole("link").map((a) => a.getAttribute("href"));
+    await waitFor(() => expect(hrefs()).toContain("/settings/rooms/room-types"), { timeout: 10000 });
+    const rooms = within(rail).getAllByRole("link").find((a) => a.getAttribute("href") === "/settings/rooms/room-types")!;
+    expect(rooms.getAttribute("aria-current")).toBe("page");
     expect(rail.textContent).toContain("Back to front office");
     expect(rail.textContent).toContain("Modules and connections");
     const find = within(rail).getByRole("searchbox", { name: "Find a setting" });
     fireEvent.change(find, { target: { value: "GSTIN" } });
-    const hrefs = () => within(rail).getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(hrefs()).toContain("/settings/property/profile");
-    expect(hrefs()).not.toContain("/settings/rates/taxes");
+    expect(hrefs()).not.toContain("/settings/rooms/room-types");
     fireEvent.change(find, { target: { value: "nothing like this" } });
     expect(within(rail).getByText("No setting called that.")).toBeTruthy();
+  });
+
+  it("opens a module's setup page in that module's menu, at its old address (9 December)", async () => {
+    as("group-admin");
+    go("/settings/rates/taxes");
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: "Taxes" }, { timeout: 10000 });
+    const rail = screen.getAllByRole("complementary")[0]!;
+    const taxes = within(rail).getAllByRole("link").find((a) => a.getAttribute("href") === "/settings/rates/taxes")!;
+    expect(taxes.getAttribute("aria-current")).toBe("page");
+    /* Accounts' menu: its cashiering and reports, no Settings search. */
+    expect(within(rail).getAllByRole("link").map((a) => a.getAttribute("href"))).toContain("/h/AGR/folios");
+    expect(within(rail).queryByRole("searchbox", { name: "Find a setting" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Module: Accounts. Change module" })).toBeTruthy();
   });
 
   it("on a phone, Settings opens the one side menu on Settings' pages, never a second list", async () => {
@@ -261,16 +278,18 @@ describe("the addresses", () => {
     await lands("/settings/connections/modules", "/settings/property/profile");
   });
 
-  it("offers the switcher to whoever has two places, and not to the waiter; the phone bar likewise", async () => {
+  it("offers the switcher to whoever has two modules, and not to the waiter; the phone bar likewise", async () => {
     as("group-admin");
-    go("/settings/rates/taxes");
+    go("/settings/property/profile");
     render(<App />);
-    const places = await screen.findByRole("navigation", { name: "Places" }, { timeout: 10000 });
-    expect(within(places).getAllByRole("link").map((a) => a.textContent))
-      .toEqual(["Front office", "Restaurant", "Reports", "Back office", "Settings"]);
-    expect(within(places).getByRole("link", { name: "Settings" }).getAttribute("aria-current")).toBe("page");
-    /* Below 1536px: one button naming the place, opening the list. */
-    expect(screen.getByRole("button", { name: "Place: Settings. Change place" })).toBeTruthy();
+    /* One button naming the module, opening the list (9 December: eleven never fit in a row). */
+    const button = await screen.findByRole("button", { name: "Module: Settings. Change module" }, { timeout: 10000 });
+    fireEvent.keyDown(button, { key: "Enter" });
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((i) => i.textContent)).toEqual([
+      "Front office", "Housekeeping", "Restaurant and bar", "Revenue", "Accounts", "Stores and purchasing",
+      "Sales and guests", "Banquet", "Spa", "Settings", "Across properties"]);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.getByRole("navigation", { name: "Phone bar" })).toBeTruthy();
     /* The top bar's + New booking only on a Front office screen; the phone bar's everywhere. */
     expect(screen.getAllByRole("button", { name: "New booking" })).toHaveLength(1);
@@ -287,7 +306,7 @@ describe("the addresses", () => {
     go("/pos/5EL/tables");
     render(<App />);
     await screen.findAllByRole("link", { name: /Tables/ });
-    expect(screen.queryByRole("navigation", { name: "Places" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Change module/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "New booking" })).toBeNull();
     expect(screen.queryByRole("navigation", { name: "Phone bar" })).toBeNull();
   });

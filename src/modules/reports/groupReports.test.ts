@@ -21,7 +21,7 @@ const scope = (isGroupAdmin: boolean, hotels: [string, string][]): ApiScope => (
 });
 const readsReports = (r: Parameters<typeof can>[0]) => can(r, "view", "report");
 const across = (role: Parameters<typeof can>[0]) =>
-  sidebarFor(role, "5EL", undefined, "back").find((s) => s.key === "across-properties")?.items.map((i) => i.label) ?? [];
+  sidebarFor(role, "5EL", undefined, "group").find((s) => s.key === "across-properties")?.items.map((i) => i.label) ?? [];
 
 afterEach(() => useSession.setState({ scope: null, hotels: [] }));
 

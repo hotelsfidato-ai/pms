@@ -396,7 +396,7 @@ describe("who may open the export", () => {
     }
   });
 
-  it("sits in Reports now, and is not marked Not built yet", () => {
+  it("sits in Accounts' Reports now, and is not marked Not built yet", () => {
     /* A service that is built cannot also be not built. The owner's own
        list of services not built yet (the Coming soon section until
        28 September, D27-87) is asserted whole in navigation.test.ts; this
@@ -406,8 +406,9 @@ describe("who may open the export", () => {
     const where = (label: string) =>
       menu.filter((s) => s.items.some((i) => i.label === label)).map((s) => s.label);
 
-    /* The Reports place's Money group since the five places (2 December). */
-    expect(where("Accounting export")).toEqual(["Money"]);
+    /* Accounts' Reports since the modules (9 December; Reports › Money from 2 December). */
+    expect(where("Accounting export")).toEqual(["Reports"]);
+    expect(menu.find((s) => s.items.some((i) => i.label === "Accounting export"))?.space).toBe("accounts");
 
     const notBuilt = menu.flatMap((s) => s.items).filter((i) => i.notBuilt).map((i) => i.to);
     expect(notBuilt).not.toContain("/coming-soon/accounting");

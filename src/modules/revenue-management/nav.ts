@@ -21,7 +21,7 @@ import { setsRates } from "@/lib/permissions";
    guard asks the navigation, so this line closes the door as well as
    hiding it (PEO-1: a hidden entry is not a closed door). */
 export const nav: ServiceNavEntry[] = [
-  { section: "sales-marketing", order: 50,
+  { section: "revenue", order: 10,
     label: "Revenue outlook", to: "/h/:code/revenue-outlook", icon: TrendingUp,
     resource: "rate", canSee: setsRates,
     keywords: [

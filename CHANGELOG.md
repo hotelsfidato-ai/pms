@@ -50,6 +50,64 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-09 · Release 40, lane MOD: the menu grouped by module (M-1, M-2)
+
+**Asked for:** the owner, 9 December: "all the sections are separated by module type ... all are getting mixed ...
+back office ... needs to be group wise". The map in `.local/r40/modules-plan.md`, approved "yes go ahead with all five".
+
+**Shipped** (branch `r40/modules`, nothing pushed or deployed)
+- `src/components/app/navigation.ts`: the five places became eleven modules (`Space`, `PLACES`, `PLACE_NAMES`):
+  Front office, Housekeeping, Restaurant and bar, Revenue, Accounts, Stores and purchasing, Sales and guests,
+  Banquet, Spa, Settings, Across properties. Each its work, then "Reports", then "Setup" (`SECTION_LAYOUT`). Back
+  office and Reports are no places; "All reports" heads every module's Reports (`sidebarFor`) and the menu stays on
+  the module it was opened from (`useHere`, SpaceSwitcher.tsx). A module shows when one of its entries is the
+  person's (unchanged rule).
+- A console page that is one module's names its section (`section` on its registration, `settingsConsole.ts`):
+  Taxes, Bank details, Payment methods, Extra charges, Commission, Petty cash rules -> Accounts; Rates, Rate plans,
+  Meal plans, Room discounts, Holidays, Channel manager, Rival prices -> Revenue; Front desk rules, Times and rules,
+  Reservation types, ID types, VIP levels, Booking sources, Market segments, Online check-in setup -> Front office;
+  Ready reasons -> Housekeeping. Addresses unchanged (/settings/...). Settings keeps Property, Rooms, Messages,
+  People and security, Modules and connections, and Pickup and drop (asked).
+- Entries moved section in their own nav.ts: Guests -> Sales and guests; Form III -> Guests in house; Revenue
+  outlook -> Revenue; Restaurant setup -> its Setup; the old Rates, Channel manager and Booking sources entries
+  (for roles without the console) -> their module's Setup; Monthly occupancy -> the Front office's Reports;
+  Equipment report -> Housekeeping's.
+- The switcher is always one button naming the module, the list on a click (eleven names never fit in a row);
+  on a phone it is cut to 120px and the menu and search buttons keep 44px (TopBar.tsx). Settings' "Find a
+  setting" stays; the Reports place's "Find a report" went with the place (All reports has its own search).
+- Three names made unique inside one module: "Bar stock report" (the report; the sheet stays "Bar stock"),
+  "Petty cash rules" (the console page; the report stays "Petty cash"), "Online check-in setup" (the switch page;
+  the desk's screen stays "Online check-in"). Each page's heading says the same.
+- Manual: A0.3, A0.4 (rewritten as the modules), A0.5-A0.7 words; A17.1 (Settings' groups and each module's
+  Setup); "where to find it" lines in A2-A5, A8-A11, A14-A16, A17; rebuilt.
+
+**Decided under D27-396**
+- CRS bookings stays in the Front office's Bookings: the map names it under Revenue AND says "Bookings (all of
+  today's)", and reception works from it; moving it gives reception a Revenue module for one screen. Asked.
+- Laundry's Price list stays beside Dockets (Housekeeping › Laundry), not in Setup: Setup would need an item-level
+  switch, which mayReach also reads, and that would refuse the address at a hotel with laundry off.
+- Restaurant reports stay listed where the restaurant is off (they were, in Reports); its Setup goes with its till.
+- Banquet and Spa no longer start folded (each is its module's one section); Laundry still does.
+- No module list inside the phone's drawer: the module button stays in the phone's top bar (one list, 9 Dec).
+
+**Proved**
+- `npx tsc -b --force` exit 0. Full web run: 2026 passed, 3 failed (accounting, guest-messaging, manual tests
+  naming the old places); those fixed, the shell, reports, accounting, guest-messaging and manual files 264/264.
+  No API or database file touched, so no API or db run.
+- Guards refusing: Settings' menu taking a module's page back (the `page.section` skip removed) -> 2 navigation
+  tests failed; All reports dropping the module it came from (`useHere`) -> the sidebar test failed; restored, 36/36.
+- Opened on my servers (r40mod, 8901/5301): the owner's eleven-name list (Banquet and Spa absent, off at 5EL),
+  Accounts, All reports kept on Accounts, Revenue on /settings/rates/rates, Settings, every module's menu; reception
+  (Front office, Housekeeping, Accounts, Sales and guests); the chef (no switcher, Restaurant only); phone 375x812
+  for the owner and reception: the button cut to 120px, no header overflow, the drawer the module's menu.
+
+**Left open**
+- Pickup and drop is not on the map: left in Settings › Money. Recommend Accounts' Setup (it prices a charge).
+- Reception now has Front office, Housekeeping (Wake-up calls, Dockets), Accounts (Cashiering) and Sales and guests
+  (Guests), as the map places them; the plan hoped for "Front office, maybe Accounts". Owner to confirm.
+- Settings › Modules still groups its switches under "Back office" (moduleList.ts), not by module.
+- Pictures to retake: A0-4, A0-6, A0-7, A0-10, A0-11, A0-8, A11-01, A17-01, A17-50.
+
 ## 2026-12-08 (evening) · Sign in with the email or the user ID; Sign in with Google; the Bill-to-company plan
 
 **Asked for:** the owner could not sign in as SHALINI with her email after resetting her password: "when they

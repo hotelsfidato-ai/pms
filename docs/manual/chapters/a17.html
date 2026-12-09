@@ -8,7 +8,7 @@
 
   <!-- A17.1 -->
   <h2 id="a17-1"><span class="n">A17.1</span>The Settings space and its menu</h2>
-  <p>Settings is a space of its own (A0.4). Click <span class="ui">Settings</span> in the switcher at the top, or <span class="ui">Settings</span> in your account menu (your name, top right). Every page has the same shape: the pages are listed in the dark menu down the left edge, in nine groups under <span class="ui">Back to front office</span>, and the page fills the rest, with its title on the left and its buttons on the right. The page open is marked in the menu. Type in <span class="ui">Find a setting</span> at the top of the menu to keep only the pages whose name, or a word about them, matches (<span class="msg">GSTIN</span> keeps Profile); <span class="msg">“No setting called that.”</span> when nothing does. A group is drawn only when it holds something you may open, and a page shows only what can be changed there.</p>
+  <p>Settings is a space of its own (A0.4). Click <span class="ui">Settings</span> in the switcher at the top, or <span class="ui">Settings</span> in your account menu (your name, top right). Every page has the same shape: the pages are listed in the dark menu down the left edge, in groups under <span class="ui">Back to front office</span>, and the page fills the rest, with its title on the left and its buttons on the right. The page open is marked in the menu. Type in <span class="ui">Find a setting</span> at the top of the menu to keep only the pages whose name, or a word about them, matches (<span class="msg">GSTIN</span> keeps Profile); <span class="msg">“No setting called that.”</span> when nothing does. A group is drawn only when it holds something you may open, and a page shows only what can be changed there.</p>
   <p>On a phone, <span class="ui">Settings</span> opens the list as a page of its own. Tap a page to open it full width; <span class="ui">All settings</span> at its top takes you back to the list.</p>
 
   <figure class="shot" id="fig-A17-01">
@@ -26,15 +26,23 @@
   <table>
     <thead><tr><th style="width:20%">Group</th><th>Pages</th><th style="width:12%">Section</th></tr></thead>
     <tbody>
-      <tr><td>Property</td><td><span class="ui">Profile</span>, <span class="ui">Set up this hotel</span>, <span class="ui">Backfill data</span>, <span class="ui">Bring in old data</span>, <span class="ui">Import data</span>, <span class="ui">Logo and photos</span>, <span class="ui">Highlights</span>, <span class="ui">Amenities</span>, <span class="ui">Cancellation terms</span> (A2), <span class="ui">Group</span>, <span class="ui">Policies</span>, <span class="ui">Online check-in</span>, <span class="ui">Documents</span></td><td>A17.2 to A17.4</td></tr>
+      <tr><td>Property</td><td><span class="ui">Profile</span>, <span class="ui">Set up this hotel</span>, <span class="ui">Backfill data</span>, <span class="ui">Bring in old data</span>, <span class="ui">Import data</span>, <span class="ui">Logo and photos</span>, <span class="ui">Highlights</span>, <span class="ui">Amenities</span>, <span class="ui">Cancellation terms</span> (A2), <span class="ui">Group</span>, <span class="ui">Policies</span>, <span class="ui">Documents</span></td><td>A17.2 to A17.4</td></tr>
       <tr><td>Rooms</td><td><span class="ui">Room types</span></td><td>A17.5</td></tr>
-      <tr><td>Rates and tax</td><td><span class="ui">Rates</span> (A15), <span class="ui">Rate plans</span>, <span class="ui">Meal plans</span>, <span class="ui">Taxes</span></td><td>A17.6, A17.7</td></tr>
-      <tr><td>Money</td><td><span class="ui">Bank details</span>, <span class="ui">Payment methods</span>, <span class="ui">Extra charges</span>, <span class="ui">Room discounts</span>, <span class="ui">Commission</span>, <span class="ui">Pickup and drop</span>, <span class="ui">Petty cash</span></td><td>A17.8, A17.9</td></tr>
-      <tr><td>Lists</td><td><span class="ui">Booking sources</span> (A2), <span class="ui">Market segments</span>, <span class="ui">Reservation types</span>, <span class="ui">Ready reasons</span>, <span class="ui">Holidays</span>, <span class="ui">ID types</span>, <span class="ui">VIP levels</span></td><td>A17.10</td></tr>
-      <tr><td>Front desk</td><td><span class="ui">Times and rules</span>, <span class="ui">Front desk rules</span></td><td>A17.11</td></tr>
+      <tr><td>Money</td><td><span class="ui">Pickup and drop</span></td><td>A17.9</td></tr>
       <tr><td>Messages</td><td><span class="ui">Guest messages on/off</span>, <span class="ui">Daily report emails</span>, <span class="ui">Scheduled reports</span></td><td>A17.12</td></tr>
       <tr><td>People and security</td><td><span class="ui">People</span> (A16), <span class="ui">Roles and permissions</span>, <span class="ui">Audit log</span>, <span class="ui">Activity</span>, <span class="ui">Sign-ins and devices</span>, <span class="ui">Signing in</span></td><td>A17.13</td></tr>
-      <tr><td>Modules and connections</td><td><span class="ui">Modules</span>, <span class="ui">Channel manager</span> (A15), <span class="ui">CRS connection</span>, <span class="ui">Rival prices</span>, <span class="ui">Integrations</span> (A12), <span class="ui">Connection health</span>, <span class="ui">System health</span></td><td>A17.14</td></tr>
+      <tr><td>Modules and connections</td><td><span class="ui">Modules</span>, <span class="ui">CRS connection</span>, <span class="ui">Integrations</span> (A12), <span class="ui">Connection health</span>, <span class="ui">System health</span></td><td>A17.14</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>A module's own setup is in that module</b> since 9 December (A0.4), under its <span class="ui">Setup</span>, and opens there with that module's menu. The pages and their addresses (<code>/settings/...</code>) are as below; only where they are listed moved.</p>
+  <table>
+    <thead><tr><th style="width:20%">Module's Setup</th><th>Pages</th><th style="width:12%">Section</th></tr></thead>
+    <tbody>
+      <tr><td>Front office</td><td><span class="ui">Online check-in setup</span>, <span class="ui">Booking sources</span> (A2), <span class="ui">Market segments</span>, <span class="ui">Reservation types</span>, <span class="ui">ID types</span>, <span class="ui">VIP levels</span>, <span class="ui">Times and rules</span>, <span class="ui">Front desk rules</span></td><td>A17.4, A17.10, A17.11</td></tr>
+      <tr><td>Housekeeping</td><td><span class="ui">Ready reasons</span></td><td>A17.10</td></tr>
+      <tr><td>Revenue</td><td><span class="ui">Rates</span> (A15), <span class="ui">Rate plans</span>, <span class="ui">Meal plans</span>, <span class="ui">Room discounts</span>, <span class="ui">Holidays</span>, <span class="ui">Channel manager</span> (A15), <span class="ui">Rival prices</span></td><td>A17.6, A17.9, A17.10, A17.14</td></tr>
+      <tr><td>Accounts</td><td><span class="ui">Taxes</span>, <span class="ui">Bank details</span>, <span class="ui">Payment methods</span>, <span class="ui">Extra charges</span>, <span class="ui">Commission</span>, <span class="ui">Petty cash rules</span></td><td>A17.7 to A17.9</td></tr>
     </tbody>
   </table>
 
@@ -43,7 +51,7 @@
     <li><b>The owner and an Admin</b> see every page.</li>
     <li><b>The GM</b> sees the same, except <span class="ui">Bring in old data</span>, <span class="ui">Roles and permissions</span>, <span class="ui">Sign-ins and devices</span>, <span class="ui">Modules</span>, <span class="ui">CRS connection</span>, <span class="ui">Integrations</span> and <span class="ui">System health</span> (Figure A17-50).</li>
     <li>Nobody else has the Settings console. The screens that moved into it keep their old addresses for whoever may open them and has no Settings: the Hotel Manager opens <span class="ui">People</span> and <span class="ui">Rates</span> from the Settings place's own menu, as before. An old link or bookmark to one of them opens the Settings page for the owner, an Admin and the GM.</li>
-    <li><span class="ui">Guest messages</span>, <span class="ui">Online check-in</span> and <span class="ui">CRS bookings</span> are the Front office's (A10, A2), and <span class="ui">Reviews</span> the Back office's: they are the day's work, not the hotel's setup, so they are no longer in this list.</li>
+    <li><span class="ui">Guest messages</span>, <span class="ui">Online check-in</span> and <span class="ui">CRS bookings</span> are the Front office's (A10, A2), and <span class="ui">Reviews</span> Sales and guests': they are the day's work, not the hotel's setup, so they are no longer in this list.</li>
   </ul>
 
   <figure class="shot" id="fig-A17-50">
@@ -571,8 +579,8 @@
     <p>The group's office details on every voucher's footer, the bank details and the house policies per hotel: <span class="d">D27-215</span>. One Policies page; the child ages as words only, for now: <span class="d">D27-257</span>.</p>
   </div>
 
-  <h3>Online check-in</h3>
-  <p><span class="ui">Online check-in</span>, in the Property group before <span class="ui">Documents</span>, is one switch for the hotel chosen in the top bar (the owner, an Admin and the GM). <b>It is off unless it is switched on</b> (the owner, 2 December): only the hotels chosen offer it. On, the voucher prints the guest's check-in link and QR code, and the desk has <span class="ui">The guest's page link</span> and <span class="ui">Send check-in link</span> (A2.4, A10.7). Off, none of it shows, and a guest who opens an older link reads <span class="msg">“This hotel does not offer online check-in. The desk takes your details when you arrive.”</span>; the rest of their page (the bill, requests, dining) stays. The same switch is the <span class="ui">Online check-in</span> row of Messages, <span class="ui">Guest messages on/off</span> (A17.12).</p>
+  <h3>Online check-in setup</h3>
+  <p><span class="ui">Online check-in setup</span>, in the Front office's Setup (its address <code>/settings/property/online-checkin</code>), is one switch for the hotel chosen in the top bar (the owner, an Admin and the GM). <b>It is off unless it is switched on</b> (the owner, 2 December): only the hotels chosen offer it. On, the voucher prints the guest's check-in link and QR code, and the desk has <span class="ui">The guest's page link</span> and <span class="ui">Send check-in link</span> (A2.4, A10.7). Off, none of it shows, and a guest who opens an older link reads <span class="msg">“This hotel does not offer online check-in. The desk takes your details when you arrive.”</span>; the rest of their page (the bill, requests, dining) stays. The same switch is the <span class="ui">Online check-in</span> row of Messages, <span class="ui">Guest messages on/off</span> (A17.12).</p>
 
   <h3>Documents</h3>
   <p><span class="ui">Documents</span>, last in the Property group, shows what the hotel prints and sends, one tab each: <span class="ui">Tax invoice</span>, <span class="ui">Proforma bill</span>, <span class="ui">Registration card</span>, <span class="ui">Booking voucher</span> and <span class="ui">Restaurant bill</span>. Each tab says when the document is printed, links to where that is set, and shows a sample: the real document with this hotel's name and address and a made-up guest, <span class="msg">“SAMPLE · NOT VALID”</span> across it and no GSTIN. Nothing on the page is saved or sent.</p>
@@ -704,7 +712,7 @@
 
   <!-- A17.6 -->
   <h2 id="a17-6"><span class="n">A17.6</span>Rate plans and meal plans</h2>
-  <p>Prices are set on <span class="ui">Rates</span>, the first page of Rates and tax (A15). Rate plans and meal plans set how those prices are offered; they never hold a second price.</p>
+  <p>Prices are set on <span class="ui">Rates</span>, the first page of Revenue's Setup (A15). Rate plans and meal plans set how those prices are offered; they never hold a second price.</p>
 
   <figure class="shot" id="fig-A17-15">
     <img src="img/A17-15.png" alt="Rate plans: the Master, Derived and Independent key, two plans with their switches, Independent, a price and Edit">
@@ -958,7 +966,7 @@
 
   <p>On all these lists: the switch turns one On or Off at once, the pencil edits it, and the bin shows only for one never used.</p>
 
-  <h3>Petty cash</h3>
+  <h3>Petty cash rules</h3>
   <p>One switch: <span class="ui">A photo of the bill is required for an expense</span>. <b>Off</b> to start - an expense is saved without its photo, which can be added later. <b>On</b>: <span class="ui">Cashiering</span> (A4.10) and <span class="ui">Close restaurant day</span> (A8.9) will not save an expense until its <span class="ui">Photo of the bill</span> is added - <span class="ui">Record</span> stays grey, and the server refuses one sent without it. It saves as you tap it, for this hotel only. The <span class="ui">Petty cash</span> report counts the expenses with no photo at its top (A11.6). A Cash in is never asked for one.</p>
 
   <div class="box why">
@@ -1068,7 +1076,7 @@
     <ol class="callouts">
       <li>Rooms ready from</li>
       <li>Check-out by</li>
-      <li>The fees are set on Settings › Money › Extra charges (A17.9)</li>
+      <li>The fees are set on Accounts › Setup › Extra charges (A17.9)</li>
     </ol>
   </figure>
   <p>A guest arriving before the first time, or leaving after the second, needs a reason. The charge reaches their folio unless the owner, the GM or a group administrator waives it, and the reason is kept either way. A late departure counts only on or after the departure date, and is recorded once (A1.6).</p>
@@ -1316,7 +1324,7 @@
     </li>
     <li>Off means gone from every menu, and the server refuses its screens: not just a hidden menu entry. A screen opened by its address says <span class="msg">“This hotel does not use Minibar. Switch it on in Settings → Modules.”</span> (with that module's name). Point of sale off also stops an outside till posting bills to this property.</li>
     <li><span class="ui">Minibar</span>, <span class="ui">Wake-up calls</span>, <span class="ui">Lost property</span>, <span class="ui">Guest requests</span>, <span class="ui">Work orders</span> and <span class="ui">Checklists</span> were given their switches on 2 December: each is on at a hotel that had ever used it, and off at one that never had; a hotel added since starts with all six off. Minibar off also takes the Minibar button off the Housekeeping board's room card; Checklists off lets rooms be marked clean and inspected by a tap again; Wake-up calls off takes the wake-up section off the guest's own page.</li>
-    <li><span class="ui">Online check-in</span> is the same switch as Settings, Messages, <span class="ui">Online check-in</span> (A10): off unless switched on. The owner, an Admin or the GM may change it there.</li>
+    <li><span class="ui">Online check-in</span> is the same switch as the Front office's Setup, <span class="ui">Online check-in setup</span> (A10): off unless switched on. The owner, an Admin or the GM may change it there.</li>
     <li><span class="ui">Reception can use the POS</span> off hides the point of sale from Reception only; every other role is unaffected.</li>
     <li><span class="ui">Bar stock</span> is on at every property open before release 14 until it is turned off; a property added since starts with it off (<span class="d">D27-369</span>). Off, the Bar stock screen, Inventory's Bar tab, the bar bills, the Bar stock report and the FLR registers go and the server refuses them, KOTs take nothing off the bar's stock, and the night audit does not wait for a bar count. Bar KOTs still print at the bar (A9.11).</li>
     <li><span class="ui">Feedback survey</span> is off at every property until it is turned on. On, the guest's own page asks a short survey after check-out, once a stay, and a review request carries the link (A5.11); the answers are on Guest feedback (A10.12).</li>
@@ -1381,8 +1389,8 @@
       <tr><td>Change the voucher's policies</td><td>Property › Policies, House policies, Edit</td><td>A17.4</td></tr>
       <tr><td>Offer online check-in at this hotel</td><td>Property › Online check-in: switch it on</td><td>A17.4</td></tr>
       <tr><td>Add a room type or a room</td><td>Rooms › Room types</td><td>A17.5</td></tr>
-      <tr><td>Stop selling a plan</td><td>Rates and tax › Rate plans: its switch</td><td>A17.6</td></tr>
-      <tr><td>Set a GST rate</td><td>Rates and tax › Taxes, Edit or Set it</td><td>A17.7</td></tr>
+      <tr><td>Stop selling a plan</td><td>Revenue › Setup › Rate plans: its switch</td><td>A17.6</td></tr>
+      <tr><td>Set a GST rate</td><td>Accounts › Setup › Taxes, Edit or Set it</td><td>A17.7</td></tr>
       <tr><td>Add a way of paying</td><td>Money › Payment methods, Add a method</td><td>A17.8</td></tr>
       <tr><td>Add something a booking may charge</td><td>Money › Extra charges, Add a charge</td><td>A17.9</td></tr>
       <tr><td>Give a bigger discount than 10%</td><td>Money › Discounts: a named one</td><td>A17.9</td></tr>

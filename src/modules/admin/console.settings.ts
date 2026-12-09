@@ -30,13 +30,13 @@ export const settingsPages: SettingsPage[] = [
   { group: "property", slug: "group", label: "Group", icon: Network, order: 50, standIn: true,
     keywords: ["group name", "group logo"], load: page("GroupSettings") },
 
-  { group: "rates", slug: "taxes", label: "Taxes", icon: Percent, order: 20, standIn: true,
+  { group: "rates", slug: "taxes", section: "accounts-setup", label: "Taxes", icon: Percent, order: 20, standIn: true,
     keywords: ["GST", "VAT", "tax", "tax rules", "rates and taxes"], load: page("TaxesSettings") },
 
-  { group: "money", slug: "bank", label: "Bank details", icon: Landmark, order: 10, standIn: true,
+  { group: "money", slug: "bank", section: "accounts-setup", label: "Bank details", icon: Landmark, order: 10, standIn: true,
     keywords: ["bank", "IFSC", "UPI", "account number"], load: page("BankSettings") },
 
-  { group: "front-desk", slug: "times-and-rules", label: "Times and rules", icon: ConciergeBell, order: 10,
+  { group: "front-desk", slug: "times-and-rules", section: "front-setup", label: "Times and rules", icon: ConciergeBell, order: 10,
     standIn: true,
     keywords: ["check-in time", "check-out time", "front desk hours", "front desk rules", "overbooking",
                "advance", "way of paying", "weekend"],
