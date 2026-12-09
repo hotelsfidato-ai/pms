@@ -23,12 +23,11 @@ import { Input, Page, PageHeader, Skeleton } from "@/components/ui";
    WHO: the route asks `setting` (owner, Admin, GM), and each page its own
    rule, through the menu's own answer (mayReach). The server asks again.
 
-   ONE SHAPE FOR EVERY PAGE (R30, eZee's Configuration): the section list on
-   the left - the groups, a search at its top, the open page marked - and
-   the page on the right, each scrolling by itself. The list is the Settings
-   place's own menu (sidebarFor), so it shows exactly what this person may
-   open. On a phone /settings is the list, and a page opens full width under
-   a way back to it.
+   ONE SHAPE FOR EVERY PAGE (R30; the owner, 9 December: "inside the side
+   menu"): on a computer the pages are listed in the side menu itself (the
+   Settings place's sidebarFor, Find a setting at its top, the open page
+   marked) and the page fills the rest. On a phone /settings is this list,
+   and a page opens full width under a way back to it.
    ══════════════════════════════════════════════════════════════════ */
 
 /* Settings' tabs before the console - the five of 1 October and the eight
@@ -96,7 +95,6 @@ export default function SettingsConsole() {
   const Component = componentOf(page);
   return (
     <div className="md:flex md:h-full">
-      <SettingsList className="max-md:hidden md:w-[17rem] md:shrink-0 md:overflow-y-auto scrollbar-quiet md:border-r md:border-grey-200 md:bg-white md:px-3 md:py-5" />
       {/* Keyed by the page, so another page starts at its top. */}
       <div key={addressOf(page)} className="flex-1 min-w-0 md:overflow-y-auto scrollbar-quiet">
         <Link to="/settings" className="md:hidden flex items-center gap-1.5 px-5 pt-4 text-sm font-medium text-grey-600">

@@ -123,13 +123,14 @@ export function Sidebar({ onNavigate, desktop = false }: { onNavigate?: () => vo
   const spaces = spacesFor(role, hotelId, modules.data);
   const here = spaceOf(location.pathname);
   const space = spaces.includes(here) ? here : spaces[0]!;
-  /* The Reports place's own search over its reports' names (2 December). */
-  const [find, setFind] = useState("");
-  const q = space === "reports" ? find.trim().toLowerCase() : "";
-  /* In the Settings console the console draws its own section list (R30):
-     the rail keeps only the way back. */
+  /* In the Settings console its pages are this menu's (the owner, 9 December:
+     "this needs to be inside the side menu"), with Find a setting at its top. */
   const inConsole = space === "settings" && location.pathname.startsWith("/settings");
-  const sections = (inConsole ? [] : sidebarFor(role, hotelId, modules.data, space))
+  /* The Reports place's own search over its reports' names (2 December), and Settings'. */
+  const searchable = space === "reports" || inConsole;
+  const [find, setFind] = useState("");
+  const q = searchable ? find.trim().toLowerCase() : "";
+  const sections = sidebarFor(role, hotelId, modules.data, space)
     .map((s) => q ? { ...s, items: s.items.filter((i) =>
       [i.label, ...(i.keywords ?? [])].some((w) => w.toLowerCase().includes(q))) } : s)
     .filter((s) => s.items.length > 0);
@@ -241,14 +242,14 @@ export function Sidebar({ onNavigate, desktop = false }: { onNavigate?: () => vo
           belong to this scroll box. Without it they hung from <body> at their
           place in the long console menu and made the WINDOW 2,108px tall. */}
       <nav ref={navRef} className="relative flex-1 min-h-0 overflow-y-auto scrollbar-quiet py-3 px-2.5">
-        {space === "reports" && !collapsed && (
+        {searchable && !collapsed && (
           <input type="search" value={find} onChange={(e) => setFind(e.currentTarget.value)}
-            placeholder="Find a report" aria-label="Find a report"
+            placeholder={inConsole ? "Find a setting" : "Find a report"} aria-label={inConsole ? "Find a setting" : "Find a report"}
             className={cn("w-full h-9 mb-4 px-2.5 rounded-md bg-white/8 text-base text-white",
               "placeholder:text-on-navy-faint outline-none focus-visible:ring-1 focus-visible:ring-white/40", FADE)} />
         )}
         {q && sections.length === 0 && (
-          <p className={cn("px-2.5 text-sm text-on-navy-faint", FADE)}>No report called that.</p>
+          <p className={cn("px-2.5 text-sm text-on-navy-faint", FADE)}>{inConsole ? "No setting called that." : "No report called that."}</p>
         )}
         {space === "settings" && (
           <ul className="mb-4">

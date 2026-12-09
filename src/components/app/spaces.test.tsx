@@ -212,23 +212,25 @@ describe("the addresses", () => {
     expect(window.location.pathname).toBe("/people");
   });
 
-  it("draws every console page in one shape: the section list, its search, the open page marked", async () => {
+  it("lists every console page in the side menu itself: its groups, Find a setting, the open page marked", async () => {
     as("group-admin");
     go("/settings/rates/taxes");
     render(<App />);
-    const list = await screen.findByRole("navigation", { name: "Settings pages" }, { timeout: 10000 });
-    expect(within(list).getByRole("link", { name: "Taxes" }).getAttribute("aria-current")).toBe("page");
-    expect(within(list).getAllByRole("heading", { level: 2 }).map((h) => h.textContent))
-      .toEqual(expect.arrayContaining(["Property", "Rates and tax", "Modules and connections"]));
-    const find = within(list).getByRole("searchbox", { name: "Find a setting" });
-    fireEvent.change(find, { target: { value: "GSTIN" } });
-    expect(within(list).getAllByRole("link").map((a) => a.textContent)).toContain("Profile");
-    expect(within(list).queryByRole("link", { name: "Taxes" })).toBeNull();
-    fireEvent.change(find, { target: { value: "nothing like this" } });
-    expect(within(list).getByText("No setting called that.")).toBeTruthy();
-    /* The rail keeps only the way back: the list is the console's. */
+    await screen.findByRole("heading", { level: 1, name: "Taxes" }, { timeout: 10000 });
+    /* The owner, 9 December: the list is inside the side menu, not a second one beside it. */
+    expect(screen.queryByRole("navigation", { name: "Settings pages" })).toBeNull();
     const rail = screen.getAllByRole("complementary")[0]!;
-    expect(within(rail).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/"]);
+    const taxes = within(rail).getAllByRole("link").find((a) => a.getAttribute("href") === "/settings/rates/taxes")!;
+    expect(taxes.getAttribute("aria-current")).toBe("page");
+    expect(rail.textContent).toContain("Back to front office");
+    expect(rail.textContent).toContain("Modules and connections");
+    const find = within(rail).getByRole("searchbox", { name: "Find a setting" });
+    fireEvent.change(find, { target: { value: "GSTIN" } });
+    const hrefs = () => within(rail).getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(hrefs()).toContain("/settings/property/profile");
+    expect(hrefs()).not.toContain("/settings/rates/taxes");
+    fireEvent.change(find, { target: { value: "nothing like this" } });
+    expect(within(rail).getByText("No setting called that.")).toBeTruthy();
   });
 
   it("on a phone, /settings is the list, and a page opens under a way back to it", async () => {
