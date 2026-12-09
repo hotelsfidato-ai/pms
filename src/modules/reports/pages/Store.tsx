@@ -41,7 +41,7 @@ export const EquipmentReportPage = asOn("equipment", "Equipment report", "the eq
 /* Over any days (the owner, 16 November: "date wise bar stock report"): it
    opens on the business date alone, as before; widen From and To for more. */
 export const BarStockPage = () => (
-  <WindowReport report="bar-stock" title="Bar stock" what="the bar stock report" start={BUSINESS_DATE} />
+  <WindowReport report="bar-stock" title="Bar stock report" what="the bar stock report" start={BUSINESS_DATE} />
 );
 
 /* The excise registers (D27-361): FLR-1A/2A/3A for the business day, FLR-3

@@ -1,19 +1,17 @@
-import { useLocation } from "react-router";
 import { Menu, Plus, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/lib/ui";
 import { NotificationBell } from "./NotificationBell";
 import { AccountMenu } from "./AccountMenu";
 import { BusinessDateBehind } from "./BusinessDateBehind";
-import { SpaceSwitcher } from "./SpaceSwitcher";
-import { spaceOf } from "./navigation";
+import { SpaceSwitcher, useHere } from "./SpaceSwitcher";
 import { useNewBooking, useNewBookingKey } from "./newBooking";
 import { Button } from "@/components/ui";
 import { SetupBar } from "@/modules/admin";
 
 /* ══════════════════════════════════════════════════════════════════
    TOP BAR
-   Find a screen, the five places, + New booking on the Front office
+   Find a screen, the modules, + New booking on the Front office
    (the owner's plan of 2 December, as eZee keeps "+ Add reservation"
    on every screen), notifications, the account. Other create actions
    belong to the page header, beside that screen's other actions.
@@ -27,9 +25,9 @@ const SHORTCUT =
 export function TopBar() {
   const setCommandOpen = useUi((s) => s.setCommandOpen);
   const setMobileNavOpen = useUi((s) => s.setMobileNavOpen);
-  const { pathname } = useLocation();
   const newBooking = useNewBooking();
-  const front = spaceOf(pathname) === "front";
+  /* All reports keeps the module it was opened from (useHere). */
+  const front = useHere() === "front";
   /* N opens it on every Front office screen (2 December). */
   useNewBookingKey(front ? newBooking : null);
 
@@ -43,7 +41,7 @@ export function TopBar() {
            the application, on the one control every phone user reaches
            for first. The negative margin keeps it optically aligned with
            the page content despite the larger hit area. */
-        className="lg:hidden size-11 -ml-2.5 grid place-items-center rounded-md text-grey-500 hover:bg-grey-100 hover:text-ink-900 transition-colors duration-150"
+        className="lg:hidden size-11 shrink-0 -ml-2.5 grid place-items-center rounded-md text-grey-500 hover:bg-grey-100 hover:text-ink-900 transition-colors duration-150"
         aria-label="Open navigation"
       >
         <Menu className="size-5" />
@@ -60,7 +58,7 @@ export function TopBar() {
         className={cn(
           /* 44 where a finger uses it, 36 on the desktop console where a
              mouse does and the header should stay compact. */
-          "flex items-center gap-2.5 h-11 lg:h-9 px-3 rounded-md min-w-0",
+          "flex items-center gap-2.5 h-11 lg:h-9 px-3 rounded-md min-w-0 shrink-0 xl:shrink",
           "xl:border xl:border-grey-300 bg-white text-grey-500",
           "hover:border-grey-400 transition-colors duration-150",
           /* A box from 1280px; an icon below, where the five places and New
@@ -75,7 +73,7 @@ export function TopBar() {
         </kbd>
       </button>
 
-      <div className="flex items-center gap-1.5 ml-auto">
+      <div className="flex items-center gap-1.5 ml-auto min-w-0">
         {/* THE AI BUTTON IS GONE. It was labelled "Open AI assistant" and
             called setMobileNavOpen — its own comment said the panel had
             been dropped — so it opened the navigation drawer instead. A

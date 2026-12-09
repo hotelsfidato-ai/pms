@@ -6,7 +6,7 @@ import type { SettingsPage } from "@/components/app/settingsConsole";
    here; the others (the Revenue Manager, the Accountant) keep
    /h/:code/booking-sources (`replaces`, routes.tsx). */
 export const settingsPages: SettingsPage[] = [
-  { group: "lists", slug: "booking-sources", label: "Booking sources", icon: Plug, order: 10,
+  { group: "lists", slug: "booking-sources", section: "front-setup", label: "Booking sources", icon: Plug, order: 10,
     resource: "commission", replaces: "/h/:code/booking-sources",
     keywords: ["channel", "ota", "commission", "source"],
     load: () => import("./pages/BookingSources") },

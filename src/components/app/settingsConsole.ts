@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { Resource, Role } from "@/lib/permissions";
+import type { SectionKey } from "./navigation";
 
 /* ══════════════════════════════════════════════════════════════════
    THE SETTINGS CONSOLE'S PAGES — the registration contract (D27-249,
@@ -75,6 +76,9 @@ export type SettingsPage = {
   keywords?: string[];
   /** Phase 1's placeholder: yields to a page registered at its address. */
   standIn?: true;
+  /** The module section that lists it, e.g. "revenue-setup" (the owner's
+      modules, 9 December): absent, Settings' own group. The address stays. */
+  section?: SectionKey;
   /** A screen moved in (R30): its old address, e.g. "/h/:code/rates". Its
       old menu entry leaves the menu and Find a screen for whoever may open
       this page, and stays for a role that may not (the Hotel Manager's

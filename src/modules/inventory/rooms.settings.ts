@@ -12,7 +12,7 @@ export const settingsPages: SettingsPage[] = [
   /* R30: Rates and Cancellation terms moved in. Everyone who reads prices
      opens them; whoever has no Settings keeps the old addresses
      (`replaces`, routes.tsx). */
-  { group: "rates", slug: "rates", label: "Rates", icon: IndianRupee, order: 10, resource: "rate",
+  { group: "rates", slug: "rates", section: "revenue-setup", label: "Rates", icon: IndianRupee, order: 10, resource: "rate",
     replaces: "/h/:code/rates",
     keywords: ["price", "tariff", "pricing", "rate calendar", "base price", "add-ons", "stop sell", "restrictions"],
     load: () => import("./pages/Rates") },
@@ -21,10 +21,10 @@ export const settingsPages: SettingsPage[] = [
     keywords: ["cancellation", "no-show", "refund", "cancellation policy"],
     load: () => import("./pages/CancellationTerms") },
   /* D27-251: the rate plans as a tree over the one pricing. */
-  { group: "rates", slug: "plans", label: "Rate plans", icon: Network, order: 15, resource: "rate",
+  { group: "rates", slug: "plans", section: "revenue-setup", label: "Rate plans", icon: Network, order: 15, resource: "rate",
     keywords: ["master", "derived", "independent", "rate plan", "meal plan", "channels", "sources"],
     load: () => import("./pages/RatePlans") },
-  { group: "rates", slug: "meal-plans", label: "Meal plans", icon: UtensilsCrossed, order: 18, resource: "rate",
+  { group: "rates", slug: "meal-plans", section: "revenue-setup", label: "Meal plans", icon: UtensilsCrossed, order: 18, resource: "rate",
     keywords: ["breakfast", "dinner", "CP", "MAP", "AP", "AI", "meals by day"],
     load: () => import("./pages/MealPlans") },
 ];

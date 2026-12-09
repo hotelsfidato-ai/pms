@@ -165,7 +165,7 @@ describe("D27-243 - the nights ahead", () => {
 
 describe("D27-243 - All properties, for the owner", () => {
   it("is a menu entry under Across properties for the owner, not for a GM or the desk", () => {
-    const across = (role: Role) => sidebarFor(role, HOTEL, undefined, "back").find((s) => s.key === "across-properties")?.items.map((i) => i.label) ?? [];
+    const across = (role: Role) => sidebarFor(role, HOTEL, undefined, "group").find((s) => s.key === "across-properties")?.items.map((i) => i.label) ?? [];
     expect(across("owner")).toContain("All properties");
     expect(across("gm")).not.toContain("All properties");
     expect(flatNavigationFor("front_desk", HOTEL).map((i) => i.label)).not.toContain("All properties");

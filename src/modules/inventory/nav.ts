@@ -13,7 +13,7 @@ export const nav: ServiceNavEntry[] = [
      calendar and Rate performance. Everyone with `rate: READ` sees it; the
      screen and the server let only RATE_SETTER_ROLES change a price. The
      old names stay as words Find a screen understands. */
-  { section: "inventory", order: 5,
+  { section: "revenue-setup", order: 5,
     label: "Rates", to: "/h/:code/rates", icon: IndianRupee, resource: "rate",
     keywords: ["price", "tariff", "pricing", "rate plans", "rate calendar",
                "rate performance", "base price", "add-ons", "breakfast",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   navigationFor, sidebarFor, flatNavigationFor, workingHomeFor, type NavItem,
-  declaredEntries, sectionKeys, mayReach, spaceOf, spacesFor, PLACES, hasFrontOffice, type Space,
+  declaredEntries, sectionKeys, mayReach, spaceOf, spacesFor, PLACES, type Space,
 } from "./navigation";
 import { ROLES, COMING_SOON_ROLES, can, type Role } from "@/lib/permissions";
 
@@ -129,7 +129,6 @@ describe("each person's menu", () => {
       /* 29 September (the owner's D27-174): what the CRS sold, and the
          notes the desk acts on when it changes there. */
       "CRS bookings",
-      "Guests",
       /* 30 September (the owner's D27-181): guests' in-stay requests;
          2 October (D27-241): lost property. */
       "Guest requests", "Lost property",
@@ -139,16 +138,16 @@ describe("each person's menu", () => {
       /* 24 September (the owner): where a guest's message to the desk
          waits (D23-14). */
       "Guest messages",
-      "Cashiering",
-      /* 2 October (the owner's D27-241). In Housekeeping, as the plan has it. */
-      "Wake-up calls",
     ];
-    /* Laundry's Dockets where the hotel has laundry on (D22-22): the Back
-       office's now, laundry being a Back office service (2 December). */
-    expect(menu("front_desk", { ...ALL_ON, reception_pos: false })).toEqual([...core, "Dockets"]);
-    /* Since D27-249 (Q6) the restaurant's are in the Restaurant place. */
+    /* The same screens, module by module (9 December): Wake-up calls and
+       laundry's Dockets (D22-22) are Housekeeping's, the drawer Accounts',
+       the guest list Sales and guests'. */
+    const others = ["Cashiering", "Guests"];
+    expect(menu("front_desk", { ...ALL_ON, reception_pos: false }))
+      .toEqual([...core, "Wake-up calls", "Dockets", ...others]);
+    /* Since D27-249 (Q6) the restaurant's are in the Restaurant and bar. */
     expect(menu("front_desk")).toEqual(
-      [...core, "Tables", "Till", "Bill history", "Terminal", "Close restaurant day", "Dockets"]);
+      [...core, "Wake-up calls", "Dockets", "Tables", "Till", "Bill history", "Terminal", "Close restaurant day", ...others]);
   });
 
   it("puts laundry in the working menus only where the hotel has it on (D22-22)", () => {
@@ -167,13 +166,13 @@ describe("each person's menu", () => {
     }
   });
 
-  it("splits Guests & CRM (21 September) into the desk's Guests and the Back office's CRM (2 December)", () => {
-    const guests = sidebarFor("gm", "5EL", ALL_ON).find((s) => s.label === "Guests");
+  it("puts the guests in house in the Front office and the guest list with the CRM in Sales and guests (9 December)", () => {
+    const guests = sidebarFor("gm", "5EL", ALL_ON).find((s) => s.label === "Guests in house");
     expect(guests?.items.map((i) => i.label)).toEqual(
-      ["Guests", "Guest requests", "Lost property", "Online check-in", "Guest messages"]);
-    const crm = sidebarFor("gm", "5EL", ALL_ON, "back").find((s) => s.label === "CRM");
+      ["Guest requests", "Lost property", "Online check-in", "Guest messages", "Form III"]);
+    const crm = sidebarFor("gm", "5EL", ALL_ON, "sales").find((s) => s.label === "Guests");
     expect(crm?.items.map((i) => i.label)).toEqual([
-      "Companies and agents", "Reviews",
+      "Guests", "Companies and agents", "Reviews",
       /* D27-383 item 10: what guests answered after check-out, for the GM. */
       "Guest feedback",
       /* The CRM's screens (D21-79): for the owner, an administrator and the GM only (D21-4). */
@@ -244,10 +243,10 @@ describe("each person's menu", () => {
     /* Rooms joined on 22 September (D22-19), laundry's Dockets where the
        hotel has it on (D22-22), and Purchasing once D22-11 let housekeeping
        see it (the owner, 24 September). */
-    /* Place by place since 2 December: the Front office, then the Back office. */
+    /* Module by module since 9 December: the Front office, Housekeeping, Stores. */
     expect(menu("housekeeping")).toEqual(
-      ["Notifications", "Rooms", "Guest requests", "Lost property", "Housekeeping", "Work orders",
-       "Store", "Equipment", "Purchasing", "Dockets"]);
+      ["Notifications", "Rooms", "Guest requests", "Lost property", "Housekeeping", "Work orders", "Dockets",
+       "Store", "Equipment", "Purchasing"]);
     expect(menu("stores")).toEqual(["Notifications", "Store", "Inventory", "Equipment", "Purchasing"]);
     for (const role of ["housekeeping", "stores", "chef", "kitchen_manager", "pos"] as Role[]) {
       expect(menu(role)).not.toContain("Dashboard");
@@ -270,19 +269,31 @@ describe("each person's menu", () => {
     expect(workingHomeFor("owner", "5EL")).toBeNull();
   });
 
-  it("lists every report in the Reports place, in groups, and none in the Front office (2 December)", () => {
-    const reports = sidebarFor("owner", "5EL", ALL_ON, "reports");
-    expect(reports.map((s) => s.label)).toEqual(
-      [undefined, "Front office", "Statistics", "Money", "Tax", "Restaurant", "Store and equipment"]);
-    expect(reports[0]!.items.map((i) => i.label)).toEqual(["All reports"]);
-    expect(reports.find((s) => s.label === "Tax")!.items.map((i) => i.label)).toEqual(
-      ["Lodging tax", "GST sales register", "GSTR-1", "Input tax credit", "GST on advances", "Form III register"]);
-    /* The Store's own page of its reports is not a second entry for them. */
-    expect(reports.flatMap((s) => s.items).map((i) => i.label)).not.toContain("Store reports");
-    expect(menu("owner")).toContain("Lodging tax");
-    expect(sidebarFor("owner", "5EL", ALL_ON).flatMap((s) => s.items).filter((i) => i.to.startsWith("/reports"))).toEqual([]);
-    /* Reception's working menu has no report: no Reports place, each a search away. */
-    expect(spacesFor("front_desk", "5EL", ALL_ON)).not.toContain("reports");
+  it("lists each report in its module's Reports, All reports at the head of each (9 December)", () => {
+    const reports = (place: Space) => sidebarFor("owner", "5EL", ALL_ON, place)
+      .filter((s) => s.key?.startsWith("reports-")).map((s) => [s.label, s.items.map((i) => i.label)]);
+    expect(reports("front")).toEqual([["Reports",
+      ["All reports", "Manager report", "Night audit report", "No show", "Day use", "Monthly occupancy"]]]);
+    expect(reports("housekeeping")).toEqual([["Reports", ["All reports", "Equipment report"]]]);
+    expect(reports("pos")).toEqual([["Reports", ["All reports", "Voids", "NC bills", "Item sales",
+      "Bar stock report", "FLR-1A/2A/3A register", "FLR-3 register"]]]);
+    expect(reports("revenue")).toEqual([["Reports", ["All reports", "Monthly statistics", "Yearly statistics"]]]);
+    expect(reports("accounts")).toEqual([
+      ["Reports", ["All reports", "City ledger", "Money owed by age", "Statement of account", "Commission owed",
+        "Guest ledger", "Cashier shift", "Petty cash", "Cash reconciliation", "Accounting export",
+        "Supplier dues report", "TDS on suppliers", "Supplier statement"]],
+      ["Tax reports", ["Lodging tax", "GST sales register", "GSTR-1", "Input tax credit", "GST on advances",
+        "Form III register"]]]);
+    expect(reports("stores")).toEqual([["Reports", ["All reports", "Closing stock", "Stock movement by day",
+      "Consumption", "Wastage and breakage", "Count differences", "Dead stock", "Days of cover", "Supplier spend"]]]);
+    /* Every report is in one module's Reports: none lost with the Reports place. */
+    const listed = PLACES.flatMap((place) => sidebarFor("owner", "5EL", ALL_ON, place)).flatMap((s) => s.items)
+      .map((i) => i.to);
+    for (const item of flatNavigationFor("owner", "5EL", ALL_ON).filter((i) => i.to.startsWith("/reports") && i.listed !== false)) {
+      expect(listed, item.label).toContain(item.to);
+    }
+    /* Reception's working menu has no report: each a search away. */
+    expect(menu("front_desk")).not.toContain("All reports");
     expect(searchable("front_desk")).toContain("Night audit report");
   });
 
@@ -355,7 +366,7 @@ describe("each person's menu", () => {
       const sections = spacesFor(role, "5EL", ALL_ON).flatMap((place) => sidebarFor(role, "5EL", ALL_ON, place));
       const labels = sections.map((s) => s.label);
       expect(labels, role).not.toContain("Coming soon");
-      expect(labels.indexOf("Sales and marketing"), role).toBe(labels.indexOf("CRM") + 1);
+      expect(labels.indexOf("Sales and marketing"), role).toBe(labels.lastIndexOf("Guests") + 1);
       const marked = Object.fromEntries(sections
         .map((s) => [s.label, s.items.filter((i) => i.notBuilt).map((i) => i.label)] as const)
         .filter(([, items]) => items.length > 0));
@@ -489,93 +500,128 @@ describe("Kitchen stock (D27-378)", () => {
 });
 
 /* ══════════════════════════════════════════════════════════════════
-   THE FIVE PLACES (the owner's plan of 2 December, § 3)
+   THE MODULES (the owner's map of 9 December, M-1 and M-2)
 
-   Front office · Restaurant · Reports · Back office · Setup, each its own
-   menu. Regrouping only: no address and no permission changed.
+   Each module its own menu: its work, its Reports, its Setup. The five places
+   of 2 December before it. Regrouping only: no address and no permission
+   changed.
    ══════════════════════════════════════════════════════════════════ */
-describe("the five places", () => {
+describe("the modules", () => {
   const groups = (role: Role, place: Space) =>
     sidebarFor(role, "5EL", ALL_ON, place).map((s) => s.label);
+  const items = (role: Role, place: Space) => Object.fromEntries(sidebarFor(role, "5EL", ALL_ON, place)
+    .map((s) => [s.label, s.items.map((i) => i.label)]));
 
-  it("gives the Front office exactly the daily seven groups, in the owner's order", () => {
-    expect(groups("owner", "front")).toEqual(
-      ["Home", "Rooms and calendar", "Bookings", "Guests", "Cashiering", "Housekeeping", "Night audit"]);
-    const items = Object.fromEntries(sidebarFor("owner", "5EL", ALL_ON, "front")
-      .map((s) => [s.label, s.items.map((i) => i.label)]));
-    expect(items).toEqual({
+  it("gives the Front office its work, its reports and its setup, in the owner's order", () => {
+    expect(items("owner", "front")).toEqual({
       "Home": ["My shift", "Dashboard", "Approvals", "Notifications"],
       "Rooms and calendar": ["Rooms", "Calendar"],
       "Bookings": ["New booking", "All bookings", "Arrivals", "In house", "Walk-ins", "Groups", "CRS bookings", "Waitlist"],
-      "Guests": ["Guests", "Guest requests", "Lost property", "Online check-in", "Guest messages"],
-      "Cashiering": ["Folios", "Invoices", "Payments", "Cashiering", "Company accounts", "Form III"],
-      "Housekeeping": ["Housekeeping", "Work orders", "Checklists", "Minibar", "Wake-up calls"],
+      "Guests in house": ["Guest requests", "Lost property", "Online check-in", "Guest messages", "Form III"],
       "Night audit": ["Night audit"],
+      "Reports": ["All reports", "Manager report", "Night audit report", "No show", "Day use", "Monthly occupancy"],
+      "Setup": ["Online check-in setup", "Booking sources", "Market segments", "Reservation types", "ID types",
+        "VIP levels", "Times and rules", "Front desk rules"],
     });
-    /* No group outside the seven, for anybody. */
-    for (const role of ROLES.filter(hasFrontOffice)) {
-      for (const label of groups(role, "front")) {
-        expect(["Home", "Rooms and calendar", "Bookings", "Guests", "Cashiering", "Housekeeping", "Night audit"], role)
-          .toContain(label);
-      }
-    }
   });
 
-  it("puts in each place's menu only that place's groups and screens", () => {
+  it("lists each module's setup in the module, and keeps Settings to the hotel itself", () => {
+    expect(items("owner", "housekeeping")).toEqual({
+      "Housekeeping": ["Housekeeping", "Work orders", "Checklists", "Minibar", "Wake-up calls"],
+      /* The price list stays beside the Dockets, under laundry's own switch. */
+      "Laundry": ["Dockets", "Price list"],
+      "Reports": ["All reports", "Equipment report"],
+      "Setup": ["Ready reasons"],
+    });
+    expect(items("owner", "pos")["Setup"]).toEqual(["Restaurant setup"]);
+    expect(items("owner", "revenue")).toEqual({
+      "Revenue": ["Revenue outlook"],
+      "Reports": ["All reports", "Monthly statistics", "Yearly statistics"],
+      "Setup": ["Rates", "Rate plans", "Meal plans", "Room discounts", "Holidays", "Channel manager", "Rival prices"],
+    });
+    expect(items("owner", "accounts")["Setup"]).toEqual(
+      ["Taxes", "Bank details", "Payment methods", "Extra charges", "Commission", "Petty cash rules"]);
+    expect(groups("owner", "accounts")).toEqual(["Cashiering", "Finance", "Reports", "Tax reports", "Setup"]);
+    expect(groups("owner", "stores")).toEqual(["Stores and purchasing", "Reports"]);
+    expect(groups("owner", "sales")).toEqual(["Guests", "Sales and marketing"]);
+    expect(groups("owner", "group")).toEqual(["Across properties"]);
+    expect(items("owner", "settings")).toEqual({
+      "Property": ["Profile", "Set up this hotel", "Backfill data", "Bring in old data", "Import data",
+        "Logo and photos", "Highlights", "Amenities", "Cancellation terms", "Group", "Policies", "Documents"],
+      "Rooms": ["Room types"],
+      /* Not on the owner's map: stays where it was, asked (r40 report). */
+      "Money": ["Pickup and drop"],
+      "Messages": ["Guest messages on/off", "Daily report emails", "Scheduled reports"],
+      "People and security": ["People", "Roles and permissions", "Audit log", "Activity", "Sign-ins and devices", "Signing in"],
+      "Modules and connections": ["Modules", "CRS connection", "Integrations", "Connection health", "System health"],
+      "System": ["Design system", "Room systems"],
+    });
+    /* A module's setup page keeps its address. */
+    const rates = sidebarFor("owner", "5EL", ALL_ON, "revenue").flatMap((s) => s.items).find((i) => i.label === "Rates");
+    expect(rates?.to).toBe("/settings/rates/rates");
+  });
+
+  it("puts in each module's menu only that module's groups and screens", () => {
     for (const role of ROLES) {
       if (spacesFor(role, "5EL", ALL_ON).length === 1 && spacesFor(role, "5EL", ALL_ON)[0] === "pos") continue;
       for (const place of PLACES) {
         for (const section of sidebarFor(role, "5EL", ALL_ON, place)) {
           expect(section.space ?? "front", `${role} ${place} ${section.label}`).toBe(place);
           for (const item of section.items) {
-            /* A Setup link to another place's screen says where it goes (↗). */
+            /* All reports is every module's; a link to another module's screen says where it goes (↗). */
+            if (item.to === "/reports") continue;
             expect(item.leaves ?? spaceOf(item.to), `${role} ${place} ${item.label}`)
               .toBe(item.leaves ? spaceOf(item.to) : place);
           }
         }
       }
     }
-    expect(groups("owner", "back")).toEqual([
-      "Finance", "Stores and purchasing", "CRM", "Sales and marketing", "Banquet", "Laundry", "Spa", "Across properties",
-    ]);
-    expect(groups("owner", "settings").slice(0, 2)).toEqual(["Property", "Rooms"]);
-    /* What no console page links follows the console's groups. */
-    expect(groups("owner", "settings").at(-1)).toBe("System");
   });
 
-  it("tells a screen's place from its address, a record by its list's", () => {
+  it("tells a screen's module from its address, a record by its list's", () => {
     for (const [path, place] of [
       ["/", "front"], ["/h/5EL/stay", "front"], ["/h/5EL/stays/abc/bill", "front"],
-      ["/h/5EL/night-audit", "front"], ["/h/5EL/folios", "front"], ["/guests/abc", "front"],
-      ["/pos/5EL/tables", "pos"], ["/pos/5EL/bill/abc", "pos"],
-      ["/reports", "reports"], ["/reports/manager", "reports"], ["/reports/night-audit", "reports"],
-      ["/h/5EL/stores", "back"], ["/companies/abc", "back"], ["/h/5EL/laundry", "back"], ["/all-properties", "back"],
-      ["/settings", "settings"], ["/settings/rates/taxes", "settings"], ["/h/5EL/rates", "settings"],
-      ["/people", "settings"], ["/admin/users", "settings"],
+      ["/h/5EL/night-audit", "front"], ["/reports/manager", "front"], ["/h/5EL/form-c", "front"],
+      ["/settings/front-desk/front-desk", "front"], ["/h/5EL/booking-sources", "front"],
+      ["/h/5EL/housekeeping", "housekeeping"], ["/h/5EL/laundry", "housekeeping"],
+      ["/settings/lists/reasons", "housekeeping"], ["/reports/equipment", "housekeeping"],
+      ["/pos/5EL/tables", "pos"], ["/pos/5EL/bill/abc", "pos"], ["/reports/voids", "pos"], ["/pos/5EL/setup", "pos"],
+      ["/h/5EL/revenue-outlook", "revenue"], ["/h/5EL/rates", "revenue"], ["/settings/rates/rates", "revenue"],
+      ["/settings/connections/rivals-prices", "revenue"], ["/reports/monthly-stats", "revenue"],
+      ["/h/5EL/folios", "accounts"], ["/settings/rates/taxes", "accounts"], ["/reports/gstr-1", "accounts"],
+      ["/reports/accounting", "accounts"], ["/h/5EL/supplier-dues", "accounts"],
+      ["/h/5EL/stores", "stores"], ["/reports/stock-on-hand", "stores"],
+      ["/guests/abc", "sales"], ["/companies/abc", "sales"], ["/h/5EL/leads", "sales"],
+      ["/h/5EL/banquet", "banquet"], ["/h/5EL/spa", "spa"], ["/all-properties", "group"],
+      ["/settings", "settings"], ["/settings/property/profile", "settings"], ["/people", "settings"],
+      ["/admin/users", "settings"],
     ] as const) {
       expect(spaceOf(path), path).toBe(place);
     }
   });
 
-  it("draws a place only for whoever has something in it", () => {
+  it("draws a module only for whoever has something in it", () => {
+    const every: Space[] = ["front", "housekeeping", "pos", "revenue", "accounts", "stores", "sales", "banquet", "spa", "settings", "group"];
     for (const [role, places] of [
-      ["owner", ["front", "pos", "reports", "back", "settings"]],
-      ["gm", ["front", "pos", "reports", "back", "settings"]],
-      /* Rates and Cancellation terms are Setup's: theirs before as well. */
-      ["hotel_manager", ["front", "pos", "reports", "back", "settings"]],
-      /* Laundry's Dockets are the Back office's; Setup's links to Guest messages
-         and Online check-in leave it, so Setup is not reception's. */
-      ["front_desk", ["front", "pos", "back"]],
-      ["housekeeping", ["front", "back"]],
-      ["stores", ["front", "back"]],
+      ["owner", every],
+      ["gm", every],
+      ["hotel_manager", every],
+      /* The same screens as before: the drawer is Accounts', Wake-up calls and
+         the Dockets Housekeeping's, the guest list Sales and guests'. */
+      ["front_desk", ["front", "housekeeping", "pos", "accounts", "sales"]],
+      ["housekeeping", ["front", "housekeeping", "stores"]],
+      ["stores", ["front", "stores"]],
       ["pos", ["pos"]],
       ["chef", ["pos"]],
     ] as const) {
-      expect(spacesFor(role, "5EL", ALL_ON), role).toEqual(places);
+      expect(spacesFor(role, "5EL", { ...ALL_ON, spa: true }), role).toEqual(places);
     }
+    /* Banquet and the Spa only where switched on. */
+    expect(spacesFor("owner", "5EL", { ...ALL_ON, banquet: false, spa: false })).not.toContain("banquet");
+    expect(spacesFor("owner", "5EL", { ...ALL_ON, banquet: false, spa: false })).not.toContain("spa");
   });
 
-  it("lets everybody open every screen of every place's menu - nothing moved out of reach", () => {
+  it("lets everybody open every screen of every module's menu - nothing moved out of reach", () => {
     for (const role of ROLES) {
       for (const place of spacesFor(role, ":code", ALL_ON)) {
         for (const item of sidebarFor(role, ":code", ALL_ON, place).flatMap((s) => s.items)) {

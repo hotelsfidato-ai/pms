@@ -92,7 +92,7 @@ export const nav: ServiceNavEntry[] = [
      tables, and what is left before the first order. The owner, an
      administrator and the GM - room setup's grant (the owner, 25 Sep) - and
      last, because it is done once and before any of the above. */
-  { section: "point-of-sale", order: 80,
+  { section: "pos-setup", order: 10,
     label: "Restaurant setup", to: "/pos/:code/setup", icon: SlidersHorizontal,
     resource: "room_config", keywords: ["tables", "sections", "outlet", "set up restaurant", "kot", "printer"],
     /* And the kitchen manager, for its KOT section only (D27-292). */

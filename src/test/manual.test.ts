@@ -24,7 +24,7 @@ const MANUAL = join(__dirname, "..", "..", "docs", "manual");
 
 /** The menu's sections (navigation.ts keys) and the chapter that covers each. */
 const COVERS: Record<string, string> = {
-  /* The Front office's seven groups (the five places, 2 December). A1.10 names
+  /* The Front office's groups (the five places, 2 December). A1.10 names
      the desk's screens and says which chapter holds each. */
   "home": "a12",
   "rooms": "a1",
@@ -37,7 +37,14 @@ const COVERS: Record<string, string> = {
   "sales-marketing": "a14",
   "across-properties": "a16",
   "configuration": "a2",
-  "inventory": "a15",
+  /* Each module's own Setup and Reports (the modules, 9 December). */
+  "front-setup": "a17",
+  "housekeeping-setup": "a17",
+  "revenue-setup": "a17",
+  "accounts-setup": "a17",
+  "pos-setup": "a8",
+  "revenue": "a15",
+  "reports-housekeeping": "a11",
   "store-and-equipment": "a9",
   "finance": "a4",
   "point-of-sale": "a8",
@@ -54,10 +61,7 @@ const COVERS: Record<string, string> = {
   "system": "a12",
   "settings-property": "a17",
   "settings-rooms": "a17",
-  "settings-rates": "a17",
   "settings-money": "a17",
-  "settings-lists": "a17",
-  "settings-front-desk": "a17",
   "settings-messages": "a17",
   "settings-people": "a17",
   "settings-connections": "a17",

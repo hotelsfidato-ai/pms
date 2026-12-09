@@ -24,7 +24,7 @@ export default function PettyCashSettingsPage() {
 
   return (
     <Page>
-      <PageHeader title="Petty cash"
+      <PageHeader title="Petty cash rules"
         description="What an expense paid from the front desk's drawer or a restaurant's tin must carry." />
       {!view.data ? <Skeleton className="h-24" /> : (
         <Card className="p-4" data-petty-cash-settings>

@@ -77,7 +77,7 @@ export const nav: ServiceNavEntry[] = [
   { section: "reports-front-office", order: 51,
     label: "Day use", to: "/reports/day-use", icon: CalendarCheck, resource: "report",
     keywords: ["day use", "hourly", "hours", "day room"] },
-  { section: "reports-statistics", order: 60,
+  { section: "reports-front-office", order: 60,
     label: "Monthly occupancy", to: "/reports/monthly-occupancy", icon: BarChart3, resource: "report" },
   { section: "reports-statistics", order: 70,
     label: "Monthly statistics", to: "/reports/monthly-stats", icon: BarChart3, resource: "report" },
@@ -147,7 +147,7 @@ export const nav: ServiceNavEntry[] = [
   { section: "reports-store", order: 220,
     label: "Supplier spend", to: "/reports/supplier-spend", icon: Truck, resource: "stock",
     canSee: mayReadStockReports, keywords: ["purchases", "suppliers", "prices"] },
-  { section: "reports-store", order: 230,
+  { section: "reports-housekeeping", order: 10,
     label: "Equipment report", to: "/reports/equipment", icon: Refrigerator, resource: "stock",
     canSee: mayReadStockReports, keywords: ["warranty", "amc", "under repair", "out of store"] },
   { section: "reports-money", order: 235,
@@ -186,7 +186,7 @@ export const nav: ServiceNavEntry[] = [
     canSee: seesMoney, keywords: ["advance", "deposit", "table 11", "11a", "11b", "receipt voucher"] },
   /* The bar's day (D27-354). */
   { section: "reports-restaurant", order: 240,
-    label: "Bar stock", to: "/reports/bar-stock", icon: Wine, resource: "stock",
+    label: "Bar stock report", to: "/reports/bar-stock", icon: Wine, resource: "stock",
     canSee: mayReadStockReports, keywords: ["bar", "liquor", "drinks", "pegs", "inventory"],
     module: "bar_stock" },
   /* The excise registers (D27-361). */

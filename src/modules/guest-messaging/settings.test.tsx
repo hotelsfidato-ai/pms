@@ -80,8 +80,9 @@ describe("Settings > Property > Online check-in", () => {
     await waitFor(() => expect(bodyOf(spy, `${SWITCHES}/online-checkin`)).toEqual({ isOn: true }));
   });
 
-  it("is registered under Property in the settings console", () => {
-    expect(settingsPages.find((p) => p.slug === "online-checkin")).toMatchObject({ group: "property", label: "Online check-in" });
+  it("keeps its Property address and is listed in the Front office's Setup (9 December)", () => {
+    expect(settingsPages.find((p) => p.slug === "online-checkin"))
+      .toMatchObject({ group: "property", section: "front-setup", label: "Online check-in setup" });
   });
 });
 
