@@ -104,8 +104,8 @@ describe("rival prices", () => {
       { date: addDays(today, 1), rivals: [{ id: "r1", name: rival.name, sites: [line("agoda", 2400)] }] },
     ];
     render(<App />);
-    expect(await screen.findByText("₹318 below yours")).toBeTruthy();
-    const card = screen.getByText("₹318 below yours").closest("table")!;
+    expect(await screen.findByText("₹318 below")).toBeTruthy();
+    const card = screen.getByText("₹318 below").closest("table")!;
     expect(within(card).getAllByText("Agoda").length).toBe(2);
     expect(within(card).queryByText("₹0")).toBeNull();
     /* Every site, under it: only the sites seen, by name. */

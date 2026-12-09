@@ -728,12 +728,17 @@ export const SHOTS = [
     ],
   },
   {
-    id: "A17-48", title: "Rivals' prices", as: "Owner",
+    /* Release 40 (lane RV): the page made clearer. Taken on a copy's database with three rivals picked
+       from TripAdvisor's list and one night's real TripAdvisor answer (9 Dec 2026). */
+    id: "A17-48", title: "Rival prices", as: "Owner", size: "long",
     path: "/settings/connections/rivals-prices",
-    steps: [{ waitFor: "text:Check nearby hotels' prices" }],
+    steps: [{ waitFor: "text:Prices from TripAdvisor (free)" }, LOADED, { wait: 1000 }],
     marks: [
-      { n: 1, at: "css:main [role=switch]", side: "left" },
-      { n: 2, at: "text:The server has no search key yet (SERPAPI_KEY), so nothing is checked for any hotel.", side: "bottom" },
+      { n: 1, at: "text:Prices come from", side: "bottom" },
+      { n: 2, at: "text:Find my five", nth: 0, side: "left" },
+      { n: 3, at: "text:Against yours", nth: 0, side: "left" },
+      { n: 4, at: "text:Every site", nth: 0, side: "right" },
+      { n: 5, at: "text:Prices from TripAdvisor (free)", side: "right" },
     ],
   },
   {

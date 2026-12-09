@@ -315,6 +315,9 @@ describe("setting it up: the area, this hotel, add by name, who may", () => {
     const twice = await call(gmId, "POST", "/market-rates/rivals", { name: "Near Hotel", tripadvisorKey: "g999-d2" });
     expect(twice.status).toBe(409);
     expect((await call(gmId, "POST", "/market-rates/rivals", { name: "X", tripadvisorKey: "nonsense" })).status).toBe(400);
+    const other = await rival("Far Hotel", "g999-d3");
+    expect((await call(gmId, "PUT", `/market-rates/rivals/${other}`, { name: "Far Hotel", tripadvisorKey: "g999-d2" })).status).toBe(409);
+    await sql("delete from market_rivals where id = $1", [other]);
     expect((await call(gmId, "PUT", "/market-rates/rivals/switches", { tripadvisorOn: "yes" })).status).toBe(400);
     expect((await call(gmId, "PUT", "/market-rates/rivals/switches", { tripadvisorOn: true })).status).toBe(200);
     const s = await body(call(gmId, "GET", "/market-rates/rivals"));

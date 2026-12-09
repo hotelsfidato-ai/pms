@@ -91,7 +91,9 @@ export function areaHotelsIn(result: unknown): AreaHotel[] {
   return list.flatMap((h) => (h.key && isHotelKey(h.key) && h.name?.trim()
     ? [{
         key: h.key, name: h.name.trim(), kind: h.accommodation_type?.trim() || null,
-        rating: num(h.review_summary?.rating), reviews: num(h.review_summary?.count),
+        /* A hotel nobody has reviewed comes with rating 0: that is no rating. */
+        rating: (num(h.review_summary?.rating) ?? 0) > 0 ? num(h.review_summary?.rating) : null,
+        reviews: num(h.review_summary?.count),
         lat: num(h.geo?.latitude), lng: num(h.geo?.longitude),
       }]
     : []));

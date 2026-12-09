@@ -1331,25 +1331,34 @@
   </ul>
 
   <figure class="shot" id="fig-A17-48">
-    <img src="img/A17-48.png" alt="Rivals' prices: Check nearby hotels' prices switched off, and the line that the server has no search key yet">
-    <figcaption><b>Figure A17-48.</b> Rivals' prices.</figcaption>
+    <img src="img/A17-48.png" alt="Rival prices: the line saying which sources are on, Your rivals with Find my five and Add a rival, a rival's week with its lowest price, the site and how far from your own rate, Every site under it, and Where the prices come from with Prices from TripAdvisor (free) first">
+    <figcaption><b>Figure A17-48.</b> Rival prices.</figcaption>
     <ol class="callouts">
-      <li>Check nearby hotels' prices: the switch</li>
-      <li>The server has no search key yet, so nothing is checked</li>
+      <li>Which sources are on, and when each last ran</li>
+      <li>Find my five and Add a rival</li>
+      <li>Each night's lowest price, the site that had it, and how far above or below your own rate</li>
+      <li>Every site: each site's price, and where it came from</li>
+      <li>Prices from TripAdvisor (free): the switch, and your hotel on TripAdvisor</li>
     </ol>
   </figure>
-  <p><span class="ui">Nearby hotels on Google</span>, switched on: each nearby hotel's lowest price on Google Hotels is checked for the next 30 nights, on Mondays and Thursdays from 06:00, the hotel's time (about 260 searches a month). What is found shows beside each suggestion on Revenue outlook (A15). <b>Nothing here changes a price.</b></p>
+  <p><span class="ui">Rival prices</span> is one page (since 9 December 2026). <b>Nothing here changes a price.</b> The line at the top says which sources are on and when each last ran, or <span class="msg">No source of prices is switched on yet</span>.</p>
 
-  <h3>Your rivals, and where the prices come from</h3>
-  <p><span class="ui">Rival prices</span> is one page (since 9 December 2026). At its top, <span class="ui">Your rivals</span>: each hotel that counts for this one, with the next 7 nights and a column per site (MakeMyTrip, Goibibo, Booking.com, Agoda, Expedia). Under them, <span class="ui">Where the prices come from</span>: three switches, each off until switched on.</p>
+  <h3>Your rivals</h3>
+  <p>Each hotel that counts for this one, with its next 7 nights: one row a night with its <span class="ui">Lowest</span> price and the site that had it, and <span class="ui">Against yours</span>, how far above or below your own rate for the base room that night it is (the base room type on Rates; with none chosen, the type priced lowest that night). A night with nothing is a dash, never a nought. <span class="ui">Every site</span> under it opens a column a site: the price and where it came from (<i>TripAdvisor</i>, <i>Google</i>, or <i>site</i> when the reader read it), or why there is none: <span class="msg">no price</span> (TripAdvisor had none that night), <span class="msg">blocked</span>, <span class="msg">not allowed by the site</span>, <span class="msg">could not read</span>. With no price this week the card says so in words, for example <span class="msg">TripAdvisor has no prices for this hotel for these nights yet.</span></p>
   <ul>
-    <li><span class="ui">Add a rival</span>: the hotel's name, its Google property token if there is one, and its page on each OTA. Leave out what you do not have. A link must be that OTA's own address (for example <code>https://www.booking.com/...</code>); any other is refused with a line saying which. <span class="ui">Edit</span> and <span class="ui">Remove</span> beside each; removing a rival also removes the prices seen for it.</li>
-    <li><span class="ui">Nearby hotels on Google</span>: the switch above, described in the paragraph before this list.</li>
-    <li><span class="ui">Your rivals on each site, from Google</span>, off until switched on: for each rival with a Google property, Google's price at each OTA for the next 7 nights, on Mondays and Thursdays. At most 260 searches a month; the line says how many are used. Nothing is searched while the server has no search key.</li>
-    <li><span class="ui">Read the sites' own pages</span>, off until switched on: the OTA reader, a small program the owner runs on a computer of their choosing, reads each rival's OTA page for the next 7 nights, slowly (one page every 10 seconds a site at most, 40 a site a day), only where the site's robots.txt allows, with its own plain name and no sign-in. A site that refuses it or asks for a check is left for the rest of the day. It is refused while the server has no reader key.</li>
+    <li><span class="ui">Add a rival</span>: type part of the hotel's name in the one box, and tap it in TripAdvisor's list for your area. The first time, the window asks <span class="ui">Where your hotel is on TripAdvisor</span>: paste the TripAdvisor link of your town or of your hotel, or its code (like g1010180); only the code is kept. A hotel not in the list can be saved by its name alone. <span class="ui">More ways (optional)</span> holds the Google property token and each OTA's page, never needed; a link must be that OTA's own address. <span class="ui">Edit</span> and <span class="ui">Remove</span> beside each; removing a rival also removes the prices seen for it. A hotel already a rival is refused with a line saying so.</li>
+    <li><span class="ui">Find my five</span>: the first time, pick your own hotel from TripAdvisor's list (<span class="ui">This is my hotel</span>). The window then proposes the five nearest hotels of the same kind (Hotel, Lodge...) with a rating within half a point of yours, each with its distance in km, rating and reviews; where a price is known for one, it must be within 40% of your own rate tonight. Tick the ones to keep and tap <span class="ui">Add</span>: nothing is added unticked. <span class="ui">Propose again</span> asks again; it never changes your rivals by itself.</li>
   </ul>
-  <p>Under each rival's name, the next 7 nights and a column per site: the price and where it came from (<i>Google</i>, or <i>site</i> when the reader read it), or why there is none: <span class="msg">blocked</span>, <span class="msg">not allowed by the site</span> (its robots.txt says no), <span class="msg">could not read</span> (the page did not show a price in a form the reader knows). A night with nothing is a dash. Other sellers Google shows (Trip.com, the hotel's own website) are in the last column. When each rival was last checked is under its name, or <span class="msg">No prices yet</span>.</p>
-  <p>What the sites allowed on 7 December 2026: MakeMyTrip, Goibibo and Expedia do not allow their dated hotel pages to be read; Booking.com answered with a check page (blocked); Agoda's page holds no price until a browser runs it (could not read). So, for now, the prices per OTA come from Google Hotels.</p>
+
+  <h3>Where the prices come from</h3>
+  <p>Four switches, each off until switched on:</p>
+  <ul>
+    <li><span class="ui">Prices from TripAdvisor (free)</span>: for each rival picked from TripAdvisor's list, its price on each site TripAdvisor shows (Booking.com, Agoda and others) for the next 14 nights, on Mondays and Thursdays from 06:00, the hotel's time. No key and no account: the prices come through Xotelo, a free service based on TripAdvisor. Each rival's lowest of the night also counts in Suggested rates and on Revenue outlook (A15). Under it, your hotel on TripAdvisor and <span class="ui">Change</span>. MakeMyTrip and Goibibo are not among TripAdvisor's sites, and a small town may have few hotels with prices.</li>
+    <li><span class="ui">Nearby hotels on Google</span>: each nearby hotel's lowest price on Google Hotels for the next 30 nights, on Mondays and Thursdays from 06:00 (about 260 searches a month). What is found shows beside each suggestion on Revenue outlook (A15).</li>
+    <li><span class="ui">Your rivals on each site, from Google</span>: for each rival with a Google property, Google's price at each OTA for the next 7 nights, on Mondays and Thursdays. At most 260 searches a month; the line says how many are used.</li>
+    <li><span class="ui">Read the sites' own pages</span>: the OTA reader, a small program the owner runs on a computer of their choosing, reads each rival's OTA page for the next 7 nights, slowly (one page every 10 seconds a site at most, 40 a site a day), only where the site's robots.txt allows, with its own plain name and no sign-in. A site that refuses it or asks for a check is left for the rest of the day.</li>
+  </ul>
+  <p>Nothing is searched on Google while the server has no search key, and the reader is refused while the server has no reader key; the line under the switches says so. What the sites allowed on 7 December 2026: MakeMyTrip, Goibibo and Expedia do not allow their dated hotel pages to be read; Booking.com answered with a check page (blocked); Agoda's page holds no price until a browser runs it (could not read).</p>
 
   <figure class="shot" id="fig-A17-49">
     <img src="img/A17-49.png" alt="Connection health: Emails (n8n), WhatsApp (Meta), CRS bridge, Firebase sign-in, Backups, Disk and Rivals' prices, with Backups Not set up on this demo and Disk Working">
@@ -1371,7 +1380,7 @@
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>The module switches are the owner's and an Admin's: <span class="d">D17-36</span>. Rivals' prices, 30 nights twice a week, the lowest public price: <span class="d">D27-270</span>. Per OTA, both from Google and read from the sites, each off until switched on, the reader within robots.txt and never round a block: <span class="d">D7-5</span>. One page for every outside connection: <span class="d">D27-276</span>. The disk and the off-site copies watched there too: <span class="d">D27-373</span> (plan A, A2).</p>
+    <p>The module switches are the owner's and an Admin's: <span class="d">D17-36</span>. Rivals' prices, 30 nights twice a week, the lowest public price: <span class="d">D27-270</span>. Per OTA, both from Google and read from the sites, each off until switched on, the reader within robots.txt and never round a block: <span class="d">D7-5</span>. Free sources first: TripAdvisor's prices through Xotelo, a rival added by its name, Find my five (the owner, 9 December 2026). One page for every outside connection: <span class="d">D27-276</span>. The disk and the off-site copies watched there too: <span class="d">D27-373</span> (plan A, A2).</p>
   </div>
 
   <!-- A17.15 -->

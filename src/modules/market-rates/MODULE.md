@@ -210,7 +210,54 @@ npx vitest run services/ota-rates --maxWorkers=2
 cd api; bash "/d/fidato pms/.local/dbq.sh" bash scripts/with-test-db.sh test/modules/market-rates test/apiGate.test.ts
 ```
 
+## From TripAdvisor, free (the owner, 9 December 2026, release 40, migration 311)
+
+```
+api/src/modules/market-rates/xotelo.ts       the only door to Xotelo: list, rates, the pace, Find my five
+api/src/modules/market-rates/tripadvisor.ts  the run (on the same timer, after the Google checks)
+```
+
+**Xotelo** (https://xotelo.com, based on TripAdvisor, no key, no account).
+Only `/api/list?location_key=g...` (an area's hotels: key, name, kind,
+rating, reviews, position) and `/api/rates?hotel_key&chk_in&chk_out&currency=INR`
+(each OTA's price). Never `/api/search`. Nothing sent but keys and dates; a
+plain User-Agent "FidatoPMS/1.0"; one request every 2 s across the server;
+10 s each; one retry. An area's list is cached a day (at most 500 hotels).
+Xotelo publishes no terms (read 9 December 2026).
+
+**The run** (switch `tripadvisor_on`): Mondays and Thursdays from 06:00, the
+hotel's clock, marked before it asks; each rival with a `tripadvisor_key`,
+the next 14 nights. Each OTA's price is a `market_rival_prices` line (way
+`tripadvisor`, site lowercased: booking, agoda, vio...); a night with no
+price (an empty or failed answer) is one `no_price` line. Each rival's lowest
+goes into `market_rates` (source `TripAdvisor`), carrying forward the same
+day's other rows of the night so Suggested rates still sees the Google check.
+
+**Set-up**: the area (`PUT /tripadvisor {area}`: a TripAdvisor link or the
+g-code; only the g-number is kept), this hotel (`{self}`: picked from the
+list; its key, name and position kept), `GET /tripadvisor/hotels?q` (the
+area's hotels by name, 20 at most), `GET /tripadvisor/five` (same kind,
+rating within 0.5, nearest by the haversine formula, known price within 40%
+of the base room's rate tonight; never this hotel or a rival). All three are
+refused for a test hotel; the list routes are `room_config` and
+`app.manages_hotel`.
+
+```
+cd api; bash "/d/fidato pms/.local/dbq.sh" bash scripts/with-test-db.sh test/modules/market-rates
+npx vitest run src/modules/market-rates
+```
+
 ## Questions for the owner
+
+- **MR-Q7 · TripAdvisor's terms.** Xotelo has none; the prices are
+  TripAdvisor's. Built: used as Xotelo offers it, slowly. Recommendation: the
+  lawyer reads TripAdvisor's terms once before it is switched on for a
+  paying customer of Kyadou.
+- **MR-Q8 · Akkalkot is thin on TripAdvisor** (three places, no prices on 9
+  December). Recommendation: as the owner decided, look again after a week;
+  DataForSEO only then.
+- **MR-Q9 · Find my five's price rule** can use only the Google check's
+  prices (Xotelo's list has none). Recommendation: as built.
 
 - **MR-Q1 · holiday flats.** Google lists "vacation rentals" beside hotels.
   Built: hotels only. Recommendation: as built; one line to include them.

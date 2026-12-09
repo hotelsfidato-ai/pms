@@ -42,8 +42,8 @@ function Line({ line }: { line: SiteLine }) {
 function against(lowest: number, own: number | null | undefined): string {
   if (own === null || own === undefined) return "-";
   const diff = Math.round(lowest - own);
-  if (diff === 0) return "Same as yours";
-  return `${money(Math.abs(diff))} ${diff < 0 ? "below" : "above"} yours`;
+  if (diff === 0) return "Same";
+  return `${money(Math.abs(diff))} ${diff < 0 ? "below" : "above"}`;
 }
 
 /** What to say when there is no price for this rival this week. */
@@ -103,7 +103,7 @@ export function RivalWeek({ rival, setup, nights, lines, ownRates }: {
                           <span className="block text-sm text-grey-500">{siteLabel(best.site)}</span></>
                       : <span className="text-grey-500">-</span>}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums text-sm text-grey-700">
+                  <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap text-sm text-grey-700">
                     {best ? against(best.price!, ownRates[d]) : <span className="text-grey-500">-</span>}
                   </td>
                 </tr>

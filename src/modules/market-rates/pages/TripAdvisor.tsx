@@ -161,8 +161,10 @@ export function FindFiveDialog({ hotel, setup, onClose, onAdded }: {
           {ready && five.data && (
             <>
               <p className="text-sm text-grey-600">
-                Yours: {five.data.self.name}{describeHotel({ ...five.data.self, reviews: null }) ? `, ${describeHotel({ ...five.data.self, reviews: null })}` : ""}.
-                {five.data.ownRate !== null ? ` Where a price is known, within 40% of your ${money(five.data.ownRate)}.` : ""}
+                Yours: {five.data.self.name}
+                {describeHotel({ ...five.data.self, reviews: null }) ? ` (${describeHotel({ ...five.data.self, reviews: null })})` : ""}.
+                {five.data.ownRate !== null
+                  ? ` A hotel whose price is known is kept only within 40% of your ${money(five.data.ownRate)} tonight.` : ""}
               </p>
               {five.data.five.length === 0 && (
                 <p className="text-sm text-grey-600">

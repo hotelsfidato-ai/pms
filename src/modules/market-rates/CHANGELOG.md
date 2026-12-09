@@ -6,6 +6,71 @@ entry shape is the root `CHANGELOG.md`'s: Asked for · Shipped · Found · Prove
 
 ---
 
+## 2026-12-09 · rival prices from TripAdvisor (free), add a rival by name, Find my five, the page made clearer (release 40, lane RV)
+
+**Asked for:** the owner, 9 December: "give me an idea how I can do this for
+free", "I don't want to paste links", "I just add the hotel and it gives me
+the five closest hotels similar to mine", "the UI UX ... needs to be improved
+for the rivals thing". Free sources first; SerpApi stays as it is;
+DataForSEO not built; no scraping of Google or OTA pages.
+
+**Xotelo's terms, read 9 December:** xotelo.com publishes no terms of use,
+no rate limit and no commercial-use clause; it calls itself a "Free Hotel
+Prices API", says its data is based on TripAdvisor, and asks for donations.
+Nothing found forbids this use. Not cleared for the owner by a lawyer: the
+data is TripAdvisor's, and TripAdvisor's own terms are not Xotelo's. The pace
+is ours (below). `/api/search` (RapidAPI account) is never used.
+
+**Shipped**
+- Migration **311_rivals_from_tripadvisor.sql**: the third switch
+  (`tripadvisor_on`), the area (`tripadvisor_area`, a g-number only), this
+  hotel (`tripadvisor_self`, its name and position) and the last run on
+  `market_rival_settings` (audit trigger now hears them); `tripadvisor_key`
+  on `market_rivals` (once per hotel); way `tripadvisor` and status
+  `no_price` on `market_rival_prices`; the record definer under the third
+  switch; `app.market_rivals_tripadvisor_begin`;
+  `app.market_rates_record_tripadvisor`.
+- `api/.../xotelo.ts`: the only door to Xotelo (`/api/list`, `/api/rates`),
+  one request every 2 s across the server, "FidatoPMS/1.0", 10 s, one retry;
+  an area's list cached a day (the read in flight shared); Find my five.
+- `api/.../tripadvisor.ts`: the run, after the Google checks on the same
+  timer: 14 nights a rival; an empty or failed answer is a `no_price` line.
+- Routes: `PUT /tripadvisor` (area, this hotel), `GET /tripadvisor/hotels?q`,
+  `GET /tripadvisor/five`; the switches take `tripadvisorOn`; a rival takes
+  `tripadvisorKey` (a second time is 409); per-ota answers `ownRates`.
+- The page: a line of which sources are on and when they ran; each rival's
+  compact week (lowest, its site, against your base room's rate) with Every
+  site under it; Add a rival is one box over TripAdvisor's list (Google token
+  and OTA links under More ways); Find my five; the TripAdvisor switch first,
+  with your hotel on TripAdvisor and Change. Empty states in words.
+- Manual: A17 (Rival prices rewritten, picture A17-48 retaken), A15 (Nearby).
+
+**Decided under D27-396**
+- TripAdvisor's lowest goes into `market_rates` with source `TripAdvisor`;
+  because Suggested rates reads only each night's latest batch, a
+  TripAdvisor batch carries forward the same day's other rows (the Google
+  check) so neither hides the other. Because: "no change to them" (the brief).
+- No price for a night is kept as a `no_price` line (site `tripadvisor`), so
+  the page can say "TripAdvisor has no prices", never a nought.
+- Find my five: an unrated hotel is left out when yours is rated; a rating
+  of 0 from Xotelo is no rating. The 40% price rule uses the Google nearby
+  check's price tonight where a name matches (Xotelo's list has no price);
+  your rate is the base room type's (or the cheapest type's) tonight.
+- "Against yours" compares with the base room's rate, one guest, as
+  Suggested rates does. The phone table keeps three columns (the Data rule).
+- An area's list: at most 500 hotels (5 pages).
+
+**Outside this service:** `api/src/roleGate.ts` (three routes),
+`api/src/testHotels.ts` (the three TripAdvisor routes refused for a test
+hotel), `docs/manual/shots/a17.mjs` (A17-48 redrawn), `db/tests/modules/market-rates.sql` (new).
+
+**Proved:** see the report; the real check (Hotel City Park Solapur, 12 Dec,
+from this copy): Booking.com ₹2,728, Agoda ₹2,318, Vio ₹4,330.
+
+**Left open:** MR-Q7 to MR-Q9 in MODULE.md.
+
+---
+
 ## 2026-12-07 · rivals' prices per OTA: Google and the OTA reader (D7-5, release 39, lane OR)
 
 **Asked for:** the chosen rivals' price on each OTA, both ways the owner
