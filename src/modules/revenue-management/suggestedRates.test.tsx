@@ -68,6 +68,24 @@ describe("suggested rates", () => {
     expect(screen.getByText("Approve is for the owner, an administrator or the GM.")).toBeTruthy();
   });
 
+  it("shows the next 14 nights and an approved one, and opens the rest in place (lane RD)", async () => {
+    const night = (i: number) => ({
+      date: `2029-06-${String(i + 1).padStart(2, "0")}`, roomTypeId: DLX, current: 4000, suggested: 4100,
+      line: `reason ${i}`, offer: null, why: null,
+    });
+    serve(reply({
+      nights: Array.from({ length: 20 }, (_, i) => night(i)),
+      history: [{ at: "2029-05-31T10:00:00Z", by: "Owner", night: "2029-06-19", roomType: "Deluxe", from: 4000, to: 4200, suggested: 4100 }],
+    }));
+    mount();
+    expect(await screen.findByText("reason 13")).toBeTruthy();
+    expect(screen.queryByText("reason 14")).toBeNull();
+    expect(screen.getByText("reason 18")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 20 nights" }));
+    expect(screen.getByText("reason 14")).toBeTruthy();
+    expect(screen.getByText("reason 19")).toBeTruthy();
+  });
+
   it("says to set a floor and ceiling first, and suggests nothing", async () => {
     serve(reply({ roomTypes: [{ id: DLX, name: "Deluxe", floor: null, ceiling: null, follows: null }] }));
     mount();

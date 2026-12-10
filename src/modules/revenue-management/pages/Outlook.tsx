@@ -210,7 +210,7 @@ export default function OutlookPage() {
           </CardBody>
         </Card>
 
-        <SuggestedRates code={code} />
+        <SuggestedRates code={code} soft={soft.map((d) => d.date)} />
 
         {/* Which dates are soft: a level tile each, orange because each is
             a night to act on. With none soft, the ninety nights stay the

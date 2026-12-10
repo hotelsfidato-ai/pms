@@ -74,6 +74,19 @@ where it conflicts. No API, database, data or wording change.
   in DataTable's phone labels, if the 4 December rule is to hold everywhere.
 - Approve stays a secondary button (one primary per page).
 
+**Second pass (the master, same day):** Suggested rates was a 90-row table
+(a 6,000px stack of capital labels on a phone). Now a module-local list: the
+next 14 nights, plus any night already approved for that room type or soft on
+the outlook; "Show all 90 nights" opens the rest in place. A row is night ·
+now → suggested · Approve on one line, the reason under it at 12px, one line,
+full text in its title; the early-bird line its own caption. On a phone: night
+and Approve, then the figures, then the reason. Room type, floor and ceiling on
+one line (two on a phone). New test: 14 shown, an approved 19th shown, the rest
+on the button. tsc clean; the two modules 6 files, 44 tests passed; § 6 at
+1440/1024/390 clean (no capitals now). The "now 60%" against the outlook's
+35.29% is not a mismatch: the suggestion's "now" is that room type's own rooms
+(`app.inventory_grid`, Superior), the outlook is the whole hotel.
+
 **Commits:** on `r42/revenue-design`, not merged.
 
 ---

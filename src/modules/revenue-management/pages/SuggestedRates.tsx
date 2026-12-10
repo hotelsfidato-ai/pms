@@ -23,7 +23,7 @@ import {
 
 const rupees = (n: number | null) => (n === null ? "-" : money(n));
 
-export function SuggestedRates({ code }: { code: string }) {
+export function SuggestedRates({ code, soft = [] }: { code: string; /** The outlook's soft nights: always shown. */ soft?: string[] }) {
   const queries = useQueryClient();
   const q = useQuery({ queryKey: ["revenue-suggestions", code], queryFn: () => getSuggestions(code) });
   const [typeId, setTypeId] = useState("");
@@ -49,8 +49,8 @@ export function SuggestedRates({ code }: { code: string }) {
           : !data || !type ? <p className="text-sm text-grey-600 mt-3">This property has no room types yet.</p>
           : (
             <>
-              <div className="mt-4 flex flex-wrap items-end gap-4">
-                <Field label="Room type" className="w-56">
+              <div className="mt-4 flex flex-wrap items-end gap-3 sm:gap-4">
+                <Field label="Room type" className="w-full sm:w-56">
                   {(f) => (
                     <NativeSelect {...fieldProps(f)} value={type.id} onChange={(e) => setTypeId(e.target.value)}>
                       {data.roomTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -72,7 +72,7 @@ export function SuggestedRates({ code }: { code: string }) {
                   Set a floor and ceiling first. Without them there is no suggestion for {type.name}.
                 </p>
               ) : (
-                <Nights key={type.id} code={code} data={data}
+                <Nights key={type.id} code={code} data={data} typeName={type.name} soft={soft}
                         nights={data.nights.filter((n) => n.roomTypeId === type.id)}
                         onSaved={refresh} onFailed={failed} />
               )}
@@ -106,10 +106,10 @@ function Bounds({ code, type, may, onSaved, onFailed }: {
   }
   return (
     <>
-      <Field label="Floor (₹)" className="w-32">
+      <Field label="Floor (₹)" className="w-28 sm:w-32">
         {(f) => <Input {...fieldProps(f)} numeric type="number" min={1} value={floor} onChange={(e) => setFloor(e.target.value)} />}
       </Field>
-      <Field label="Ceiling (₹)" className="w-32">
+      <Field label="Ceiling (₹)" className="w-28 sm:w-32">
         {(f) => <Input {...fieldProps(f)} numeric type="number" min={1} value={ceiling} onChange={(e) => setCeiling(e.target.value)} />}
       </Field>
       <Button variant="secondary" loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
@@ -117,8 +117,10 @@ function Bounds({ code, type, may, onSaved, onFailed }: {
   );
 }
 
-function Nights({ code, data, nights, onSaved, onFailed }: {
-  code: string; data: Suggestions; nights: SuggestedNight[];
+const SHOWN = 14;
+
+function Nights({ code, data, nights, typeName, soft, onSaved, onFailed }: {
+  code: string; data: Suggestions; nights: SuggestedNight[]; typeName: string; soft: string[];
   onSaved: () => void; onFailed: (e: unknown) => void;
 }) {
   /* The figure each row will approve: the suggestion until somebody types another. */
@@ -134,34 +136,55 @@ function Nights({ code, data, nights, onSaved, onFailed }: {
     onError: onFailed,
   });
 
-  const columns: Column<SuggestedNight>[] = [
-    { key: "date", header: "Night", width: "w-[120px]", cell: (n) => dateShort(n.date) },
-    { key: "now", header: "Now", numeric: true, cell: (n) => rupees(n.current) },
-    { key: "suggested", header: "Suggested", numeric: true, width: "w-[130px]",
-      cell: (n) => n.suggested === null ? "-"
-        : data.mayApprove
-          ? <Input numeric type="number" aria-label={`Rate for ${dateShort(n.date)}`} className="w-28"
-                   value={value(n)} onChange={(e) => setTyped((t) => ({ ...t, [n.date]: e.target.value }))} />
-          : money(n.suggested) },
-    { key: "why", header: "Why", cell: (n) => (
-        <span className="text-sm text-grey-600">
-          {n.line ?? n.why}
-          {n.offer && <span className="block">{n.offer}</span>}
-        </span>
-      ) },
-    ...(data.mayApprove ? [{
-      key: "approve", header: "", width: "w-[110px]",
-      cell: (n: SuggestedNight) => n.suggested === null ? null : (
-        <Button size="sm" disabled={value(n) === "" || Number(value(n)) === n.current}
-                loading={approve.isPending && approve.variables?.date === n.date}
-                onClick={() => approve.mutate(n)}>Approve</Button>
-      ),
-    }] : []),
-  ];
+  /* THE NEXT FOURTEEN NIGHTS, NOT A WALL OF NINETY (lane RD, second pass):
+     the rest open in place. A night already approved, or a soft night of
+     the outlook, always shows. Nothing is filtered out of the data. */
+  const [all, setAll] = useState(false);
+  const approved = new Set(data.history.filter((h) => h.roomType === typeName).map((h) => h.night));
+  const keep = new Set(soft);
+  const shown = all ? nights : nights.filter((n, i) => i < SHOWN || approved.has(n.date) || keep.has(n.date));
 
   return (
     <div className="mt-4">
-      <DataTable columns={columns} rows={nights} rowKey={(n) => n.date} />
+      <ul className="divide-y divide-grey-100 border-t border-grey-100">
+        {shown.map((n) => {
+          const why = n.line ?? n.why ?? "";
+          return (
+            /* One level line on a desk: night, now → suggested, Approve; the
+               reason under the figures. On a phone: the night and Approve,
+               then the figures, then the reason. Not the shared table: its
+               phone cards stack capital labels. */
+            <li key={n.date} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[120px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 min-h-14">
+              <span className="col-start-1 row-start-1 text-sm font-medium text-ink-900 whitespace-nowrap">{dateShort(n.date)}</span>
+              <span className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-2 sm:row-start-1 flex items-center gap-2 text-sm tabular">
+                <span className={n.current === null ? "text-grey-500" : "text-grey-700"}>{rupees(n.current)}</span>
+                <span aria-hidden className="text-grey-400">→</span>
+                {n.suggested === null ? <span className="text-grey-500">-</span>
+                  : data.mayApprove
+                    ? <Input numeric type="number" aria-label={`Rate for ${dateShort(n.date)}`} className="w-28"
+                             value={value(n)} onChange={(e) => setTyped((t) => ({ ...t, [n.date]: e.target.value }))} />
+                    : <span className="font-medium text-ink-900">{money(n.suggested)}</span>}
+              </span>
+              {data.mayApprove && n.suggested !== null && (
+                <span className="col-start-2 row-start-1 sm:col-start-3 justify-self-end">
+                  <Button size="sm" disabled={value(n) === "" || Number(value(n)) === n.current}
+                          loading={approve.isPending && approve.variables?.date === n.date}
+                          onClick={() => approve.mutate(n)}>Approve</Button>
+                </span>
+              )}
+              {why && (
+                <p title={why} className="col-span-2 sm:col-start-2 sm:col-span-2 text-xs text-grey-500 truncate">{why}</p>
+              )}
+              {n.offer && <p className="col-span-2 sm:col-start-2 sm:col-span-2 text-xs text-grey-500">{n.offer}</p>}
+            </li>
+          );
+        })}
+      </ul>
+      {!all && shown.length < nights.length && (
+        <Button size="sm" variant="ghost" className="mt-2" onClick={() => setAll(true)}>
+          {`Show all ${nights.length} nights`}
+        </Button>
+      )}
       {!data.mayApprove && (
         <p className="text-xs text-grey-500 mt-2">Approve is for the owner, an administrator or the GM.</p>
       )}
