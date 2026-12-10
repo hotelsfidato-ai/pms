@@ -179,7 +179,7 @@ export const SHOTS = [
   /* ── A0.2 The Start here card ────────────────────────────────────── */
   {
     id: "A0-3", title: "Reception's Start here card", as: "Reception", path: "/",
-    steps: [...START_HERE_BACK, LOADED, DASHBOARD_READ, { waitFor: "text:Got it" }],
+    steps: [...START_HERE_BACK, { click: "text:Dashboard" }, LOADED, DASHBOARD_READ, { waitFor: "text:Got it" }],
     marks: [
       { n: 1, at: "css:[data-start-here] svg.lucide-compass", side: "left" },
       { n: 2, at: "css:[data-start-here] a[href$='/arrivals'] svg.lucide-chevron-right", side: "left" },
@@ -192,13 +192,13 @@ export const SHOTS = [
     id: "A0-4", title: "The frame every screen shares", as: "General Manager", path: "/",
     steps: [LOADED, DASHBOARD_READ],
     marks: [
-      { n: 1, at: "text:FRONT DESK", side: "right" },
+      { n: 1, at: "text:HOME", side: "right" },
       { n: 2, at: "label:Find a screen", side: "right" },
-      { n: 3, at: "label:Spaces", side: "bottom" },
+      { n: 3, at: "label:Module:", side: "bottom" },
       { n: 4, at: "css:button[aria-label^=Notifications]", side: "bottom" },
       { n: 5, at: "label:Account and property", side: "bottom" },
       { n: 6, at: "text:BUSINESS DATE", side: "right" },
-      { n: 7, at: "label:Pin the menu open", side: "right" },
+      { n: 7, at: "label:Unpin the menu", side: "right" },
     ],
   },
   {
@@ -215,19 +215,19 @@ export const SHOTS = [
   /* ── A0.4 The three spaces ───────────────────────────────────────── */
   {
     id: "A0-6", title: "The Settings space", as: "Owner", path: "/settings/property/profile",
-    steps: [LOADED],
+    steps: [LOADED, { waitFor: "text:A real GSTIN" }],
     marks: [
-      { n: 1, at: "label:Spaces", side: "bottom" },
+      { n: 1, at: "label:Module:", side: "bottom" },
       { n: 2, at: "text:Back to front office", side: "right" },
       { n: 3, at: "text:PROPERTY", side: "right" },
-      { n: 4, at: "css:aside nav svg.lucide-arrow-up-right", nth: 1, side: "left" },
+      { n: 4, at: "label:Find a setting", side: "right" },
     ],
   },
   {
     id: "A0-7", title: "The Restaurant space", as: "General Manager", path: "/pos/5EL/tables",
     steps: [LOADED],
     marks: [
-      { n: 1, at: "label:Spaces", side: "bottom" },
+      { n: 1, at: "label:Module:", side: "bottom" },
       { n: 2, at: "text:POINT OF SALE", side: "right" },
     ],
   },
@@ -260,25 +260,26 @@ export const SHOTS = [
     steps: [LOADED, DASHBOARD_READ],
     marks: [
       { n: 1, at: "label:Open navigation", side: "bottom" },
-      { n: 2, at: "label:Find a screen", side: "right" },
-      { n: 3, at: "label:Notifications", side: "left" },
-      { n: 4, at: "label:Account and property", side: "bottom" },
+      { n: 2, at: "label:Find a screen", side: "bottom", dy: 14 },
+      { n: 3, at: "label:Module:", side: "bottom" },
+      { n: 4, at: "css:button[aria-label^=Notifications]", side: "bottom" },
+      { n: 5, at: "label:Account and property", side: "bottom" },
+      { n: 6, at: "label:Phone bar", side: "top" },
     ],
   },
   {
     id: "A0-11", title: "The menu drawer on a phone", as: "General Manager", size: "phone", path: "/",
     steps: [LOADED, { click: "label:Open navigation" }, { wait: 900 }],
     marks: [
-      { n: 1, at: "css:[role=dialog] nav[aria-label=Spaces]", side: "right" },
-      { n: 2, at: "css:[role=dialog] aside nav:not([aria-label])", side: "right" },
-      { n: 3, at: "text:Find a screen", side: "right" },
+      { n: 1, at: "css:[role=dialog] aside nav:not([aria-label])", side: "right" },
+      { n: 2, at: "text:Find a screen", side: "right" },
     ],
   },
   {
     id: "A0-12", title: "Arrivals on a phone: cards", as: "Reception", size: "phone", path: "/h/5EL/arrivals",
     steps: [LOADED, { waitFor: "css:[data-stay-cards] li", ms: 20000 }],
     marks: [
-      { n: 1, at: "text:Upcoming", side: "right" },
+      { n: 1, at: "css:[role=tab]", nth: 1, side: "right" },
       { n: 2, at: "css:[data-stay-cards] li:first-child button > div:first-child > span:last-child", side: "left" },
       { n: 3, at: "css:[data-stay-cards] li:first-child button > p", side: "bottom" },
       { n: 4, at: "css:[data-stay-cards] li:first-child dt", nth: 3, side: "right" },

@@ -54,10 +54,10 @@ export const SHOTS = [
     id: "A17-01", title: "The Settings space: its menu and the Profile page", as: "Owner",
     path: "/settings/property/profile", steps: [{ waitFor: "text:A real GSTIN" }],
     marks: [
-      { n: 1, at: "css:nav[aria-label='Spaces']", side: "bottom" },
+      { n: 1, at: "label:Module: Settings. Change module", side: "bottom" },
       { n: 2, at: "text:Back to front office", side: "right" },
       { n: 3, at: "text:PROPERTY", side: "right" },
-      { n: 4, at: "css:aside a[href='/h/5EL/cancellation-terms']", side: "right" },
+      { n: 4, at: "text:Cancellation terms", nth: 0, side: "right" },
       { n: 5, at: "text:ROOMS", side: "right" },
     ],
   },
