@@ -444,7 +444,7 @@ export const SHOTS = ordered.map(({ as, path, steps = [], ...rest }) => {
     ...rest, path: "/signin",
     steps: [
       FORGET,
-      { eval: `sessionStorage.clear(); localStorage.setItem("fidato.ui", JSON.stringify({ state: { hotelId: "5EL", sidebarCollapsed: false }, version: 0 })); location.assign("/signin")` },
+      { eval: `sessionStorage.clear(); localStorage.setItem("fidato.ui", JSON.stringify({ state: { hotelId: "5EL", sidebarPinned: true }, version: 0 })); location.assign("/signin")` },
       { waitFor: `text:${as}`, ms: 240000 }, { click: `text:${as}` }, { wait: 2500 },
       ...(path ? [GO(path), { wait: 1500 }] : []),
       ...steps],

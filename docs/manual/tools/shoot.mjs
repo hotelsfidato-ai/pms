@@ -157,7 +157,7 @@ async function type(spec, text) {
 async function signInAs(label) {
   await cdp("Page.navigate", { url: `${APP}/signin` });
   await settle();
-  await js(`sessionStorage.clear(); localStorage.setItem("fidato.ui", JSON.stringify({ state: { hotelId: "5EL", sidebarCollapsed: false }, version: 0 }))`);
+  await js(`sessionStorage.clear(); localStorage.setItem("fidato.ui", JSON.stringify({ state: { hotelId: "5EL", sidebarPinned: true }, version: 0 }))`);
   await cdp("Page.navigate", { url: `${APP}/signin` });
   await settle();
   await click(`text:${label}`);
