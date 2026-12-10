@@ -226,12 +226,16 @@ describe("Join another table", () => {
     await sql("update pos_orders set covers = 2, waiter_id = $2 where id = $1", [a.id, waiter]);
     await sql("update pos_orders set covers = 3, waiter_id = $2 where id = $1", [b.id, waiter2]);
     const res = await join(waiter, a.id, "M8");
-    expect(res.status, await res.clone().text()).toBe(200);
+    /* Read once: a clone read first, then the original read after a database
+       round trip, failed under the full run's load ("Body has already been
+       read", r41 gates, 10 December). */
+    const text = await res.text();
+    expect(res.status, text).toBe(200);
     /* The covers added; this bill's waiter kept (D27-372). */
     const [kept] = await sql<{ covers: number; waiter_id: string }>(
       "select covers, waiter_id::text from pos_orders where id = $1", [a.id]);
     expect(kept).toEqual({ covers: 5, waiter_id: waiter });
-    const joined = (await res.json()) as Order;
+    const joined = JSON.parse(text) as Order;
     expect(joined.lines.reduce((s, l) => s + l.qty, 0)).toBe(3);
     expect(joined.payable).toBeCloseTo(a.payable + b.payable, 2);
     expect(joined.moves).toEqual([{ from: `${TAG}M8`, to: `${TAG}M7`, joined: true, by: "TMOVE Waiter", at: expect.any(String) }]);

@@ -6561,6 +6561,18 @@ copy will see of theirs.**
 
 ---
 
+### 507 · A test read a response twice, and the full run's load broke it (10 December)
+
+**What happened.** Release 41's full gates (6f083f4d) failed one API file, `pos/tableMoves.test.ts`: "Body is
+unusable: Body has already been read" at `res.json()`, after `res.clone().text()` and a database round trip.
+The next test then failed too, because table M8 was left joined. The file passed alone, before and after.
+523 tests use the same `clone().text()` message pattern; this is the first time it broke.
+
+**The rule.** When a test needs a response body twice, read `res.text()` once and `JSON.parse` it. Fixed in
+that test only; the others stay until one of them flakes.
+
+---
+
 ### 506 · MINE: a Windows path written through a Python string again (9 December)
 
 **What happened.** Logging 9 December into HANDOVER.md, I put `C:\videos\out\r39a` inside a Python string in a bash
