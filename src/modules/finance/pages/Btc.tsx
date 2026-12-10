@@ -37,7 +37,7 @@ const keyOf = (a: { companyId: string | null; bookingSourceId: string | null }) 
 
 const amount = (v: number) => <span className="tabular">{moneyPrecise(v)}</span>;
 const COLUMNS: Column<BtcBill>[] = [
-  { key: "date", header: "Sent", width: "w-[110px]", cell: (b) => <span className="tabular">{dateShort(b.date)}</span> },
+  { key: "date", header: "Sent", width: "w-[110px]", cell: (b) => <span className="tabular whitespace-nowrap">{dateShort(b.date)}</span> },
   {
     key: "guest", header: "Guest",
     cell: (b) => (
@@ -219,7 +219,7 @@ function PayDialog({ hotelId, view, match, onClose, onDone }: {
   const set = (id: string, patch: Partial<Typed>) =>
     setTyped((t) => ({ ...t, [id]: { amount: "", section: "", tds: "", ...t[id], ...patch } }));
   const all = (b: BtcBill, on: boolean) =>
-    set(b.id, { amount: on ? String(rupees(paise(b.left) - paise(Number(typed[b.id]?.tds) || 0))) : "" });
+    set(b.id, { amount: on ? rupees(paise(b.left) - paise(Number(typed[b.id]?.tds) || 0)).toFixed(2) : "" });
   /* Oldest first, as the bills are listed. */
   const lines: BtcLine[] = mine
     .map((b) => [b.id, typed[b.id]] as const)

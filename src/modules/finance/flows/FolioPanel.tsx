@@ -1007,9 +1007,9 @@ function ToCompanyButton({
         >
           <div className="space-y-4">
             <p className="text-sm text-grey-700 leading-relaxed">
-              Today the {moneyPrecise(paid)} is taken back out of {posting.method ?? "the way it was paid"} and sent
-              to {company} as an open bill. The payment and its day stay as they were; the bill stays at ₹0 and
-              closed, and its tax invoice is not changed.
+              Today this payment is taken back and the same {moneyPrecise(paid)} is sent to {company} as an
+              open bill, on BTC bills. The payment and its day stay as they were; the bill stays at ₹0 and closed,
+              and its tax invoice is not changed.
             </p>
             <Field label="Why" required hint="Kept on the line taken back.">
               {(f) => (
