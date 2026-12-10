@@ -1,3 +1,4 @@
+import { cn } from "@/lib/cn";
 import { dateShort, dateTime, money } from "@/lib/format";
 import { OTA_KEYS, OTA_LABELS, type ChosenRival, type RivalNight, type RivalsSetup, type SiteLine } from "../data";
 
@@ -79,36 +80,60 @@ export function RivalWeek({ rival, setup, nights, lines, ownRates }: {
     return <p className="px-4 pb-3.5 text-sm text-grey-600">{nothingYet(rival, setup, all)}</p>;
   }
 
+  const best = (d: string) => sitesOn(d).filter((l) => l.status === "found" && l.price)
+    .reduce<SiteLine | null>((a, l) => (!a || l.price! < a.price! ? l : a), null);
+  /* The first column stays put while the nights scroll inside the card on
+     a phone (the Breathing Room Rule: the page never scrolls sideways). */
+  const label = "sticky left-0 z-[1] bg-white px-4 py-2 text-left text-sm font-medium text-grey-600 whitespace-nowrap";
+
   return (
     <>
-      <div className="border-t border-grey-100">
-        <table className="w-full text-base">
+      {/* THE WEEK AS A COMPARISON GRID (lane RD, 10 December): the nights
+          across, your own rate as the reference row, then the rival's
+          lowest with its site, then how far it is from yours. */}
+      <div className="overflow-x-auto border-t border-grey-100">
+        <table className="w-full min-w-[640px] text-sm tabular">
           <thead>
-            <tr className="text-left text-sm text-grey-600">
-              <th className="px-4 py-2 font-medium">Night</th>
-              <th className="px-3 py-2 font-medium">Lowest</th>
-              <th className="px-4 py-2 font-medium text-right">Against yours</th>
+            <tr>
+              <th scope="col" className={label}>Night</th>
+              {nights.map((d) => (
+                <th key={d} scope="col" className="px-3 py-2 text-left text-sm font-medium text-grey-600 whitespace-nowrap">{dateShort(d)}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {nights.map((d) => {
-              const best = sitesOn(d).filter((l) => l.status === "found" && l.price)
-                .reduce<SiteLine | null>((a, l) => (!a || l.price! < a.price! ? l : a), null);
-              return (
-                <tr key={d} className="border-t border-grey-100 align-top">
-                  <td className="px-4 py-2 whitespace-nowrap">{dateShort(d)}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {best
-                      ? <><span className="block tabular-nums text-ink-900">{money(best.price!)}</span>
-                          <span className="block text-sm text-grey-500">{siteLabel(best.site)}</span></>
+            <tr className="bg-grey-50">
+              <th scope="row" className={cn(label, "bg-grey-50")}>Your rate</th>
+              {nights.map((d) => (
+                <td key={d} className={cn("px-3 py-2 whitespace-nowrap", ownRates[d] == null ? "text-grey-500" : "font-medium text-ink-900")}>
+                  {ownRates[d] == null ? "-" : money(ownRates[d])}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row" className={label}>Lowest</th>
+              {nights.map((d) => {
+                const b = best(d);
+                return (
+                  <td key={d} className="px-3 py-2 whitespace-nowrap align-top">
+                    {b
+                      ? <><span className="block font-medium text-ink-900">{money(b.price!)}</span>
+                          <span className="block text-xs text-grey-500">{siteLabel(b.site)}</span></>
                       : <span className="text-grey-500">-</span>}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap text-sm text-grey-700">
-                    {best ? against(best.price!, ownRates[d]) : <span className="text-grey-500">-</span>}
-                  </td>
-                </tr>
-              );
-            })}
+                );
+              })}
+            </tr>
+            <tr>
+              <th scope="row" className={label}>Against yours</th>
+              {nights.map((d) => {
+                const b = best(d);
+                const a = b ? against(b.price!, ownRates[d]) : "-";
+                return (
+                  <td key={d} className={cn("px-3 py-2 whitespace-nowrap", a === "-" ? "text-grey-500" : "text-grey-700")}>{a}</td>
+                );
+              })}
+            </tr>
           </tbody>
         </table>
       </div>

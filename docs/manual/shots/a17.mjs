@@ -734,7 +734,7 @@ export const SHOTS = [
     path: "/settings/connections/rivals-prices",
     steps: [{ waitFor: "text:Prices from TripAdvisor (free)" }, LOADED, { wait: 1000 }],
     marks: [
-      { n: 1, at: "text:Prices come from", side: "bottom" },
+      { n: 1, at: "css:main p.max-w-3xl", side: "bottom" },
       { n: 2, at: "text:Find my five", nth: 0, side: "left" },
       { n: 3, at: "text:Against yours", nth: 0, side: "left" },
       { n: 4, at: "text:Every site", nth: 0, side: "right" },

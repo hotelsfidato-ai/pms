@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeIndianRupee } from "lucide-react";
 import { dateShort, dateTime, money } from "@/lib/format";
 import {
-  Button, Card, CardBody, Checkbox, DataTable, ErrorState, Field, fieldProps, IconChip, Input,
+  Button, Card, CardBody, Checkbox, DataTable, ErrorState, Field, fieldProps, Input,
   NativeSelect, Skeleton, toast, type Column,
 } from "@/components/ui";
 import {
@@ -35,13 +34,11 @@ export function SuggestedRates({ code }: { code: string }) {
   const failed = (e: unknown) => toast.error("Not saved", e instanceof Error ? e.message : String(e));
 
   return (
-    <Card className="mb-5">
-      <CardBody>
-        <h2 className="text-md font-semibold text-ink-900 flex items-center gap-2.5">
-          <IconChip><BadgeIndianRupee /></IconChip>
-          Suggested rates
-        </h2>
-        <p className="text-sm text-grey-600 mt-1">
+    /* A whole row of the Revenue outlook's bento (lane RD). */
+    <Card className="col-span-12">
+      <CardBody className="sm:px-[18px] sm:py-4">
+        <h2 className="text-md font-semibold tracking-normal text-ink-900">Suggested rates</h2>
+        <p className="text-sm text-grey-500 mt-0.5 max-w-3xl">
           Worked out when this page opens, for the next ninety nights. Approve changes the rate on
           Rates for that night and room type. Nothing changes by itself, and nothing is sent to the
           booking sites.
@@ -166,7 +163,7 @@ function Nights({ code, data, nights, onSaved, onFailed }: {
     <div className="mt-4">
       <DataTable columns={columns} rows={nights} rowKey={(n) => n.date} />
       {!data.mayApprove && (
-        <p className="text-2xs text-grey-500 mt-2">Approve is for the owner, an administrator or the GM.</p>
+        <p className="text-xs text-grey-500 mt-2">Approve is for the owner, an administrator or the GM.</p>
       )}
     </div>
   );
@@ -185,8 +182,8 @@ function CompSet({ code, data, onSaved, onFailed }: {
   });
   return (
     <div className="mt-6">
-      <h3 className="text-sm font-semibold text-ink-900">Nearby hotels that count</h3>
-      <p className="text-2xs text-grey-500 mt-0.5">
+      <h3 className="text-sm font-semibold tracking-normal text-ink-900">Nearby hotels that count</h3>
+      <p className="text-xs text-grey-500 mt-0.5">
         Rivals' prices are each hotel's cheapest room, so they count for the base room type (or the
         one priced lowest that night). None ticked: every nearby hotel counts.
       </p>
@@ -221,7 +218,7 @@ function History({ data }: { data: Suggestions }) {
   ];
   return (
     <div className="mt-6">
-      <h3 className="text-sm font-semibold text-ink-900 mb-2">Approved rates</h3>
+      <h3 className="text-sm font-semibold tracking-normal text-ink-900 mb-2">Approved rates</h3>
       {data.history.length === 0
         ? <p className="text-sm text-grey-600">Nothing approved yet.</p>
         : <DataTable columns={columns} rows={data.history} rowKey={(h) => `${h.at}/${h.night}`} />}

@@ -159,13 +159,14 @@ export const SHOTS = [
   },
   {
     id: "A15-11", title: "Revenue outlook: dates worth a look", as: "Owner",
-    path: "/h/5EL/revenue-outlook", steps: [OUTLOOK, { wait: 3000 }, { scroll: "text:Dates worth a look" }, { wait: 400 }],
+    path: "/h/5EL/revenue-outlook", steps: [OUTLOOK, { wait: 3000 }, { scroll: "css:main li.bg-brand-orange-50" }, { wait: 400 }],
     marks: [
-      { n: 1, at: "text:A suggestion never names a price", side: "top" },
-      { n: 2, at: "text:Dates worth a look", side: "right" },
-      { n: 3, at: "text:ROOMS LEFT", side: "top" },
-      { n: 4, at: "text:NEW 7 DAYS", side: "top" },
-      { n: 5, at: "text:Soft", side: "left" },
+      { n: 1, at: "text:Dates worth a look", side: "right" },
+      { n: 2, at: "css:main li.bg-brand-orange-50 > span", nth: 1, side: "left" },
+      /* Lane RD (10 Dec): the soft nights are tiles now, not table rows. */
+      { n: 3, at: "text:Rooms left", nth: 0, side: "left" },
+      { n: 4, at: "text:New 7 days", nth: 0, side: "left" },
+      { n: 5, at: "text:New 30 days", nth: 0, side: "left" },
     ],
   },
 
