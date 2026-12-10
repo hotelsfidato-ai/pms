@@ -1047,6 +1047,18 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **10 December, PAUSED ON THE USAGE LIMIT. Resume here.** Release 39 is LIVE (c9e3d26f, index-BEEzn186.js, checked).
+> (1) Release 40: copy `.claude/worktrees/release-r40` (release/r40 = 55857b05), full gates `r40-release` were running
+> in the background (log `.local/gates/r40-release.out`; may have been cut off - read its last lines, rerun if no
+> `exit=`). Then merge the pictures, `node scripts/release.mjs release/r40`, launch file. (2) Pictures helper STOPPED
+> mid-work: copy `.claude/worktrees/agent-af9ee503c619ee130`, branch r40/pictures (db r40pic): read git log/status,
+> finish (brief in this chat: A0-4/6/7/8/10/11, A11-01, A17-01, A17-48/49/50, Settings › Modules; made-up rivals only).
+> (3) Lane BTC STOPPED mid-work: copy `.claude/worktrees/agent-a297c5639102c234c`, branch r41/btc, db r41btc, brief
+> `.local/r41/lane-btc.md` plus step 7 "Correct how it was paid" (owner's answers in `.local/dec08/decisions.md`,
+> 10 Dec). (4) Videos DONE: r39a/r39b filed in `D:\fidato\final videos\R39 What is new` (C:\videos d519fc96); recycle
+> copies vid39a/vid39b and their databases. (5) The owner says user-ID sign-in is "removed": live bundle still has
+> "Email or user ID" and the User ID box; asked which screen (website, phone app, People) - waiting.
+
 > **9 December, evening:** release 40 so far on cp6: lane MOD (a873eda5), its three follow-ups (21e45403: Pickup and
 > drop in Accounts › Setup, New booking on every module, Modules grouped by module), lane RV merged (TripAdvisor
 > prices via Xotelo, add a rival by name, Find my five, migration 311; quick gates r40-rv green, market-rates and
