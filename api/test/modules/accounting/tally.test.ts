@@ -321,6 +321,26 @@ describe("every voucher, from the day book's own figures", () => {
     });
   });
 
+  it("takes back a payment billed to a company instead: a negative receipt by its way, still balanced", async () => {
+    await inTransaction(async (c) => {
+      await everyCase(c, { hotelId, day, staff: ownerId, tag: `TLY-${process.pid}` });
+      /* More cash taken back than the day took: the day's cash nets below zero. */
+      const { rows: [f] } = await c.query<{ id: string }>(
+        `select folio_id::text as id from folio_postings
+          where hotel_id = $1 and business_date = $2::date and category = 'payment' limit 1`, [hotelId, day]);
+      const { rows: [p] } = await c.query<{ id: string }>(
+        `insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount, tax_rate, tax_amount)
+         values ($1, $2, $3::date, 'payment', 'Taken back - Cash', 500000, 0, 0) returning id::text`, [hotelId, f!.id, day]);
+      await c.query("insert into payments (hotel_id, posting_id, method, method_label, amount) values ($1, $2, 'cash', 'Cash', -500000)",
+        [hotelId, p!.id]);
+      await nameAll(c);
+      await closeDay(c, hotelId, day, ownerId);
+      const receipt = one(await tallyVouchers(c, property, day, day), "Receipt").find((v) => v.id.endsWith(`${day}-receipt`))!;
+      expect(receipt.entries.reduce((t, e) => t + paise(e.amount), 0)).toBe(0);
+      expect(line(receipt, "cash"), "the cash goes out").toBeLessThan(0);
+    });
+  });
+
   it("makes no voucher for a day of nothing", async () => {
     await inTransaction(async (c) => {
       await nameAll(c);

@@ -143,7 +143,10 @@ export async function tallyVouchers(
         `${day(d.date)} cannot be exported: ${rupees(Math.abs(unrecorded.amount))} has no way of paying recorded, so it has no ledger.`);
     }
 
-    const received = today.filter((p) => !p.refund && p.method !== "city_ledger");
+    /* A payment taken back (a company's bill paid in cash by mistake, BTC)
+       is a negative receipt by its way: the day's net, signed, so the voucher
+       balances; a way that nets to nothing has no line. */
+    const received = today.filter((p) => !p.refund && p.method !== "city_ledger" && paise(p.amount) !== 0);
     const refunded = today.filter((p) => p.refund);
     const total = (lines: typeof today) => round2(lines.reduce((t, p) => t + Math.abs(p.amount), 0));
 
@@ -153,7 +156,7 @@ export async function tallyVouchers(
         narration: `${code} day book ${d.date}: paid on bills`,
         entries: [
           ...received.map((p) => ({ ledger: name(p.method), amount: p.amount })),
-          { ledger: name("guests"), amount: -total(received) },
+          { ledger: name("guests"), amount: -round2(received.reduce((t, p) => t + p.amount, 0)) },
         ],
       }));
     }
