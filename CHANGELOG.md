@@ -50,6 +50,34 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-10 · Release 40 ready to launch; release 41 (BTC) built and checked; Room 402's cash corrected by a tool
+
+**Asked for:** "start 1 2 and 3" (release 40 gates and launch file, the manual's pictures, the release 39 videos);
+"BT everything needs to be done ... BTC which was cashed ... needs to be corrected"; "send me the release 40 launch
+file when ready"; "start release 41 checks while waiting".
+
+- Release 39 confirmed live (read-only): c9e3d26f, healthy, website index-BEEzn186.js.
+- Lane RV merged (5c8a33ee): Rival prices from TripAdvisor through Xotelo, free, switch off (migration 311).
+- Release 40 pictures (5f478881): chapters A0, A11, A13, A15, A17 retaken for the module menu.
+- Release 39 videos R39-1..R39-10, two joins, filed in `D:\fidato\final videos\R39 What is new`.
+- Lane BTC merged (6f083f4d, migration 312): BTC bills, payments matched bill by bill with TDS, "Bill it to the
+  company instead" for a cash payment on a company's closed bill. Finance CHANGELOG has the detail.
+- Release 40 cut at 5f478881; `.local/LAUNCH-r40.md` sent. Release 41 cut at 1c180e3e; `.local/LAUNCH-r41.md`,
+  with Part C for Room 402 (FXVM, ₹1,785, Raana Hospitality Pvt Ltd; checked read-only: closed, cash, the company
+  set, so the button shows).
+
+**Found:** MEMORY 507 - release 41's first full run failed `pos/tableMoves.test.ts` under load ("Body has already
+been read" after a clone); fixed by reading the body once (1c180e3e), the file 7/7.
+
+**Proved:** r40-release2 on 5f478881 all green (web 2,035, API 3,711, database 311 / 2,188, replay, pg16, restore,
+to minute); release.mjs passed. r41-release on 6f083f4d: everything green except that API file; r41-release2 on
+1c180e3e: see the launch file.
+
+**Left open:** the ID sign-in (which screen? asked); the correction button still shows on a payment already
+moved (the server refuses it); the CA's five questions (in LAUNCH-r41.md).
+
+---
+
 ## 2026-12-09 (evening) · Release 40: lane MOD's three follow-ups
 
 **Asked for:** "lets do the 39 launch first then do the local fixes then continue". The three questions left open by

@@ -48,6 +48,10 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **10 December: RELEASE 39 IS LIVE (c9e3d26f, checked read-only). RELEASE 40 READY (5f478881, all green,
+> `.local/LAUNCH-r40.md` sent). RELEASE 41 = 1c180e3e (BTC bills, TDS, migration 312; carries r40), its full gates
+> re-running after one flaky test (MEMORY 507); `.local/LAUNCH-r41.md` drafted.** See § 3.
+
 > **9 December: RELEASE 39 IS READY TO LAUNCH = `release/r39` c9e3d26f (it carries release 38: ONE launch), full gates
 > green in its clean copy (`.local/gates/r39-release.log`: web 2,027, API 3,689, db 2,179 on 310, replay, PG16,
 > restore 42, to minute), website `index-BEEzn186.js`. The owner launches with `.local/LAUNCH-ALL-r39.md` (A, K =
@@ -1047,7 +1051,17 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
-> **10 December, PAUSED ON THE USAGE LIMIT. Resume here.** Release 39 is LIVE (c9e3d26f, index-BEEzn186.js, checked).
+> **10 December, night. Resume here.** (1) The owner launches **release 40** (`.local/LAUNCH-r40.md`, 5f478881,
+> index-Bi1UZqcz.js, all green) or goes straight to **release 41** (`.local/LAUNCH-r41.md`, `release/r41` = 1c180e3e,
+> copy `.claude/worktrees/release-r41`; it carries r40). r41's full gates: run `r41-release2` (log
+> `.local/gates/r41-release2.out`); if it has no `exit=` line, rerun it; if green, `node scripts/release.mjs
+> release/r41` in that copy, put the bundle name and checks into LAUNCH-r41.md (BUNDLE/CHECKS), send it.
+> (2) After a launch: check live read-only (HEAD, bundle), recycle release-r39 / release-r40 copies. (3) Room 402
+> (FXVM, ₹1,785, Raana): the owner corrects it after r41 with "Bill it to the company instead" (Part C). (4) ID
+> sign-in: waiting for which screen. (5) Small: hide the correction button on a payment already moved. Done today:
+> pictures, videos, BTC merged, BTC copy and r41btc recycled, local `fidato` on 312, MEMORY 507.
+
+> **10 December, PAUSED ON THE USAGE LIMIT (history).** Release 39 is LIVE (c9e3d26f, index-BEEzn186.js, checked).
 > (1) Release 40: copy `.claude/worktrees/release-r40` (release/r40 = 55857b05), full gates `r40-release` were running
 > in the background (log `.local/gates/r40-release.out`; may have been cut off - read its last lines, rerun if no
 > `exit=`). Then merge the pictures, `node scripts/release.mjs release/r40`, launch file. (2) Pictures helper STOPPED
