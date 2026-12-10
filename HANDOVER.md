@@ -1053,9 +1053,9 @@ npx vitest run          197 passed, 13 files
 
 > **10 December, night. Resume here.** (1) The owner launches **release 40** (`.local/LAUNCH-r40.md`, 5f478881,
 > index-Bi1UZqcz.js, all green) or goes straight to **release 41** (`.local/LAUNCH-r41.md`, `release/r41` = 1c180e3e,
-> copy `.claude/worktrees/release-r41`; it carries r40). r41's full gates: run `r41-release2` (log
-> `.local/gates/r41-release2.out`); if it has no `exit=` line, rerun it; if green, `node scripts/release.mjs
-> release/r41` in that copy, put the bundle name and checks into LAUNCH-r41.md (BUNDLE/CHECKS), send it.
+> copy `.claude/worktrees/release-r41`; it carries r40). r41's full gates `r41-release2` ALL GREEN (3,625 s);
+> release.mjs passed; website `index-CiJzKcC4.js` (each build stamps a new name: never rebuild that copy before the
+> owner's step 7); LAUNCH-r41.md sent.
 > (2) After a launch: check live read-only (HEAD, bundle), recycle release-r39 / release-r40 copies. (3) Room 402
 > (FXVM, ₹1,785, Raana): the owner corrects it after r41 with "Bill it to the company instead" (Part C). (4) ID
 > sign-in: waiting for which screen. (5) Small: hide the correction button on a payment already moved. Done today:

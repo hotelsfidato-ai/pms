@@ -71,7 +71,8 @@ been read" after a clone); fixed by reading the body once (1c180e3e), the file 7
 
 **Proved:** r40-release2 on 5f478881 all green (web 2,035, API 3,711, database 311 / 2,188, replay, pg16, restore,
 to minute); release.mjs passed. r41-release on 6f083f4d: everything green except that API file; r41-release2 on
-1c180e3e: see the launch file.
+1c180e3e all green (web 2,038, API 3,730, database 312 / 2,206, replay, pg16, restore, to minute); release.mjs
+passed, website index-CiJzKcC4.js.
 
 **Left open:** the ID sign-in (which screen? asked); the correction button still shows on a payment already
 moved (the server refuses it); the CA's five questions (in LAUNCH-r41.md).
