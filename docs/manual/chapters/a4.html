@@ -18,6 +18,7 @@
       <tr><td>Cashiering</td><td>Reception, and whoever takes cash at the desk</td><td>Your own cash drawer: what you took, money in and out, the count, the hand-over (A4.10).</td></tr>
       <tr><td>Cash deposits</td><td>The owner, an administrator, the GM, the accountant, the Viewer</td><td>Each closed day's cash to deposit, what was banked, and who verified it.</td></tr>
       <tr><td>Company accounts</td><td>The desk and the accountant</td><td>What each company or booking site owes and paid. <span class="ui">Record payment</span> when a company pays (A4.8).</td></tr>
+      <tr><td>BTC bills</td><td>The desk and the accountant</td><td>Every bill sent to a company, what it has paid on each, the TDS it kept back and what is left. Record a company's payment bill by bill (A4.8).</td></tr>
       <tr><td>Supplier dues</td><td>The accountant, the GM, the owner, an Admin</td><td>What the hotel owes suppliers: the bills taken on credit, part payments, TDS, credit notes and each supplier's statement - the same list as Purchasing's Supplier dues tab (A9.11).</td></tr>
       <tr><td>Form III</td><td>Whoever checks guests in</td><td>Foreign guests reported to the FRRO (chapter A3).</td></tr>
       <tr><td>Online payments</td><td>The owner, administrators, the GM</td><td>Marked <span class="msg">“Not built yet”</span>: a page saying what it will do.</td></tr>
@@ -401,8 +402,55 @@
     <li><b>Entire bill:</b> one bill, the company's, for everything.</li>
   </ul>
   <p>Above the bills a line says which: <span class="msg">“Bill to company, Room + taxes. The room and its GST go on … 's bill, settled with Bill to company; the rest is the guest's own bill.”</span> The bills are named <span class="ui">… (company)</span> and <span class="ui">Guest's own</span>. A line can still be moved between them with the two-arrow button, and it stays where it was moved. Payments never move by themselves: an advance the guest paid at booking is on the guest's own bill. <span class="ui">Bill to company</span> is refused on the guest's own bill: <span class="msg">“This is the guest's own bill: the company pays only its bill. Take the guest's payment another way, or move the line to the company's bill first.”</span> A charge on the guest's own bill is never counted against the company's credit limit.</p>
-  <p>When the company pays, record it on <b>Company accounts</b>: <span class="ui">Record payment</span>, then <span class="ui">Who paid</span> (type part of the name to find it), <span class="ui">Amount received</span>, <span class="ui">Received on</span>, <span class="ui">How</span> (bank transfer, cheque, UPI or card, never cash), <span class="ui">Reference</span> (the bank's UTR or the cheque's number), and an optional <span class="ui">Note</span>.</p>
-  <p>Beside each account on Company accounts, <span class="ui">Statement</span> opens its statement of account - the bills sent, the payments and the balance for the days chosen, to print or send as a PDF or Excel file. Under the table, <span class="ui">Money owed by age</span> shows how old each account's balance is (A11.6).</p>
+  <p>When the company pays, record it against the bills it paid, on <b>BTC bills</b> (below). A payment can still be recorded against the company as a whole on <b>Company accounts</b>: <span class="ui">Record payment</span>, then <span class="ui">Who paid</span> (type part of the name to find it), <span class="ui">Amount received</span>, <span class="ui">Received on</span>, <span class="ui">How</span> (bank transfer, cheque, UPI or card, never cash), <span class="ui">Reference</span> (the bank's UTR or the cheque's number), and an optional <span class="ui">Note</span>. It then waits on BTC bills as <b>not matched to a bill</b> until it is matched.</p>
+  <p>Beside each account on Company accounts, <span class="ui">Statement</span> opens its statement of account - the bills sent, the payments and the balance for the days chosen, to print or send as a PDF or Excel file. <b>TDS</b> beside <b>Received</b> is what the company kept back as tax at source on its bills: it settles them but is not money received. Under the table, <span class="ui">Money owed by age</span> shows how old each account's balance is (A11.6).</p>
+
+  <h3>BTC bills: each bill sent to a company</h3>
+  <p>Accounts › Cashiering › <span class="ui">BTC bills</span> lists every bill settled <span class="ui">Bill to company</span>, one row each: the day it was sent, the guest, the room and the tax invoice, the company, the <b>Amount</b>, what the company has paid on it (<b>Received</b>), the <b>TDS</b> it kept back, what is <b>Left</b>, how many <b>Days</b> old it is, and its state: <b>Open</b>, <b>Part paid</b> or <b>Paid</b>. Above the list is what is left on the bills shown. Choose a company or a state to narrow it, or search a guest, room or invoice. <span class="ui">CSV</span>, <span class="ui">PDF</span> and <span class="ui">Excel</span> save the list as it is shown (a list of money: for those who download reports). It is seen by whoever sees Company accounts.</p>
+  <ol class="steps">
+    <li>Click <span class="ui">Record payment</span> and choose <span class="ui">Who paid</span>. Its bills with something left are listed, oldest first.</li>
+    <li>For each bill the payment covers, type what was <span class="ui">Paid</span> on it, or tick <span class="ui">All of it</span> to pay what is left. If the company deducted TDS on the bill, choose the <span class="ui">TDS section</span> (194C, 194H, 194I or 194J) and type the <span class="ui">TDS</span> amount, both as they are on the company's payment advice; type the TDS before ticking <span class="ui">All of it</span>, which then pays what is left less the TDS. The PMS works nothing out: what you type is what is kept.</li>
+    <li>Fill in <span class="ui">Received on</span> (the day the money reached the hotel), <span class="ui">How</span> (bank transfer, cheque, UPI or card), the <span class="ui">Reference</span> and an optional <span class="ui">Note</span>, then <span class="ui">Record payment</span>. Paid and TDS together close a bill: it shows <b>Paid</b>.</li>
+  </ol>
+  <p>More than is left on a bill is refused, naming the bill: <span class="msg">“The bill of 2026-12-10 (Rohit Shah) has ₹2,247.90 left: the payment and the TDS on it are more than that.”</span> TDS alone is not a payment, a section without an amount is refused, and a payment cannot be dated after today's business date. A company's payment is never cash.</p>
+  <p>Under the list, <b>Payments not matched to a bill</b> are those recorded on Company accounts against the company. Click <span class="ui">Match to bills</span> and put the payment's money on the bills it paid, with any TDS; never more than the payment has left. Until then it counts on the company's account as it always did. A payment recorded by mistake is reversed on Company accounts (Payments received, <span class="ui">Reverse</span>): its bills and its TDS open again. A bill the company has paid on cannot be reversed on the guest's bill until that payment is reversed.</p>
+
+  <figure class="shot" id="fig-A4-29">
+    <img src="img/A4-29.png" alt="BTC bills: four bills sent to Raana Hospitality and Sahyadri Travels, with Amount, Received, TDS, Left, Days and Paid, Part paid or Open, what is left above, Record payment, CSV, PDF, Excel, and a UPI payment not matched to a bill">
+    <figcaption><b>Figure A4-29.</b> BTC bills: each bill sent to a company.</figcaption>
+    <ol class="callouts">
+      <li>What is left on the bills shown</li>
+      <li>Its state: Open, Part paid or Paid</li>
+      <li>Record payment: a company's payment against its bills</li>
+      <li>The list as a CSV file</li>
+      <li>A payment from Company accounts, to match to its bills</li>
+    </ol>
+  </figure>
+
+  <figure class="shot" id="fig-A4-30">
+    <img src="img/A4-30.png" alt="Record a company's payment: Who paid Raana Hospitality, its two open bills, ₹553 paid and TDS 194J ₹17 on the first with All of it ticked, the total, Received on, How, Reference and Note">
+    <figcaption><b>Figure A4-30.</b> A company's payment against its bills, with TDS (shown here, not saved).</figcaption>
+    <ol class="callouts">
+      <li>The company that paid</li>
+      <li>TDS: its section and amount, per bill</li>
+      <li>All of it: what is left, less the TDS</li>
+      <li>What this payment comes to, and its TDS</li>
+      <li>When and how the money came</li>
+    </ol>
+  </figure>
+
+  <h3>A company's bill paid in cash by mistake: bill it to the company instead</h3>
+  <p>When a closed bill of a company's was settled as cash (or another way) but was really billed to the company, the owner, an administrator or the GM corrects it on the bill. On the guest's <span class="ui">Bill</span> tab, beside the payment, click the building button, <span class="ui">Bill it to the company instead</span>, say <span class="ui">Why</span>, and click <span class="ui">Bill …</span> with the company's name. Today the payment is taken back (its own line, <span class="msg">“Taken back - Cash, billed to … instead (why: …)”</span>) and the same amount is sent to the company (<span class="msg">“Transferred to city ledger”</span>). The bill stays at ₹0 and closed; the payment and its day stay as they were, and the tax invoice is not changed. The cash leaves today's cash in the payments and the day book. The amount is then an open bill on BTC bills.</p>
+  <p>It is refused on a bill still open (reverse the payment and settle it <span class="ui">Bill to company</span>), on a bill with no company, on a payment already reversed, and a second time: <span class="msg">“This payment was moved to the company's bill already.”</span> Neither the payment nor the line taken back can be reversed afterwards. Reception and the accountant do not see the button.</p>
+
+  <figure class="shot" id="fig-A4-31">
+    <img src="img/A4-31.png" alt="Bill it to the company instead, on Kiran Joshi's closed bill: Received - Cash ₹1,785, what it does, Why, Keep it and Bill Raana Hospitality Pvt Ltd">
+    <figcaption><b>Figure A4-31.</b> A cash payment billed to the company instead (shown here, not saved).</figcaption>
+    <ol class="callouts">
+      <li>Why: kept on the line taken back</li>
+      <li>Send it to the company</li>
+    </ol>
+  </figure>
 
   <figure class="shot" id="fig-A4-24">
     <img src="img/A4-24.png" alt="Company accounts: each account with its Statement link, the Money owed by age link under the table, and Record payment">
@@ -449,7 +497,7 @@
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>A move is a reversal on one bill and a posting on the other, so nothing is edited. A guest's figures count only the guest's own bill: <span class="d">D27-226</span>. A company's payment is never cash: <span class="d">D27-242</span>.</p>
+    <p>A move is a reversal on one bill and a posting on the other, so nothing is edited. A guest's figures count only the guest's own bill: <span class="d">D27-226</span>. A company's payment is never cash: <span class="d">D27-242</span>. Each bill sent to a company is settled on its own, with the TDS typed by accounts (the owner, 10 December 2026). A payment taken on a closed day is never changed, so a wrong one is taken back today rather than reversed on its day.</p>
   </div>
 
   <!-- A4.9 -->
@@ -679,6 +727,8 @@
       <tr><td>A new rate for the stay (managers)</td><td>More, Change rate, Why, Change the rate.</td><td>A4.6</td></tr>
       <tr><td>The guest asks for the bill</td><td>More, Proforma bill, Print.</td><td>A4.9</td></tr>
       <tr><td>A company pays part</td><td>More, Split the bill, move the lines, settle each bill.</td><td>A4.8</td></tr>
+      <tr><td>A company pays its bills</td><td>BTC bills, Record payment: what was paid on each bill, and its TDS.</td><td>A4.8</td></tr>
+      <tr><td>A company's bill was settled in cash by mistake</td><td>The bill, the building button beside the payment: Bill it to the company instead (the owner, an Admin or the GM).</td><td>A4.8</td></tr>
       <tr><td>The guest pays</td><td>Settle, the method, Take payment. Then Check out.</td><td>A4.7</td></tr>
       <tr><td>Money not a payment</td><td>Cashiering, In and out of the drawer, Record.</td><td>A4.10</td></tr>
       <tr><td>End of your shift</td><td>Cashiering: count, Save the count, Close and hand over.</td><td>A4.10</td></tr>

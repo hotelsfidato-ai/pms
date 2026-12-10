@@ -1,4 +1,4 @@
-import { Receipt, FileText, Wallet, Building2, PiggyBank } from "lucide-react";
+import { Receipt, FileText, Wallet, Building2, PiggyBank, ReceiptIndianRupee } from "lucide-react";
 import type { ServiceNavEntry } from "@/components/app/navigation";
 import { can } from "@/lib/permissions";
 
@@ -39,4 +39,10 @@ export const nav: ServiceNavEntry[] = [
        see it. Round A reads the City ledger report here; the same rule. */
     canSee: (role) => can(role, "view", "invoice"),
     keywords: ["city ledger", "receivables"] },
+  /* BTC (BT-1, 10 Dec): each bill sent to a company, paid bill by bill.
+     Beside Company accounts, for the same people (`invoice` view). */
+  { section: "cashiering", order: 51,
+    label: "BTC bills", to: "/h/:code/btc", icon: ReceiptIndianRupee, resource: "invoice",
+    canSee: (role) => can(role, "view", "invoice"),
+    keywords: ["bill to company", "btc", "company bills", "tds", "settle company bill"] },
 ];

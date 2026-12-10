@@ -7,6 +7,7 @@ import { invoices } from "./invoices.ts";
 import { tax } from "./tax.ts";
 import { deposits } from "./deposits.ts";
 import { companyPayments } from "./companyPayments.ts";
+import { btc } from "./btc.ts";
 import { money } from "./money.ts";
 import { refunds } from "./refunds.ts";
 
@@ -24,6 +25,8 @@ export const mounts: readonly Mount[] = [
   ["/api/hotels", deposits],
   /* D27-239: a company pays what it owes on the City ledger. */
   ["/api/hotels", companyPayments],
+  /* BT-1, BT-2 (10 Dec): bills sent to a company, settled bill by bill. */
+  ["/api/hotels", btc],
   ["/api/hotels", money],
   /* D27-315 B: money given back on a guest's own bill. */
   ["/api/hotels", refunds],

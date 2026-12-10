@@ -2,7 +2,7 @@ import { ReadyReasons, AskGmDialog } from "@/modules/front-desk";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Undo2, Plus, Receipt, LogOut, Printer, ArrowLeftRight, Pencil, Wallet,
+  Undo2, Plus, Receipt, LogOut, Printer, ArrowLeftRight, Pencil, Wallet, Building2,
   Split as SplitIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -26,6 +26,7 @@ import { type OperationResult, type Posting, type Stay, BTC_WORDS } from "@/data
 import { listStayFolios, openFolio, transferPosting, listBillingCompanies, type StayFolio } from "@/modules/finance/data/folios";
 import { LateCheckOutFlow } from "@/modules/front-desk";
 import { getStayBill } from "@/modules/finance/data/bill";
+import { moveToCompany } from "@/modules/finance/data/btc";
 import { getChargeList } from "@/modules/finance/data/money";
 import { billSections, sectionsTotal } from "@/modules/finance/sections";
 import { BillPrint } from "./BillPrint";
@@ -677,6 +678,10 @@ function LedgerList({
         {(mayEdit || mayAsk) && (
           <MethodButton hotelId={hotelId} stay={stay} posting={p} ask={!mayEdit} onDone={onChanged} />
         )}
+        {mayEdit && (
+          <ToCompanyButton hotelId={hotelId} stay={stay} posting={p}
+            folio={folios.find((f) => f.id === p.folioId)} onDone={onChanged} />
+        )}
         {mayChange && (
           <>
             <TransferButton
@@ -945,6 +950,76 @@ function MethodButton({
           </DialogContent>
         </Dialog>
       )}
+    </>
+  );
+}
+
+/* BILL IT TO THE COMPANY INSTEAD (the owner, 10 December): a closed company
+   bill whose payment was typed as cash (or another way) when it was really
+   billed to the company. The owner, an Admin or the GM, with a reason. The
+   payment is taken back and the same amount sent to the company today; the
+   payment, its day and the tax invoice stay as they are (finance/btc.ts).
+   Only on a closed bill with a company, on money taken. */
+function ToCompanyButton({
+  hotelId, stay, posting, folio, onDone,
+}: {
+  hotelId: string; stay: Stay; posting: BillLine; folio: StayFolio | undefined; onDone: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const company = folio?.company ?? stay.btc?.company ?? null;
+  if (folio?.status !== "closed" || !company || posting.category !== "payment" || posting.reversalOf
+      || posting.reversed || !(posting.amount < 0) || posting.description.startsWith("Transferred to city ledger")) return null;
+
+  const paid = Math.abs(posting.amount);
+  const save = async () => {
+    setBusy(true);
+    const res = await moveToCompany(hotelId, stay.id, posting.id, paid, reason.trim());
+    setBusy(false);
+    if (!res.ok) return toast.error("Not changed", res.reason);
+    toast.success("Billed to the company", `${moneyPrecise(paid)} is now an open bill of ${company}'s on BTC bills.`);
+    setOpen(false); setReason("");
+    onDone();
+  };
+  const label = "Bill it to the company instead";
+  return (
+    <>
+      <Tooltip content={label}>
+        <button type="button" onClick={() => setOpen(true)} aria-label={`${label}: ${posting.description}`}
+          className="shrink-0 grid place-items-center size-9 pointer-coarse:size-11 rounded-full transition-colors duration-150 text-grey-500 hover:text-ink-900 hover:bg-grey-50">
+          <Building2 className="size-4" />
+        </button>
+      </Tooltip>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          title={label}
+          description={`${posting.description} · ${moneyPrecise(paid)} · ${dateShort(posting.businessDate)}`}
+          size="sm"
+          footer={
+            <div className="flex gap-2 w-full justify-end">
+              <Button variant="secondary" onClick={() => setOpen(false)}>Keep it</Button>
+              <Button variant="primary" loading={busy} disabled={!reason.trim()} onClick={() => void save()}>
+                Bill {company}
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-grey-700 leading-relaxed">
+              Today this payment is taken back and the same {moneyPrecise(paid)} is sent to {company} as an
+              open bill, on BTC bills. The payment and its day stay as they were; the bill stays at ₹0 and closed,
+              and its tax invoice is not changed.
+            </p>
+            <Field label="Why" required hint="Kept on the line taken back.">
+              {(f) => (
+                <Textarea {...fieldProps(f)} rows={2} value={reason}
+                  onChange={(e) => setReason(e.target.value)} placeholder="Billed to the company, typed as cash" />
+              )}
+            </Field>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

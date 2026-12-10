@@ -60,6 +60,7 @@ export const LIST_SCREENS = {
   "payments": { title: "Payments", read: `${H}/payments`, holds: "money" },
   "bill-history": { title: "Bill history", read: `${H}/till/bills`, holds: "money" },
   "company-accounts": { title: "Company accounts", read: `${H}/reports/city-ledger`, holds: "money" },
+  "btc": { title: "BTC bills", read: `${H}/btc`, holds: "money" },
   /* Guests, and where the business came from (revenue and what is owed: money). */
   "guests": { title: "Guests", read: `${H}/guests`, holds: "guests" },
   "form-iii": { title: "Form III", read: `${H}/form-c`, holds: "guests" },

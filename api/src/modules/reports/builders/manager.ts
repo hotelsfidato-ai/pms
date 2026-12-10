@@ -173,18 +173,33 @@ export async function managerReport(
   const companyBy = new Map<string, number>();
   for (const p of companyPaid) bump(companyBy, p.date, Number(p.amount));
   const companyReceived = threeOf(w, companyBy);
+  /* BT-2 (312): the TDS a company deducted on its bills settles them, on its
+     payment's date, as the City ledger counts it. Not money received. */
+  const TDS = `select cp.received_on, a.tds_amount
+                 from company_payment_bills a join company_payments cp on cp.id = a.payment_id
+                where a.hotel_id = $1 and a.tds_amount is not null
+                  and not exists (select 1 from company_payments r where r.reverses_id = cp.id)`;
+  const { rows: tdsRows } = await client.query<{ date: string; amount: string }>(
+    `select received_on::text as date, sum(tds_amount)::text as amount from (${TDS}) t
+      where received_on between $2::date and $3::date group by 1`,
+    [hotelId, w.ytd, asOn],
+  );
+  const tdsBy = new Map<string, number>();
+  for (const t of tdsRows) bump(tdsBy, t.date, Number(t.amount));
+  const companyTds = threeOf(w, tdsBy);
   const { rows: [owedBefore] } = await client.query<{ sent: string; paid: string }>(
     `select coalesce((select sum(-fp.amount)
                         from folio_postings fp
                         join payments p on p.posting_id = fp.id and p.method = 'city_ledger'
                        where fp.hotel_id = $1 and fp.category = 'payment' and ${LIVE}
                          and fp.business_date < $2::date), 0)::text as sent,
-            coalesce((select sum(amount) from company_payments
-                       where hotel_id = $1 and received_on < $2::date), 0)::text as paid`,
+            (coalesce((select sum(amount) from company_payments
+                        where hotel_id = $1 and received_on < $2::date), 0)
+             + coalesce((select sum(tds_amount) from (${TDS}) t where received_on < $2::date), 0))::text as paid`,
     [hotelId, asOn],
   );
   const cityOpening = round2(Number(owedBefore!.sent) - Number(owedBefore!.paid));
-  const cityClosing = round2(cityOpening + method("city_ledger").today - companyReceived.today);
+  const cityClosing = round2(cityOpening + method("city_ledger").today - companyReceived.today - companyTds.today);
 
   /* ── The two ledgers, for today ────────────────────────────────────── */
   const { rows: [ledgers] } = await client.query<Record<string, string>>(
@@ -343,6 +358,7 @@ export async function managerReport(
     section("city-ledger", "City Ledger", [
       line("Opening Balance", TODAY_ONLY(cityOpening)),
       line("Payment Received", companyReceived),
+      line("TDS Deducted", companyTds),
       line("Charges Raised", method("city_ledger")),
       line("Outstanding Commission", NOT_HELD),
       sumLine("Closing Balance", TODAY_ONLY(cityClosing)),

@@ -458,6 +458,50 @@ export const SHOTS = [
     ],
   },
 
+  /* BT-1, BT-2 (the owner, 10 Dec): BTC bills, a company's payment against its bills with TDS,
+     and a closed company bill's cash billed to the company instead. Taken 10 Dec on r41btc: Raana
+     Hospitality Pvt Ltd and Sahyadri Travels sent bills, a UPI payment not matched, and Kiran
+     Joshi's closed bill paid in cash (its stay id below). The payment and the correction are
+     opened and left: nothing is recorded. */
+  {
+    id: "A4-29", title: "BTC bills: each bill sent to a company, what is paid and left", as: "Accountant",
+    path: "/h/5EL/btc", steps: [{ clickIf: "text:Got it" }, { waitFor: "text:Payments not matched to a bill", ms: SLOW }, { wait: 800 }],
+    marks: [
+      { n: 1, at: "css:[data-btc-left]", side: "bottom" },
+      { n: 2, at: "text:Part paid", nth: 0, side: "left" },
+      { n: 3, at: "text:Record payment", side: "left" },
+      { n: 4, at: "text:CSV", side: "bottom" },
+      { n: 5, at: "text:Match to bills", side: "left" },
+    ],
+  },
+  {
+    id: "A4-30", title: "Record a company's payment against its bills, with TDS", as: "Accountant",
+    path: "/h/5EL/btc", steps: [{ clickIf: "text:Got it" }, { waitFor: "text:Payments not matched to a bill", ms: SLOW },
+      { click: "text:Record payment" }, { waitFor: "text:Who paid", ms: SLOW }, SETF("Who paid", "Raana Hospitality Pvt Ltd"),
+      { wait: 500 }, SETF("TDS section", "194J"), SETF("TDS", "17.00"), SETF("Paid", "553.00"), { wait: 800 }],
+    marks: [
+      { n: 1, at: "text:Who paid", side: "left" },
+      { n: 2, at: "text:TDS section", nth: 0, side: "top" },
+      { n: 3, at: "text:All of it", nth: 0, side: "right" },
+      { n: 4, at: "css:[data-btc-pay-total]", side: "left" },
+      { n: 5, at: "text:Received on", side: "left" },
+    ],
+  },
+  {
+    id: "A4-31", title: "A closed company bill's cash payment, billed to the company instead", as: "General Manager",
+    path: `/h/5EL/reservations?res=${process.env.A4_BTC_STAY ?? "228d8d35-421c-455a-aa51-100216c46057"}`,
+    steps: [{ clickIf: "text:Got it" }, { waitFor: "text:Kiran Joshi", ms: SLOW }, { waitFor: "css:[role=tab]", ms: SLOW },
+      { wait: 1500 },
+      { click: "css:[role=tab]", nth: 1 },
+      { waitFor: "css:[data-bill-closing]", ms: SLOW }, { wait: 1500 },
+      { click: "css:button[aria-label^='Bill it to the company instead']" }, { waitFor: "text:Kept on the line taken back", ms: SLOW },
+      { wait: 800 }],
+    marks: [
+      { n: 1, at: "text:Why", side: "left" },
+      { n: 2, at: "text:Bill Raana Hospitality Pvt Ltd", side: "bottom" },
+    ],
+  },
+
   /* D27-396 (13 Nov 2026): the credit note's own pictures, on the invoice of A5 Test Wagh (a5.mjs
      A5-S6, A5-T6, A5-T7 make it: checked out, its tax invoice issued). Opened and left: Keep it. */
   {

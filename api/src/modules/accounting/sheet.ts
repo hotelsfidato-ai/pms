@@ -68,10 +68,11 @@ export function dayBookSheet(book: {
  * .xlsx, and the shape a Tally receipt voucher will take (ACC-4).
  */
 export function companyReceiptsSheet(book: {
-  companyReceipts: readonly { date: string; account: string; method: string; reference: string | null; amount: number }[];
+  companyReceipts: readonly { date: string; account: string; method: string; reference: string | null; amount: number; tds: number }[];
 }): { headers: string[]; rows: unknown[][] } {
+  /* TDS (BT-2): deducted by the company on its bills, beside the money - not received. */
   return {
-    headers: ["Date", "Received from", "How", "Reference", "Amount"],
-    rows: book.companyReceipts.map((r) => [r.date, r.account, r.method, r.reference ?? "", r.amount]),
+    headers: ["Date", "Received from", "How", "Reference", "Amount", "TDS deducted"],
+    rows: book.companyReceipts.map((r) => [r.date, r.account, r.method, r.reference ?? "", r.amount, r.tds]),
   };
 }

@@ -48,6 +48,7 @@ a screen (Ctrl K).
 | Cashiering (Finance) | `/h/:code/cashiering` | `pages/Cashiering.tsx` | Reception |
 | Cash deposits (Finance) | `/h/:code/cash-deposits` | `pages/CashDeposits.tsx` | none (owner, Admin, GM, accountant, Viewer; D27-191) |
 | Company accounts (Finance) | `/h/:code/city-ledger` | `pages/Billing.tsx` (`PropertyCityLedgerPage`) + `flows/CompanyPayments.tsx` | none - Opening, Sent, Received, Balance (the City ledger report's); Record payment (desk or accounts) and Payments received with Reverse (D27-239, D27-242); a Statement link per account and Money owed by age, reports' (D27-383) |
+| BTC bills (Finance; BT-1, BT-2, 10 Dec) | `/h/:code/btc` | `pages/Btc.tsx` | none - each bill sent to a company (a city-ledger transfer), Received, TDS, Left, Days, state; Record payment against chosen bills with TDS; Match a payment from Company accounts (`btc.ts`, migration 312) |
 
 Six addresses, five page files. Menu gates (`nav.ts`): Folios and Invoices
 `invoice`; Payments and Cashiering `payment`; Company accounts `commission`.

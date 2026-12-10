@@ -753,3 +753,101 @@ begin
     (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'invoice_prints'::regclass)
     and exists (select 1 from pg_policies where tablename = 'invoice_prints' and policyname = 'hotel_isolation'));
 end $$;
+
+-- BTC: BILLS SENT TO A COMPANY, SETTLED BILL BY BILL (migration 312, the owner
+-- 10 December, BT-1 and BT-2). Each guard is seen refusing: more than is left
+-- on a bill (its TDS counted), more of a payment than it has left, a bill of
+-- another account, TDS half-typed, a reversed payment; a bill paid on is not
+-- reversed; a payment moved to the company's bill, and the line that took it
+-- back, are never reversed, and a payment is moved once.
+do $$
+declare h uuid; v_staff uuid; a uuid; b uuid; g uuid; r uuid; f uuid; rb uuid; fb uuid;
+  bill bigint; billb bigint; cash bigint; back bigint; pay uuid; v_cash_pay uuid;
+  ins constant text := $q$insert into company_payment_bills
+      (hotel_id, payment_id, posting_id, amount, tds_section, tds_amount, recorded_by)
+    values (%L, %L, %s, %s, %s, %s, %L)$q$;
+  rev constant text := $q$insert into folio_postings
+      (hotel_id, folio_id, business_date, category, description, amount, tax_rate, tax_amount, reverses_id)
+    values (%L, %L, app.business_date(%L), 'payment', 'Reversal', %s, 0, 0, %s)$q$;
+begin
+  h := app.provision_property_unchecked('PBT', 'BTC Test', 'Nowhere');
+  select id into v_staff from staff where email = 'owner@fidato.in';
+  perform set_config('app.user_id', v_staff::text, true);
+  insert into companies (name, credit_allowed) values ('PBT Company A', true) returning id into a;
+  insert into companies (name, credit_allowed) values ('PBT Company B', true) returning id into b;
+  insert into guests (full_name) values ('PBT Guest') returning id into g;
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, company_id, check_in, check_out, agreed_rate, status)
+  values (h, app.next_reference(h), g, (select id from room_types where hotel_id = h and code = 'STD'), a,
+          app.business_date(h), app.business_date(h) + 1, 1000, 'confirmed') returning id into r;
+  insert into folios (hotel_id, reservation_id, bill_to, company_id) values (h, r, 'company', a) returning id into f;
+  insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount, tax_rate, tax_amount)
+  values (h, f, app.business_date(h), 'payment', 'Transferred to city ledger', -1000, 0, 0) returning id into bill;
+  insert into payments (hotel_id, posting_id, method, amount) values (h, bill, 'city_ledger', 1000);
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, company_id, check_in, check_out, agreed_rate, status)
+  values (h, app.next_reference(h), g, (select id from room_types where hotel_id = h and code = 'STD'), b,
+          app.business_date(h), app.business_date(h) + 1, 500, 'confirmed') returning id into rb;
+  insert into folios (hotel_id, reservation_id, bill_to, company_id) values (h, rb, 'company', b) returning id into fb;
+  insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount, tax_rate, tax_amount)
+  values (h, fb, app.business_date(h), 'payment', 'Transferred to city ledger', -500, 0, 0) returning id into billb;
+  insert into payments (hotel_id, posting_id, method, amount) values (h, billb, 'city_ledger', 500);
+  insert into company_payments (hotel_id, company_id, amount, received_on, method, recorded_by)
+  values (h, a, 600, app.business_date(h), 'bank_transfer', v_staff) returning id into pay;
+
+  perform test.raises('btc', 'never more than is left on a bill, its TDS counted',
+    format(ins, h, pay, bill, 500, '''194J''', 500.01, v_staff), '23514');
+  perform test.raises('btc', 'never more of a payment than it has left to match',
+    format(ins, h, pay, bill, 600.01, 'null', 'null', v_staff), '23514');
+  perform test.raises('btc', 'never a bill sent to another account',
+    format(ins, h, pay, billb, 10, 'null', 'null', v_staff), '23514');
+  perform test.raises('btc', 'TDS is its section and its amount, together',
+    format(ins, h, pay, bill, 10, '''194J''', 'null', v_staff), '23514');
+  perform test.raises('btc', 'a TDS section is one of the four',
+    format(ins, h, pay, bill, 10, '''194Z''', 5, v_staff), '23514');
+  perform test.raises('btc', 'a line of nothing is refused',
+    format(ins, h, pay, bill, 0, 'null', 'null', v_staff), '23514');
+  execute format(ins, h, pay, bill, 500, '''194J''', 100, v_staff);
+  perform test.ok('btc', 'paid + TDS settles that much of the bill', app.btc_bill_left(bill) = 400,
+    app.btc_bill_left(bill)::text);
+  perform test.ok('btc', 'what a company owes counts its TDS as settled (203''s twin)',
+    app.company_owes(a) = 300, app.company_owes(a)::text);
+  perform test.raises('btc', 'a bill the company has paid on is not reversed',
+    format(rev, h, f, h, 1000, bill), '23514');
+
+  insert into company_payments (hotel_id, company_id, amount, received_on, method, reverses_id, reason, recorded_by)
+  values (h, a, -600, app.business_date(h), 'bank_transfer', pay, 'bounced', v_staff);
+  perform test.ok('btc', 'a reversed payment takes its bills and TDS back with it', app.btc_bill_left(bill) = 1000,
+    app.btc_bill_left(bill)::text);
+  perform test.raises('btc', 'a reversed payment matches nothing',
+    format(ins, h, pay, bill, 10, 'null', 'null', v_staff), '23514');
+
+  -- Cash typed by mistake, moved to the company's bill: neither side reversed, once only.
+  insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount, tax_rate, tax_amount)
+  values (h, f, app.business_date(h), 'payment', 'Received - Cash', -200, 0, 0) returning id into cash;
+  insert into payments (hotel_id, posting_id, method, amount) values (h, cash, 'cash', 200) returning id into v_cash_pay;
+  insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount, tax_rate, tax_amount,
+                              source_type, source_id)
+  values (h, f, app.business_date(h), 'payment', 'Taken back', 200, 0, 0, 'to_company', v_cash_pay) returning id into back;
+  perform test.raises('btc', 'a payment moved to the company''s bill is not reversed',
+    format(rev, h, f, h, 200, cash), '23514');
+  perform test.raises('btc', 'nor the line that took it back',
+    format(rev, h, f, h, -200, back), '23514');
+  perform test.raises('btc', 'a payment is moved once',
+    format($q$insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount,
+                tax_rate, tax_amount, source_type, source_id)
+              values (%L, %L, app.business_date(%L), 'payment', 'Again', 200, 0, 0, 'to_company', %L)$q$,
+           h, f, h, v_cash_pay), '23505');
+
+  perform test.ok('btc', 'its lines are written and read, never changed or deleted',
+    has_table_privilege('pms_app', 'company_payment_bills', 'INSERT')
+    and has_table_privilege('pms_app', 'company_payment_bills', 'SELECT')
+    and not has_table_privilege('pms_app', 'company_payment_bills', 'UPDATE')
+    and not has_table_privilege('pms_app', 'company_payment_bills', 'DELETE'));
+  perform test.ok('btc', 'one hotel''s lines are kept from another''s',
+    (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'company_payment_bills'::regclass)
+    and exists (select 1 from pg_policies where tablename = 'company_payment_bills' and policyname = 'hotel_isolation'));
+  perform test.ok('btc', 'a test hotel counts them as trading',
+    exists (select 1 from app.test_hotel_classes() c where c.table_name = 'company_payment_bills' and c.class = 'trading'));
+  perform test.ok('btc', 'the full reset clears them before the payments they hang on',
+    position('"company_payment_bills"' in pg_get_functiondef('owner_reset.steps(boolean)'::regprocedure))
+      between 1 and position('"company_payments"' in pg_get_functiondef('owner_reset.steps(boolean)'::regprocedure)));
+end $$;

@@ -403,6 +403,13 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/cash-deposits/slip`]: own("finance/deposits.ts: owner, admin, GM"),
   [`POST ${H}/company-payments`]: COMPANY_PAYMENT,
   [`POST ${H}/company-payments/:id/reverse`]: COMPANY_PAYMENT_REVERSE,
+  /* BTC (BT-1, 10 Dec): a company's payment against chosen bills, or one
+     recorded before matched to them - who records a company's payment. */
+  [`POST ${H}/btc/payments`]: COMPANY_PAYMENT,
+  [`POST ${H}/btc/payments/:id/match`]: COMPANY_PAYMENT,
+  /* A closed company bill's payment typed as cash, billed to the company
+     instead (the owner, 10 Dec): who changes how a payment was taken. */
+  [`POST ${H}/stays/:id/payments/:postingId/to-company`]: grant("reservation", "approve", "Correcting how a payment was taken"),
   /* Money in the settings console (191, the owner's D27-259): the owner, an
      administrator and the GM. */
   [`POST ${H}/payment-methods`]: MONEY_SETTING,
@@ -1089,6 +1096,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/cash-deposits`]: own("finance/deposits.ts: owner, admin, GM, accountant, viewer"),
   /* What companies paid: whoever reads Company accounts (D27-145, `invoice`). */
   [`GET ${H}/company-payments`]: see("invoice", "what companies paid"),
+  [`GET ${H}/btc`]: see("invoice", "the bills sent to companies"),
   [`GET ${H}/payment-methods`]: see("setting", "the money settings"),
   [`GET ${H}/petty-cash-rules`]: see("setting", "the money settings"),
   [`GET ${H}/extra-charges`]: see("setting", "the money settings"),

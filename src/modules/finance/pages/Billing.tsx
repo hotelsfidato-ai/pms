@@ -183,7 +183,7 @@ export function PaymentsPage() {
    to each company or booking site in the period. What each paid back is
    recorded here now (D27-239): Opening, Received and Balance are the
    report's own, so the two can never disagree. */
-interface LedgerRow { account: string; opening: number; debit: number; credit: number; closing: number }
+interface LedgerRow { account: string; opening: number; debit: number; credit: number; tds: number; closing: number }
 
 const amount = (v: number) => <span className="tabular">{money(v)}</span>;
 const LEDGER_COLUMNS: Column<LedgerRow>[] = [
@@ -191,6 +191,8 @@ const LEDGER_COLUMNS: Column<LedgerRow>[] = [
   { key: "opening", header: "Opening", numeric: true, hideBelow: "md", cell: (r) => amount(r.opening) },
   { key: "debit", header: "Sent to the account", numeric: true, cell: (r) => amount(r.debit) },
   { key: "credit", header: "Received", numeric: true, cell: (r) => amount(r.credit) },
+  /* BT-2: what the company kept back as TDS on its bills - settled, not received. */
+  { key: "tds", header: "TDS", numeric: true, hideBelow: "md", cell: (r) => amount(r.tds) },
   { key: "closing", header: "Balance", numeric: true, cell: (r) => <span className="tabular font-medium">{money(r.closing)}</span> },
   /* D27-383: the account's statement, read by the same people as this screen. */
   { key: "statement", header: "", width: "w-[110px]",
@@ -206,6 +208,7 @@ const LEDGER_EXPORT: ExportColumn<LedgerRow>[] = [
   { label: "Opening", value: (r) => r.opening, kind: "money" },
   { label: "Sent to the account", value: (r) => r.debit, kind: "money" },
   { label: "Received", value: (r) => r.credit, kind: "money" },
+  { label: "TDS", value: (r) => r.tds, kind: "money" },
   { label: "Balance", value: (r) => r.closing, kind: "money" },
 ];
 
@@ -234,7 +237,8 @@ export function PropertyCityLedgerPage() {
     .filter((r) => r.kind === "row")
     .map((r) => ({
       account: String(r.cells["account"] ?? "-"), opening: figure(r.cells["opening"]),
-      debit: figure(r.cells["debit"]), credit: figure(r.cells["credit"]), closing: figure(r.cells["closing"]),
+      debit: figure(r.cells["debit"]), credit: figure(r.cells["credit"]), tds: figure(r.cells["tds"]),
+      closing: figure(r.cells["closing"]),
     }));
   const owed = rows.reduce((t, r) => t + r.closing, 0);
   /* The desk or accounts records (D27-239); the four of D27-125 reverse. */
@@ -270,8 +274,10 @@ export function PropertyCityLedgerPage() {
       </Card>
       <p className="text-xs text-grey-500 mt-4 leading-relaxed">
         The same figures as the City ledger report under Reports. Opening is what was owed
-        before {dateLong(PTD_FROM)}; Received is what the account paid, by the day it reached the hotel.
-        How old each balance is: <Link className="underline" to="/reports/dues-by-age">Money owed by age</Link>.
+        before {dateLong(PTD_FROM)}; Received is what the account paid, by the day it reached the hotel; TDS is
+        what it kept back as tax at source. Each bill, and what is left on it: <Link className="underline"
+        to={`/h/${hotelId}/btc`}>BTC bills</Link>. How old each balance
+        is: <Link className="underline" to="/reports/dues-by-age">Money owed by age</Link>.
       </p>
       {paid.data && (
         <PaymentsReceived hotelId={hotelId} view={paid.data}
