@@ -46,6 +46,9 @@ export interface CompanyReceipt {
   /** In words, and the key a ledger is typed against (ACC-4). */
   method: string; kind: string;
   reference: string | null; amount: number;
+  /** The TDS the company deducted on the bills this payment paid (BT-2,
+      312): not money received - a claim on the tax department. 0 for none. */
+  tds: number;
 }
 
 /**
@@ -59,10 +62,11 @@ export async function companyReceipts(
   client: Client, hotelId: string, from: string, to: string,
 ): Promise<CompanyReceipt[]> {
   const { rows } = await client.query<{
-    id: string; date: string; account: string; method: string; reference: string | null; amount: string;
+    id: string; date: string; account: string; method: string; reference: string | null; amount: string; tds: string;
   }>(
     `select cp.id::text, cp.received_on::text as date, ${ACCOUNT} as account, cp.method, cp.reference,
-            cp.amount::text
+            cp.amount::text,
+            coalesce((select sum(a.tds_amount) from company_payment_bills a where a.payment_id = cp.id), 0)::text as tds
        from company_payments cp
        left join companies co on co.id = cp.company_id
        left join booking_sources bs on bs.id = cp.booking_source_id
@@ -74,7 +78,7 @@ export async function companyReceipts(
   return rows.map((r) => ({
     id: r.id, date: r.date, account: r.account, kind: r.method,
     method: COMPANY_PAYMENT_METHODS[r.method] ?? r.method,
-    reference: r.reference, amount: Number(r.amount),
+    reference: r.reference, amount: Number(r.amount), tds: Number(r.tds),
   }));
 }
 

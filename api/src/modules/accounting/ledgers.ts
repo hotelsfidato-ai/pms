@@ -38,7 +38,7 @@ export interface LedgerNames {
 export type LedgerKey =
   | "room" | "food" | "other" | "restaurant" | "alcohol"
   | "cgst" | "sgst" | "vat" | "discount" | "round_off"
-  | "guests" | "companies" | "allowance";
+  | "guests" | "companies" | "allowance" | "tds";
 
 type Fixed = readonly [key: LedgerKey, label: string, what: string];
 
@@ -61,11 +61,13 @@ const OWED: readonly Fixed[] = [
   ["companies", "What companies owe", "Bills moved to a company or booking site"],
 ];
 const ALLOWANCE: Fixed = ["allowance", "Owner's allowance", "The free part of a bill on the owner's allowance"];
+/* BT-2 (312): asked for only once a company's TDS is recorded. */
+const TDS: Fixed = ["tds", "TDS deducted by companies", "Tax a company kept back from a bill, to be claimed from the tax department"];
 
 /** Every ledger this hotel needs, with the name typed for it, if any. */
 export async function ledgerNames(client: Client, hotelId: string): Promise<LedgerNames> {
   const { rows: [h] } = await client.query<{
-    alcohol: boolean; restaurant: boolean; allowance: boolean; ways: string[];
+    alcohol: boolean; restaurant: boolean; allowance: boolean; tds: boolean; ways: string[];
   }>(
     `select app.module_enabled($1, 'alcohol')
               or exists (select 1 from folio_postings where hotel_id = $1 and tax_scheme = 'vat')
@@ -73,6 +75,7 @@ export async function ledgerNames(client: Client, hotelId: string): Promise<Ledg
             app.module_enabled($1, 'pos')     as restaurant,
             (select owner_allowance_monthly is not null from hotels where id = $1)
               or exists (select 1 from pos_order_tenders where hotel_id = $1 and method = 'allowance') as allowance,
+            exists (select 1 from company_payment_bills where hotel_id = $1 and tds_amount is not null) as tds,
             /* The ways it offers, and any it has taken and since switched off. */
             array(select kind from payment_methods where hotel_id = $1 and is_active
                   union
@@ -102,6 +105,7 @@ export async function ledgerNames(client: Client, hotelId: string): Promise<Ledg
     ...(h!.restaurant ? [ROUND_OFF] : []),
     ...OWED,
     ...(h!.allowance ? [ALLOWANCE] : []),
+    ...(h!.tds ? [TDS] : []),
     ...paid,
   ];
   const ledgers = fixed.map(([key, label, what]) => ({ key, label, what, name: typed.get(key) ?? null }));

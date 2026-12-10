@@ -431,6 +431,20 @@ export async function reverseFolioCharge(
   if (!p) return no("Posting not found.");
   if (p.already) return no("That posting has already been reversed.");
   if (p.reverses_id) return no("A reversal cannot itself be reversed.");
+  /* BTC (312): a bill a company has paid on stands until that payment is
+     reversed; a payment moved to the company's bill, and the line that took
+     it back, stand for good. 312's guard refuses the same in the database. */
+  if (p.category === "payment") {
+    const { rows: [held] } = await client.query<{ paid: boolean; moved: boolean }>(
+      `select exists (select 1 from company_payment_bills a where a.posting_id = $1::bigint
+                       and not exists (select 1 from company_payments r where r.reverses_id = a.payment_id)) as paid,
+              exists (select 1 from folio_postings x where x.id = $1::bigint and x.source_type = 'to_company')
+              or exists (select 1 from folio_postings x join payments pay on pay.id = x.source_id
+                          where x.source_type = 'to_company' and pay.posting_id = $1::bigint) as moved`,
+      [postingId]);
+    if (held?.paid) return no("The company has paid on this bill. Reverse that payment on Company accounts first.");
+    if (held?.moved) return no("This payment was moved to the company's bill. It is not reversed again.");
+  }
   /* A line on a closed day reverses on its own day, which the database
      refuses (012), and this said "Something went wrong". The owner's D24-9
      and D25-11: every charge is corrected on Closed days (the night audit's

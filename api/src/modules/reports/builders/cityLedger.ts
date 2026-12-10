@@ -36,7 +36,7 @@ const cityLedgerMoves = (hotel: string, to: string) =>
               coalesce(fc.id, rc.id)                                                  as company_id,
               fp.business_date,
               -fp.amount                                                              as amount,
-              fp.created_at as at, fp.folio_id, r.reference, g.full_name as guest
+              fp.created_at as at, fp.folio_id, r.reference, g.full_name as guest, fp.id as bill
          from folio_postings fp
          join payments p on p.posting_id = fp.id and p.method = 'city_ledger'
          join folios f on f.id = fp.folio_id
@@ -61,16 +61,35 @@ const cityLedgerMoves = (hotel: string, to: string) =>
          left join booking_sources bs on bs.id = cp.booking_source_id
         where cp.hotel_id = ${hotel} and cp.received_on <= ${to}
      ),
+     /* BT-2 (312): the TDS a company kept back on a bill settles that much of
+        it, on its payment's date, while the payment stands. Not money. */
+     tds as (
+       select coalesce(co.name, bs.name) as account, cp.company_id,
+              cp.received_on as business_date, a.tds_amount as amount,
+              a.recorded_at as at, a.tds_section, a.posting_id
+         from company_payment_bills a
+         join company_payments cp on cp.id = a.payment_id
+         left join companies co on co.id = cp.company_id
+         left join booking_sources bs on bs.id = cp.booking_source_id
+        where a.hotel_id = ${hotel} and a.tds_amount is not null and cp.received_on <= ${to}
+          and not exists (select 1 from company_payments r where r.reverses_id = cp.id)
+     ),
      /* The columns after credit are the statement's (companyStatement): what
         each line was. The summaries add up the first five and nothing else. */
      moves as (
        select account, company_id, business_date, amount as debit, 0 as credit,
-              at, 'bill' as kind, folio_id, reference, guest, null::text as method, null::text as note
+              at, 'bill' as kind, folio_id, reference, guest, null::text as method, null::text as note,
+              bill
          from transfers
        union all
        select account, company_id, business_date, 0, amount,
-              at, case when reversal then 'reversal' else 'payment' end, null, reference, null, method, note
+              at, case when reversal then 'reversal' else 'payment' end, null, reference, null, method, note,
+              null::bigint
          from paid
+       union all
+       select account, company_id, business_date, 0, amount,
+              at, 'tds', null, null, null, null, tds_section, posting_id
+         from tds
      )`;
 
 export async function cityLedgerReport(
@@ -78,7 +97,7 @@ export async function cityLedgerReport(
 ): Promise<ReportDoc> {
   const { rows } = await client.query<{
     account: string | null; contact: string | null; phone: string | null;
-    opening: string; debit: string; credit: string;
+    opening: string; debit: string; credit: string; tds: string;
   }>(
     `${cityLedgerMoves("$1", "$3::date")}
      select t.account,
@@ -86,7 +105,8 @@ export async function cityLedgerReport(
             max(co.phone)        filter (where co.name = t.account) as phone,
             coalesce(sum(t.debit - t.credit) filter (where t.business_date < $2::date), 0)::text as opening,
             coalesce(sum(t.debit)  filter (where t.business_date between $2::date and $3::date), 0)::text as debit,
-            coalesce(sum(t.credit) filter (where t.business_date between $2::date and $3::date), 0)::text as credit
+            coalesce(sum(t.credit) filter (where t.kind <> 'tds' and t.business_date between $2::date and $3::date), 0)::text as credit,
+            coalesce(sum(t.credit) filter (where t.kind = 'tds' and t.business_date between $2::date and $3::date), 0)::text as tds
        from moves t
        left join companies co on co.id = t.company_id
       group by t.account
@@ -99,11 +119,12 @@ export async function cityLedgerReport(
       const opening = round2(Number(r.opening));
       const debit = round2(Number(r.debit));
       const credit = round2(Number(r.credit));
-      return { ...r, opening, debit, credit, closing: round2(opening + debit - credit) };
+      const tds = round2(Number(r.tds));
+      return { ...r, opening, debit, credit, tds, closing: round2(opening + debit - credit - tds) };
     })
-    .filter((r) => !ignoreZero || [r.opening, r.debit, r.credit, r.closing].some((x) => x !== 0));
+    .filter((r) => !ignoreZero || [r.opening, r.debit, r.credit, r.tds, r.closing].some((x) => x !== 0));
 
-  const sum = (k: "opening" | "debit" | "credit" | "closing") =>
+  const sum = (k: "opening" | "debit" | "credit" | "tds" | "closing") =>
     round2(accounts.reduce((t, r) => t + r[k], 0));
   const lines: ReportRow[] = accounts.map((r) => row({
     account: r.account,
@@ -112,12 +133,13 @@ export async function cityLedgerReport(
     opening: r.opening,
     debit: r.debit,
     credit: r.credit,
+    tds: r.tds,
     closing: r.closing,
   }));
   if (lines.length > 0) {
     lines.push(total({
       account: "Total", contact: null, phone: null,
-      opening: sum("opening"), debit: sum("debit"), credit: sum("credit"), closing: sum("closing"),
+      opening: sum("opening"), debit: sum("debit"), credit: sum("credit"), tds: sum("tds"), closing: sum("closing"),
     }));
   }
 
@@ -141,6 +163,7 @@ export async function cityLedgerReport(
         col("opening", "Opening Balance", "money"),
         col("debit", "Debit", "money"),
         col("credit", "Credit", "money"),
+        col("tds", "TDS", "money"),
         col("closing", "Closing Balance", "money"),
       ],
       rows: lines,
@@ -149,7 +172,8 @@ export async function cityLedgerReport(
     footnotes: [
       "Debit is the bills transferred to the account (settled \"Bill to company\") in the period.",
       "Credit is what the account paid, recorded on Company accounts, by the date it reached the hotel.",
-      "Opening Balance is everything sent less everything paid before the period; Closing Balance is Opening + Debit - Credit.",
+      "TDS is what the account deducted from its bills as tax at source, typed by accounts on BTC: it settles the bill but is not money received.",
+      "Opening Balance is everything sent less everything paid and deducted before the period; Closing Balance is Opening + Debit - Credit - TDS.",
     ],
   };
 }
@@ -178,16 +202,26 @@ const KIND_TITLE: Record<string, string> = {
 export async function duesByAge(client: Client, property: Property, asOn: string): Promise<ReportDoc> {
   const { rows } = await client.query<{
     account: string | null; kind: string; credit_days: number | null;
-    age: number; debit: string; credit: string;
+    age: number; debit: string; credit: string; bill: string | null; move: string;
   }>(
     `${cityLedgerMoves("$1", "$2::date")}
      select t.account, coalesce(co.kind, 'site') as kind, co.credit_days,
-            ($2::date - t.business_date) as age, t.debit::text, t.credit::text
+            ($2::date - t.business_date) as age, t.debit::text, t.credit::text, t.bill::text, t.kind as move
        from moves t
        left join companies co on co.id = t.company_id
       order by t.account, t.business_date, t.at`,
     [property.id, asOn],
   );
+  /* BT-1 (312): what payments and TDS put on each bill, by the date. */
+  const { rows: onBills } = await client.query<{ bill: string; applied: string }>(
+    `select a.posting_id::text as bill, sum(a.amount + coalesce(a.tds_amount, 0))::text as applied
+       from company_payment_bills a join company_payments cp on cp.id = a.payment_id
+      where a.hotel_id = $1 and cp.received_on <= $2::date
+        and not exists (select 1 from company_payments r where r.reverses_id = cp.id)
+      group by 1`,
+    [property.id, asOn],
+  );
+  const applied = new Map(onBills.map((b) => [b.bill, Number(b.applied)]));
 
   type Account = { account: string | null; kind: string; creditDays: number | null;
                    aged: Record<Bucket, number>; ahead: number; total: number };
@@ -204,8 +238,11 @@ export async function duesByAge(client: Client, property: Property, asOn: string
     /* A company's row names its kind and credit days; a payment line may not. */
     if (r.kind !== "site") a.kind = r.kind;
     if (r.credit_days !== null) a.creditDays = r.credit_days;
-    if (Number(r.debit)) bills.get(key)!.push({ age: r.age, left: Number(r.debit) });
-    a.ahead = round2(a.ahead + Number(r.credit));
+    /* A bill keeps what was paid on it; the rest of the account's
+       payments (not matched to a bill) go to its oldest bills. */
+    const on = r.move === "bill" ? applied.get(r.bill ?? "") ?? 0 : 0;
+    if (Number(r.debit)) bills.get(key)!.push({ age: r.age, left: round2(Number(r.debit) - on) });
+    a.ahead = round2(a.ahead + Number(r.credit) - on);
   }
   /* First in, first out: the rows came oldest first. */
   for (const [key, a] of accounts) {
@@ -259,7 +296,7 @@ export async function duesByAge(client: Client, property: Property, asOn: string
     }],
     footnotes: [
       "What each account owed on the date, by how many days ago each bill was sent to it (\"Bill to company\").",
-      "An account's payments are set against its oldest bills first: a payment is recorded against the account, not a bill.",
+      "A payment recorded against bills (BTC) settles those bills, with its TDS; a payment not matched to a bill is set against the account's oldest bills first.",
       "Paid ahead is what an account paid beyond its bills. Total owed is the City ledger's Closing Balance on this date.",
       "A credit note does not change what an account owes; correcting the bill that was sent to it does. Credit days are the company's, a dash where none is set.",
     ],
@@ -313,8 +350,9 @@ export async function companyStatement(
     lines.push(row({
       on: r.day,
       what: r.kind === "bill" ? `Bill sent${r.reference ? `: ${r.reference}` : ""}`
-        : r.kind === "reversal" ? "Payment reversed" : "Payment received",
-      detail: r.kind === "bill"
+        : r.kind === "reversal" ? "Payment reversed"
+        : r.kind === "tds" ? `TDS deducted${r.note ? `, ${r.note}` : ""}` : "Payment received",
+      detail: r.kind === "tds" ? null : r.kind === "bill"
         ? [r.guest, r.invoice ? `invoice ${r.invoice}` : "no tax invoice yet"].filter(Boolean).join(", ")
         : [how, r.reference, r.note].filter(Boolean).join(", ") || null,
       debit: r.kind === "bill" ? debit : null,

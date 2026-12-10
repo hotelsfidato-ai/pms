@@ -294,6 +294,33 @@ describe("every voucher, from the day book's own figures", () => {
     });
   });
 
+  it("books a company's TDS to its own ledger, the company credited with the whole bill (BT-2)", async () => {
+    await inTransaction(async (c) => {
+      await everyCase(c, { hotelId, day, staff: ownerId, tag: `TLY-${process.pid}` });
+      /* The fixture's company receipt, with TDS on a bill sent to a company.
+         Its guard (312) is proved in btc.test.ts and the db tests: here, only
+         how it is booked. */
+      await c.query("set local session_replication_role = replica");
+      await c.query(
+        `insert into company_payment_bills (hotel_id, payment_id, posting_id, amount, tds_section, tds_amount, recorded_by)
+         select $1, cp.id,
+                (select fp.id from folio_postings fp join payments p on p.posting_id = fp.id and p.method = 'city_ledger'
+                  where fp.hotel_id = $1 and fp.business_date = $2::date limit 1),
+                900, '194J', 100, $3
+           from company_payments cp
+          where cp.hotel_id = $1 and cp.received_on = $2::date and cp.reference = $4`,
+        [hotelId, day, ownerId, `UTR&1'2`]);
+      await c.query("set local session_replication_role = origin");
+      await nameAll(c);
+      await closeDay(c, hotelId, day, ownerId);
+      const receipt = one(await tallyVouchers(c, property, day, day), "Receipt")
+        .find((v) => v.id.includes("company-receipt"))!;
+      expect(line(receipt, "bank_transfer"), "the money, by its way").toBe(100000);
+      expect(line(receipt, "tds"), "TDS receivable, a debit").toBe(10000);
+      expect(line(receipt, "companies"), "the company, for the money and its TDS").toBe(-110000);
+    });
+  });
+
   it("makes no voucher for a day of nothing", async () => {
     await inTransaction(async (c) => {
       await nameAll(c);

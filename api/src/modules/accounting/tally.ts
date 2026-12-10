@@ -181,7 +181,14 @@ export async function tallyVouchers(
     vouchers.push(balanced({
       type: "Receipt", id: `${code}-company-receipt-${r.id}`, date: r.date,
       narration: `${code} received from ${r.account} by ${r.method}${r.reference ? `, ${r.reference}` : ""}`,
-      entries: [{ ledger: name(r.kind), amount: r.amount }, { ledger: name("companies"), amount: -r.amount }],
+      /* TDS (BT-2): the company paid the rest to the tax department for the
+         hotel - a debit to TDS receivable, so the company's ledger is
+         credited with the whole bill it settled. */
+      entries: [
+        { ledger: name(r.kind), amount: r.amount },
+        ...(r.tds ? [{ ledger: name("tds"), amount: r.tds }] : []),
+        { ledger: name("companies"), amount: -round2(r.amount + r.tds) },
+      ],
     }));
   }
   /* D27-296: nothing from a test hotel passes for the real thing. */

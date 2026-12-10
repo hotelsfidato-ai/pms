@@ -15,6 +15,7 @@ import InvoicePage from "@/modules/finance/pages/Invoice";
 import VatBillPage from "@/modules/finance/pages/VatBill";
 import InterimBillPage from "@/modules/finance/pages/InterimBill";
 import RefundReceiptPage from "@/modules/finance/pages/RefundReceipt";
+import BtcPage from "@/modules/finance/pages/Btc";
 
 /* Finance's screen addresses. Mounted by App.tsx inside the signed-in
    shell. */
@@ -72,6 +73,11 @@ export const routes = (
       path="/h/:code/city-ledger"
       /* Guarded since it is money owed (D27-145). */
       element={<RequireAccess path="/h/:code/city-ledger" resource="invoice"><PropertyScope /><PropertyCityLedgerPage /></RequireAccess>}
+    />
+    {/* BTC (BT-1, 10 Dec): bills sent to a company, settled bill by bill. */}
+    <Route
+      path="/h/:code/btc"
+      element={<RequireAccess path="/h/:code/btc" resource="invoice"><PropertyScope /><BtcPage /></RequireAccess>}
     />
   </>
 );
