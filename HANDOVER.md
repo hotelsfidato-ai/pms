@@ -1051,7 +1051,17 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
-> **10 December, night. Resume here.** (1) The owner launches **release 40** (`.local/LAUNCH-r40.md`, 5f478881,
+> **11 December. RELEASE 42 IN BUILD.** The owner: "start building the P1 items, go with your recommendations", and
+> "yes build it" (the rate calendar). Lanes, each in its own worktree copy, merged by the master after its report:
+> RD (Revenue redesign + suggestions inside the Rates calendar, branch r42/revenue-design), POS (KOT print
+> confirmation, STOP slip, UPI reference, bill history without 500 rows; 317), STAY (each night priced on its own,
+> guest added mid-stay; 313-314), FIN (advance receipt, desk discount with reasons + cap, company opening balances +
+> Companies template; 315-316), REP (Business Activity, a chosen day on reports, Change my password; 318). Brief and
+> decisions: `.local/r42/P1-LANES.md`. pan-old-soft reports (HotelMate vs Fidato): `.local/pan-old-soft-r1/`
+> (COMBINED-REPORT.md; FLOWS-20.md coming). Not in r42: AC price (owner), e-invoicing and bill series (CA).
+> HotelMate's local copy was started for a live Stores walk (`live-stores-walk.md`); nothing saved in it.
+
+> **10 December, night (history).** (1) The owner launches **release 40** (`.local/LAUNCH-r40.md`, 5f478881,
 > index-Bi1UZqcz.js, all green) or goes straight to **release 41** (`.local/LAUNCH-r41.md`, `release/r41` = 1c180e3e,
 > copy `.claude/worktrees/release-r41`; it carries r40). r41's full gates `r41-release2` ALL GREEN (3,625 s);
 > release.mjs passed; website `index-CiJzKcC4.js` (each build stamps a new name: never rebuild that copy before the
