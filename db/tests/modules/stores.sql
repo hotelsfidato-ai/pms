@@ -668,8 +668,8 @@ do $$
 declare h uuid; other uuid; store uuid; rice uuid; who uuid; doc uuid; mv bigint; n text;
         their_store uuid; their_rice uuid;
 begin
-  h     := app.provision_property_unchecked('PSD', 'Documents Test', 'Nowhere');
-  other := app.provision_property_unchecked('PSE', 'Documents Other', 'Nowhere');
+  h     := app.provision_property_unchecked('R4D', 'Documents Test', 'Nowhere');
+  other := app.provision_property_unchecked('R4E', 'Documents Other', 'Nowhere');
   select id into store from locations where hotel_id = h and name = 'Main store';
   insert into stock_items (hotel_id, name, unit) values (h, 'Rice', 'kg') returning id into rice;
   select id into their_store from locations where hotel_id = other and name = 'Main store';

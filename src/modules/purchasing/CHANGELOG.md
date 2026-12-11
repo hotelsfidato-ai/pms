@@ -53,8 +53,13 @@ recommendations"): a supplier's whole bill as one document, a return against it,
 - Input tax on food bought for a restaurant at 5% is not claimable (the restaurant's rate takes no ITC): the bill's
   "GST can be claimed" says so per bill; the CA confirms which.
 - TDS under 194Q or 194C on purchases: entered as deducted; the CA confirms the section.
-**Proved:** `api/test/modules/stores/storeDocuments.test.ts` (with the Store's notes and asks). Runs and exit codes:
-the report to the master.
+**Proved (11 December, this copy):** `npx tsc -b --force` and the API's `tsc --noEmit` clean (exit 0), strip-check
+294 files; `npx vitest run src/modules/stores src/modules/purchasing src/test/boundaries.test.ts
+src/components/app/navigation.test.ts` 12 files passed (exit 0); the API's `test/modules/stores test/modules/purchasing
+test/roleGate.test.ts test/resetOrder.test.ts` 20 files passed (exit 0), `storeDocuments.test.ts` among them: a total
+that differs, a blank rate and a rate of 0 refused, a viewer's bill refused (403), a return above what came refused,
+a bill with a return standing refused, CGST/SGST and IGST split; `db/tests/run.sh` all 2223 assertions passed (exit 0),
+the store documents and store askers groups among them. Every screen opened in the browser pane at 1280 and 390.
 
 ---
 
