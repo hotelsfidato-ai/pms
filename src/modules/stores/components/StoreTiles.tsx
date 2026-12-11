@@ -55,7 +55,7 @@ export function StoreTiles({ counts, picked, onPick }: {
             </span>
             <span className="row-start-1 flex items-center gap-2">
               <IconChip size={24} tone={on ? "glass" : warm ? "yellow" : "neutral"}><Icon /></IconChip>
-              <b className={cn("text-xl leading-6 font-semibold tabular tracking-[-0.02em]",
+              <b className={cn("text-xl leading-6 font-semibold tabular",
                 on ? "text-white" : "text-ink-900")}>
                 {n}
               </b>
