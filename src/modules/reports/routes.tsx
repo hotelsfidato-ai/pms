@@ -5,6 +5,7 @@ import AllPropertiesPage from "@/modules/reports/pages/AllProperties";
 import GroupReportsPage from "@/modules/reports/pages/GroupReports";
 import ManagerReportPage from "@/modules/reports/pages/ManagerReport";
 import NightAuditReportPage from "@/modules/reports/pages/NightAudit";
+import BusinessActivityPage from "@/modules/reports/pages/BusinessActivity";
 import {
   MonthlyOccupancyPage, MonthlyStatisticsPage, YearlyStatisticsPage,
 } from "@/modules/reports/pages/Statistics";
@@ -38,6 +39,7 @@ export const routes = (
     <Route path="/all-properties" element={<RequireAccess path="/all-properties" resource="report"><AllPropertiesPage /></RequireAccess>} />
     <Route path="/group-reports" element={<RequireAccess path="/group-reports" resource="report"><GroupReportsPage /></RequireAccess>} />
     <Route path="/reports/manager" element={<RequireAccess path="/reports/manager" resource="report"><ManagerReportPage /></RequireAccess>} />
+    <Route path="/reports/business-activity" element={<RequireAccess path="/reports/business-activity" resource="report"><BusinessActivityPage /></RequireAccess>} />
     <Route path="/reports/night-audit" element={<RequireAccess path="/reports/night-audit" resource="report"><NightAuditReportPage /></RequireAccess>} />
     <Route path="/reports/voids" element={<RequireAccess path="/reports/voids" resource="report"><VoidsPage /></RequireAccess>} />
     <Route path="/reports/day-use" element={<RequireAccess path="/reports/day-use" resource="report"><DayUsePage /></RequireAccess>} />

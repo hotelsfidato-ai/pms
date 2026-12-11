@@ -41,7 +41,8 @@ most export CSV.
 | All reports | `/reports` | `pages/Index.tsx` | none |
 | Group reports | `/group-reports` | `pages/GroupReports.tsx` | Across properties, for a role reading reports at 2+ real hotels (`groupHotels.ts`). D27-383 item 6: `api/src/modules/reports/group.ts`, `GET /api/group/reports/:key` (and `.pdf .xlsx .csv`); each property's line is its own report's, the total like with like (one currency; tax within one GST state; rates from the totals); every property asked its own report's read rule |
 | Manager report | `/reports/manager` | `pages/ManagerReport.tsx` | none |
-| Night audit report | `/reports/night-audit` | `pages/NightAudit.tsx` | search only |
+| Business activity | `/reports/business-activity` | `pages/BusinessActivity.tsx` | Front office reports, after the Manager report; owner, Admin, GM only (`setting` view: roleGate BUSINESS_ACTIVITY, reportFiles SETTING_REPORTS). Release 42: `builders/businessActivity.ts`, key `business-activity`, `?from= &asOn= &by=business|settlement|collection &per=day|month` (day-wise over 62 days turns month-wise and says so). Reads the Manager report's own functions (`dailyFigures`, `dailyExtras`, `dailyPayments`, `posRows` lifted out of `builders/manager.ts`); `api/test/modules/reports/businessActivity.test.ts` holds Total = PTD and the day's column = Today |
+| Night audit report | `/reports/night-audit` | `pages/NightAudit.tsx` | search only; an As on day up to the business date (release 42) |
 | City ledger | `/reports/city-ledger` | `pages/Ledgers.tsx` (`CityLedgerPage`) | search only |
 | Voids | `/reports/voids` | `pages/Voids.tsx` | search only |
 | No show | `/reports/no-show` | `pages/Ledgers.tsx` (`NoShowPage`) | search only |
@@ -163,7 +164,8 @@ GET /:code/statistics/period     the Dashboard; the property page (admin); All
                                  (not rounded to the paisa): a screen rounds
                                  once, when it prints (D27-308 (1c))
 GET /:code/statistics/snapshot   the property page (admin)
-GET /:code/reports/guest-ledger · /cashier-shift · /gst-sales · /c-form
+GET /:code/reports/guest-ledger · /cashier-shift · /gst-sales · /c-form   ?from= &to= (the screens' From
+                                 and To since release 42; Compliance.tsx usePeriod)
 GET /:code/reports/balances-by-source   finance's "Company accounts" screen
 ```
 

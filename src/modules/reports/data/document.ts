@@ -94,7 +94,9 @@ export type ReportKey =
   /* GSTR-1, input tax credit, GST on advances (D27-383 item 4). */
   | "gstr-1" | "input-tax-credit" | "gst-advances"
   /* Every day use, its hours and its price (the owner's D7-1, 301). */
-  | "day-use";
+  | "day-use"
+  /* Business, settlement and collection over any days (release 42, build 9). */
+  | "business-activity";
 
 export interface ReportDoc {
   /* ⚠ Kept identical to the server's copy, as the note at the top of both
@@ -122,6 +124,9 @@ export interface ReportQuery {
   supplier?: string;
   /** Statement of account: the account as the City ledger names it (D27-383). */
   account?: string;
+  /** Business activity (release 42): its tab, and a column per day or per month. */
+  by?: "business" | "settlement" | "collection";
+  per?: "day" | "month";
 }
 
 /** The search and the sort, made on the server (api reports/view.ts, 2 December):
@@ -154,6 +159,8 @@ export async function getReport(
   if (query.ignoreZero !== undefined) params.set("ignoreZero", query.ignoreZero ? "1" : "0");
   if (query.supplier) params.set("supplier", query.supplier);
   if (query.account) params.set("account", query.account);
+  if (query.by) params.set("by", query.by);
+  if (query.per) params.set("per", query.per);
   const qs = params.toString();
   try {
     return await api<ReportDoc>(

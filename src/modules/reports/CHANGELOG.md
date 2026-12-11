@@ -11,6 +11,34 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · Release 42, lane REP: Business activity, and a chosen day on the one-day reports
+
+**Asked for:** the owner, 11 December, "start building the P1 items" (pan-old-soft builds 9 and 11; `.local/r42/P1-LANES.md`, lane REP items 1 and 2).
+
+**Shipped:**
+- **Business activity** (`/reports/business-activity`, `pages/BusinessActivity.tsx`; server `builders/businessActivity.ts`, key `business-activity`). Three tabs over any From and To, a column per day or per month and a Total: Business (Rooms, Other charges (front office), each outlet's Dine-in, Parcel and Room service with its total, Total business without tax), Settlement (Front office by way, Restaurant by way, Money taken by way across both), Collection (Money taken by the person who took it, way by way). Read rule: `setting` view (owner, Admin, GM) on the screen's read (roleGate `BUSINESS_ACTIVITY`) and on its files (reportFiles `SETTING_REPORTS`). New params `by` and `per` on the report question (api and web `document.ts`, `documents.ts` readQuery, `DocumentReport` fileQuery, `reportFiles.ts`).
+- `builders/manager.ts`: its POS read lifted into `posRows(client, hotel, from, to)`, each row also carrying the order's kind and a tender's taker. The Manager report adds across both, so its figures are unchanged (reports.test.ts and managerPastDay.test.ts pass as before). `EXTRA_KINDS`, `PAY_METHODS`, `POS_METHODS` exported.
+- **Night audit report**: an As on day up to the business date, as the Manager report has.
+- **Guest ledger, GST sales register, Cashier shift, Form III register**: a From and a To (`usePeriod` in `Compliance.tsx`), up to the business date, each opening where it did; a From after the To is refused in words and asks nothing. Their PDF and Excel carry the days chosen.
+
+**Decided under D27-396:**
+- Business is without tax, as the Manager report's Revenue Summary, because that is the figure the brief says to agree with; tax is on the Manager report.
+- Parcel = `takeaway` and `delivery`; Dine-in = `dine_in`; Room service = `room_service` (pos_orders.order_type).
+- Money taken = the front office's payments (net of refunds, no City ledger transfer) + the till's cash, card and UPI. A restaurant bill posted to a room or function is paid at the front office, and the owner's allowance is not money, so neither is counted twice.
+- Collection: the front office's receipt by `posted_by` (the Cashier shift's rule), the till's tender by `taken_by`; nobody named is "Not on record".
+- Day-wise for at most 62 days; longer turns month-wise and says so in the first footnote, rather than refusing.
+- No time of day on From and To: every figure here is by business date. HotelMate's "with time" is not built.
+- The Night audit report's "any closed day" allows the business date itself (it opened there before), up to it and no later.
+- Cashier shift and Form III got From and To too: they are this module's one-day and period registers, at no extra cost.
+
+**Found:** A11-06's arrows looked for "VAR %" and "CHECKIN BY", which the report spells "Var %" and "Checkin By": the picture could not be retaken since October. Fixed in `shots/a11.mjs`.
+
+**Proved:** api `businessActivity.test.ts` (4: Total = Manager PTD and the day's column = Today for Rooms, Other charges, each outlet, the whole, front-office and restaurant payments; Collection = Settlement's Money taken; 62-day fallback; a bad tab refused 400; the hotel manager refused 403 on the read and the .csv, the owner's .xlsx 200), with `reports.test.ts` and `managerPastDay.test.ts`: 36 passed. Web `chosenDays.test.tsx` (6). Wider runs: api `test/modules/reports` + `roleGate.test.ts` + `reportFiles.test.ts`: 15 files passed (203 tests), `emailReports` and `stockReports` failed only to connect (ETIMEDOUT on 55432, six helpers on the PC) and passed rerun alone (24 tests, exit 0); web `src/modules/reports`, `src/modules/admin`, `accountMenu`, `navigation`, `boundaries`, `manual`, `permissions`: 342 tests, the 3 failures were `navigation.test.ts`'s menu lists and sentence case - the label is now "Business activity" and the two Front office lists name it (37 passed on the rerun). `npx tsc -b --force`: exit 0, no output. Opened on my servers (8951/5351) as the owner: Business day-wise December, Settlement and Collection month-wise from August, Guest ledger, Night audit report on 25 Aug 2026.
+
+**Left open:** the demo has no settled restaurant bills, so the restaurant lines read 0 on screen (the API test sees the outlet's own figures agree). Collection shows only "Not on record" on the demo, whose payments carry no `posted_by`.
+
+---
+
 ## 2026-12-07 · The Day use report (lane DU, migration 301)
 
 **Asked for:** the owner's D7-1: a Day use report in the same shape and download as the others.
