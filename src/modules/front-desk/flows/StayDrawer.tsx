@@ -426,7 +426,7 @@ function AmenitiesGiven({ hotelId, stayId }: { hotelId: string; stayId: string }
       <ul className="space-y-0.5 text-base text-ink-900">
         {q.data.map((a) => (
           <li key={`${a.day} ${a.item}`} className="flex gap-4">
-            <span className="w-24 tabular text-grey-600">{dateShort(a.day)}</span>
+            <span className="w-28 shrink-0 whitespace-nowrap tabular text-grey-600">{dateShort(a.day)}</span>
             <span className="min-w-0 flex-1 break-words">{a.item}</span>
             <span className="tabular">{a.quantity} {a.unit}</span>
           </li>
