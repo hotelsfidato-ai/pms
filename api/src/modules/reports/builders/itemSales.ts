@@ -62,7 +62,10 @@ export async function itemSalesReport(
        left join pos_item_variations v on v.id = l.variation_id
        left join pos_menu_categories c on c.id = i.category_id
       where ($6::uuid is null or coalesce(b.waiter_id, l.added_by) = $6::uuid)
-        and ($7::uuid is null or l.kot_kind_id = $7::uuid)
+        /* The KOT it went on; a line from before 211 stamped none, so its dish's kind now. */
+        and ($7::uuid is null
+             or coalesce(l.kot_kind_id, case when l.item_id is not null
+                                            then app.pos_kot_kind_for(l.hotel_id, l.item_id) end) = $7::uuid)
       group by 1, 2, 3
       order by 1, 2, 3`,
     [property.id, from, to, p.outlet ?? null, kinds, p.takenBy ?? null, p.kitchen ?? null]);
@@ -144,7 +147,7 @@ export async function itemSalesReport(
       "Paid bills only. A bill given free (NC), a voided bill, an order closed unpaid and a struck dish are not sales and are not here.",
       "Gross is price x quantity, before the bill's discount, service charge and GST: the same figure the Manager report's categories add up, so a category's gross here is its figure there for the same days.",
       "Discount is the bill's own discount shared over its lines by their value; net is gross less it, before service charge and GST. % share is of the net of everything shown.",
-      "Taken by is the waiter named on the bill, or, where none was named, whoever put the dish on. Kitchen is the KOT the dish went on; a line that went on no KOT, such as a packing charge, is left out when a kitchen is picked.",
+      "Taken by is the waiter named on the bill, or, where none was named, whoever put the dish on. Kitchen is the KOT the dish went on (for a bill from before KOT kinds were recorded, the kind its dish prints on now); a line with no dish, such as a packing charge, is left out when a kitchen is picked.",
       "An add-on charged as a line of its own is an item of its own. An item no longer on the menu, or typed in at the till, is under Other.",
       "Days are business days.",
     ],
