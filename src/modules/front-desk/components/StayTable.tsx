@@ -237,7 +237,7 @@ function StayCards({ rows, columns, onOpen, rowAction }: {
             {/* The Rooms tile's lines: the room and its state, then who. */}
             <div className="flex items-center justify-between gap-2">
               {columns.includes("room") ? (
-                <span className="text-xl tabular font-semibold tracking-[-0.02em] text-ink-900">
+                <span className="text-xl tabular font-semibold text-ink-900">
                   {s.roomNumber || <span className="text-grey-500">-</span>}
                 </span>
               ) : <span />}

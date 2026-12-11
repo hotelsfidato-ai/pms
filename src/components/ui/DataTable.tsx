@@ -126,7 +126,7 @@ export function DataTable<T>({
       <div className="sm:hidden">
         {sortable.length > 0 && onSort && (
           <div className="flex items-center gap-2 px-3 py-2 border-b border-grey-100 bg-grey-50">
-            <label className="text-2xs uppercase tracking-wide text-grey-500" htmlFor="dt-sort">
+            <label className="text-xs text-grey-500" htmlFor="dt-sort">
               Sort by
             </label>
             <select
@@ -180,7 +180,7 @@ export function DataTable<T>({
                 <dl className="mt-1.5 grid grid-cols-[minmax(6.5rem,auto)_1fr] gap-x-3 gap-y-1">
                   {rest.map((col) => (
                     <div key={col.key} className="contents">
-                      <dt className="text-2xs uppercase tracking-wide text-grey-500 pt-0.5">
+                      <dt className="text-xs text-grey-500 pt-0.5">
                         {col.header}
                       </dt>
                       <dd

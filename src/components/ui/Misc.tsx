@@ -439,7 +439,7 @@ export function FigureTile({
         <span className="min-w-0">{label}</span>
       </p>
       <p className={cn(
-        "self-end text-xl sm:text-2xl leading-[30px] font-semibold tabular tracking-[-0.022em]",
+        "self-end text-xl sm:text-2xl leading-[30px] font-semibold tabular",
         missing ? "text-grey-500" : "text-ink-900",
       )}>
         {value}

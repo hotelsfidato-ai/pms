@@ -148,7 +148,7 @@ export default function AllPropertiesPage() {
                                             max-xl:border-t max-xl:border-white/12 max-xl:pt-3 max-sm:first:border-t-0 max-sm:first:pt-0
                                             sm:max-xl:[&:nth-child(-n+2)]:border-t-0 sm:max-xl:[&:nth-child(-n+2)]:pt-0">
                   <dt className="text-sm text-white/72">{label}</dt>
-                  <dd className="text-xl sm:text-2xl font-semibold tabular tracking-[-0.02em] max-xl:text-right">
+                  <dd className="text-xl sm:text-2xl font-semibold tabular max-xl:text-right">
                     {query.isLoading ? <Skeleton className="h-7 w-20 inline-block bg-white/15" /> : now}
                   </dd>
                   <dd className="flex flex-col xl:flex-row xl:justify-between gap-0.5 text-xs text-white/72">

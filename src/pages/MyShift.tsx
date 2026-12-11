@@ -124,7 +124,7 @@ export default function MyShiftPage() {
                     <StatusPill tone="danger">Shift ended {own.shiftEnded}, drawer still open</StatusPill>
                   )}
                 </div>
-                <p className="-mt-3 text-2xl font-semibold tabular tracking-[-0.022em] text-ink-900">{money(own.expected)}</p>
+                <p className="-mt-3 text-2xl font-semibold tabular text-ink-900">{money(own.expected)}</p>
                 <dl className="border-t border-grey-100 pt-1.5">
                   <Row label={own.floatFrom.length ? `Opening float, from ${own.floatFrom.join(", ")}` : "Opening float"}
                        value={money(own.opening)} />
@@ -153,7 +153,7 @@ export default function MyShiftPage() {
                 {me.waiting.length > 0 ? (
                   <>
                     <p className="text-sm text-grey-600">Handed to you</p>
-                    <p className="-mt-3 text-2xl font-semibold tabular tracking-[-0.022em] text-ink-900">
+                    <p className="-mt-3 text-2xl font-semibold tabular text-ink-900">
                       {money(me.waiting.reduce((s, w) => s + w.amount, 0))}
                     </p>
                     <dl className="border-t border-grey-100 pt-1.5">

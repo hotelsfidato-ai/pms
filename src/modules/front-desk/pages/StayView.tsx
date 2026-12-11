@@ -917,7 +917,7 @@ function FilterTiles({ pill, onPick, counts }: {
             <span className="row-start-1 flex items-center gap-2">
               <IconChip size={24} tone={on ? "glass" : p === "Dirty" && n > 0 ? "neutral" : PILL_CHIP[p]}><Icon /></IconChip>
               <b className={cn(
-                "inline-flex items-center gap-1 text-xl leading-6 font-semibold tabular tracking-[-0.02em]",
+                "inline-flex items-center gap-1 text-xl leading-6 font-semibold tabular",
                 on ? "text-white"
                   : p === "Blocked" && n > 0 ? "text-brand-orange-700"
                     : p === "Dirty" && n === 0 ? "text-success-600" : "text-ink-900",

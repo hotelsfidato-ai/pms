@@ -255,7 +255,7 @@ export default function BanquetEventPage() {
                     says which, so the gap is fixable rather than hidden. */}
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="text-sm font-medium text-grey-600">Total</span>
-                  <span className={cn("text-xl sm:text-2xl font-semibold tabular tracking-[-0.022em]",
+                  <span className={cn("text-xl sm:text-2xl font-semibold tabular",
                                       e.money.total === null ? "text-grey-500" : "text-ink-900")}>
                     {rupees(e.money.total)}
                   </span>

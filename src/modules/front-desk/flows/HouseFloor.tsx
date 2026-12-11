@@ -178,7 +178,7 @@ function RoomTile({ room, businessDate, stay, onOpenStay, onWalkIn }: {
       )}
     >
       <div className="flex items-center justify-between gap-2 min-w-0">
-        <span className={cn("text-xl tabular tracking-[-0.02em]", free ? "font-medium text-grey-700" : "font-semibold text-ink-900")}>
+        <span className={cn("text-xl tabular", free ? "font-medium text-grey-700" : "font-semibold text-ink-900")}>
           {room.number}
         </span>
         <span className="flex items-center gap-1.5 min-w-0">

@@ -372,7 +372,7 @@ function Figure({ label, value }: { label: string; value: string | null }) {
   return (
     <div className="row-span-2 grid grid-rows-subgrid gap-y-0.5 min-w-0">
       <p className="text-sm font-medium text-grey-600">{label}</p>
-      <p className={cn("self-end text-xl sm:text-2xl font-semibold tabular tracking-[-0.022em]",
+      <p className={cn("self-end text-xl sm:text-2xl font-semibold tabular",
                        value === null ? "text-grey-500" : "text-ink-900")}>
         {value ?? "-"}
       </p>
