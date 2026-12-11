@@ -193,6 +193,13 @@ export interface ReportParams {
   /** Business activity (release 42): its tab, and a column per day or per month. */
   by?: "business" | "settlement" | "collection";
   per?: "day" | "month";
+  /** Item sales (release 44): outlet, bill type, who took the order and
+      kitchen (ids), and the group (by category) or detailed view. */
+  outlet?: string;
+  billType?: "dine_in" | "parcel" | "room_service";
+  takenBy?: string;
+  kitchen?: string;
+  mode?: "group" | "detail";
 }
 
 export interface ReportDoc {
@@ -219,6 +226,9 @@ export interface ReportDoc {
   sections: ReportSection[];
   chart?: ReportChart;
   footnotes: string[];
+  /** What a report's own filters offer, by parameter (Item sales: outlet,
+      takenBy, kitchen); the screen draws its pickers from it. */
+  choices?: Record<string, Array<{ value: string; label: string }>>;
 }
 
 /* ── Small builders, so no report spells a row by hand ────────────── */

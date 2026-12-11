@@ -33,6 +33,8 @@ export { runScheduledReports } from "./emails.ts";
 export { REPORT_KEYS, STORE_REPORT_KEYS } from "./document.ts";
 /* The search and sort of any report (2 December), for the file routes too. */
 export { applyView, readView } from "./view.ts";
+/* Item sales' filters (release 44), checked once for the screen and the files. */
+export { itemSalesQuery } from "./documents.ts";
 /* ⚠ ADDED FOR PURCHASING (D18-3), by that chat — the master reviews it at
    merge. The three builders that exist so "no report spells a row by hand":
    the purchase order is drawn by the shared renderer, so it builds its

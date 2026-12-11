@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { money, dateShort } from "@/lib/format";
@@ -8,7 +8,7 @@ import {
   ReportShell, ReportTable, ReportHead, Amount,
 } from "@/modules/reports/components/ReportShell";
 import {
-  getGuestLedger, getCashierShift, getGstSales, getCForm, type CFormRow,
+  getGuestLedger, getCashierShift, getGstSales, getCForm, type CFormRow, type GstSalesRow,
 } from "@/modules/reports/data/reportData";
 import { PTD_FROM } from "@/modules/reports/data/statistics";
 import { ExportButtons } from "@/modules/reports/components/ExportButtons";
@@ -331,8 +331,11 @@ export function GstSalesPage() {
     enabled: p.ok,
   });
 
-  const rows = data?.rows ?? [];
-  const t = rows.reduce(
+  const invoices = data?.rows ?? [];
+  /* REP-21 (release 44): the restaurant's bills paid at the outlet. */
+  const restaurant = data?.restaurant ?? [];
+  const rows = [...invoices, ...restaurant];
+  const sum = (list: GstSalesRow[]) => list.reduce(
     (acc, r) => ({
       taxable: acc.taxable + r.taxable,
       cgst: acc.cgst + r.cgst,
@@ -341,12 +344,16 @@ export function GstSalesPage() {
     }),
     { taxable: 0, cgst: 0, sgst: 0, total: 0 },
   );
+  const t = sum(rows);
+  const rt = sum(restaurant);
+  const isBill = (r: GstSalesRow) => restaurant.includes(r);
 
   return (
     <ReportShell
       title="GST sales register"
       files={<ExportButtons screen="gst-sales" rows={data ? rows : undefined} facts={[p.fact]} columns={[
         { label: "Invoice number", value: (r) => r.number }, { label: "Issued", value: (r) => r.issued, kind: "date" },
+        { label: "Document", value: (r) => (isBill(r) ? "Restaurant bill" : r.creditsInvoice ? "Credit note" : "Tax invoice") },
         { label: "Recipient", value: (r) => r.recipient }, { label: "Recipient GSTIN", value: (r) => r.gstin },
         { label: "Type", value: (r) => r.type }, { label: "Place of supply", value: (r) => r.placeOfSupply },
         { label: "SAC", value: (r) => r.sac },
@@ -357,19 +364,20 @@ export function GstSalesPage() {
       ]} />}
       period={p.label}
       controls={p.controls}
-      meta={`GSTR-1 extract   Every document issued in the period, credit notes included`}
+      meta={`GSTR-1 extract   Every document issued in the period, credit notes and restaurant bills included`}
       csv={() => ({
         /* The columns a GSTR-1 upload wants. Credit notes carry their
            own row with the invoice they credit, because that is how the
            return reads them — not as an adjustment to the original. */
         headers: [
-          "Invoice number", "Issued", "Recipient", "Recipient GSTIN", "Type",
+          "Invoice number", "Issued", "Document", "Recipient", "Recipient GSTIN", "Type",
           "Place of supply", "SAC", "Taxable value",
           "CGST", "SGST", "Total", "Credits invoice",
         ],
         rows: rows.map((r) => [
-          r.number, r.issued, r.recipient ?? "", r.gstin ?? "", r.type,
-          r.placeOfSupply ?? "", r.sac,
+          r.number, r.issued, isBill(r) ? "Restaurant bill" : r.creditsInvoice ? "Credit note" : "Tax invoice",
+          r.recipient ?? "", r.gstin ?? "", r.type,
+          r.placeOfSupply ?? "", r.sac ?? "",
           r.taxable, r.cgst, r.sgst, r.total, r.creditsInvoice ?? "",
         ]),
       })}
@@ -379,8 +387,16 @@ export function GstSalesPage() {
           <ReportTable>
             <ReportHead columns={GST_COLUMNS} />
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.number} className="border-b border-grey-100">
+              {rows.map((r, i) => (
+                <Fragment key={`${isBill(r) ? "bill" : "inv"}-${r.number}`}>
+                {i === invoices.length && (
+                  <tr className="bg-grey-50 border-b border-grey-200">
+                    <td colSpan={10} className="px-4 py-2 font-semibold text-ink-900">
+                      Restaurant bills paid at the outlet
+                    </td>
+                  </tr>
+                )}
+                <tr className="border-b border-grey-100">
                   <td className="px-4 py-2 tabular text-ink-900">
                     {r.number}
                     {r.creditsInvoice && (
@@ -403,11 +419,23 @@ export function GstSalesPage() {
                   <td className="px-4 py-2 text-right"><Amount value={r.sgst} format={money} /></td>
                   <td className="px-4 py-2 text-right"><Amount value={r.total} format={money} bold /></td>
                 </tr>
+                </Fragment>
               ))}
+              {restaurant.length > 0 && (
+                <tr className="border-b border-grey-200" data-restaurant-total>
+                  <td colSpan={6} className="px-4 py-2 font-semibold text-ink-900">
+                    Restaurant bills · {restaurant.length}
+                  </td>
+                  <td className="px-4 py-2 text-right"><Amount value={rt.taxable} format={money} bold /></td>
+                  <td className="px-4 py-2 text-right"><Amount value={rt.cgst} format={money} bold /></td>
+                  <td className="px-4 py-2 text-right"><Amount value={rt.sgst} format={money} bold /></td>
+                  <td className="px-4 py-2 text-right"><Amount value={rt.total} format={money} bold /></td>
+                </tr>
+              )}
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={10} className="px-4 py-6 text-center text-grey-500">
-                    No invoice was issued in this period.
+                    No invoice or restaurant bill was issued in this period.
                   </td>
                 </tr>
               )}
@@ -429,6 +457,14 @@ export function GstSalesPage() {
             leave this register disagreeing with the invoices actually issued.
             Place of supply is the property's state on every row - accommodation
             is supplied where the hotel is, so a hotel supply is never IGST.
+          </p>
+          <p className="px-4 pb-3 text-2xs text-grey-500 leading-relaxed">
+            Restaurant bills are the bills paid at the outlet in cash, card or UPI, each a B2C
+            document of the restaurant's own series, at its GST only (alcohol's VAT is not GST).
+            A bill charged to a room or a function is on that stay's invoice above instead. Their
+            GST adds up to the Manager report's restaurant CGST and SGST for the same days, less
+            the bills charged to a room or a function. Each bill is halved as it printed, so CGST
+            and SGST can differ from the Manager report's halves by a paisa a bill; their sum does not.
           </p>
         </>
       )}

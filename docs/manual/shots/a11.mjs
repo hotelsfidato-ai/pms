@@ -293,7 +293,7 @@ export const SHOTS = [
     ],
   },
   {
-    id: "A11-15", title: "GST sales register: the month's invoices and credit notes", as: "General Manager",
+    id: "A11-15", title: "GST sales register: the month's invoices, credit notes and restaurant bills", as: "General Manager",
     path: "/reports/gst-sales", steps: [LOADED("GSTR-1 extract")],
     marks: [
       { n: 1, at: "text:Print", side: "left" },
@@ -303,6 +303,7 @@ export const SHOTS = [
       { n: 5, at: "text:GSTR-1 extract", side: "right" },
       { n: 6, at: "text:Total · ", side: "right" },
       { n: 7, at: "text:Credit notes appear as their own rows", side: "left" },
+      { n: 8, at: "text:Restaurant bills paid at the outlet", side: "right" },
     ],
   },
   {
@@ -458,8 +459,9 @@ export const SHOTS = [
     path: "/reports/item-sales", steps: [LOADED("Every item sold, by outlet and category")],
     marks: [
       { n: 1, at: "text:From", nth: 0, side: "right" },
-      { n: 2, at: "text:By outlet and category", side: "left" },
-      { n: 3, at: "text:Every item sold, by outlet and category", side: "left" },
+      { n: 2, at: "text:Bill type", nth: 0, side: "top" },
+      { n: 3, at: "text:By outlet and category", side: "left" },
+      { n: 4, at: "text:Every item sold, by outlet and category", side: "left" },
     ],
   },
   /* Business activity (release 42): the Settlement tab, month by month from August. */

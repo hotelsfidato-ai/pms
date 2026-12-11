@@ -364,8 +364,56 @@ reports.get("/:code/reports/gst-sales", async (c) => {
       [hotelId, from, to],
     );
 
+    /* REP-21 (release 44): the restaurant's bills paid at the outlet, one
+       row each - B2C documents of the restaurant's own series, read as
+       GSTR-1 reads them (builders/gst.ts) and as the Manager report does,
+       through app.pos_order_by_tax. A bill charged to a room or a function
+       is on that folio's invoice above, so it is not here twice; an NC or
+       voided bill is no sale. GST only: alcohol's VAT is not GST. Each rate
+       halved as the bill prints it (BillSlip: CGST rounded, SGST the rest). */
+    const { rows: bills } = await client.query<{
+      number: string; issued: string; recipient: string | null; place_of_supply: string | null;
+      sac: string | null; taxable: string; cgst: string; sgst: string;
+    }>(
+      `select o.order_no as number, to_char(o.business_date, 'YYYY-MM-DD') as issued,
+              nullif(btrim(o.customer_name), '') as recipient, h.state as place_of_supply,
+              (select case when count(distinct ts.sac_code) = 1 and bool_and(ts.sac_code is not null)
+                           then min(ts.sac_code) end
+                 from pos_order_lines l
+                 left join pos_menu_items mi on mi.id = l.item_id
+                 left join pos_menu_categories c on c.id = mi.category_id
+                 left join tax_sac ts on ts.hotel_id = l.hotel_id and ts.kind = c.tax_kind
+                where l.order_id = o.id and not l.voided and l.tax_scheme = 'gst') as sac,
+              sum(r.taxable)::text as taxable,
+              sum(round(r.tax / 2, 2))::text as cgst,
+              sum(r.tax - round(r.tax / 2, 2))::text as sgst
+         from pos_orders o
+         join hotels h on h.id = o.hotel_id
+         cross join lateral app.pos_order_by_tax(o.id) r
+        where o.hotel_id = $1 and o.status = 'settled'
+          and o.payment_method is distinct from 'room' and o.payment_method is distinct from 'function'
+          and o.business_date between $2::date and $3::date
+          and r.tax_scheme = 'gst'
+        group by o.id, h.state
+       having sum(r.taxable) <> 0
+        order by o.business_date, o.opened_at, o.order_no`,
+      [hotelId, from, to],
+    );
+
     return {
       from, to,
+      restaurant: bills.map((r) => {
+        const cgst = round(Number(r.cgst));
+        const sgst = round(Number(r.sgst));
+        const taxable = round(Number(r.taxable));
+        return {
+          number: r.number, issued: r.issued, recipient: r.recipient,
+          /* The till takes no GSTIN: every restaurant bill is B2C. */
+          gstin: null, placeOfSupply: r.place_of_supply, sac: r.sac,
+          taxable, cgst, sgst, total: round(taxable + cgst + sgst),
+          creditsInvoice: null, type: "B2C" as const,
+        };
+      }),
       rows: rows.map((r) => ({
         number: r.number,
         issued: r.issued,

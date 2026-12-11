@@ -112,6 +112,9 @@ export interface ReportDoc {
   sections: ReportSection[];
   chart?: ReportChart;
   footnotes: string[];
+  /** What a report's own filters offer, by parameter (Item sales: outlet,
+      takenBy, kitchen); the screen draws its pickers from it. */
+  choices?: Record<string, Array<{ value: string; label: string }>>;
 }
 
 export interface ReportQuery {
@@ -127,7 +130,17 @@ export interface ReportQuery {
   /** Business activity (release 42): its tab, and a column per day or per month. */
   by?: "business" | "settlement" | "collection";
   per?: "day" | "month";
+  /** Item sales (release 44): outlet, bill type, who took the order and
+      kitchen (ids), and the group or detailed view. */
+  outlet?: string;
+  billType?: "dine_in" | "parcel" | "room_service";
+  takenBy?: string;
+  kitchen?: string;
+  mode?: "group" | "detail";
 }
+
+/** Item sales' filters, as the server's routes read them. */
+export const FILTER_KEYS = ["outlet", "billType", "takenBy", "kitchen", "mode"] as const;
 
 /** The search and the sort, made on the server (api reports/view.ts, 2 December):
     the screen and the files ask the same, so the file is what is on screen. */
@@ -161,6 +174,7 @@ export async function getReport(
   if (query.account) params.set("account", query.account);
   if (query.by) params.set("by", query.by);
   if (query.per) params.set("per", query.per);
+  for (const k of FILTER_KEYS) if (query[k]) params.set(k, query[k]);
   const qs = params.toString();
   try {
     return await api<ReportDoc>(
