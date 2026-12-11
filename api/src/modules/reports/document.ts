@@ -125,7 +125,9 @@ export type ReportKey =
   /* GSTR-1, input tax credit, GST on advances (D27-383 item 4). */
   | "gstr-1" | "input-tax-credit" | "gst-advances"
   /* Every day use, its hours and its price (the owner's D7-1, 301). */
-  | "day-use";
+  | "day-use"
+  /* Business, settlement and collection over any days (release 42, build 9). */
+  | "business-activity";
 
 export const REPORT_KEYS: readonly ReportKey[] = [
   "night-audit",
@@ -163,6 +165,7 @@ export const REPORT_KEYS: readonly ReportKey[] = [
   "input-tax-credit",
   "gst-advances",
   "day-use",
+  "business-activity",
 ];
 
 /** The Store and equipment reports (phase 3A): read by D27-240's readers,
@@ -187,6 +190,9 @@ export interface ReportParams {
   supplier?: string;
   /** Statement of account: the account as the City ledger names it (D27-383). */
   account?: string;
+  /** Business Activity (release 42): its tab, and a column per day or per month. */
+  by?: "business" | "settlement" | "collection";
+  per?: "day" | "month";
 }
 
 export interface ReportDoc {

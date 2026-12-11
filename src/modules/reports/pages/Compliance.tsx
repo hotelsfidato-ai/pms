@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { money, dateShort } from "@/lib/format";
 import { useUi } from "@/lib/ui";
-import { Skeleton } from "@/components/ui";
+import { Input, Skeleton } from "@/components/ui";
 import {
   ReportShell, ReportTable, ReportHead, Amount,
 } from "@/modules/reports/components/ReportShell";
@@ -14,10 +15,36 @@ import { ExportButtons } from "@/modules/reports/components/ExportButtons";
 import { LIST_SCREENS, exportRefusal } from "@/modules/reports/data/listExport";
 import { useRole } from "@/lib/session";
 
-/* PDF and Excel beside each CSV (D27-383 item 1): the same rows, the same
-   period, made on the server. */
-const PERIOD = (): [string, string] => ["Period", `${dateShort(PTD_FROM)} to ${dateShort(BUSINESS_DATE)}`];
 import { BUSINESS_DATE } from "@/data/repositories";
+
+/* ══════════════════════════════════════════════════════════════════
+   THE DAYS A REGISTER COVERS (release 42, pan-old-soft build 11)
+
+   Staff pick the dates on every HotelMate report. Each register here has a
+   From and a To, up to the business date, opening where it always did (the
+   month so far; the Cashier shift on the one day). The screen, the CSV and
+   the PDF and Excel (D27-383 item 1) all carry the days chosen.
+   ══════════════════════════════════════════════════════════════════ */
+function usePeriod(start: string) {
+  const [from, setFrom] = useState(start);
+  const [to, setTo] = useState(BUSINESS_DATE);
+  const ok = Boolean(from && to && from <= to && to <= BUSINESS_DATE);
+  const label = !ok ? "Choose the days" : from === to ? dateShort(from) : `${dateShort(from)} to ${dateShort(to)}`;
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Input type="date" aria-label="From" value={from} max={to || BUSINESS_DATE} onChange={(e) => setFrom(e.target.value)} />
+      <Input type="date" aria-label="To" value={to} min={from} max={BUSINESS_DATE} onChange={(e) => setTo(e.target.value)} />
+      {!ok && from && to && (
+        <span className="text-sm text-danger">
+          {from > to ? "The first day is after the last." : "The last day is after the business date."}
+        </span>
+      )}
+    </div>
+  );
+  /* PDF and Excel beside each CSV: the same rows, the same period. */
+  const fact: [string, string] = ["Period", label];
+  return { from, to, ok, label, controls, fact };
+}
 
 /* ══════════════════════════════════════════════════════════════════
    THE FOUR REPORTS THAT WERE LISTED AND NEVER BUILT
@@ -73,9 +100,11 @@ export function GuestLedgerPage() {
   const hotelId = useHotel();
   const role = useRole();
 
+  const p = usePeriod(PTD_FROM);
   const { data, isLoading } = useQuery({
-    queryKey: ["guest-ledger", hotelId, PTD_FROM, BUSINESS_DATE],
-    queryFn: () => getGuestLedger(hotelId, PTD_FROM, BUSINESS_DATE),
+    queryKey: ["guest-ledger", hotelId, p.from, p.to],
+    queryFn: () => getGuestLedger(hotelId, p.from, p.to),
+    enabled: p.ok,
   });
 
   const rows = data?.rows ?? [];
@@ -92,7 +121,7 @@ export function GuestLedgerPage() {
   return (
     <ReportShell
       title="Guest ledger"
-      files={<ExportButtons screen="guest-ledger" rows={data ? rows : undefined} facts={[PERIOD()]} columns={[
+      files={<ExportButtons screen="guest-ledger" rows={data ? rows : undefined} facts={[p.fact]} columns={[
         { label: "Reference", value: (r) => r.reference }, { label: "Guest", value: (r) => r.guest },
         { label: "Room", value: (r) => r.room }, { label: "Status", value: (r) => r.status },
         { label: "Opening", value: (r) => r.opening, kind: "money" },
@@ -100,9 +129,10 @@ export function GuestLedgerPage() {
         { label: "Received", value: (r) => r.payments, kind: "money" },
         { label: "Closing", value: (r) => r.closing, kind: "money" },
       ]} />}
-      period={`${dateShort(PTD_FROM)} to ${dateShort(BUSINESS_DATE)}`}
+      period={p.label}
+      controls={p.controls}
       csvRefusal={exportRefusal(role, LIST_SCREENS["guest-ledger"])}
-      meta={`Date From ${dateShort(PTD_FROM)} To ${dateShort(BUSINESS_DATE)}   Folios that moved in the window`}
+      meta={`Date From ${dateShort(p.from)} To ${dateShort(p.to)}   Folios that moved in the window`}
       csv={() => ({
         headers: ["Reference", "Guest", "Room", "Status",
                   "Opening", "Charges", "Payments", "Closing"],
@@ -194,9 +224,11 @@ export function CashierShiftPage() {
   const hotelId = useHotel();
   const role = useRole();
 
+  const p = usePeriod(BUSINESS_DATE);
   const { data, isLoading } = useQuery({
-    queryKey: ["cashier-shift", hotelId, BUSINESS_DATE],
-    queryFn: () => getCashierShift(hotelId, BUSINESS_DATE, BUSINESS_DATE),
+    queryKey: ["cashier-shift", hotelId, p.from, p.to],
+    queryFn: () => getCashierShift(hotelId, p.from, p.to),
+    enabled: p.ok,
   });
 
   const rows = data?.rows ?? [];
@@ -207,14 +239,15 @@ export function CashierShiftPage() {
     <ReportShell
       title="Cashier shift"
       files={<ExportButtons screen="cashier-shift" rows={data ? rows : undefined}
-        facts={[["Business date", dateShort(BUSINESS_DATE)]]} columns={[
+        facts={[p.fact]} columns={[
         { label: "Cashier", value: (r) => r.cashier }, { label: "Method", value: (r) => r.method },
         { label: "Receipts", value: (r) => r.count, kind: "count" },
         { label: "Amount", value: (r) => r.amount, kind: "money" },
       ]} />}
-      period={dateShort(BUSINESS_DATE)}
+      period={p.label}
+      controls={p.controls}
       csvRefusal={exportRefusal(role, LIST_SCREENS["cashier-shift"])}
-      meta={`Business date ${dateShort(BUSINESS_DATE)}   Receipts by cashier and method`}
+      meta={`Business date ${p.label}   Receipts by cashier and method`}
       csv={() => ({
         headers: ["Cashier", "Method", "Receipts", "Amount"],
         /* Named columns, not Object.values. Key order is not column
@@ -249,7 +282,7 @@ export function CashierShiftPage() {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={4} className="px-4 py-6 text-center text-grey-500">
-                    Nothing was taken on this date.
+                    Nothing was taken on these days.
                   </td>
                 </tr>
               )}
@@ -291,9 +324,11 @@ const GST_COLUMNS = [
 export function GstSalesPage() {
   const hotelId = useHotel();
 
+  const p = usePeriod(PTD_FROM);
   const { data, isLoading } = useQuery({
-    queryKey: ["gst-sales", hotelId, PTD_FROM, BUSINESS_DATE],
-    queryFn: () => getGstSales(hotelId, PTD_FROM, BUSINESS_DATE),
+    queryKey: ["gst-sales", hotelId, p.from, p.to],
+    queryFn: () => getGstSales(hotelId, p.from, p.to),
+    enabled: p.ok,
   });
 
   const rows = data?.rows ?? [];
@@ -310,7 +345,7 @@ export function GstSalesPage() {
   return (
     <ReportShell
       title="GST sales register"
-      files={<ExportButtons screen="gst-sales" rows={data ? rows : undefined} facts={[PERIOD()]} columns={[
+      files={<ExportButtons screen="gst-sales" rows={data ? rows : undefined} facts={[p.fact]} columns={[
         { label: "Invoice number", value: (r) => r.number }, { label: "Issued", value: (r) => r.issued, kind: "date" },
         { label: "Recipient", value: (r) => r.recipient }, { label: "Recipient GSTIN", value: (r) => r.gstin },
         { label: "Type", value: (r) => r.type }, { label: "Place of supply", value: (r) => r.placeOfSupply },
@@ -320,7 +355,8 @@ export function GstSalesPage() {
         { label: "Total", value: (r) => r.total, kind: "money" },
         { label: "Credits invoice", value: (r) => r.creditsInvoice },
       ]} />}
-      period={`${dateShort(PTD_FROM)} to ${dateShort(BUSINESS_DATE)}`}
+      period={p.label}
+      controls={p.controls}
       meta={`GSTR-1 extract   Every document issued in the period, credit notes included`}
       csv={() => ({
         /* The columns a GSTR-1 upload wants. Credit notes carry their
@@ -437,9 +473,11 @@ const when = (at: string) => `${dateShort(at.slice(0, 10))}, ${at.slice(11)}`;
 export function CFormPage() {
   const hotelId = useHotel();
 
+  const p = usePeriod(PTD_FROM);
   const { data, isLoading } = useQuery({
-    queryKey: ["c-form", hotelId, PTD_FROM, BUSINESS_DATE],
-    queryFn: () => getCForm(hotelId, PTD_FROM, BUSINESS_DATE),
+    queryKey: ["c-form", hotelId, p.from, p.to],
+    queryFn: () => getCForm(hotelId, p.from, p.to),
+    enabled: p.ok,
   });
 
   const rows = data?.rows ?? [];
@@ -450,12 +488,13 @@ export function CFormPage() {
       title="Form III register"
       /* The files mask the passport and visa numbers to their last four (the
          ID rule of D27-383 item 1); the CSV stays the full filing extract. */
-      files={<ExportButtons screen="c-form" rows={data ? rows : undefined} facts={[PERIOD()]}
+      files={<ExportButtons screen="c-form" rows={data ? rows : undefined} facts={[p.fact]}
         columns={CFORM_CSV.map(([label, k]) => ({
           label, value: (r: CFormRow) => r[k] as string | number | null,
           ...(k === "passport" || k === "visaNumber" ? { kind: "id" as const } : {}),
         }))} />}
-      period={`${dateShort(PTD_FROM)} to ${dateShort(BUSINESS_DATE)}`}
+      period={p.label}
+      controls={p.controls}
       meta={`Arrivals in the period   ${unfiled} awaiting an FRRO number`}
       csv={() => ({
         headers: CFORM_CSV.map(([h]) => h),
