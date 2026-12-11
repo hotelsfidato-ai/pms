@@ -70,7 +70,7 @@ pages, times and register, the red "Not printed at Kitchen PC" line on Tables.
 - **Not tried on a real receipt printer**: no printer on this PC. Whether ReadPrinter returns the DLE EOT answer
   through the Tenax's Windows driver is unknown until the owner installs 1.4.0; if it never answers, its slips
   show "sent, not confirmed" (safe), and the next step would be a direct USB/serial or port-9100 read.
-- The owner installs `printer/dist/Fidato-Printer-Setup.exe` 1.4.0 and copies it to the server's downloads.
+- The owner installs 1.4.0: `.local/printer-dist/Fidato-Printer-Setup.exe` in this copy (with `latest.yml`; built there because `printer/dist` failed twice with EPERM renaming `win-unpacked.tmp`), and copies both to the server's downloads.
 - The STOP slip of a strike made while the station was off prints when it is back, like a KOT; a reprint of an
   earlier day's STOP is not limited to the business date (as 225's reprints are not).
 - Manual: A8.4, A8.7, Bill history and the Fidato Printer section rewritten; A8-46 retaken. A8-15 (the Till) not
