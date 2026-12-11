@@ -154,7 +154,8 @@ describe("Release 42 · a guest added mid-stay, by the desk", () => {
   });
 
   it("a child with no price on the calendar is refused, naming the night", async () => {
-    const res = await call(`/stays/${stay}`, "PATCH", { children: 1 }, desk);
+    // Two adults and a child: three adults and a child would not fit the room, refused first (release 44).
+    const res = await call(`/stays/${stay}`, "PATCH", { adults: 2, children: 1 }, desk);
     expect(res.status).toBe(409);
     expect(((await res.json()) as { reason: string }).reason).toMatch(/the extra child on 27 August 2026/);
   });
