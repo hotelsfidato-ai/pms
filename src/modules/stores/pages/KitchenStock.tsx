@@ -5,7 +5,7 @@ import { ChefHat, Plus, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   Page, PageHeader, Card, CardBody, Button, Skeleton, ErrorState, EmptyState, NativeSelect, Input, Segmented, toast,
-  Dialog, DialogContent,
+  Dialog, DialogContent, Checkbox,
 } from "@/components/ui";
 import {
   getKitchenSheet, saveKitchenCount, markKitchenStore, getRecipes, saveRecipe,
@@ -317,7 +317,7 @@ function RecipeList({ code }: { code: string }) {
                           {o.name}{PART_OF[o.kind] && <span className="text-xs text-grey-500"> · {PART_OF[o.kind]}</span>}
                         </p>
                         <p className="text-sm text-grey-600 break-words">
-                          {o.lines.length > 0 ? o.lines.map((l) => `${l.name} ${figure(l.quantity)} ${l.unit}`).join(", ")
+                          {o.lines.length > 0 ? o.lines.map((l) => `${l.name} ${figure(l.quantity)} ${l.unit}${l.parcelOnly ? " (parcel only)" : ""}`).join(", ")
                             : o.kind === "dish" ? "No recipe: takes nothing" : "Nothing extra"}
                         </p>
                       </div>
@@ -337,21 +337,21 @@ function RecipeList({ code }: { code: string }) {
 
 function RecipeEditor({ code, owner, recipes, onClose }: { code: string; owner: RecipeOwner; recipes: Recipes; onClose: () => void }) {
   const qc = useQueryClient();
-  const [lines, setLines] = useState(() => owner.lines.map((l) => ({ stockItemId: l.stockItemId, quantity: figure(l.quantity) })));
+  const [lines, setLines] = useState(() => owner.lines.map((l) => ({ stockItemId: l.stockItemId, quantity: figure(l.quantity), parcelOnly: l.parcelOnly })));
   const [saving, setSaving] = useState(false);
   const unitOf = (id: string) => recipes.ingredients.find((i) => i.id === id)?.unit ?? "";
-  const set = (n: number, patch: Partial<{ stockItemId: string; quantity: string }>) =>
+  const set = (n: number, patch: Partial<{ stockItemId: string; quantity: string; parcelOnly: boolean }>) =>
     setLines((all) => all.map((l, i) => (i === n ? { ...l, ...patch } : l)));
 
   const save = async () => {
-    const out: { stockItemId: string; quantity: number }[] = [];
+    const out: { stockItemId: string; quantity: number; parcelOnly: boolean }[] = [];
     for (const l of lines) {
       if (!l.stockItemId && !l.quantity.trim()) continue;
       const q = Number(l.quantity);
       if (!l.stockItemId || !Number.isFinite(q) || q <= 0) {
         return toast.error("Not saved", "Each line: an item from the Store, and how much one takes - more than none.");
       }
-      out.push({ stockItemId: l.stockItemId, quantity: q });
+      out.push({ stockItemId: l.stockItemId, quantity: q, parcelOnly: l.parcelOnly });
     }
     setSaving(true);
     const res = await saveRecipe(code, owner, out);
@@ -366,7 +366,8 @@ function RecipeEditor({ code, owner, recipes, onClose }: { code: string; owner: 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent title={`Recipe: ${owner.name}`}
-        description={owner.kind === "dish" ? "What one of this dish takes, in each item's own unit. No line: it takes nothing."
+        description={owner.kind === "dish" ? "What one of this dish takes, in each item's own unit. No line: it takes nothing. "
+            + "Tick Parcel only for a box or a bag: a parcel or delivery bill takes it, dine-in does not."
           : "Taken on top of the dish's own recipe. No line: nothing extra."}
         footer={<>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -374,7 +375,7 @@ function RecipeEditor({ code, owner, recipes, onClose }: { code: string; owner: 
         </>}>
         <div className="space-y-2">
           {lines.map((l, n) => (
-            <div key={n} className="flex items-center gap-2">
+            <div key={n} className="flex flex-wrap items-center gap-2">
               <NativeSelect className="flex-1 min-w-0" aria-label={`Ingredient ${n + 1}`} value={l.stockItemId}
                 onChange={(e) => set(n, { stockItemId: e.target.value })}>
                 <option value="">Pick an item</option>
@@ -383,12 +384,13 @@ function RecipeEditor({ code, owner, recipes, onClose }: { code: string; owner: 
               <Input className="w-24 text-right tabular" inputMode="decimal" aria-label={`How much, ingredient ${n + 1}`}
                 value={l.quantity} onChange={(e) => set(n, { quantity: e.target.value })} />
               <span className="w-12 text-sm text-grey-600">{unitOf(l.stockItemId)}</span>
+              <Checkbox label="Parcel only" checked={l.parcelOnly} onCheckedChange={(v) => set(n, { parcelOnly: v })} />
               <Button size="sm" variant="ghost" aria-label={`Remove ingredient ${n + 1}`}
                 onClick={() => setLines((all) => all.filter((_, i) => i !== n))}><X /></Button>
             </div>
           ))}
           <Button variant="secondary" leadingIcon={<Plus />}
-            onClick={() => setLines((all) => [...all, { stockItemId: "", quantity: "" }])}>Add an ingredient</Button>
+            onClick={() => setLines((all) => [...all, { stockItemId: "", quantity: "", parcelOnly: false }])}>Add an ingredient</Button>
           {recipes.ingredients.length === 0 && (
             <p className="text-sm text-grey-600">The Store has no item yet: add them in the Store first.</p>
           )}

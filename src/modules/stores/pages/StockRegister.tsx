@@ -12,7 +12,7 @@ import {
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
 import { getStore } from "@/modules/stores/data/stores";
 import {
-  getLedger, getRegister, REGISTER_COLUMNS, type LedgerRow, type RegisterRow,
+  getLedger, getRegister, REGISTER_COLUMNS, type Basis, type LedgerRow, type RegisterRow,
 } from "@/modules/stores/data/documents";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -25,6 +25,11 @@ import {
    was paid (app.stock_movement_costs). An item nobody priced is a dash.
    Tap an item for its ledger: every movement, its document, who, and the
    running balance. A movement and its undo are left out together.
+
+   VALUED AT (release 44, decision 4): the running average (the default) or
+   the last purchase cost - a delivery at what was paid, everything else at
+   the last price paid before it. A switch on the report only: no stored
+   cost changes.
    ══════════════════════════════════════════════════════════════════ */
 
 const qty = (n: number | null) => (n === null ? "-" : String(Math.round(n * 1000) / 1000));
@@ -46,27 +51,29 @@ export default function StockRegisterPage() {
   const to = params.get("to") ?? today;
   const storeId = params.get("store") || null;
   const itemId = params.get("item");
-  const [draft, setDraft] = useState<{ from: string; to: string; store: string } | null>(null);
-  const shown = draft ?? { from, to, store: storeId ?? "" };
+  const basis: Basis = params.get("value") === "last" ? "last" : "average";
+  const [draft, setDraft] = useState<{ from: string; to: string; store: string; basis: Basis } | null>(null);
+  const shown = draft ?? { from, to, store: storeId ?? "", basis };
   const apply = (e: FormEvent) => {
     e.preventDefault();
     const next = new URLSearchParams(params);
     next.set("from", shown.from); next.set("to", shown.to);
     if (shown.store) next.set("store", shown.store); else next.delete("store");
+    if (shown.basis === "last") next.set("value", "last"); else next.delete("value");
     setParams(next);
     setDraft(null);
   };
   const reg = useQuery({
-    queryKey: ["store-register", code, from, to, storeId],
-    queryFn: () => getRegister(code, from, to, storeId), enabled: !!from && !!to && !itemId,
+    queryKey: ["store-register", code, from, to, storeId, basis],
+    queryFn: () => getRegister(code, from, to, storeId, basis), enabled: !!from && !!to && !itemId,
   });
   const ledger = useQuery({
-    queryKey: ["store-ledger", code, itemId, from, to, storeId],
-    queryFn: () => getLedger(code, itemId!, from, to, storeId), enabled: !!from && !!to && !!itemId,
+    queryKey: ["store-ledger", code, itemId, from, to, storeId, basis],
+    queryFn: () => getLedger(code, itemId!, from, to, storeId, basis), enabled: !!from && !!to && !!itemId,
   });
   const storeName = store.data?.stores.find((s) => s.id === storeId)?.name ?? "All stores";
   const facts: [string, string][] = [["Register", itemId ? `Item ledger: ${ledger.data?.item.name ?? ""}` : "Stock register"],
-    ["From", from], ["To", to], ["Store", storeName], ["Valued at", "the running average cost"]];
+    ["From", from], ["To", to], ["Store", storeName], ["Valued at", basis === "last" ? "the last purchase cost" : "the running average cost"]];
 
   const regColumns: ExportColumn<RegisterRow>[] = [
     { label: "Item", value: (r) => r.name }, { label: "Unit", value: (r) => r.unit },
@@ -125,6 +132,15 @@ export default function StockRegisterPage() {
                   <NativeSelect {...fieldProps(f)} value={shown.store} onChange={(e) => setDraft({ ...shown, store: e.target.value })}>
                     <option value="">All stores</option>
                     {(store.data?.stores ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </NativeSelect>
+                )}
+              </Field>
+              <Field label="Valued at" className="w-52">
+                {(f) => (
+                  <NativeSelect {...fieldProps(f)} value={shown.basis}
+                    onChange={(e) => setDraft({ ...shown, basis: e.target.value === "last" ? "last" : "average" })}>
+                    <option value="average">Running average</option>
+                    <option value="last">Last purchase cost</option>
                   </NativeSelect>
                 )}
               </Field>

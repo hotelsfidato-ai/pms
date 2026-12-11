@@ -38,7 +38,7 @@ const RECIPES: Recipes = {
   ingredients: [{ id: "paneer", name: "Paneer", unit: "kg" }, { id: "butter", name: "Butter", unit: "kg" }],
   owners: [
     { kind: "dish", itemId: "tikka", variationId: null, addonId: null, numberedAddonId: null, name: "Paneer Tikka",
-      section: "Starters", lines: [{ stockItemId: "paneer", name: "Paneer", unit: "kg", quantity: 0.1 }] },
+      section: "Starters", lines: [{ stockItemId: "paneer", name: "Paneer", unit: "kg", quantity: 0.1, parcelOnly: false }] },
     { kind: "size", itemId: "tikka", variationId: "full", addonId: null, numberedAddonId: null, name: "Paneer Tikka (Full)",
       section: "Starters", lines: [] },
     { kind: "dish", itemId: "dal", variationId: null, addonId: null, numberedAddonId: null, name: "Dal",
@@ -104,7 +104,7 @@ describe("Inventory, Restaurant (D27-373, D27-374)", () => {
     await vi.waitFor(() => expect(sent.marked).toEqual(["kitchen"]));
   });
 
-  it("recipes: the dishes with none listed; a dish's ingredients edited and saved", async () => {
+  it("recipes: the dishes with none listed; a dish's ingredients edited and saved, a box for a parcel only (327)", async () => {
     open("&part=recipes");
     const none = await screen.findByText("One dish has no recipe");
     expect(within(none.closest("[data-without-recipe]") as HTMLElement).getByText("Dal")).toBeTruthy();
@@ -117,10 +117,11 @@ describe("Inventory, Restaurant (D27-373, D27-374)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Add an ingredient" }));
     fireEvent.change(screen.getByLabelText("Ingredient 2"), { target: { value: "butter" } });
     fireEvent.change(screen.getByLabelText("How much, ingredient 2"), { target: { value: "0.01" } });
+    fireEvent.click(screen.getAllByRole("checkbox", { name: "Parcel only" })[1]!);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(sent.recipes).toEqual([{
       owner: expect.objectContaining({ itemId: "tikka", variationId: null }),
-      lines: [{ stockItemId: "paneer", quantity: 0.1 }, { stockItemId: "butter", quantity: 0.01 }],
+      lines: [{ stockItemId: "paneer", quantity: 0.1, parcelOnly: false }, { stockItemId: "butter", quantity: 0.01, parcelOnly: true }],
     }]));
   });
 });

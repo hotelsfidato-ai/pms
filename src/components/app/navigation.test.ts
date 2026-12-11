@@ -527,7 +527,7 @@ describe("the modules", () => {
 
   it("lists each module's setup in the module, and keeps Settings to the hotel itself", () => {
     expect(items("owner", "housekeeping")).toEqual({
-      "Housekeeping": ["Housekeeping", "Work orders", "Checklists", "Minibar", "Wake-up calls"],
+      "Housekeeping": ["Housekeeping", "Work orders", "Checklists", "Minibar", "Room amenities", "Wake-up calls"],
       /* The price list stays beside the Dockets, under laundry's own switch. */
       "Laundry": ["Dockets", "Price list"],
       "Reports": ["All reports", "Equipment report"],

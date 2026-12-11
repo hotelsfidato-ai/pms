@@ -1,6 +1,10 @@
-import { ClipboardList, GlassWater, ListChecks, Wrench } from "lucide-react";
+import { ClipboardList, GlassWater, ListChecks, SoapDispenserDroplet, Wrench } from "lucide-react";
 import { canAccess } from "@/lib/permissions";
 import type { ServiceNavEntry } from "@/components/app/navigation";
+import type { Role } from "@/lib/permissions";
+
+/* Who gives room amenities: api/src/modules/housekeeping/amenities.ts AMENITY_GIVERS. */
+const AMENITY_GIVERS: readonly Role[] = ["owner", "admin", "gm", "hotel_manager", "housekeeping", "stores"];
 
 /* Housekeeping's menu entries — assembled into the one menu by
    `navigation.ts`. The Front office's Housekeeping group (the five places, 2
@@ -23,6 +27,13 @@ export const nav: ServiceNavEntry[] = [
     label: "Minibar", to: "/h/:code/minibar", icon: GlassWater, resource: "inventory", module: "minibar",
     keywords: ["minibar", "mini bar", "taken from the room", "found after check-out"],
     canSee: (role) => canAccess(role, "reservation") || canAccess(role, "invoice") },
+  /* Release 44 (the master's decision 1): amenities given free to a room on
+     a stay. Like the minibar, in no working menu (the owner's lists are
+     unchanged): a search away. Who gives them is the server's AMENITY_GIVERS. */
+  { section: "housekeeping", order: 45,
+    label: "Room amenities", to: "/h/:code/room-amenities", icon: SoapDispenserDroplet, resource: "inventory",
+    keywords: ["amenities", "complimentary", "soap", "shampoo", "toiletries", "given to a room"],
+    canSee: (role) => AMENITY_GIVERS.includes(role) },
   { section: "housekeeping", order: 30,
     label: "Checklists", to: "/h/:code/checklists", icon: ListChecks, resource: "inventory", module: "checklists",
     keywords: ["checklist", "inspection", "deep clean", "stay-over", "housekeeping checklist"] },
