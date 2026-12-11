@@ -110,7 +110,7 @@ export default function StockRegisterPage() {
           ? [{ label: "Stock register", to: `/h/${code}/stores/register?from=${from}&to=${to}${storeId ? `&store=${storeId}` : ""}` }, { label: "Ledger" }]
           : [{ label: "Stock register" }])]}
         description={itemId ? "Every movement, with the balance after it." : "Held at the start, in and out by kind, held at the end."}
-        actions={<>
+        exports={<>
           {itemId
             ? <ExportButtons screen="store" rows={ledger.data?.rows} columns={ledgerColumns} facts={facts} />
             : <ExportButtons screen="store" rows={reg.data?.items} columns={regColumns} facts={facts} />}

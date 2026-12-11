@@ -100,6 +100,8 @@ export default function StoreBookPage() {
               <MenuItem onSelect={() => navigate(`/h/${code}/stores/note/prep`)}>Preparation</MenuItem>
             </Menu>
           )}
+        </>}
+        exports={<>
           <ExportButtons screen="store" rows={q.data ? entries : undefined} columns={exportColumns} facts={facts} />
           <Button variant="secondary" size="sm" onClick={csv} disabled={!mayExport || entries.length === 0}>
             <Download className="size-4" />CSV
