@@ -537,7 +537,7 @@ describe("the modules", () => {
     expect(items("owner", "revenue")).toEqual({
       "Revenue": ["Revenue outlook"],
       "Reports": ["All reports", "Monthly statistics", "Yearly statistics"],
-      "Setup": ["Rates", "Rate plans", "Meal plans", "Room discounts", "Holidays", "Channel manager", "Rival prices"],
+      "Setup": ["Rates", "Rate plans", "Meal plans", "Room discounts", "Discount at check-out", "Holidays", "Channel manager", "Rival prices"],
     });
     expect(items("owner", "accounts")["Setup"]).toEqual(
       ["Taxes", "Bank details", "Payment methods", "Extra charges", "Commission", "Pickup and drop", "Petty cash rules"]);

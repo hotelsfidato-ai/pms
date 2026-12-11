@@ -531,7 +531,7 @@ export const SHOTS = [
 
   /* ── Release 42, lane FIN ──────────────────────────────────────────── */
   {
-    id: "A4-32", title: "A discount at check-out, above the cap: it goes to the GM (not saved)", as: "Receptionist",
+    id: "A4-32", title: "A discount at check-out, above the cap: it goes to the GM (not saved)", as: "Reception",
     path: STAY, steps: [...openBill, { click: "text:More" }, { click: "text:Discount" },
       { waitFor: "text:Percent off the room charges", ms: SLOW }, SETF("Reason", "Complaint"),
       SETF("Percent off the room charges", "15"), { wait: 800 }],
@@ -543,7 +543,7 @@ export const SHOTS = [
     ],
   },
   {
-    id: "A4-33", title: "An advance receipt, printed again from its payment line", as: "Receptionist",
+    id: "A4-33", title: "An advance receipt, printed again from its payment line", as: "Reception",
     path: `/h/5EL/stays/${process.env.A4_RECEIPT_STAY ?? KULKARNI}/receipts/${process.env.A4_RECEIPT_LINE ?? "0"}`,
     steps: [{ waitFor: "css:[data-advance-receipt]", ms: SLOW }, { wait: 800 }],
     marks: [
@@ -557,7 +557,7 @@ export const SHOTS = [
     path: "/h/5EL/btc", steps: [{ clickIf: "text:Got it" }, { waitFor: "css:[data-btc-opening]", ms: SLOW },
       { click: "text:Opening bills" }, { waitFor: "text:Old bill no.", ms: SLOW }, { wait: 800 }],
     marks: [
-      { n: 1, at: "text:Company", nth: 1, side: "left" },
+      { n: 1, at: "css:[role=dialog] select", side: "left" },
       { n: 2, at: "text:Old bill no.", side: "top" },
       { n: 3, at: "text:Add the bill", side: "top" },
     ],
