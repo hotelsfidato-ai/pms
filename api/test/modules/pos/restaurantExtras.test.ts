@@ -453,9 +453,9 @@ describe("profit per dish", () => {
         { orderType: type, ...(type === "delivery" ? { customerPhone: "9876543210" } : {}) })).status).toBe(200);
       expect((await post(who.waiter, `/till/orders/${b.id}/settle`, { method: "card" })).status).toBe(200);
     }
-    const p = (await (await read(who.owner)).json()) as Profit & { sold: { name: string }[] };
+    const p = (await (await read(who.owner)).json()) as Profit;
     expect(p.dishes.find((d) => d.itemId === costed), "the menu's cost is the dish at a table").toMatchObject({ cost: 20 });
-    const rows = p.sold.filter((s) => s.itemId === costed);
+    const rows = (p.sold as (Profit["sold"][number] & { name: string })[]).filter((s) => s.itemId === costed);
     expect(rows.find((s) => !s.name.endsWith("(parcel)")), "dine-in takes no box").toMatchObject({ qty: 2, cost: 40 });
     expect(rows.find((s) => s.name.endsWith("(parcel)")), "a parcel and a delivery take one each")
       .toMatchObject({ qty: 2, sales: 600, cost: 50, margin: 550 });

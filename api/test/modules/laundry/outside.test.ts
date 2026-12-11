@@ -52,7 +52,7 @@ beforeAll(async () => {
     await db.query("insert into staff_hotels (staff_id, hotel_id, role) values ($1,$2,$3)", [id, hotelId, role]);
     if (role === "housekeeping") housekeeperId = id; else deskId = id;
   }
-  for (const [name, category] of [["Bedsheet", "Housekeeping"], ["Towel", "Housekeeping"], ["Pillow cover", "Housekeeping"], ["Rice", "Kitchen"]]) {
+  for (const [name, category] of [["Bedsheet", "Housekeeping"], ["Towel", "Housekeeping"], ["Pillow cover", "Housekeeping"], ["Rice", "Kitchen"]] as const) {
     items[name] = (await db.query(
       "insert into stock_items (hotel_id, name, unit, category) values ($1,$2,'pcs',$3) returning id::text",
       [hotelId, name, category])).rows[0].id;
@@ -203,14 +203,13 @@ describe("sent, back and pending", () => {
 });
 
 describe("the laundry's bill", () => {
-  let receiptId: string; let paperTowel: string;
+  let receiptId: string;
 
   it("lists the receipts no bill has taken, with the agreed rates", async () => {
     const u = await json(await get(`/unbilled?laundryId=${laundryId}`));
     expect(u.receipts).toHaveLength(1);
     receiptId = u.receipts[0].id;
     expect(u.rates.find((r: { itemId: string }) => r.itemId === items["Bedsheet"]).ratePaise).toBe(2050);
-    paperTowel = items["Towel"];
   });
 
   it("refuses a blank or zero billed rate, a count of nothing, and no receipt", async () => {
