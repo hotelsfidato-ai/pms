@@ -11,6 +11,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · The booked nights' forecast at each night's own price (release 42, lane FIN)
+
+**Shipped:** `figures.ts` `stay_nights`: a night's rent is `app.night_rate(r.id, night)` (313), not the stay's one `agreed_rate`, so `booked_nights` (tonight and the nights booked ahead) prices a dearer Saturday as booked. One line. Reports was claimed by lane r44/gst when this was made; the master merges.
+**Commits:** branch r42/fin.
+
+---
+
 ## 2026-12-11 · A company's opening bills on the City ledger (release 42, lane FIN item 3, migration 316)
 
 **Shipped (by lane FIN, the brief's ask):** `builders/cityLedger.ts` - `cityLedgerMoves` gains `opening` (standing `company_opening_bills`, a debit on the old bill's date, kind 'opening'); `bill` is text so an opening bill's uuid and a transfer's id share it; TDS on an opening bill carries its id. The City ledger, the Statement ("Opening bill from before Fidato: <ref>") and Money owed by age (a payment matched to an opening bill settles it) read them. `builders/manager.ts`: the City Ledger's Opening Balance counts them (`sent`). Nothing else in reports changed; no revenue or tax report reads the table.

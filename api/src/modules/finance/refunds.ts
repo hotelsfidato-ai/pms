@@ -5,7 +5,7 @@ import { resolveDate } from "../../businessDate.ts";
 import { inr } from "../../reportRender.ts";
 import { can, type Role } from "../../permissions.ts";
 import { openOwnDrawer } from "./cashier.ts";
-import { nightsToCome } from "../night-audit/index.ts";
+import { nightsToComePriced } from "../night-audit/index.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    A REFUND (the owner's D27-315 Part B, 13 October; migration 219)
@@ -80,15 +80,17 @@ export interface RefundBill {
     prices the rate: then nothing on that bill is refunded until the nights
     are posted. Null when no night is to come. */
 async function chargesToCome(client: Client, hotelId: string, stayId: string) {
-  const nights = await nightsToCome(client, hotelId, stayId);
-  if (nights === 0) return null;
-  const { rows: [r] } = await client.query<{ folio_id: string | null; night: string | null }>(
-    `select app.folio_for_room_charge(r.id)::text as folio_id,
-            (r.agreed_rate + round(r.agreed_rate * app.gst_rate_or_null(r.hotel_id, 'room', r.agreed_rate)
-                                   / 100.0, 2))::text as night
-       from reservations r where r.hotel_id = $1 and r.id = $2`, [hotelId, stayId]);
+  /* EACH NIGHT AT ITS OWN PRICE (313; release 42, FIN): its kept price and
+     its GST, as the audit will post it - not one rate times the count. */
+  const nights = await nightsToComePriced(client, hotelId, stayId);
+  if (nights.length === 0) return null;
+  const { rows: [r] } = await client.query<{ folio_id: string | null }>(
+    "select app.folio_for_room_charge(r.id)::text as folio_id from reservations r where r.hotel_id = $1 and r.id = $2",
+    [hotelId, stayId]);
   if (!r?.folio_id) return null;
-  return { folioId: r.folio_id, amount: r.night === null ? null : two(Number(r.night) * nights) };
+  const amount = nights.some((n) => n.tax === null || n.rate === null) ? null
+    : nights.reduce((t, n) => t + Math.round((n.rate! + n.tax!) * 100), 0) / 100;
+  return { folioId: r.folio_id, amount };
 }
 
 /** Each of the stay's bills: its credit, and the ways and amounts it may be

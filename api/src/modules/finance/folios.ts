@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import type { Client } from "../../db.ts";
-import { roomNightsDue, roomNightWords, nightsToCome, ORIGIN } from "../night-audit/index.ts";
+import { roomNightsDue, roomNightWords, nightsToComePriced, ORIGIN } from "../night-audit/index.ts";
 import { stayRecipient } from "./invoices.ts";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -362,8 +362,10 @@ folios.get("/:code/stays/:id/bill", async (c) => {
     if (!found) return null;
     /* The nights still to come on this bill, by the run's own rule - the Bill
        tab's box and its Due count nothing themselves (FIN-24, 1 October). */
+    /* Each at its own price (313; release 42, FIN): `toCome`, night by night. */
+    const toCome = await nightsToComePriced(client, hotelId, stayId);
     const bill = {
-      ...found, nightsToCome: await nightsToCome(client, hotelId, stayId), upi: rows[0]!.upi,
+      ...found, nightsToCome: toCome.length, toCome, upi: rows[0]!.upi,
       /* Who it is addressed to, by the tax invoice's own rule (the owner,
          2 December): a company guest's proforma names the company and its
          GSTIN. The guest's own page reads the bill through its door and

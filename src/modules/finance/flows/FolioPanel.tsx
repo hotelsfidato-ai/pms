@@ -500,34 +500,38 @@ function BalanceHeader({ stay, balance, toCome }: {
    balance (no default price). Worked out once, for the headline and the box
    under the lines (D27-199). */
 export interface ToCome {
-  nights: number; rate: number; pct: number | null | undefined;
-  /** Rupees. `tax` and `after` are null where no GST rule covers the rate. */
+  nights: number;
+  /** One price for every night; null when the nights have their own prices (313). */
+  rate: number | null;
+  pct: number | null | undefined;
+  /** Rupees. `tax` and `after` are null where no GST rule covers a night. */
   charges: number; tax: number | null; after: number | null;
   /** What has been received on this bill, reversals taken off. */
   received: number;
 }
 
+/* EACH NIGHT AT ITS OWN PRICE (313; release 42, FIN): the server's nights to
+   come, each with its kept price and its GST as the audit will post it. This
+   multiplied one rate (the stay's arrival price) by the count, so a stay whose
+   Saturday costs more showed too little Due. */
 function useChargesToCome(
-  hotelId: string, stay: Stay, lines: BillLine[], balance: number | null, nights: number,
+  stay: Stay, lines: BillLine[], balance: number | null,
+  toCome: { rate: number | null; pct: number | null; tax: number | null }[],
 ): ToCome | null {
-  /* Null - brought in from an old system with no rate (D27-383 item 7) -
-     shows nothing to come, never ₹0. */
-  const rate = stay.offeredTariff ?? 0;
-  const shown = nights > 0 && !stay.isComplimentary && rate > 0
+  /* A night with no price (brought in from an old system with none, D27-383
+     item 7) shows nothing to come, never ₹0. */
+  const shown = toCome.length > 0 && toCome.every((n) => n.rate !== null && n.rate > 0) && !stay.isComplimentary
     && ["due-in", "in-house", "due-out"].includes(stay.status);
-  const gst = useQuery({
-    queryKey: ["tax-rate", hotelId, "room", rate],
-    queryFn: () => getTaxRate(hotelId, "room", rate),
-    enabled: shown,
-  });
   if (!shown) return null;
 
   const paise = (n: number) => Math.round(n * 100);
-  const pct = gst.data?.rate;
-  const charges = paise(rate) * nights;
-  const tax = pct == null ? null : Math.round(paise(rate) * pct / 100) * nights;
+  const charges = toCome.reduce((t, n) => t + paise(n.rate!), 0);
+  const tax = toCome.some((n) => n.tax === null) ? null : toCome.reduce((t, n) => t + paise(n.tax!), 0);
+  const one = (xs: (number | null)[]) => (xs.every((x) => x === xs[0]) ? xs[0] ?? null : null);
   return {
-    nights, rate, pct,
+    nights: toCome.length,
+    rate: one(toCome.map((n) => n.rate)),
+    pct: one(toCome.map((n) => n.pct)),
     charges: charges / 100,
     tax: tax === null ? null : tax / 100,
     after: tax === null ? null : (paise(balance ?? 0) + charges + tax) / 100,
@@ -554,8 +558,7 @@ export function useStayDue(hotelId: string, stay: Stay): ToCome | null {
     queryKey: ["stay-bill", hotelId, stay.id],
     queryFn: () => getStayBill(hotelId, stay.id),
   });
-  return useChargesToCome(hotelId, stay, postings.data ?? [], balance.data ?? null,
-    bill.data?.nightsToCome ?? 0);
+  return useChargesToCome(stay, postings.data ?? [], balance.data ?? null, bill.data?.toCome ?? []);
 }
 
 function ChargesToCome({ toCome }: { toCome: ToCome | null }) {
@@ -568,7 +571,8 @@ function ChargesToCome({ toCome }: { toCome: ToCome | null }) {
         Charges to come <span className="font-normal text-grey-500">· not posted yet</span>
       </p>
       <div className="flex justify-between gap-4 text-sm text-grey-700">
-        <span>{nights} {nights === 1 ? "night" : "nights"} × {moneyPrecise(rate)}</span>
+        <span>{nights} {nights === 1 ? "night" : "nights"}
+          {rate === null ? ", each at its own price" : ` × ${moneyPrecise(rate)}`}</span>
         <span className="tabular">{moneyPrecise(charges)}</span>
       </div>
       <div className="flex justify-between gap-4 text-sm text-grey-700">

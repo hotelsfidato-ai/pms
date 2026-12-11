@@ -300,3 +300,35 @@ describe("a company's opening bills", () => {
     expect((await sql("select 1 from company_opening_bills where reference = 'HM/3' and company_id = $1", [companies[0]])).length).toBe(1);
   }, 90_000);
 });
+
+/* LANE STAY'S EACH-NIGHT PRICE (313), as finance counts the nights to come:
+   a 3-night booking whose second night (the Saturday) costs more. The bill's
+   nights to come are each at its own price and its own GST, so the Due is
+   their sum - not the arrival night's price times three. */
+describe("the nights to come, each at its own price", () => {
+  it("prices each night as kept, and the Due is their sum with GST", async () => {
+    const db = await admin();
+    let stayId = "";
+    try {
+      const guest = (await db.query<{ id: string }>(
+        "insert into guests (full_name) values ('RFX Guest weekend') returning id::text")).rows[0]!.id;
+      stayId = (await db.query<{ id: string }>(
+        `insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out, agreed_rate, status)
+         values ($1, app.next_reference($1), $2, (select id from room_types where hotel_id = $1 and code = 'STD'),
+                 app.business_date($1), app.business_date($1) + 3, 3999, 'confirmed') returning id::text`,
+        [hotel, guest])).rows[0]!.id;
+      await db.query(
+        `insert into reservation_nights (hotel_id, reservation_id, for_date, price_before_tax)
+         select $1, $2, app.business_date($1) + i, p from unnest(array[0, 1, 2], array[3999, 4499, 3999]) as t(i, p)`,
+        [hotel, stayId]);
+      await db.query("insert into folios (hotel_id, reservation_id) values ($1, $2)", [hotel, stayId]);
+    } finally { await db.end(); }
+    const bill = await json<{ nightsToCome: number; toCome: { rate: number; tax: number | null }[] }>(
+      await call(people["front_desk"]!, `/stays/${stayId}/bill`));
+    expect(bill.nightsToCome).toBe(3);
+    expect(bill.toCome.map((n) => [n.rate, n.tax])).toEqual([[3999, 199.95], [4499, 224.95], [3999, 199.95]]);
+    const due = bill.toCome.reduce((t, n) => t + Math.round((n.rate + n.tax!) * 100), 0) / 100;
+    expect(due).toBe(13121.85);
+  });
+});
+

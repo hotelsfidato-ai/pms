@@ -31,13 +31,18 @@ const line = (over: Partial<postings.BillLine>) => ({
 /* How many nights are to come is the SERVER's answer, by the night audit's
    own rule (`nightsToCome` on the bill; the review of 1 October, FIN-24). */
 let nightsToCome = 2;
+/* Each night at its own price (313): the server's list; one price unless a test sets its own. */
+let prices: number[] | null = null;
+const toCome = () => (prices ?? Array.from({ length: nightsToCome }, () => 3699))
+  .map((rate, i) => ({ date: `2026-09-2${2 + i}`, rate, pct: 5, tax: Math.round(rate * 5) / 100 }));
 
 beforeEach(() => {
   startSignedIn();
   nightsToCome = 2;
+  prices = null;
   vi.spyOn(apiModule, "api").mockImplementation(async (path: string) =>
     (path.includes("/tax/room/rate") ? { rate: 5, scheme: "gst" }
-      : path.endsWith("/stays/stay-1/bill") ? { lines: [], taxes: [], nightsToCome }
+      : path.endsWith("/stays/stay-1/bill") ? { lines: [], taxes: [], nightsToCome, toCome: toCome() }
       : new Promise(() => {})) as never);
   vi.spyOn(postings, "getFolioPostings").mockResolvedValue([
     line({ id: "p1" }),
@@ -128,5 +133,21 @@ describe("the bill's charges to come", () => {
     panel();
     await screen.findByText(/nights × ₹3,699.00/);
     expect(document.querySelector("[data-charges-to-come]")!.textContent).toContain("2 nights × ₹3,699.00");
+  });
+
+  /* RELEASE 42 (313, lane FIN): a stay priced night by night. Three nights to
+     come, the Saturday dearer: the Due is the sum of each night's own price and
+     its own GST, never the arrival night's price times three. */
+  it("adds each night at its own price, a dearer Saturday included", async () => {
+    prices = [3999, 4499, 3999];
+    nightsToCome = 3;
+    vi.mocked(postings.getFolioPostings).mockResolvedValue([]);
+    vi.mocked(postings.getFolioBalance).mockResolvedValue(0 as never);
+    panel();
+    /* 3,999 + 4,499 + 3,999 = 12,497; GST 5% on each: 199.95 + 224.95 + 199.95 = 624.85. */
+    expect(await screen.findAllByText("₹13,121.85")).toHaveLength(3);
+    const block = document.querySelector("[data-charges-to-come]")!.textContent!;
+    expect(block).toContain("3 nights, each at its own price₹12,497.00");
+    expect(block).toContain("GST 5%₹624.85");
   });
 });
