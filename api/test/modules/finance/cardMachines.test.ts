@@ -82,14 +82,14 @@ afterAll(async () => {
   await closePool();
   const db = await admin();
   try {
-    for (const t of ["folio_postings folio_postings_append_only", "hotels hotels_no_delete"]) {
+    for (const t of ["folio_postings folio_postings_append_only", "hotels hotels_no_delete", "pos_order_tenders pos_order_tenders_no_delete_settled", "pos_order_lines pos_order_lines_frozen"]) {
       await db.query(`alter table ${t.split(" ")[0]} disable trigger ${t.split(" ")[1]}`);
     }
     await db.query("delete from payments where hotel_id = $1", [hotel]);
     await db.query("delete from pos_order_tenders where hotel_id = $1", [hotel]);
     await db.query("delete from hotels where id = $1", [hotel]);
   } finally {
-    for (const t of ["folio_postings folio_postings_append_only", "hotels hotels_no_delete"]) {
+    for (const t of ["folio_postings folio_postings_append_only", "hotels hotels_no_delete", "pos_order_tenders pos_order_tenders_no_delete_settled", "pos_order_lines pos_order_lines_frozen"]) {
       await db.query(`alter table ${t.split(" ")[0]} enable trigger ${t.split(" ")[1]}`);
     }
     await db.query("delete from staff_hotels where staff_id = any($1)", [Object.values(people)]);

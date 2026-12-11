@@ -287,9 +287,7 @@ cardMachines.put("/:code/card-reconciliation", async (c) => {
   const result = await withSession(c.get("subject"), async (client) => {
     const hotelId = await hotelIdFor(client, c.req.param("code"));
     if (!hotelId) return null;
-    if (!TYPERS.includes((await roleAt(client, hotelId)) ?? "")) {
-      return refuse("The owner, an administrator, the general manager or the accountant types the bank's credit.");
-    }
+    if (!TYPERS.includes((await roleAt(client, hotelId)) ?? "")) return { denied: true as const };
     const { rows: [m] } = await client.query(
       "select 1 from card_machines where id = $1 and hotel_id = $2", [input.machineId, hotelId]);
     if (!m) return refuse("That card machine is not one of this hotel's.");
@@ -308,5 +306,8 @@ cardMachines.put("/:code/card-reconciliation", async (c) => {
        input.commission === undefined || input.commission === null ? null : (input.commission as number).toFixed(2)]);
     return { ok: true as const };
   });
+  if (result && "denied" in result) {
+    return c.json(refuse("The owner, an administrator, the general manager or the accountant types the bank's credit."), 403);
+  }
   return answer(c, result);
 });
