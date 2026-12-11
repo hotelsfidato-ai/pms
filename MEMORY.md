@@ -6561,6 +6561,34 @@ copy will see of theirs.**
 
 ---
 
+### 510 · Release 42's lanes changed behaviour four tests still checked, and only the full run showed it (11 December)
+
+**What happened.** Release 44's second full run failed ten API tests that no lane ran: STAY repriced a changed party
+from Rates (a party change with no add-on on the calendar is now refused), FIN added `toCome` to the desk's bill, FIN2
+let the waiter and Bar read the card machines without the Roles screen's list. The first run broke off at its
+migration, so these hid behind it for a day. Also found: amending a stay said "no price" before "will not fit".
+
+**The rule.** A lane that changes a shared rule (pricing, a bill's shape, a role's reads) runs `grep -rl` for the
+route or field across `api/test` and runs those files, not only its own. A gate run cut short proves nothing about the
+steps after the cut.
+
+---
+
+### 509 · MINE: two gate runs blamed on load; it was Postgres running 15 hours on this PC (11 December)
+
+**What happened.** Release 44's gates failed twice with database errors (a migration "failed" with no ERROR line,
+restores empty, 21 tests `connect ETIMEDOUT 127.0.0.1:55432`). I called it load. It was not: on a quiet machine 1
+connect in 300 timed out, Postgres logged nothing and held 6 of 100 connections, its log had 295 "could not reserve
+shared memory region ... error code 487" since its 11:19 start. A restart (keeper, MEMORY local-postgres-start) took
+it to 0 in 1,000, but a test run still lost one connect, so the API tests now retry a pool connect once on ETIMEDOUT
+(`api/test/connectRetry.ts`, test-only). Npcap's loopback adapter is installed and is the suspect.
+
+**The rule.** Before calling a database failure "load", time 300 plain connects
+(`scratchpad conn.mjs` pattern: new pg.Client, connect, select 1, end). Any failure is the machine, not the code:
+restart Postgres before the next release run.
+
+---
+
 ### 508 · MINE: a claim on pos left for 17 days, and Postgres down for hours unnoticed (11 December)
 
 **What happened.** Lane POS (release 42) was refused `npm run claim -- pos`: the master's own checkout still held it
