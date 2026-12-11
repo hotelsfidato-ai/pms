@@ -42,8 +42,8 @@ export default function BusinessActivityPage() {
             { value: "settlement", label: "Settlement" },
             { value: "collection", label: "Collection" },
           ]} />
-          <Input type="date" aria-label="From" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-          <Input type="date" aria-label="To" value={to} min={from} max={BUSINESS_DATE} onChange={(e) => setTo(e.target.value)} />
+          <Input type="date" className="w-44" aria-label="From" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+          <Input type="date" className="w-44" aria-label="To" value={to} min={from} max={BUSINESS_DATE} onChange={(e) => setTo(e.target.value)} />
           <Segmented<Per> value={per} onChange={setPer} options={[
             { value: "day", label: "Day-wise" },
             { value: "month", label: "Month-wise" },

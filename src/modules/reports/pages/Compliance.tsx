@@ -32,8 +32,8 @@ function usePeriod(start: string) {
   const label = !ok ? "Choose the days" : from === to ? dateShort(from) : `${dateShort(from)} to ${dateShort(to)}`;
   const controls = (
     <div className="flex flex-wrap items-center gap-2">
-      <Input type="date" aria-label="From" value={from} max={to || BUSINESS_DATE} onChange={(e) => setFrom(e.target.value)} />
-      <Input type="date" aria-label="To" value={to} min={from} max={BUSINESS_DATE} onChange={(e) => setTo(e.target.value)} />
+      <Input type="date" className="w-44" aria-label="From" value={from} max={to || BUSINESS_DATE} onChange={(e) => setFrom(e.target.value)} />
+      <Input type="date" className="w-44" aria-label="To" value={to} min={from} max={BUSINESS_DATE} onChange={(e) => setTo(e.target.value)} />
       {!ok && from && to && (
         <span className="text-sm text-danger">
           {from > to ? "The first day is after the last." : "The last day is after the business date."}

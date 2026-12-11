@@ -236,7 +236,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="foot">
     The screens in this book are from the test hotel, 5 Elements Akkalkot. Every guest in it is made up.<br>
     Decision numbers such as D27-249 are the owner's decisions; the list is kept in <code style="background:none;color:inherit">docs/briefs/decisions-*.md</code>.<br>
-    497 pictures. Built from the chapters in docs/manual/chapters.
+    498 pictures. Built from the chapters in docs/manual/chapters.
   </div>
 </section>
 
@@ -391,6 +391,15 @@ figure.shot.phone img { max-width: 72mm; }
       <li>If you made changes with no connection and they are not sent yet, they stay on the computer, under your name. The sign-in page says <span class="msg">“1 change is kept on this computer and will be sent when you sign in here again.”</span> They go when <b>you</b> sign in on <b>this</b> computer again, not on another one.</li>
     </ul>
   </div>
+
+  <h3>To change your password</h3>
+  <p>Anybody who signs in with a user ID or email and a password changes it themselves. Somebody who signs in with Google has no password here, and no such item.</p>
+  <ol class="steps">
+    <li>Click your name at the top right, then <span class="ui">Change my password</span>.</li>
+    <li>Type your <span class="ui">Current password</span>, then the <span class="ui">New password</span>: at least 8 characters (10 for the owner, an Admin or a General Manager), and not the same as the current one.</li>
+    <li>Click <span class="ui">Change it</span>. <span class="msg">“Your password is changed”</span>: use the new one the next time you sign in. You stay signed in.</li>
+  </ol>
+  <p>A wrong current password is refused: <span class="msg">“That is not your current password.”</span> Forgotten it? Your general manager sets a new one for you from People (B2).</p>
 
   <h3>Two-step sign-in: a code from your phone as well</h3>
   <p>With two-step sign-in on, signing in takes your password <b>and</b> a 6-digit code from an authenticator app on your phone (Google Authenticator or Microsoft Authenticator, both free). Somebody who learns your password still cannot get in without your phone. Anybody may switch it on for themselves. The owner may also make it required for the owner, Admins, GMs and Accountants (A17.13); then the system asks you to set it up before anything else.</p>
@@ -8226,7 +8235,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- A11.1 -->
   <h2 id="a11-1"><span class="n">A11.1</span>Finding a report</h2>
-  <p>Reports is a place of its own since 2 December (A0.4): <span class="ui">Reports</span> in the top bar. Its menu has <span class="ui">All reports</span> (<code>/reports</code>) at the top, then every report you may open in groups: <span class="ui">Front office</span> (Manager report, Night audit report, No show, Day use), <span class="ui">Statistics</span> (the monthly occupancy and statistics, the yearly statistics), <span class="ui">Money</span> (the ledgers, what is owed, the cashier and petty cash, the supplier reports, Accounting export), <span class="ui">Tax</span> (Lodging tax, GST sales register, GSTR-1, Input tax credit, GST on advances, Form III register), <span class="ui">Restaurant</span> (Voids, NC bills, Item sales, the bar's) and <span class="ui">Store and equipment</span>. The <span class="ui">Find a report</span> box at the top of the menu keeps only the reports whose name has what you type. <span class="ui">Night audit</span>, the screen that runs the audit (A7), is the Front office's last group. Anybody with a shortened menu, reception for one, has no Reports place: their reports are one search away with <span class="ui">Find a screen</span> (Ctrl K, A0.6).</p>
+  <p>Reports is a place of its own since 2 December (A0.4): <span class="ui">Reports</span> in the top bar. Its menu has <span class="ui">All reports</span> (<code>/reports</code>) at the top, then every report you may open in groups: <span class="ui">Front office</span> (Manager report, Business Activity, Night audit report, No show, Day use), <span class="ui">Statistics</span> (the monthly occupancy and statistics, the yearly statistics), <span class="ui">Money</span> (the ledgers, what is owed, the cashier and petty cash, the supplier reports, Accounting export), <span class="ui">Tax</span> (Lodging tax, GST sales register, GSTR-1, Input tax credit, GST on advances, Form III register), <span class="ui">Restaurant</span> (Voids, NC bills, Item sales, the bar's) and <span class="ui">Store and equipment</span>. The <span class="ui">Find a report</span> box at the top of the menu keeps only the reports whose name has what you type. <span class="ui">Night audit</span>, the screen that runs the audit (A7), is the Front office's last group. Anybody with a shortened menu, reception for one, has no Reports place: their reports are one search away with <span class="ui">Find a screen</span> (Ctrl K, A0.6).</p>
 
   <figure class="shot" id="fig-A11-01">
     <img src="img/A11-01.png" alt="All reports, opened from a module's Reports: the group The day with its report cards, a star and Open">
@@ -8246,7 +8255,7 @@ figure.shot.phone img { max-width: 72mm; }
   <table>
     <thead><tr><th style="width:20%">Group</th><th style="width:36%">Reports</th><th>Who opens them</th></tr></thead>
     <tbody>
-      <tr><td>The day</td><td>Manager report, Night audit report, Monthly occupancy, Voids, NC bills, Item sales, Monthly statistics, Yearly statistics (A11.3 to A11.5)</td><td>Owner, Admin, General Manager, Hotel Manager, Revenue Manager, Reception, Accountant, Viewer</td></tr>
+      <tr><td>The day</td><td>Manager report, Business Activity (the owner, Admin and General Manager only), Night audit report, Monthly occupancy, Voids, NC bills, Item sales, Monthly statistics, Yearly statistics (A11.3 to A11.5)</td><td>Owner, Admin, General Manager, Hotel Manager, Revenue Manager, Reception, Accountant, Viewer</td></tr>
       <tr><td>Money owed</td><td>City ledger, No show, Day use, Guest ledger, Cashier shift, Supplier dues, Petty cash, Cash reconciliation (A11.6)</td><td>The same, except that the Revenue Manager does not open City ledger, Guest ledger, Cashier shift or Petty cash; Supplier dues only the Owner, Admin, General Manager and Accountant; Cash reconciliation only those who open Cash deposits - the Owner, Admin, General Manager, Accountant and Viewer</td></tr>
       <tr><td>Statutory</td><td>Lodging tax, GST sales register, Form III register (A11.7)</td><td>The same as The day; the Form III register only for the Owner, Admin, General Manager, Hotel Manager and Reception</td></tr>
       <tr><td>Store and equipment</td><td>Closing stock, Stock movement by day, Consumption, Wastage and breakage, Count differences, Dead stock, Days of cover, Supplier spend, Equipment report, Bar stock, FLR-1A/2A/3A register, FLR-3 register (A11.9)</td><td>Owner, Admin, General Manager, Hotel Manager, Inventory Manager, Accountant, Viewer</td></tr>
@@ -8399,12 +8408,12 @@ figure.shot.phone img { max-width: 72mm; }
   </ul>
 
   <h3>Which day a report is for</h3>
-  <p>Except Voids, NC bills, Item sales and Bar stock, which have a From and a To, and the Manager report, which has an As on date, the reports have no date to choose. Each is for the hotel's <b>business date</b> (A1.1), or that date's month or year:</p>
+  <p>Every report opens on the hotel's <b>business date</b> (A1.1), or that date's month or year. Those with a date at the top take another: the Manager report and the Night audit report an <span class="ui">As on</span> day; Business Activity, Guest ledger, Cashier shift, GST sales register, Form III register, Voids, NC bills, Item sales and Bar stock a <span class="ui">From</span> and a <span class="ui">To</span>, up to the business date. A From after the To is refused in words: <span class="msg">“The first day is after the last.”</span></p>
   <table>
     <thead><tr><th style="width:40%">Covers</th><th>Reports</th></tr></thead>
     <tbody>
-      <tr><td>The business date</td><td>Manager report (with the month and the year so far), until you choose another day (A11.3); Night audit report, City ledger, No show, Cashier shift, Closing stock, Dead stock, Days of cover, Equipment report; Bar stock, until you choose other days</td></tr>
-      <tr><td>The 1st of the month to the business date</td><td>Guest ledger, GST sales register, Form III register, Stock movement by day, Consumption, Wastage and breakage, Count differences, Supplier spend, Supplier dues (owed on the business date; paid in the month so far)</td></tr>
+      <tr><td>The business date</td><td>Manager report (with the month and the year so far) and Night audit report, until you choose another day (A11.3, A11.4); Cashier shift, until you choose other days; City ledger, No show, Closing stock, Dead stock, Days of cover, Equipment report; Bar stock, until you choose other days</td></tr>
+      <tr><td>The 1st of the month to the business date</td><td>Business Activity, Guest ledger, GST sales register and Form III register, until you choose other days; Stock movement by day, Consumption, Wastage and breakage, Count differences, Supplier spend, Supplier dues (owed on the business date; paid in the month so far)</td></tr>
       <tr><td>The whole month</td><td>Monthly occupancy, Monthly statistics, Lodging tax</td></tr>
       <tr><td>The calendar year, January to December</td><td>Yearly statistics</td></tr>
       <tr><td>Any days you choose</td><td>Voids, NC bills and Item sales (A11.4), Day use (A11.6), Bar stock report (A11.9), Accounting export (A11.8); Petty cash and Cash reconciliation, which open on the 1st of the month to the business date (A11.6)</td></tr>
@@ -8484,8 +8493,29 @@ figure.shot.phone img { max-width: 72mm; }
   </div>
 
   <!-- A11.4 -->
+  <h3>Business Activity: business, settlement and collection over any days</h3>
+  <p><span class="ui">Business Activity</span> (<code>/reports/business-activity</code>), in the Front office group under the Manager report, is HotelMate's daily screen: three tabs over any <span class="ui">From</span> and <span class="ui">To</span>, a column per day (<span class="ui">Day-wise</span>) or per month (<span class="ui">Month-wise</span>) and a <b>Total</b>. Only the owner, an Admin and the General Manager open it.</p>
+  <ul>
+    <li><b>Business</b>: what was sold, without tax. <b>Rooms</b>, <b>Other charges (front office)</b>, then each restaurant outlet as <b>Dine-in</b>, <b>Parcel</b> and <b>Room service</b>, with its total, and <b>Total business</b>.</li>
+    <li><b>Settlement</b>: how it was paid. <b>Front office</b> by way of payment, net of refunds; <b>Restaurant</b> by way of payment, room postings and the owner's allowance included; then <b>Money taken</b> by way, across both. A restaurant bill posted to a room is paid at the front office, so it is counted there only.</li>
+    <li><b>Collection</b>: the same money taken, by the person who took it, way by way. Money posted before the system recorded who took it is under <b>Not on record</b>.</li>
+  </ul>
+  <p>The figures are the Manager report's own: a day's column is that day's Today on the Manager report, and the month's Total its PTD. Day-wise is for up to 62 days; a longer window is shown month by month, and the report says so in its first note. <span class="ui">PDF</span>, <span class="ui">Excel</span>, <span class="ui">CSV</span> and <span class="ui">Email</span> give the tab and the days on screen.</p>
+
+  <figure class="shot" id="fig-A11-43">
+    <img src="img/A11-43.png" alt="Business Activity, Settlement tab, month-wise from August: the three tabs, From and To, Day-wise and Month-wise, and the Front office band by way of payment">
+    <figcaption><b>Figure A11-43.</b> Business Activity: settlement by way of payment, month by month.</figcaption>
+    <ol class="callouts">
+      <li>The three tabs: Business, Settlement, Collection</li>
+      <li>From and To</li>
+      <li>A column per day, or per month</li>
+      <li>Front office, by way of payment</li>
+    </ol>
+  </figure>
+
   <h2 id="a11-4"><span class="n">A11.4</span>The Night audit report</h2>
   <p>Open <span class="ui">All reports</span>, <span class="ui">Night audit report</span> (<code>/reports/night-audit</code>). It is one day, to the paisa: every room charged and every room given free, who checked out, the day's sales, every receipt, the rooms and guests, and the restaurant. It is wider than the screen: it scrolls sideways.</p>
+  <p>It opens on the business date. For a day already closed, change the <span class="ui">As on</span> date at the top to any day up to the business date: the screen, <span class="ui">PDF</span>, <span class="ui">Excel</span>, <span class="ui">CSV</span> and <span class="ui">Email</span> then give that day (release 42).</p>
 
   <figure class="shot" id="fig-A11-06">
     <img src="img/A11-06.png" alt="The Night audit report: Room Charges with every room, the VAR % and CHECKIN BY columns, Complimentary, and Checked Out">
@@ -8732,7 +8762,7 @@ figure.shot.phone img { max-width: 72mm; }
   </ul>
 
   <h3>Guest ledger</h3>
-  <p><span class="ui">Guest ledger</span> (<code>/reports/guest-ledger</code>) is every guest's bill that moved from the 1st of the month to the business date: <b>Opening</b>, <b>Charges</b>, <b>Received</b>, <b>Closing</b>.</p>
+  <p><span class="ui">Guest ledger</span> (<code>/reports/guest-ledger</code>) is every guest's bill that moved in the days chosen in <span class="ui">From</span> and <span class="ui">To</span> (it opens on the 1st of the month to the business date): <b>Opening</b>, <b>Charges</b>, <b>Received</b>, <b>Closing</b>.</p>
 
   <figure class="shot" id="fig-A11-12">
     <img src="img/A11-12.png" alt="Guest ledger: Print, PDF, Excel and CSV, the window line, and one row per guest with Opening, Charges, Received and Closing, one closing in red">
@@ -8742,14 +8772,14 @@ figure.shot.phone img { max-width: 72mm; }
       <li>PDF</li>
       <li>Excel</li>
       <li>CSV</li>
-      <li>The window: from the 1st of the month to the business date</li>
+      <li>The window: the days chosen in From and To</li>
       <li>A closing below zero, in red: more was received than charged</li>
     </ol>
   </figure>
   <p>Opening is the balance before the window; Closing includes the last day. A charge that was reversed, and its reversal, are both left out.</p>
 
   <h3>Cashier shift</h3>
-  <p><span class="ui">Cashier shift</span> (<code>/reports/cashier-shift</code>) is what each cashier took on the business date, by method: how many receipts, and how much.</p>
+  <p><span class="ui">Cashier shift</span> (<code>/reports/cashier-shift</code>) is what each cashier took, by method, in the days chosen in <span class="ui">From</span> and <span class="ui">To</span> (it opens on the business date alone): how many receipts, and how much.</p>
 
   <figure class="shot" id="fig-A11-13">
     <img src="img/A11-13.png" alt="Cashier shift: Print, PDF, Excel and CSV, Business date, rows by cashier and method with one cashier not on record, and the note under the table">
@@ -8862,7 +8892,7 @@ figure.shot.phone img { max-width: 72mm; }
   <p>The tax columns carry the room rent less its discount. Everything else on those bills is in <b>Other Bills</b>, except alcohol and its VAT, which are not on this sheet.</p>
 
   <h3>GST sales register</h3>
-  <p><span class="ui">GST sales register</span> (<code>/reports/gst-sales</code>) is every invoice and credit note issued from the 1st of the month to the business date, as GSTR-1 wants them: invoice, date, recipient, GSTIN, type (B2B or B2C), place, taxable value, CGST, SGST, total.</p>
+  <p><span class="ui">GST sales register</span> (<code>/reports/gst-sales</code>) is every invoice and credit note issued in the days chosen in <span class="ui">From</span> and <span class="ui">To</span> (it opens on the 1st of the month to the business date), as GSTR-1 wants them: invoice, date, recipient, GSTIN, type (B2B or B2C), place, taxable value, CGST, SGST, total.</p>
 
   <figure class="shot" id="fig-A11-15">
     <img src="img/A11-15.png" alt="GST sales register: Print, PDF, Excel and CSV, the GSTR-1 extract line, the invoice of the period, Total 1 document and the note">

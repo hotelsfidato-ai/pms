@@ -11,6 +11,18 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · Release 42, lane REP: Change my password (pan-old-soft build 12)
+
+**Asked for:** `.local/r42/P1-LANES.md`, lane REP item 3: the account menu's "Change my password", Firebase's own change asking for the current password first; at least 8 characters and not the old one; nothing for a Google sign-in.
+
+**Shipped:** `components/ChangePassword.tsx` (`ChangePasswordDialog`, `signsInWithPassword`, `newPasswordProblem`), exported by the door. Current password checked by `reauthenticateWithCredential`, then `updatePassword`: the session stays signed in. The minimum is the server's for this person (`GET /api/me/password` `min`: 8, or 10 for the owner, an Admin or a GM, D27-243), never below 8. Firebase's refusals in words ("That is not your current password.", too many tries, no connection). **Frozen core touched:** `src/components/app/AccountMenu.tsx`, one state, one dialog, one item shown only when `signsInWithPassword()`.
+
+**Decided under D27-396:** the stricter length (10 for owner/Admin/GM) because the server already demands it of them; the item hides when the account has a Google provider at all, as the brief says a Google sign-in sees none. Firebase's own change does not tell the server (`app.note_password_set`): nothing is due for a person who reaches the menu, and the length is checked on the screen only - a person bypassing the screen could set a shorter one on their own account (Firebase's floor is 6).
+
+**Proved:** web `changePassword.test.tsx` (5: offered to a password sign-in and not a Google one; the same password and one short of the server's 10 refused before Firebase is asked; a wrong current password refused in words; the right one reauthenticates then updates). Not seen on screen: development sign-in has no Firebase user, so the item does not show there (checked: absent from the dev owner's menu); manual A0 text written, no picture.
+
+---
+
 ## 2026-12-08 · Sign in with the email OR the user ID (lane SI, SI-1, migration 309)
 
 **Asked for:** the owner, 8 December: "when they enter via mail or user ID, both work". Proved on live (read-only): a person with a user ID (287) has one Firebase account at the user ID's internal address, so typing their email always failed.
