@@ -10,6 +10,7 @@ import {
   Tabs, TabsList, TabsTrigger, TabsContent, type Tone,
 } from "@/components/ui";
 import { getFolio, useStayDue } from "@/modules/finance";
+import { getStayNights } from "@/modules/front-desk/data/operations";
 import { queryKeys, type Stay } from "@/data/repositories";
 import { setGuestVip, EditGuestFlow, StayCompanions, GuestPreferences, PreferenceMark } from "@/modules/guests";
 import { CheckInFlow } from "@/modules/front-desk/flows/CheckInFlow";
@@ -331,7 +332,7 @@ function StayFacts({ stay: s }: { stay: Stay }) {
       <FactGroup title="Rate">
         <Fact label="Rate plan">{s.ratePlan}</Fact>
         <Fact label="Per night" tabular>
-          {s.isComplimentary ? "Complimentary" : s.offeredTariff === null ? "-" : money(s.offeredTariff)}
+          {s.isComplimentary ? "Complimentary" : s.offeredTariff === null ? "-" : <NightPrices stay={s} />}
         </Fact>
         <Fact label="Rack rate" tabular>
           {/* A dash when the room type has no rate set — never ₹0.
@@ -382,6 +383,35 @@ function StayFacts({ stay: s }: { stay: Stay }) {
     </div>
   );
 }
+
+/* EACH NIGHT AT ITS OWN PRICE (D17-82, 313): one figure while every night
+   is the same, else each night with its price before GST, a night charged
+   already marked so. The arrival night's price until the list arrives. */
+function NightPrices({ stay: s }: { stay: Stay }) {
+  const hotelId = useCurrentHotel()?.id ?? "";
+  const nights = useQuery({
+    queryKey: ["stay-nights", hotelId, s.id, s.arrival, s.departure, s.adults, s.children],
+    queryFn: () => getStayNights(hotelId, s.id),
+    enabled: !!hotelId && !s.isDayUse,
+  });
+  const list = nights.data ?? [];
+  if (new Set(list.map((n) => n.rate)).size <= 1) {
+    return <>{money(list[0]?.rate ?? s.offeredTariff ?? 0)}</>;
+  }
+  return (
+    <ul className="space-y-0.5" data-night-prices>
+      {list.map((n) => (
+        <li key={n.night} className="flex justify-between gap-3">
+          <span className="text-grey-600">{weekdayShort(n.night)} {dateShort(n.night)}</span>
+          <span>{n.rate === null ? "-" : money(n.rate)}{n.charged && <span className="text-grey-500"> · charged</span>}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const weekdayShort = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" });
 
 function FactGroup({ title, children }: { title: string; children: ReactNode }) {
   return (

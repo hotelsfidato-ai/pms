@@ -154,6 +154,15 @@ export async function leavingEarly(
   return r.leavingEarly;
 }
 
+/** Each night of a stay with its price before GST (D17-82, 313) and whether
+    a room line pays for it yet. A null price is a booking with no rate. */
+export interface StayNight { night: string; rate: number | null; charged: boolean }
+
+export async function getStayNights(hotelId: string, stayId: string): Promise<StayNight[]> {
+  const r = await api<{ nights: StayNight[] }>(`/api/hotels/${hotelId}/stays/${stayId}/nights`);
+  return r.nights;
+}
+
 export async function checkIn(
   hotelId: string,
   stayId: string,

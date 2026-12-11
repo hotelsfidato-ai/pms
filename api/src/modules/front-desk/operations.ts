@@ -3,7 +3,9 @@ import { withSession, type Session } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { resolveDate, businessDateFor } from "../../businessDate.ts";
 import { folioFor } from "../../folio.ts";
-import { roomNightsDue, postRoomNight, leavingEarly } from "../night-audit/index.ts";
+import {
+  roomNightsDue, postRoomNight, leavingEarly, planNightPrices, keepNightPrices, stayNights,
+} from "../night-audit/index.ts";
 import { editFolioCharge, stayFacts } from "../finance/index.ts";
 import {
   formIIIRefusal, identityProblem, isForeign, maskedId, saveCompanionsDeparture,
@@ -995,6 +997,18 @@ operations.get("/:code/stays/:id/leaving-early", async (c) => {
   return body ? c.json(body) : c.json({ error: "No such property." }, 404);
 });
 
+/* ── The stay's nights, each at its price (D17-82, 313) ────────────
+   The booking's night-by-night view: every night with the price it is (or
+   was) charged before GST, and whether a room line pays for it yet. */
+operations.get("/:code/stays/:id/nights", async (c) => {
+  const body = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelIdFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    return { nights: await stayNights(client, hotelId, c.req.param("id")) };
+  });
+  return body ? c.json(body) : c.json({ error: "No such property." }, 404);
+});
+
 /* ── Check out ───────────────────────────────────────────────────── */
 
 operations.post("/:code/stays/:id/check-out", async (c) => {
@@ -1599,10 +1613,11 @@ operations.post("/:code/stays/:id/move", async (c) => {
    booking that says six nights while the room is held for four is invisible
    on every screen until the sixth night's guest opens an occupied door.
 
-   The rate is deliberately not here. `agreed_rate` is snapshotted at booking,
-   so two extra nights are charged at the rate the guest agreed to — which is
-   what a guest expects, and changing it is somebody's decision rather than a
-   side effect of extending a stay. */
+   The agreed rate is not changed here (the GM's Change rate does that). Each
+   night keeps its own price (D17-82, 313): a stay priced night by night takes
+   the calendar's price for nights added, a stay on one rate keeps it, and a
+   guest added or taken off moves the remaining nights by the calendar's
+   add-on (release 42) - planNightPrices, night-audit. */
 export interface StayAmend { checkIn?: string; checkOut?: string; adults?: number; children?: number }
 
 operations.patch("/:code/stays/:id", async (c) => {
@@ -1665,6 +1680,15 @@ export async function amendBooking(
         : "A stay does not become a day use here: book the day use on New booking, with its day price.");
     }
 
+    /* EACH NIGHT ITS OWN PRICE (D17-82, 313; release 42): a guest added or
+       taken off changes the remaining nights by the calendar's add-on, new
+       nights take their price - planned here, before the first write, so a
+       night with no price refuses the change with nothing written. */
+    const plan = await planNightPrices(client, hotelId, stayId,
+      { checkIn: now[0].check_in, checkOut: now[0].check_out, adults: now[0].adults, children: now[0].children },
+      { checkIn, checkOut, adults, children });
+    if (!plan.ok) return refuse(plan.reason);
+
     try {
       const { rows } = await client.query<{
         nights_before: number; nights_after: number; room_held: string | null;
@@ -1673,6 +1697,7 @@ export async function amendBooking(
            from app.amend_stay($1,$2,$3::date,$4::date,$5::smallint,$6::smallint,$7)`,
         [hotelId, stayId, checkIn, checkOut, adults, children, session.staffId],
       );
+      await keepNightPrices(client, hotelId, stayId, plan.nights);
 
       return {
         ok: true as const,

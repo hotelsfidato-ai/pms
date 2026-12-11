@@ -4,7 +4,7 @@ import { CalendarRange } from "lucide-react";
 import {
   Button, Dialog, DialogContent, Field, fieldProps, Input, toast,
 } from "@/components/ui";
-import { money, dateShort } from "@/lib/format";
+import { dateShort } from "@/lib/format";
 import { amendStay } from "@/modules/front-desk/data/operations";
 import { AskGmDialog } from "@/modules/front-desk/flows/AfterCheckIn";
 import type { Stay } from "@/data/repositories";
@@ -26,10 +26,11 @@ import { countProblem, dateProblem, MAX_NIGHTS } from "../../../../api/src/valid
    room is taken for the nights being added, the server refuses and
    NOTHING changes — not the dates, not the hold.
 
-   THE RATE IS NOT HERE. `agreed_rate` is snapshotted at booking, so
-   two extra nights are charged at the rate the guest agreed to, which
-   is what a guest expects. Changing it is somebody's decision, not a
-   side effect of extending a stay.
+   THE AGREED RATE IS NOT HERE (the GM's Change rate is). Each night
+   keeps its own price (D17-82, 313): nights added take the calendar's
+   price on a stay priced night by night, the one rate on a stay made at
+   one; a guest added or taken off moves the nights to come by the
+   calendar's extra-person price (release 42). The server's plan.
 
    A NIGHT ALREADY CHARGED CANNOT BE DROPPED. The ledger is
    append-only, so the charge cannot quietly vanish — and it should
@@ -231,12 +232,6 @@ export function AmendStayFlow({
               ) : (
                 <span className="text-ink-900 font-medium">
                   {was} → {nights} {nights === 1 ? "night" : "nights"}
-                  {stay.offeredTariff !== null && stay.offeredTariff > 0 && (
-                    <span className="font-normal text-grey-600">
-                      {" "}· {money(stay.offeredTariff * nights)} of room charges
-                      at {money(stay.offeredTariff)} a night
-                    </span>
-                  )}
                 </span>
               )}
             </p>
@@ -244,8 +239,11 @@ export function AmendStayFlow({
             <p className="text-sm text-grey-600 leading-relaxed">
               The room hold moves with the booking. If it is taken for the
               nights being added, nothing changes at all and you will be told
-              which. Added nights are charged at the rate already agreed - 
-              changing that is separate.
+              which. Each night keeps its own price (D17-82): nights added take
+              the Rates calendar's price, or the one rate the booking was made
+              at. A guest added or taken off adds or takes off the extra-person
+              price on the nights still to come; nights already charged never
+              change.
             </p>
             {arrived && !mayMoveArrival && (
               <Button variant="ghost" size="sm" onClick={() => { setOpen(false); setAsking(true); }}>

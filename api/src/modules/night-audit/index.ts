@@ -17,7 +17,10 @@ export { correctClosedCharge } from "./nightAudit.ts";
 /* One night's room charge, one definition (D27-204): the audit's run,
    the check-in's first night (front desk) and the printed bill's "to be
    posted tonight" (finance). */
-export { roomNightsDue, postRoomNight, roomNightWords, nightsToCome } from "./roomNight.ts";
+export {
+  roomNightsDue, postRoomNight, roomNightWords, nightsToCome,
+  planNightPrices, keepNightPrices, stayNights,
+} from "./roomNight.ts";
 /* An early leaver's new departure, by the same rule (D27-315, front desk). */
 export { leavingEarly, type LeavingEarly } from "./roomNight.ts";
 /* Where a line first came from, through corrections (139): the bill's

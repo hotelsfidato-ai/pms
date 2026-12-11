@@ -1560,9 +1560,11 @@ function LinePrice({ line, quote, pricing, nights, dayUse }: {
       {quote.taxRate !== null && quote.taxRate !== undefined && ` (${quote.taxRate}%)`}
       {line.rate.trim() !== "" && ", agreed"}
       {dayUse ? " · day use" : nights > 0 && ` · ${nights} ${nights === 1 ? "night" : "nights"}`}
-      {quote.differs && (
-        <span className="block text-warning-dark">
-          The first night's price is kept for every night; the calendar differs later.
+      {/* EACH NIGHT AT ITS OWN PRICE (D17-82, 313): the booking keeps them. */}
+      {quote.differs && quote.perNight && (
+        <span className="block" data-night-prices>
+          Each night at its own price: {quote.perNight.map((n) =>
+            `${dateShort(n.night)} ${moneyPrecise(n.rate)}`).join(" · ")}
         </span>
       )}
       {quote.contract && line.rate.trim() === "" && (
