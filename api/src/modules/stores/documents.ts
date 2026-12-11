@@ -53,7 +53,7 @@ const isDate = (v: unknown): v is string =>
 const isQuantity = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v > 0 && v < 1e9 && Math.abs(Math.round(v * 1000) - v * 1000) < 1e-6;
 
-const NOTE_KINDS = ["issue", "transfer", "waste"] as const;
+const NOTE_KINDS = ["issue", "transfer", "waste", "prep"] as const;
 type NoteKind = (typeof NOTE_KINDS)[number];
 
 /* ── The door: a document, and its lines written as its movements ──── */
@@ -70,6 +70,8 @@ export async function newDocument(
     freight?: number | null; packing?: number | null; roundOff?: number | null; tds?: number | null;
     total?: number | null; gstClaimable?: boolean | null;
     creditNoteNo?: string | null; creditNoteDate?: string | null; note?: string | null;
+    /** An amenity issue's room and stay; a preparation's made item and yield (326). */
+    roomId?: string | null; reservationId?: string | null; madeItemId?: string | null; madeQuantity?: number | null;
   },
 ): Promise<{ id: string; number: string; businessDate: string }> {
   const day = await businessDateFor(client, hotelId);
@@ -79,16 +81,17 @@ export async function newDocument(
     `insert into stock_documents
        (hotel_id, kind, number, business_date, store_id, to_store_id, outlet_id, department, supplier_id,
         supplier, bill_no, bill_date, payment, due_on, purchase_request_id, against_id, freight, packing,
-        round_off, tds, total, gst_claimable, credit_note_no, credit_note_date, note, created_by)
+        round_off, tds, total, gst_claimable, credit_note_no, credit_note_date, note, created_by,
+        room_id, reservation_id, made_item_id, made_quantity)
      values ($1,$2,$3,$4::date,$5,$6,$7,$8,$9,$10,$11,$12::date,$13,$14::date,$15,$16,$17,$18,$19,$20,$21,$22,
-             $23,$24::date,$25,$26)
+             $23,$24::date,$25,$26,$27,$28,$29,$30)
      returning id::text`,
     [hotelId, f.kind, n!.no, day, f.storeId ?? null, f.toStoreId ?? null, f.outletId ?? null,
      f.department?.trim() || null, f.supplierId ?? null, f.supplier ?? null, f.billNo?.trim() || null,
      f.billDate ?? null, f.payment ?? null, f.dueOn ?? null, f.purchaseRequestId ?? null, f.againstId ?? null,
      f.freight ?? null, f.packing ?? null, f.roundOff ?? null, f.tds ?? null, f.total ?? null,
      f.gstClaimable ?? null, f.creditNoteNo?.trim() || null, f.creditNoteDate ?? null, f.note?.trim() || null,
-     staffId]);
+     staffId, f.roomId ?? null, f.reservationId ?? null, f.madeItemId ?? null, f.madeQuantity ?? null]);
   return { id: doc!.id, number: n!.no, businessDate: day };
 }
 
@@ -165,27 +168,36 @@ export async function returnFromStore(
 
 interface Walked {
   id: string; item: string; store: string; kind: string; quantity: number; day: string;
-  doc: string | null; who: string | null; at: string; transfer: string | null;
+  doc: string | null; docKind: string | null; who: string | null; at: string; transfer: string | null;
   /** Rupees per unit at its moment; null: not valued. */
   unit: number | null;
   /** The average after it, for what is held then. */
   average: number | null;
 }
 
+/** Valued at the running (weighted) average, or at the last purchase cost
+    (release 44, decision 4): a switch on the report only - stored costs never change. */
+export type Basis = "average" | "last";
+
 /** Every movement that stands, to `to`, per item in the order written, each
     with its value per unit and the average after it. A move's halves take the
-    average of the moment; a movement and its undo are left out together. */
-async function walk(client: Client, hotelId: string, to: string, itemId: string | null): Promise<Map<string, Walked[]>> {
+    average of the moment; a movement and its undo are left out together.
+    At the last purchase cost: a delivery at what was paid, every other
+    movement and what is held at the last price paid before it (a dash before
+    the first priced delivery). A preparation's output is its item's price. */
+async function walk(
+  client: Client, hotelId: string, to: string, itemId: string | null, basis: Basis = "average",
+): Promise<Map<string, Walked[]>> {
   const { rows } = await client.query<{
     id: string; item: string; store: string; kind: string; quantity: string; day: string;
-    doc: string | null; who: string | null; at: string; transfer: string | null;
+    doc: string | null; doc_kind: string | null; who: string | null; at: string; transfer: string | null;
     unit_value: string | null; average_after: string | null; costed: boolean;
   }>(
     `with costs as (
        select c.* from stock_items i cross join lateral app.stock_movement_costs(i.id) c
         where i.hotel_id = $1 and ($3::uuid is null or i.id = $3::uuid))
      select m.id::text, m.item_id::text as item, m.location_id::text as store, m.kind, m.quantity::text,
-            to_char(m.business_date, 'YYYY-MM-DD') as day, d.number as doc,
+            to_char(m.business_date, 'YYYY-MM-DD') as day, d.number as doc, d.kind as doc_kind,
             app.colleague_name(m.moved_by, m.hotel_id) as who,
             app.hotel_clock(m.hotel_id, m.moved_at, 'HH24:MI') as at, m.transfer_id::text as transfer,
             c.unit_value::text, c.average_after::text, c.movement_id is not null as costed
@@ -197,14 +209,20 @@ async function walk(client: Client, hotelId: string, to: string, itemId: string 
       order by m.item_id, m.id`, [hotelId, to, itemId]);
   const out = new Map<string, Walked[]>();
   let avg: number | null = null;
+  let last: number | null = null;
   let current = "";
   for (const r of rows) {
-    if (r.item !== current) { current = r.item; avg = null; }
-    const unit = r.costed ? (r.unit_value === null ? null : Number(r.unit_value)) : avg;
+    if (r.item !== current) { current = r.item; avg = null; last = null; }
+    let unit = r.costed ? (r.unit_value === null ? null : Number(r.unit_value)) : avg;
     if (r.costed) avg = r.average_after === null ? null : Number(r.average_after);
+    if (basis === "last") {
+      if (r.kind === "receipt" && r.unit_value !== null) last = Number(r.unit_value);
+      unit = r.kind === "receipt" && r.unit_value !== null ? Number(r.unit_value) : last;
+    }
     const list = out.get(r.item) ?? [];
     list.push({ id: r.id, item: r.item, store: r.store, kind: r.kind, quantity: Number(r.quantity), day: r.day,
-      doc: r.doc, who: r.who, at: r.at, transfer: r.transfer, unit, average: avg });
+      doc: r.doc, docKind: r.doc_kind, who: r.who, at: r.at, transfer: r.transfer, unit,
+      average: basis === "last" ? last : avg });
     out.set(r.item, list);
   }
   return out;
@@ -215,9 +233,14 @@ const paise = (qty: number, unit: number | null): number | null => (unit === nul
 const rupees = (p: number | null) => (p === null ? null : p / 100);
 
 /** The register's columns: in by kind, out by kind. */
-const COLUMNS = ["received", "movedIn", "correctedUp", "issued", "movedOut", "wasted", "returned", "correctedDown"] as const;
+const COLUMNS = ["received", "movedIn", "made", "correctedUp",
+                 "issued", "usedToMake", "movedOut", "wasted", "returned", "correctedDown"] as const;
+/** The first four are in, the rest out. */
+const INS = 4;
 type Column = (typeof COLUMNS)[number];
-const columnOf = (kind: string, qty: number): Column => {
+const columnOf = (kind: string, qty: number, docKind: string | null): Column => {
+  /* A preparation (326): what it made, and what went into it. */
+  if (docKind === "prep" && (kind === "receipt" || kind === "issue")) return qty >= 0 ? "made" : "usedToMake";
   switch (kind) {
     case "receipt": return qty >= 0 ? "received" : "returned";
     case "transfer": return qty >= 0 ? "movedIn" : "movedOut";
@@ -242,7 +265,7 @@ function registerRow(moves: Walked[], from: string, store: string | null) {
       averageBefore = m.average;
     } else {
       if (here) {
-        const cell = cells[columnOf(m.kind, m.quantity)];
+        const cell = cells[columnOf(m.kind, m.quantity, m.docKind)];
         cell.qty += Math.abs(m.quantity);
         const v = paise(Math.abs(m.quantity), m.unit);
         cell.value = cell.value === null || v === null ? null : cell.value + v;
@@ -250,8 +273,8 @@ function registerRow(moves: Walked[], from: string, store: string | null) {
     }
     averageAfter = m.average;
   }
-  const closing = opening + COLUMNS.slice(0, 3).reduce((s, c) => s + cells[c].qty, 0)
-    - COLUMNS.slice(3).reduce((s, c) => s + cells[c].qty, 0);
+  const closing = opening + COLUMNS.slice(0, INS).reduce((s, c) => s + cells[c].qty, 0)
+    - COLUMNS.slice(INS).reduce((s, c) => s + cells[c].qty, 0);
   const round3 = (n: number) => Math.round(n * 1000) / 1000;
   return {
     opening: { qty: round3(opening), value: rupees(opening === 0 ? 0 : paise(opening, averageBefore)) },
@@ -277,6 +300,7 @@ async function guard(client: Client, code: string, action: StockAction) {
 documents.get("/:code/stores/register", async (c) => {
   const { from, to } = c.req.query();
   const store = c.req.query("store") || null;
+  const basis: Basis = c.req.query("value") === "last" ? "last" : "average";
   const wrong = periodProblem(from, to);
   if (wrong) return c.json(refuse(wrong), 409);
   if (store && !UUID.test(store)) return c.json(refuse("That is not a store at this property."), 409);
@@ -288,9 +312,9 @@ documents.get("/:code/stores/register", async (c) => {
     const { rows: items } = await client.query<{ id: string; name: string; unit: string; category: string | null }>(
       "select id::text, name, unit, category from stock_items where hotel_id = $1 order by category nulls last, name",
       [hotelId]);
-    const moves = await walk(client, hotelId, to!, null);
+    const moves = await walk(client, hotelId, to!, null, basis);
     return {
-      ok: true as const, from, to, store,
+      ok: true as const, from, to, store, basis,
       items: items
         .map((i) => ({ id: i.id, name: i.name, unit: i.unit, category: i.category,
           ...registerRow(moves.get(i.id) ?? [], from!, store) }))
@@ -309,6 +333,7 @@ documents.get("/:code/stores/register", async (c) => {
 documents.get("/:code/stores/items/:id/ledger", async (c) => {
   const { from, to } = c.req.query();
   const store = c.req.query("store") || null;
+  const basis: Basis = c.req.query("value") === "last" ? "last" : "average";
   const itemId = c.req.param("id");
   const wrong = periodProblem(from, to);
   if (wrong) return c.json(refuse(wrong), 409);
@@ -323,7 +348,7 @@ documents.get("/:code/stores/items/:id/ledger", async (c) => {
     const { rows: places } = await client.query<{ id: string; name: string }>(
       "select id::text, name from locations where hotel_id = $1", [hotelId]);
     const placeName = new Map(places.map((p) => [p.id, p.name]));
-    const moves = (await walk(client, hotelId, to!, itemId)).get(itemId) ?? [];
+    const moves = (await walk(client, hotelId, to!, itemId, basis)).get(itemId) ?? [];
     let balance = 0;
     let average: number | null = null;
     const rows = [];
@@ -347,7 +372,7 @@ documents.get("/:code/stores/items/:id/ledger", async (c) => {
         quantity: null, value: null, balance: Math.round(balance * 1000) / 1000,
         balanceValue: rupees(balance === 0 ? 0 : paise(balance, average)) });
     }
-    return { ok: true as const, item: { id: itemId, ...item }, from, to, store, rows };
+    return { ok: true as const, item: { id: itemId, ...item }, from, to, store, basis, rows };
   });
   if (!body) return c.json({ error: "No such property." }, 404);
   if ("forbidden" in body) return c.json(refuse(body.forbidden), 403);
@@ -375,13 +400,14 @@ documents.get("/:code/stores/day-book", async (c) => {
       id: string; kind: string; number: string; day: string; at: string; who: string | null;
       store: string | null; to_store: string | null; supplier: string | null; bill_no: string | null;
       department: string | null; outlet: string | null; total: string | null; cancelled: boolean;
-      line_count: number; moves: { id: string; kind: string; quantity: string }[];
+      room: string | null; line_count: number; moves: { id: string; kind: string; quantity: string }[];
     }>(
       `select d.id::text, d.kind, d.number, to_char(d.business_date, 'YYYY-MM-DD') as day,
               app.hotel_clock(d.hotel_id, d.created_at, 'HH24:MI') as at,
               app.colleague_name(d.created_by, d.hotel_id) as who,
               s.name as store, t.name as to_store, d.supplier, d.bill_no, d.department, o.name as outlet,
               d.total::text, d.cancelled_at is not null as cancelled,
+              (select r.number from rooms r where r.id = d.room_id) as room,
               (select count(*)::int from stock_document_lines l where l.document_id = d.id) as line_count,
               coalesce((select json_agg(json_build_object('id', m.id::text, 'kind', m.kind, 'quantity', m.quantity::text))
                           from stock_movements m where m.document_id = d.id and m.reverses_id is null), '[]') as moves
@@ -424,14 +450,18 @@ documents.get("/:code/stores/day-book", async (c) => {
           const v = value.get(m.id)!;
           /* A move's value is counted once: its out half. */
           if (m.kind === "transfer" && Number(m.quantity) > 0) continue;
+          /* A preparation (326) is worth what went into it, once; it turns
+             stock into stock, so it is neither received nor issued. */
+          if (d.kind === "prep" && m.kind === "receipt") continue;
           docValue = docValue === null || v === null ? null : docValue + Math.abs(v);
-          tally(m.kind, Number(m.quantity), v);
+          if (d.kind !== "prep") tally(m.kind, Number(m.quantity), v);
         }
         return { type: "document" as const, id: d.id, kind: d.kind, number: d.number, day: d.day, at: d.at,
           who: d.who, store: d.store, toStore: d.to_store, supplier: d.supplier, billNo: d.bill_no,
-          department: d.department, outlet: d.outlet,
+          department: d.department, outlet: d.outlet, room: d.room,
           /* A move's two halves are one line. */
-          lines: d.line_count || d.moves.filter((m) => !(m.kind === "transfer" && Number(m.quantity) > 0)).length,
+          lines: d.line_count || d.moves.filter((m) => !(m.kind === "transfer" && Number(m.quantity) > 0)
+            && !(d.kind === "prep" && m.kind === "receipt")).length,
           value: d.kind === "ask" || d.cancelled ? null : rupees(docValue), total: d.total === null ? null : Number(d.total),
           cancelled: d.cancelled };
       }),
@@ -482,9 +512,19 @@ documents.get("/:code/stores/documents/:id", async (c) => {
                 'by', app.colleague_name(d.cancelled_by, d.hotel_id), 'reason', d.cancel_reason) end as cancelled,
               exists (select 1 from attachments x where x.hotel_id = d.hotel_id and x.subject_table = 'stock_documents'
                          and x.subject_id = d.id) as "hasPhoto",
-              h.name as "hotelName", h.gstin as "hotelGstin"
+              h.name as "hotelName", h.gstin as "hotelGstin",
+              /* An amenity issue: the room and the booking's reference, never the
+                 guest's name (the Store's readers do not all read bookings, D27-142). */
+              rm.number as room, res.reference as "stayReference",
+              mi.name as "madeItem", mi.unit as "madeUnit", d.made_quantity::float8 as "madeQuantity",
+              (select m.unit_cost::float8 from stock_movements m
+                where m.document_id = d.id and m.kind = 'receipt' and m.reverses_id is null
+                order by m.id limit 1) as "madeUnitCost"
          from stock_documents d
          join hotels h on h.id = d.hotel_id
+         left join rooms rm on rm.id = d.room_id
+         left join reservations res on res.id = d.reservation_id
+         left join stock_items mi on mi.id = d.made_item_id
          left join locations s on s.id = d.store_id
          left join locations t on t.id = d.to_store_id
          left join pos_outlets o on o.id = d.outlet_id
@@ -532,6 +572,8 @@ documents.get("/:code/stores/documents/:id", async (c) => {
     const noteLines: { item: string; unit: string; quantity: number; from: string; to: string | null }[] = [];
     const byTransfer = new Map<string, { item: string; unit: string; quantity: number; from: string; to: string | null }>();
     for (const m of moves) {
+      /* A preparation's output is its "Made", not a line. */
+      if (d.kind === "prep" && !m.transfer && Number(m.quantity) > 0) continue;
       if (m.transfer) {
         const line = byTransfer.get(m.transfer) ?? { item: m.item, unit: m.unit, quantity: 0, from: "", to: null };
         if (Number(m.quantity) < 0) { line.from = m.store; line.quantity = -Number(m.quantity); } else line.to = m.store;
@@ -586,22 +628,33 @@ function linesProblem(lines: LineIn[]): string | null {
 
 documents.post("/:code/stores/notes", async (c) => {
   type Body = { kind?: string; storeId?: string; toStoreId?: string; outletId?: string | null;
-                department?: string | null; note?: string | null; askId?: string | null; lines?: LineIn[] };
+                department?: string | null; note?: string | null; askId?: string | null; lines?: LineIn[];
+                /** A preparation (326): what it made, and how many. */
+                madeItemId?: string; madeQuantity?: number };
   const input = await c.req.json<Body>().catch(() => ({}) as Body);
   const kind = input.kind as NoteKind;
-  if (!NOTE_KINDS.includes(kind)) return c.json(refuse("Is it an issue, a move or a waste note?"), 409);
+  if (!NOTE_KINDS.includes(kind)) return c.json(refuse("Is it an issue, a move, a waste note or a preparation?"), 409);
   const lines = Array.isArray(input.lines) ? input.lines : [];
   const wrong = linesProblem(lines);
   if (wrong) return c.json(refuse(wrong), 409);
   if (!input.storeId) return c.json(refuse(kind === "transfer" ? "Move from which store?" : "From which store?"), 409);
   if (kind === "transfer" && !input.toStoreId) return c.json(refuse("Move to which store?"), 409);
+  /* A PREPARATION (326): items go out, N of the prepared item come in. */
+  if (kind === "prep") {
+    if (!input.madeItemId || !UUID.test(input.madeItemId)) return c.json(refuse("What does it make? Pick the prepared item."), 409);
+    if (!isQuantity(input.madeQuantity)) {
+      return c.json(refuse("How many did it make? More than zero, at most three decimals."), 409);
+    }
+    if (!input.toStoreId) return c.json(refuse("Into which store does what it made go?"), 409);
+    if (lines.some((l) => l.itemId === input.madeItemId)) return c.json(refuse("A preparation cannot use what it makes."), 409);
+  }
   const department = input.department?.trim() || null;
   if (department && kind !== "issue") return c.json(refuse("A department is an issue's."), 409);
   if (department && department.length > 60) return c.json(refuse("A department is 60 letters at most."), 409);
   if (input.outletId && kind !== "issue") return c.json(refuse("Only an issue goes to an outlet."), 409);
   const note = input.note?.trim() || null;
   if (note && note.length > 300) return c.json(refuse("A note is 300 letters at most."), 409);
-  if (input.askId && (!UUID.test(input.askId) || kind === "waste")) return c.json(refuse("No such ask here."), 409);
+  if (input.askId && (!UUID.test(input.askId) || kind === "waste" || kind === "prep")) return c.json(refuse("No such ask here."), 409);
 
   const result = await withSession(c.get("subject"), async (client, session) => {
     const hotelId = await hotelFor(client, c.req.param("code"));
@@ -615,6 +668,16 @@ documents.post("/:code/stores/notes", async (c) => {
       if (!to) return refuse("That is not a store at this property.");
       if (to.id === from.id) return refuse("It is already there. Pick another store to move it to.");
       if (!to.is_active) return refuse(`${to.name} is switched off. Move it to another store, or switch it on in Places and suppliers.`);
+    }
+    let made: { name: string; unit: string } | null = null;
+    if (kind === "prep") {
+      to = await storeAt(client, hotelId, input.toStoreId);
+      if (!to) return refuse("That is not a store at this property.");
+      if (!to.is_active) return refuse(`${to.name} is switched off. Put it into another store, or switch it on in Places and suppliers.`);
+      const { rows: [m] } = await client.query<{ name: string; unit: string }>(
+        "select name, unit from stock_items where id = $1 and hotel_id = $2 and is_active", [input.madeItemId, hotelId]);
+      if (!m) return refuse("The prepared item is not one of this store's items. Add it to the Store first.");
+      made = m;
     }
 
     /* AN ASK BEING ISSUED (item 16): its store, its lines, what is still pending. */
@@ -670,10 +733,25 @@ documents.post("/:code/stores/notes", async (c) => {
       }
     }
 
+    /* A PREPARATION'S COST: what went in, at each item's running average now,
+       divided by the yield. An input nobody priced: no cost, a dash, never zero. */
+    let madeCost: number | null = null;
+    if (kind === "prep") {
+      const { rows: costs } = await client.query<{ id: string; cost: string | null }>(
+        "select i::text as id, app.stock_unit_cost(i)::text as cost from unnest($1::uuid[]) i", [lines.map((l) => l.itemId)]);
+      const cost = new Map(costs.map((r) => [r.id, r.cost === null ? null : Number(r.cost)]));
+      const total = lines.reduce<number | null>((sum, l) => {
+        const c = cost.get(l.itemId!) ?? null;
+        return sum === null || c === null ? null : sum + l.quantity! * c;
+      }, 0);
+      madeCost = total === null ? null : Math.round((total / input.madeQuantity!) * 100) / 100;
+    }
+
     /* ── Written: the document, then each line as its movement ── */
     const doc = await newDocument(client, hotelId, session.staffId, {
       kind, storeId: from.id, toStoreId: to?.id ?? null, outletId: input.outletId ?? null,
       department, note, againstId: input.askId ?? null,
+      madeItemId: kind === "prep" ? input.madeItemId! : null, madeQuantity: kind === "prep" ? input.madeQuantity! : null,
     });
     await asDocument(client, doc.id, async () => {
       for (const l of lines) {
@@ -682,10 +760,17 @@ documents.post("/:code/stores/notes", async (c) => {
             [l.itemId, from.id, to!.id, l.quantity, session.staffId, note]);
         } else {
           await writeMovement(client, hotelId, session.staffId, {
-            itemId: l.itemId!, storeId: from.id, kind: kind === "issue" ? "issue" : "wastage", signed: -l.quantity!,
-            outletId: input.outletId ?? null, department, note, reference: doc.number,
+            itemId: l.itemId!, storeId: from.id, kind: kind === "waste" ? "wastage" : "issue", signed: -l.quantity!,
+            outletId: input.outletId ?? null, department: kind === "prep" ? "Preparation" : department, note,
+            reference: doc.number,
           });
         }
+      }
+      if (kind === "prep") {
+        await writeMovement(client, hotelId, session.staffId, {
+          itemId: input.madeItemId!, storeId: to!.id, kind: "receipt", signed: input.madeQuantity!,
+          unitCost: madeCost, reference: doc.number, note: note ?? `Made: ${made!.name}`,
+        });
       }
     });
     return { ok: true as const, id: doc.id, number: doc.number };
@@ -711,7 +796,7 @@ documents.post("/:code/stores/documents/:id/undo", async (c) => {
         where id = $1 and hotel_id = $2`, [id, hotelId]);
     if (!d) return refuse("No such document here.");
     if (d.cancelled) return refuse(`${d.number} was already undone.`);
-    if (!NOTE_KINDS.includes(d.kind as NoteKind)) {
+    if (!NOTE_KINDS.includes(d.kind as NoteKind) && d.kind !== "amenity") {
       return refuse(d.kind === "ask" ? "An ask is closed, not undone." : "A supplier bill and a return are undone on the bill.");
     }
     const problem = await undoProblem(client, id);

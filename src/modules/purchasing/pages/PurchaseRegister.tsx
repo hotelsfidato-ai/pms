@@ -73,7 +73,7 @@ export default function PurchaseRegisterPage() {
       <PageHeader title="Purchase register"
         breadcrumbs={[{ label: "Purchasing", to: `/h/${code}/purchasing` }, { label: "Purchase register" }]}
         description="Supplier bills and returns, bill by bill, with GST by rate."
-        actions={<>
+        exports={<>
           <ExportButtons screen="purchasing" rows={q.data ? rows : undefined} columns={columns} facts={facts} />
           <Button variant="secondary" size="sm" onClick={csv} disabled={!mayExport || rows.length === 0}><Download className="size-4" />CSV</Button>
         </>}

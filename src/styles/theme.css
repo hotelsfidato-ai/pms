@@ -235,17 +235,13 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  /* Headings carry the tighter display tracking that reads "premium" */
+  /* Headings: normal letter-spacing. The tighter "display" tracking went on
+     11 December 2026 (the owner's 4 December list: no negative letter-spacing). */
   h1,
   h2,
   h3,
   h4 {
-    letter-spacing: -0.014em;
     font-weight: 600;
-  }
-
-  h1 {
-    letter-spacing: -0.021em;
   }
 
   /* Money, dates and counts must never jitter between rows */
@@ -295,7 +291,6 @@
   font-size: 1.75rem;
   line-height: 2.125rem;
   font-weight: 650;
-  letter-spacing: -0.022em;
   @media (width < 40rem) {
     font-size: 1.625rem;
     line-height: 2rem;

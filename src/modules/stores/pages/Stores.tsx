@@ -199,6 +199,7 @@ export function StoreViews({ code, view, search }: { code: string; view: "shelf"
           <MenuItem onSelect={() => navigate(`/h/${code}/stores/note/issue`)}>Issue note</MenuItem>
           <MenuItem onSelect={() => navigate(`/h/${code}/stores/note/transfer`)}>Move note</MenuItem>
           <MenuItem onSelect={() => navigate(`/h/${code}/stores/note/waste`)}>Waste note</MenuItem>
+          <MenuItem onSelect={() => navigate(`/h/${code}/stores/note/prep`)}>Preparation</MenuItem>
         </>}
         <MenuItem onSelect={() => navigate(`/h/${code}/stores/asks`)}>Asks</MenuItem>
         <MenuItem onSelect={() => navigate(`/h/${code}/stores/reorder`)}>Reorder sheet</MenuItem>

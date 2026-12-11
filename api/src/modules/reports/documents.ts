@@ -43,6 +43,8 @@ export function readQuery(
   if (q["per"] !== undefined && !["day", "month"].includes(q["per"])) {
     return { error: "The columns are day-wise or month-wise." };
   }
+  const sales = itemSalesQuery(q);
+  if ("error" in sales) return sales;
   return {
     asOn,
     rest: {
@@ -54,9 +56,33 @@ export function readQuery(
       ...(q["account"] ? { account: q["account"] } : {}),
       ...(q["by"] ? { by: q["by"] as NonNullable<ReportParams["by"]> } : {}),
       ...(q["per"] ? { per: q["per"] as NonNullable<ReportParams["per"]> } : {}),
+      ...sales,
     },
   };
 }
+
+/** Item sales' filters (release 44), checked: ids are ids, the rest from
+    their lists. The file routes (routes/reportFiles.ts) read them here too. */
+export function itemSalesQuery(q: Record<string, string | undefined>):
+  { error: string } | Pick<ReportParams, "outlet" | "billType" | "takenBy" | "kitchen" | "mode"> {
+  for (const k of ["outlet", "takenBy", "kitchen"] as const) {
+    if (q[k] !== undefined && !UUID.test(q[k])) return { error: `The ${k === "takenBy" ? "person" : k} picked is not one this system knows.` };
+  }
+  if (q["billType"] !== undefined && !["dine_in", "parcel", "room_service"].includes(q["billType"])) {
+    return { error: "The bill type is dine-in, parcel or room service." };
+  }
+  if (q["mode"] !== undefined && !["group", "detail"].includes(q["mode"])) {
+    return { error: "Item sales is by group or detailed." };
+  }
+  return {
+    ...(q["outlet"] ? { outlet: q["outlet"] } : {}),
+    ...(q["billType"] ? { billType: q["billType"] as NonNullable<ReportParams["billType"]> } : {}),
+    ...(q["takenBy"] ? { takenBy: q["takenBy"] } : {}),
+    ...(q["kitchen"] ? { kitchen: q["kitchen"] } : {}),
+    ...(q["mode"] ? { mode: q["mode"] as NonNullable<ReportParams["mode"]> } : {}),
+  };
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 for (const key of BUILT_KEYS) {
   documents.get(`/:code/reports/${key}`, async (c) => {

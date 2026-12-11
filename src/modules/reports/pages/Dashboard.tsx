@@ -361,7 +361,7 @@ export default function DashboardPage() {
               <Rings seenKey="fidato.dashboard.rings" size="size-20" arcs={[{ value: occ?.today == null ? null : occ.today / 100, color: "var(--color-brand-orange)", track: "rgb(255 255 255 / 0.12)" }]} />
               <div>
                 {/* A <div>: while loading it holds the Skeleton, a <div> too. */}
-                <div className={cn("text-3xl font-semibold tabular tracking-[-0.03em]", occ?.today == null && !loading && "text-white/55")}>
+                <div className={cn("text-3xl font-semibold tabular", occ?.today == null && !loading && "text-white/55")}>
                   {fig(pct(occ?.today), "w-28 bg-white/15")}
                 </div>
                 <p className="text-xs text-white/55 mt-0.5">Today</p>
@@ -392,7 +392,7 @@ export default function DashboardPage() {
                 <span className="min-w-0">{term ? <Term name={term}>{label}</Term> : label}</span>
               </p>
               <div className={cn(
-                "text-xl md:text-2xl leading-[30px] font-semibold tabular tracking-[-0.022em] text-right md:text-left",
+                "text-xl md:text-2xl leading-[30px] font-semibold tabular text-right md:text-left",
                 f?.today == null && !loading ? "text-grey-500" : "text-ink-900",
               )}>
                 {fig(cash(f?.today))}
@@ -577,7 +577,7 @@ function MoneyItem({ icon: Icon, tone = "neutral", label, term, value, note, bar
         </span>
       </span>
       <span className={cn(
-        "text-xl sm:text-2xl leading-[30px] font-semibold tabular tracking-[-0.02em] sm:self-end",
+        "text-xl sm:text-2xl leading-[30px] font-semibold tabular sm:self-end",
         "max-sm:col-start-3 max-sm:row-start-2 max-sm:text-right",
         value === DASH && !loading ? "text-grey-500" : warn ? "text-brand-orange-700" : "text-ink-900",
       )}>
@@ -712,7 +712,7 @@ function WorkTile({ icon: Icon, chip, label, to, count: n, left, state, note, lo
         <ChevronRight className="absolute right-0 size-4 text-grey-500 max-sm:right-3 max-sm:top-1/2 max-sm:-translate-y-1/2" aria-hidden />
       </span>
       <span className={cn(
-        "flex items-baseline gap-2 text-xl sm:text-2xl leading-[26px] sm:leading-[30px] font-semibold tabular tracking-[-0.02em]",
+        "flex items-baseline gap-2 text-xl sm:text-2xl leading-[26px] sm:leading-[30px] font-semibold tabular",
         n == null ? "text-grey-500" : done || state === "done" ? "text-success-600" : "text-ink-900",
       )}>
         {loading ? <Skeleton className="h-6 w-12 inline-block" /> : count(n)}
@@ -915,7 +915,7 @@ function RevenueSplit({ doc, loading }: { doc: ReportDoc | null | undefined; loa
       {/* Leads with the month so far; today is a row under it (the owner, D27-365 (4)). */}
       <div className="flex items-baseline justify-between gap-3">
         <div className={cn(
-          "text-2xl leading-[30px] font-semibold tabular tracking-[-0.022em]",
+          "text-2xl leading-[30px] font-semibold tabular",
           total?.ptd == null && !loading ? "text-grey-500" : "text-ink-900",
         )}>
           {loading ? <Skeleton className="h-7 w-28" /> : cash(total?.ptd)}

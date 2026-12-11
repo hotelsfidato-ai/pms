@@ -202,7 +202,7 @@ export default function ReservationsPage() {
                 <IconChip size={24} tone={on ? "glass" : f.chip}><Icon /></IconChip>
                 {/* Not read yet is a dash, never a 0. */}
                 <b className={cn(
-                  "text-xl leading-6 font-semibold tabular tracking-[-0.02em]",
+                  "text-xl leading-6 font-semibold tabular",
                   on ? "text-white" : data ? "text-ink-900" : "text-grey-500",
                 )}>
                   {data ? countFor(f) : "-"}

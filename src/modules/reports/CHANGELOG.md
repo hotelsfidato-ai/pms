@@ -11,6 +11,32 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · Release 44, lane GST: restaurant bills in the GST sales register (REP-21), Item sales in depth
+
+**Asked for:** the owner, 11 December, "build all based on your recommendations" (`.local/r44/QUEUE.md`, GST 1 and 2; item sales from pan-old-soft `screens-02-restaurant.md` gap 2, HotelMate's item summary).
+
+**Shipped:**
+- **GST sales register** (`/reports/gst-sales`): `restaurant`, one row per restaurant bill settled at the outlet, beside the invoices (`reports.ts`). Number, business date, the customer's name if typed, B2C, the property's state as place of supply, the SAC when its dishes carry one code, taxable, CGST, SGST and total (taxable + GST). The screen shows them under "Restaurant bills paid at the outlet" with their own total, inside the grand total; the CSV and the files gain a Document column (tax invoice, credit note, restaurant bill). REP-21 fixed.
+- **Item sales** (`builders/itemSales.ts`, `pages/Voids.tsx` ItemSalesPage): Quantity, Gross, Discount, Net, % share; pickers for Outlet, Bill type (Dine-in, Parcel, Room service), Taken by and Kitchen, drawn from the report's own `choices`; By group (categories only) or Detailed (every item, where it opens); any From and To; the facts line and every file name the choices. New report params `outlet`, `billType`, `takenBy`, `kitchen`, `mode`, checked by `itemSalesQuery` (documents.ts) for the screen, the email and the file routes; `ReportDoc.choices` (api and web `document.ts`); `DocumentReport`'s `controls` may be drawn from the document; `WindowReport` takes `extra` and `more`.
+
+**Decided under D27-396:**
+- Restaurant rows are the same bills GSTR-1 counts (`builders/gst.ts`): settled, payment not to a room or a function (those are on the folio's invoice, posSales' rule), NC and void left out. Indian GST: a restaurant bill is a tax invoice of its own series (CGST Rules r.46; B2C, s.31), intra-state, so CGST + SGST, never IGST (IGST Act s.12(2)/(3), supplied where the restaurant is). Alcohol's VAT is not GST and is left out (Art. 366(12A)).
+- Each bill's CGST is half of each rate's tax rounded to the paisa, SGST the rest, as `BillSlip.tsx` prints it. The Manager report halves the day's total, so CGST or SGST alone can differ by a paisa a bill; their sum ties exactly, and that is what the test proves and the screen says.
+- Total on a restaurant row = taxable + GST: round-off and tips are not part of the GST supply.
+- Bill types as Business activity names them: Parcel is takeaway and delivery.
+- Taken by = the bill's waiter (`pos_orders.waiter_id`, "who took the order"); where none was named, whoever added the dish (`pos_order_lines.added_by`).
+- Kitchen = the KOT kind the line went on (`kot_kind_id`); a line on no KOT (a packing charge) is out when a kitchen is picked.
+- Discount per item = the bill's discount (app.pos_order_by_tax, the Manager report's) shared over its lines by value, unrounded until printed, so an outlet's discount ties to the Manager report's to the paisa. Net is before service charge and GST.
+- Item sales opens Detailed, as before, so existing schedules and files are unchanged; the old "Amount" column is now "Gross".
+
+**For the CA:** (1) a split bill part-paid to a room is in neither the register's restaurant rows nor excluded from the room's invoice by this report: it follows GSTR-1's existing rule (whole-bill payment method); whether its room part is invoiced twice is a POS/finance question. (2) Whether restaurant bills need a GSTR-1 Table 13 series apart from the hotel's invoices (already counted there) and e-invoicing over ₹5 crore remain the CA's (r44 "Not built").
+
+- Kitchen, for a line stamped with no KOT kind (bills from before 211, and the demo's), is the kind its dish prints on now (`app.pos_kot_kind_for`, POS's own function).
+
+**Proved:** `npx tsc -b --force` exit 0. Web: `vitest run src/modules/reports` 15 files, 80 tests, exit 0 (new `itemSalesFilters.test.tsx`; `gstSalesType.test.tsx` gains the restaurant rows). API: `ncAndItemSales.test.ts` (14, 6 new: register rows, NC left out, the tie with the Manager report; item sales discount tie, the four filters, group view, refusals on screen and file, the filtered CSV), `receivablesAndGst`, `reportFiles`, `reportColumns`: 46 passed, exit 0; the whole `test/modules/reports` folder with the file tests: 17 of 18 files passed, the 18th (`receivablesAndGst`) timed out connecting to Postgres under load; run alone, 16 of 16 passed, exit 0. On the demo (r44gst, three bills settled by card and UPI, one 10% off): the register lists DH-001 to DH-003, GST ₹180.70 = the Manager report's CGST + SGST ₹180.70; Item sales' discount ₹70 = the Manager report's Discount. Seen in the browser pane: both screens, Kitchen and Bill type picked, By group.
+
+**Left open:** time-of-day and session (Morning/Evening) filters, terminal filter (no terminal recorded per bill).
+
 ## 2026-12-11 · Release 42, lane REP: Business activity, and a chosen day on the one-day reports
 
 **Asked for:** the owner, 11 December, "start building the P1 items" (pan-old-soft builds 9 and 11; `.local/r42/P1-LANES.md`, lane REP items 1 and 2).

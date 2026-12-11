@@ -968,4 +968,25 @@ export const SHOTS = [
       { n: 2, at: "css:[data-purchase-register] li", side: "left", outline: false },
     ],
   },
+  /* Release 44 (lane STORE2): a preparation with its yield and cost. */
+  {
+    id: "A9-60", title: "A preparation: what went in, what it made", as: IM,
+    path: "/h/5EL/stores/note/prep",
+    steps: [
+      { waitFor: "text:Add a line", ms: 45000 },
+      { eval: `(() => { const s = [...document.querySelectorAll("select")].find((x) => [...x.options].some((o) => o.text === "Pick the prepared item"));
+        const o = s && [...s.options].find((x) => x.text.startsWith("Tomato sauce")); if (!o) return;
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, o.value);
+        s.dispatchEvent(new Event("change", { bubbles: true })); })()` },
+      { type: ["css:input[inputmode='decimal']", "4"] },
+      { click: "text:Pick an item" }, { type: ["css:input[placeholder='Name or code']", "Onion"] }, { key: "Enter" },
+      { wait: 400 }, { key: "Escape" },
+      { type: ["css:[data-line] input[aria-label^='How many']", "3"] },
+    ],
+    marks: [
+      { n: 1, at: "text:Makes", side: "left" },
+      { n: 2, at: "text:How many it made", side: "top" },
+      { n: 3, at: "css:[data-prep-cost]", side: "bottom" },
+    ],
+  },
 ];

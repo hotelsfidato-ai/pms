@@ -407,20 +407,23 @@
   </ul>
 
   <h3>Item sales: each dish and drink sold</h3>
-  <p><span class="ui">Item sales</span> (<code>/reports/item-sales</code>) lists each item sold for the days you choose, by outlet and menu category: how many, and for how much. A dish's sizes are lines of their own, “Paneer Tikka (Half)” and “Paneer Tikka (Full)”. It opens on the month so far; change <span class="ui">From</span> and <span class="ui">To</span> to look at other days.</p>
+  <p><span class="ui">Item sales</span> (<code>/reports/item-sales</code>) lists each item sold for the days you choose, by outlet and menu category: how many, the gross, the bill's discount on it, the net and its <b>% share</b> of the net. A dish's sizes are lines of their own, “Paneer Tikka (Half)” and “Paneer Tikka (Full)”. It opens on the month so far; change <span class="ui">From</span> and <span class="ui">To</span> to look at other days.</p>
+  <p>Beside the days, four pickers narrow it, each starting at <b>All</b>: <span class="ui">Outlet</span>, <span class="ui">Bill type</span> (Dine-in, Parcel, which is takeaway and home delivery, or Room service), <span class="ui">Taken by</span> (the waiter named on the bill, or whoever put the dish on where none was named) and <span class="ui">Kitchen</span> (the KOT the dish went on). <span class="ui">By group</span> shows the categories only; <span class="ui">Detailed</span>, where it opens, every item under them too. Print, PDF, Excel, CSV and Email carry the same choices, and the file names them at its head.</p>
 
   <figure class="shot" id="fig-A11-42">
-    <img src="img/A11-42.png" alt="Item sales: From and To, the totals by outlet and category, and every item sold under its outlet and category with its quantity and amount">
+    <img src="img/A11-42.png" alt="Item sales: From and To, the Outlet, Bill type, Taken by and Kitchen pickers, By group or Detailed, the totals by outlet and category, and every item sold with its quantity, gross, discount, net and % share">
     <figcaption><b>Figure A11-42.</b> Item sales.</figcaption>
     <ol class="callouts">
       <li>From and To: the days the report covers</li>
-      <li>By outlet and category: each category's quantity and amount</li>
+      <li>Outlet, Bill type, Taken by and Kitchen, each All until you pick one; By group or Detailed</li>
+      <li>By outlet and category: each category's quantity, gross, discount, net and % share</li>
       <li>Every item sold, under its outlet and category, with the category's total</li>
     </ol>
   </figure>
   <ul>
     <li><b>Paid bills only.</b> A bill given free (NC), a voided bill, an order closed unpaid and a struck dish are not sales and are not here.</li>
-    <li><b>Amount</b> is the price times the quantity, before the bill's discount, service charge and GST. It is what the Manager report's <span class="ui">Category -</span> lines add up, so a category's total here is its total there for the same days.</li>
+    <li><b>Gross</b> is the price times the quantity, before the bill's discount, service charge and GST. It is what the Manager report's <span class="ui">Category -</span> lines add up, so a category's gross here is its figure there for the same days.</li>
+    <li><b>Discount</b> is the bill's own discount shared over its dishes by their value, so an outlet's discount here is the Manager report's <span class="ui">Discount</span> for the same days. <b>Net</b> is gross less it; <b>% share</b> is of the net of everything shown.</li>
     <li>An add-on charged as a line of its own is an item of its own. An item typed in at the till, or no longer on the menu, is under <b>Other</b>.</li>
     <li>Both reports are opened by the people who open Voids. A waiter, the bar, the kitchen manager and the chef cannot.</li>
   </ul>
@@ -665,10 +668,10 @@
   <p>The tax columns carry the room rent less its discount. Everything else on those bills is in <b>Other Bills</b>, except alcohol and its VAT, which are not on this sheet.</p>
 
   <h3>GST sales register</h3>
-  <p><span class="ui">GST sales register</span> (<code>/reports/gst-sales</code>) is every invoice and credit note issued in the days chosen in <span class="ui">From</span> and <span class="ui">To</span> (it opens on the 1st of the month to the business date), as GSTR-1 wants them: invoice, date, recipient, GSTIN, type (B2B or B2C), place, taxable value, CGST, SGST, total.</p>
+  <p><span class="ui">GST sales register</span> (<code>/reports/gst-sales</code>) is every invoice and credit note issued in the days chosen in <span class="ui">From</span> and <span class="ui">To</span> (it opens on the 1st of the month to the business date), as GSTR-1 wants them: invoice, date, recipient, GSTIN, type (B2B or B2C), place, taxable value, CGST, SGST, total. Under them, headed <span class="ui">Restaurant bills paid at the outlet</span>, is each restaurant bill paid there in cash, card or UPI, one row a bill with its number, B2C, its GST and its own total; the grand total holds both.</p>
 
   <figure class="shot" id="fig-A11-15">
-    <img src="img/A11-15.png" alt="GST sales register: Print, PDF, Excel and CSV, the GSTR-1 extract line, the invoice of the period, Total 1 document and the note">
+    <img src="img/A11-15.png" alt="GST sales register: Print, PDF, Excel and CSV, the GSTR-1 extract line, three restaurant bills paid at the outlet under their own heading with their total, Total 3 documents and the notes">
     <figcaption><b>Figure A11-15.</b> GST sales register.</figcaption>
     <ol class="callouts">
       <li>Print</li>
@@ -678,9 +681,11 @@
       <li>GSTR-1 extract: every document issued in the period, credit notes included</li>
       <li>The total, and how many documents</li>
       <li>Credit notes are their own rows, below zero; a hotel's supply is never IGST</li>
+      <li>Restaurant bills paid at the outlet: one row a bill, with their own total</li>
     </ol>
   </figure>
   <p>An invoice is listed on the business day it belongs to, not the moment it was printed. A credit note says which invoice it credits.</p>
+  <p>A restaurant bill charged to a room or a function is not among the restaurant bills: it is on that stay's invoice. A bill given free (NC) or voided is no sale. Alcohol's VAT is not GST and is not here. So the restaurant bills' CGST and SGST together are the Manager report's restaurant CGST and SGST for the same days, less the bills charged to a room or a function. Each bill is halved as it printed, so CGST and SGST alone can differ from the Manager report's by a paisa a bill. The CSV and the files have a <span class="ui">Document</span> column: tax invoice, credit note or restaurant bill.</p>
   <p>An invoice made out to a registered business - a company billed, or the guest's own company with the GSTIN typed on the booking (A2.2) - has its name under Recipient and its GSTIN in the GSTIN column, and <span class="ui">Type</span> says <b>B2B</b>. A dash under GSTIN is an unregistered recipient, and Type says <b>B2C</b>. A credit note has the type of the invoice it credits. The CSV carries the same Type column: <span class="d">D27-372</span>.</p>
 
   <h3>GSTR-1, and its file for the GST portal</h3>

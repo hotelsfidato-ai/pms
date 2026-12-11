@@ -90,7 +90,12 @@ function Paper({ d, onPhoto }: { d: StoreDocument; onPhoto: () => void }) {
       ...(d.orderReference ? [["Order", d.orderReference]] : [])] as [string, string][] : []),
     ...(d.kind === "return" ? [["Against bill", d.againstNumber ?? "-"],
       ["Supplier's credit note", `${d.creditNoteNo ?? "-"} of ${dateShort(d.creditNoteDate)}`]] as [string, string][] : []),
-    ...(d.kind === "issue" || d.kind === "waste" ? [["From", d.store ?? "-"]] as [string, string][] : []),
+    ...(d.kind === "issue" || d.kind === "waste" || d.kind === "amenity" || d.kind === "prep" ? [["From", d.store ?? "-"]] as [string, string][] : []),
+    /* Room amenities (326): the room and the stay; never charged. */
+    ...(d.kind === "amenity" ? [["Room", d.room ?? "-"], ["Stay", d.stayReference ?? "-"], ["Charged", "No, given free"]] as [string, string][] : []),
+    /* A preparation (326): what it made and what each cost. */
+    ...(d.kind === "prep" ? [["Made", `${qty(d.madeQuantity)} ${d.madeUnit ?? ""} of ${d.madeItem ?? "-"}`], ["Into", d.toStore ?? "-"],
+      [`Cost of each ${d.madeUnit ?? "unit"}`, rupees(d.madeUnitCost)]] as [string, string][] : []),
     ...(d.kind === "transfer" ? [["From", d.store ?? "-"], ["To", d.toStore ?? "-"]] as [string, string][] : []),
     ...(d.kind === "issue" ? [["To", [d.outlet, d.department].filter(Boolean).join(", ") || "Not an outlet"]] as [string, string][] : []),
     ...(d.kind === "ask" ? [["Asked of", d.store ?? "-"], ["For", d.toStore ?? d.department ?? "-"]] as [string, string][] : []),
@@ -120,9 +125,9 @@ function Paper({ d, onPhoto }: { d: StoreDocument; onPhoto: () => void }) {
         {facts.map(([k, v]) => <Fragment key={k}><dt className="text-grey-600">{k}</dt><dd>{v}</dd></Fragment>)}
       </dl>
 
-      {(d.kind === "issue" || d.kind === "transfer" || d.kind === "waste") && (
+      {(d.kind === "issue" || d.kind === "transfer" || d.kind === "waste" || d.kind === "amenity" || d.kind === "prep") && (
         <table className="w-full">
-          <thead><tr><th className={th}>Item</th><th className={`${th} text-right`}>How many</th>
+          <thead><tr><th className={th}>{d.kind === "prep" ? "What went in" : "Item"}</th><th className={`${th} text-right`}>How many</th>
             {d.kind === "transfer" && <th className={th}>From, to</th>}</tr></thead>
           <tbody>
             {d.moves.map((m, i) => (

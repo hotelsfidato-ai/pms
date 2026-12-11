@@ -4,6 +4,7 @@ import { businessDateFor } from "../businessDate.ts";
 import { can, type Role } from "../permissions.ts";
 import {
   buildReport, BUILT_KEYS, REPORT_KEYS, STORE_REPORT_KEYS, paramsProblem, switchedOff, applyView, readView,
+  itemSalesQuery,
   type ReportParams,
 } from "../modules/reports/index.ts";
 import { BAR_STOCK_OFF } from "../modules/stores/index.ts";
@@ -107,6 +108,9 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
   /* The screen's search and sort (2 December): the file is what is on screen. */
   const view = readView(q);
   if ("error" in view) return c.json({ error: view.error }, 400);
+  /* Item sales' filters (release 44), checked as the screen's route checks them. */
+  const sales = itemSalesQuery(q);
+  if ("error" in sales) return c.json({ error: sales.error }, 400);
 
   const result = await withSession(c.get("subject"), async (client) => {
     const { rows: hotels } = await client.query<{ id: string; timezone: string }>(
@@ -166,6 +170,7 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
       ...(q["account"] ? { account: q["account"] } : {}),
       ...(q["by"] === "business" || q["by"] === "settlement" || q["by"] === "collection" ? { by: q["by"] } : {}),
       ...(q["per"] === "day" || q["per"] === "month" ? { per: q["per"] } : {}),
+      ...sales,
     };
     if (await switchedOff(client, hotel.id, key)) return { status: 403 as const, error: BAR_STOCK_OFF };
     /* A builder that fails is a fault, not "no such report": it is left to

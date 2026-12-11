@@ -57,7 +57,7 @@ const tikkaRow = (doc: Doc) => {
     if (r.kind === "band") band = String(r.cells["item"]);
     else if (band === `${outlet}, ${tikkaCategory}` && r.cells["item"] === "Paneer Tikka") return r.cells;
   }
-  return { qty: 0, amount: 0 };
+  return { qty: 0, gross: 0, discount: 0 };
 };
 
 let before: Cells;
@@ -104,8 +104,10 @@ beforeAll(async () => {
   const nc = await call(gm, `/till/orders/${given.id}/no-charge`, { reason: `${TAG} owner's guest` });
   expect(nc.status, await nc.clone().text()).toBe(200);
 
-  /* Two paid bills of Paneer Tikka: 2, then 1. */
+  /* Two paid bills of Paneer Tikka: 2, then 1, the second 10% off. */
   sold = [await openBill("paid one", 2), await openBill("paid two", 1)];
+  const off = await call(gm, `/till/orders/${sold[1]!.id}/discount`, { type: "percent", value: 10, reason: `${TAG} regular` });
+  expect(off.status, await off.clone().text()).toBe(200);
   for (const o of sold) expect((await call(gm, `/till/orders/${o.id}/settle`, { method: "cash" })).status).toBe(200);
 });
 
@@ -202,7 +204,7 @@ describe("Item sales", () => {
     const after = tikkaRow(await readDoc("item-sales"));
     const price = sold[0]!.lines[0]!.unitPrice;
     expect(Number(after["qty"]) - Number(before["qty"])).toBe(3);
-    expect(Math.round((Number(after["amount"]) - Number(before["amount"])) * 100) / 100)
+    expect(Math.round((Number(after["gross"]) - Number(before["gross"])) * 100) / 100)
       .toBe(Math.round(3 * price * 100) / 100);
   });
 
@@ -218,10 +220,136 @@ describe("Item sales", () => {
       else if (band === outlet && r.cells["label"] === `Category - ${tikkaCategory}`) { today = Number(r.cells["today"]); break; }
     }
     expect(today).not.toBeNull();
-    expect(Number(items["amount"])).toBe(today);
+    expect(Number(items["gross"])).toBe(today);
   });
 
   it("is refused to a waiter", async () => {
     expect((await call(waiter, `/reports/item-sales?from=${day}&asOn=${day}`)).status).toBe(403);
+  });
+});
+
+/* ══ Release 44, lane GST ══════════════════════════════════════════ */
+
+type Manager = { sections: { rows: { kind: string; cells: Cells }[] }[] };
+/** The Manager report's lines under one outlet's band, today's figure by label. */
+const managerToday = async () => {
+  const res = await call(gm, `/reports/manager?asOn=${day}`);
+  expect(res.status).toBe(200);
+  const doc = (await res.json()) as Manager;
+  const out = new Map<string, number>();
+  let band = "";
+  for (const r of doc.sections.flatMap((s) => s.rows)) {
+    if (r.kind === "band") band = String(Object.values(r.cells)[0]);
+    else if (band === outlet) out.set(String(r.cells["label"]), (out.get(String(r.cells["label"])) ?? 0) + Number(r.cells["today"] ?? 0));
+  }
+  return out;
+};
+
+describe("Item sales in depth", () => {
+  const read = async (extra: string) => {
+    const res = await call(gm, `/reports/item-sales?from=${day}&asOn=${day}${extra}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    return (await res.json()) as Doc & { choices: Record<string, { value: string; label: string }[]> };
+  };
+
+  it("shows gross, the bill's discount, net and % share; the discount is the Manager report's", async () => {
+    const doc = await read("");
+    const row = tikkaRow(doc);
+    const price = sold[0]!.lines[0]!.unitPrice;
+    expect(Number(row["discount"]) - Number(before["discount"])).toBeCloseTo(Math.round(price * 10) / 100, 1);
+    expect(Number(row["net"])).toBeCloseTo(Number(row["gross"]) - Number(row["discount"]), 2);
+    const summary = doc.sections.find((s) => s.key === "item-sales-summary")!.rows;
+    const all = summary.find((r) => r.kind === "total" && r.cells["outlet"] === `${outlet}, all categories`)!.cells;
+    expect(Number(all["discount"])).toBe(-(Number((await managerToday()).get("Discount"))));
+    const shares = summary.filter((r) => r.kind === "row").reduce((s, r) => s + Number(r.cells["share"]), 0);
+    expect(shares).toBeCloseTo(100, 0);
+  });
+
+  it("filters by outlet, bill type, who took the order and kitchen", async () => {
+    const all = await read("");
+    const id = (k: string, label: string) => all.choices[k]!.find((c) => c.label === label)?.value;
+    expect(Number(tikkaRow(await read(`&outlet=${id("outlet", outlet)}`))["qty"])).toBe(Number(tikkaRow(all)["qty"]));
+    expect(Number(tikkaRow(await read("&billType=dine_in"))["qty"])).toBe(Number(tikkaRow(all)["qty"]));
+    /* Our bills are dine-in: as parcels they are not there. */
+    expect(Number(tikkaRow(await read("&billType=parcel"))["qty"])).toBeLessThanOrEqual(Number(tikkaRow(all)["qty"]) - 3);
+    const mine = tikkaRow(await read(`&takenBy=${id("takenBy", "NCITEM Waiter")}`));
+    expect(Number(mine["qty"])).toBeGreaterThanOrEqual(3);
+    const kitchen = await sql<{ id: string }>(
+      "select distinct kot_kind_id::text as id from pos_order_lines where order_id = $1", [sold[0]!.id]);
+    expect(Number(tikkaRow(await read(`&kitchen=${kitchen[0]!.id}`))["qty"])).toBe(Number(tikkaRow(all)["qty"]));
+    const other = all.choices["kitchen"]!.find((c) => c.value !== kitchen[0]!.id);
+    if (other) expect(Number(tikkaRow(await read(`&kitchen=${other.value}`))["qty"])).toBe(0);
+  });
+
+  it("by group lists the categories only; a bad filter is refused in words, on the screen and the file", async () => {
+    const doc = await read("&mode=group");
+    expect(doc.sections.map((s) => s.key)).toEqual(["item-sales-summary"]);
+    const bad = await call(gm, `/reports/item-sales?from=${day}&asOn=${day}&billType=takeout`);
+    expect(bad.status).toBe(400);
+    expect(((await bad.json()) as { error: string }).error).toBe("The bill type is dine-in, parcel or room service.");
+    expect((await call(gm, `/reports/item-sales.csv?from=${day}&asOn=${day}&outlet=nope`)).status).toBe(400);
+  });
+
+  it("the file is the screen's question: it names the filter, and by group leaves the items out", async () => {
+    const csv = async (extra: string) => {
+      const res = await call(gm, `/reports/item-sales.csv?from=${day}&asOn=${day}${extra}`);
+      expect(res.status, await res.clone().text()).toBe(200);
+      return res.text();
+    };
+    expect(await csv("")).toContain("Every item sold");
+    const grouped = await csv("&billType=parcel&mode=group");
+    expect(grouped).toContain("Parcel");
+    expect(grouped).not.toContain("Every item sold");
+  });
+});
+
+describe("GST sales register: the restaurant's bills (REP-21)", () => {
+  type Row = { number: string; recipient: string | null; gstin: string | null; type: string;
+    taxable: number; cgst: number; sgst: number; total: number };
+  const register = async () => {
+    const res = await call(gm, `/reports/gst-sales?from=${day}&to=${day}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    return (await res.json()) as { rows: Row[]; restaurant: Row[] };
+  };
+
+  it("lists each bill paid at the outlet once, B2C, with its tax split as the bill prints it", async () => {
+    const { restaurant } = await register();
+    for (const o of sold) {
+      const [no] = await sql<{ n: string }>("select order_no as n from pos_orders where id = $1", [o.id]);
+      const mine = restaurant.filter((r) => r.number === no!.n);
+      expect(mine).toHaveLength(1);
+      const [t] = await sql<{ taxable: string; tax: string }>(
+        `select sum(taxable)::text as taxable, sum(tax)::text as tax
+           from app.pos_order_by_tax($1) where tax_scheme = 'gst'`, [o.id]);
+      const r = mine[0]!;
+      expect(r).toMatchObject({ gstin: null, type: "B2C", taxable: Number(t!.taxable) });
+      expect(r.cgst + r.sgst).toBeCloseTo(Number(t!.tax), 2);
+      expect(r.cgst).toBe(Math.round(Number(t!.tax) * 50) / 100);
+      expect(r.total).toBeCloseTo(r.taxable + r.cgst + r.sgst, 2);
+    }
+  });
+
+  it("leaves out NC bills, and its GST ties to the Manager report's restaurant CGST and SGST", async () => {
+    const { restaurant } = await register();
+    const nos = await sql<{ n: string }>("select order_no as n from pos_orders where id = any($1::uuid[])", [[asked.id, given.id]]);
+    for (const n of nos) expect(restaurant.some((r) => r.number === n.n)).toBe(false);
+    /* The Manager report counts every settled bill; the register leaves the
+       ones charged to a room or a function to that stay's invoice. */
+    const [elsewhere] = await sql<{ tax: string }>(
+      `select coalesce(sum(r.tax), 0)::text as tax
+         from pos_orders o cross join lateral app.pos_order_by_tax(o.id) r
+         join hotels h on h.id = o.hotel_id
+        where h.code = '5EL' and o.status = 'settled' and o.business_date = $1::date and r.tax_scheme = 'gst'
+          and o.payment_method in ('room', 'function')`, [day]);
+    const [outlets] = await sql<{ n: number }>(
+      "select count(*)::int as n from pos_outlets o join hotels h on h.id = o.hotel_id where h.code = '5EL' and o.is_active");
+    let managerGst = 0;
+    const res = await call(gm, `/reports/manager?asOn=${day}`);
+    for (const r of ((await res.json()) as Manager).sections.flatMap((s) => s.rows)) {
+      if (/^Tax - (CGST|SGST) /.test(String(r.cells["label"] ?? ""))) managerGst += Number(r.cells["today"] ?? 0);
+    }
+    expect(outlets!.n).toBeGreaterThan(0);
+    const registerGst = restaurant.reduce((s, r) => s + r.cgst + r.sgst, 0);
+    expect(Math.round((registerGst + Number(elsewhere!.tax)) * 100) / 100).toBe(Math.round(managerGst * 100) / 100);
   });
 });

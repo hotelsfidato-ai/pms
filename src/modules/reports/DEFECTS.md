@@ -14,7 +14,11 @@ entries stay here: they are the reason the fault does not come back.
 
 ## Open — not fixed
 
-### REP-21 · The GST sales register leaves out the restaurant's bills paid at the outlet
+None.
+
+## Fixed
+
+### REP-21 · The GST sales register leaves out the restaurant's bills paid at the outlet - FIXED 11 December (release 44)
 
 **Found** — 6 November 2026, building GSTR-1 (D27-383). `GET /reports/gst-sales` reads `invoices` only, so
 a restaurant bill settled at the outlet (cash, card, UPI; not to a room or a function) is in no GST report -
@@ -22,7 +26,16 @@ only in the Manager report's POS lines and the day book. The new GSTR-1 counts t
 `app.pos_order_by_tax`, by rate. **Not fixed:** whether the register should list each restaurant bill (it is
 "invoice-level") is the owner's and the CA's; the GSTR-1 screen is the place they are counted today.
 
-## Fixed
+**Fixed** - the owner's "build all based on your recommendations" (r44 queue, GST 1). `GET /reports/gst-sales`
+now also returns `restaurant`: one row per restaurant bill settled at the outlet (not to a room or a function,
+not NC, not void), read through `app.pos_order_by_tax` as GSTR-1 and the Manager report read it; GST only,
+each rate halved as the bill prints it. The screen lists them under "Restaurant bills paid at the outlet"
+with their own total, inside the grand total; the CSV and files say which document each row is.
+`api/test/modules/reports/ncAndItemSales.test.ts` proves one row per paid bill, NC bills left out, and the
+tie: the rows' CGST + SGST plus the GST of bills charged to a room or a function = the Manager report's
+restaurant CGST + SGST for the day. **The rule it leaves:** a register of documents lists every document
+series, the restaurant's too.
+
 
 ### REP-20 · From 640 to about 690 wide the Dashboard's three figure tiles broke "Month so far" and "Year so far" onto two lines - FIXED 27 October (D27-369)
 

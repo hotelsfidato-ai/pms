@@ -232,16 +232,17 @@ kitchenSheet.get("/:code/kitchen-stock/recipes", async (c) => {
        order by part, s1 nulls last, section, s2 nulls last, name, s3`, [hotelId]);
     const { rows: lines } = await client.query<{
       item_id: string | null; variation_id: string | null; addon_id: string | null; numbered_addon_id: string | null;
-      stock_item_id: string; name: string; unit: string; quantity: string;
+      stock_item_id: string; name: string; unit: string; quantity: string; parcel_only: boolean;
     }>(
       `select r.item_id::text, r.variation_id::text, r.addon_id::text, r.numbered_addon_id::text,
-              r.stock_item_id::text, i.name, i.unit, r.quantity::text
+              r.stock_item_id::text, i.name, i.unit, r.quantity::text, r.parcel_only
          from recipe_lines r join stock_items i on i.id = r.stock_item_id
         where r.hotel_id = $1 order by i.name`, [hotelId]);
-    const byOwner = new Map<string, { stockItemId: string; name: string; unit: string; quantity: number }[]>();
+    const byOwner = new Map<string, { stockItemId: string; name: string; unit: string; quantity: number; parcelOnly: boolean }[]>();
     for (const l of lines) {
       const k = keyOf({ itemId: l.item_id, variationId: l.variation_id, addonId: l.addon_id, numberedAddonId: l.numbered_addon_id });
-      byOwner.set(k, [...(byOwner.get(k) ?? []), { stockItemId: l.stock_item_id, name: l.name, unit: l.unit, quantity: Number(l.quantity) }]);
+      byOwner.set(k, [...(byOwner.get(k) ?? []), { stockItemId: l.stock_item_id, name: l.name, unit: l.unit, quantity: Number(l.quantity),
+                                                parcelOnly: l.parcel_only }]);
     }
     const list = owners.map((o) => {
       const owner = { itemId: o.item_id, variationId: o.variation_id, addonId: o.addon_id, numberedAddonId: o.numbered_addon_id };
@@ -261,7 +262,8 @@ kitchenSheet.get("/:code/kitchen-stock/recipes", async (c) => {
 });
 
 kitchenSheet.put("/:code/kitchen-stock/recipes", async (c) => {
-  type In = Partial<Owner> & { lines?: { stockItemId?: unknown; quantity?: unknown }[] };
+  /* parcelOnly (327): taken only when the bill is a parcel or a delivery - a box, a lid. */
+  type In = Partial<Owner> & { lines?: { stockItemId?: unknown; quantity?: unknown; parcelOnly?: unknown }[] };
   const input = await c.req.json<In>().catch(() => ({}) as In);
   const id = (v: unknown) => (typeof v === "string" && v ? v : null);
   const owner: Owner = { itemId: id(input.itemId), variationId: id(input.variationId),
@@ -278,6 +280,9 @@ kitchenSheet.put("/:code/kitchen-stock/recipes", async (c) => {
     /* Kept to the thousandth (numeric(12,3)): 0.0004 would be stored as none. */
     if (typeof q !== "number" || !Number.isFinite(q) || Math.round(q * 1000) < 1 || q > 100000) {
       return c.json(refuse("Each line: how much of the item one takes, more than none."), 409);
+    }
+    if (l.parcelOnly !== undefined && typeof l.parcelOnly !== "boolean") {
+      return c.json(refuse("Each line: for a parcel only, or always."), 409);
     }
   }
   if (new Set(lines.map((l) => l.stockItemId)).size !== lines.length) {
@@ -312,9 +317,11 @@ kitchenSheet.put("/:code/kitchen-stock/recipes", async (c) => {
       [hotelId, owner.itemId, owner.variationId, owner.addonId, owner.numberedAddonId]);
     for (const l of lines) {
       await client.query(
-        `insert into recipe_lines (hotel_id, item_id, variation_id, addon_id, numbered_addon_id, stock_item_id, quantity, set_by)
-         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [hotelId, owner.itemId, owner.variationId, owner.addonId, owner.numberedAddonId, l.stockItemId, l.quantity, session.staffId]);
+        `insert into recipe_lines (hotel_id, item_id, variation_id, addon_id, numbered_addon_id, stock_item_id, quantity, set_by,
+                                   parcel_only)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [hotelId, owner.itemId, owner.variationId, owner.addonId, owner.numberedAddonId, l.stockItemId, l.quantity, session.staffId,
+         l.parcelOnly === true]);
     }
     return { ok: true as const, saved: lines.length };
   });
