@@ -52,13 +52,21 @@ create table if not exists advance_receipts (
   hotel_id       uuid not null references hotels(id) on delete cascade,
   fin_year       text not null,
   number         text not null,
-  reservation_id uuid not null references reservations(id),
-  -- The payment's first line (of several ways, the lowest).
-  posting_id     bigint not null unique references folio_postings(id),
+  reservation_id uuid not null references reservations(id) on delete cascade,
+  -- The payment's first line (of several ways, the lowest). The ledger is
+  -- never deleted (append-only); the cascade is for a hotel's own removal.
+  posting_id     bigint not null unique references folio_postings(id) on delete cascade,
   issued_at      timestamptz not null default now(),
   issued_by      uuid references staff(id),
   unique (hotel_id, number)
 );
+-- A database built before the cascades were written gets them (re-runnable).
+alter table advance_receipts drop constraint if exists advance_receipts_posting_id_fkey;
+alter table advance_receipts add constraint advance_receipts_posting_id_fkey
+  foreign key (posting_id) references folio_postings(id) on delete cascade;
+alter table advance_receipts drop constraint if exists advance_receipts_reservation_id_fkey;
+alter table advance_receipts add constraint advance_receipts_reservation_id_fkey
+  foreign key (reservation_id) references reservations(id) on delete cascade;
 comment on table advance_receipts is
   'R42 FIN-1: a numbered receipt for money taken on a booking or a stay before check-out. Written once.';
 
@@ -162,18 +170,24 @@ comment on column hotels.discount_reasons is
 create table if not exists bill_discounts (
   id             uuid primary key default gen_random_uuid(),
   hotel_id       uuid not null references hotels(id) on delete cascade,
-  reservation_id uuid not null references reservations(id),
+  reservation_id uuid not null references reservations(id) on delete cascade,
   percent        numeric(5,2) not null check (percent > 0 and percent <= 100),
   reason         text not null check (length(btrim(reason)) between 1 and 100),
   note           text check (note is null or length(note) <= 300),
   status         text not null check (status in ('given', 'pending', 'approved', 'rejected')),
   requested_by   uuid not null references staff(id),
   requested_at   timestamptz not null default now(),
-  approval_id    uuid references approvals(id),
+  approval_id    uuid references approvals(id) on delete cascade,
   decided_by     uuid references staff(id),
   decided_at     timestamptz,
   decision_note  text
 );
+alter table bill_discounts drop constraint if exists bill_discounts_reservation_id_fkey;
+alter table bill_discounts add constraint bill_discounts_reservation_id_fkey
+  foreign key (reservation_id) references reservations(id) on delete cascade;
+alter table bill_discounts drop constraint if exists bill_discounts_approval_id_fkey;
+alter table bill_discounts add constraint bill_discounts_approval_id_fkey
+  foreign key (approval_id) references approvals(id) on delete cascade;
 create index if not exists bill_discounts_stay_idx on bill_discounts (reservation_id);
 -- One waiting with the GM per stay.
 create unique index if not exists bill_discounts_one_pending
