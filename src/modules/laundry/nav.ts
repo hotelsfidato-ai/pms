@@ -52,6 +52,6 @@ nav.push(
     label: "Laundry bills", to: "/h/:code/laundry/outside/bills", icon: Receipt, resource: "laundry",
     canSee: linen, keywords: ["laundry bill", "vendor bill", "linen bill"] },
   { section: "laundry", order: 60,
-    label: "Linen pending and report", to: "/h/:code/laundry/outside/pending", icon: ListChecks, resource: "laundry",
+    label: "Linen pending", to: "/h/:code/laundry/outside/pending", icon: ListChecks, resource: "laundry",
     canSee: linen, keywords: ["pending linen", "laundry report", "still at the laundry"] },
 );

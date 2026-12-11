@@ -85,7 +85,7 @@ function BillCard({ bill }: { bill: Bill }) {
           </tr>
           <tr className="text-grey-600">
             <td className="py-1" colSpan={5}>The agreed rates on what came back make</td>
-            <td className="py-1 text-right tabular">{rupees(bill.expectedPaise)}</td>
+            <td className="py-1 text-right tabular">{bill.expectedPaise === null ? "not known" : rupees(bill.expectedPaise)}</td>
           </tr>
         </tfoot>
       </table>
@@ -131,7 +131,7 @@ function BillDialog({ code, onClose }: { code: string; onClose: () => void }) {
         back.set(l.itemId, {
           itemId: l.itemId, name: l.itemName,
           qty: String(Number(have?.qty ?? 0) + l.quantity),
-          rate: rate === undefined ? "" : String(rate / 100),
+          rate: rate === undefined ? "" : (rate / 100).toFixed(2),
         });
       }
     }
@@ -202,7 +202,7 @@ function BillDialog({ code, onClose }: { code: string; onClose: () => void }) {
                   const it = laundriesQ.data?.items.find((x) => x.id === e.target.value);
                   if (!it || rows.some((r) => r.itemId === it.id)) return;
                   const rate = unbilledQ.data?.rates.find((x) => x.itemId === it.id)?.ratePaise;
-                  setRows([...rows, { itemId: it.id, name: it.name, qty: "", rate: rate === undefined ? "" : String(rate / 100) }]);
+                  setRows([...rows, { itemId: it.id, name: it.name, qty: "", rate: rate === undefined ? "" : (rate / 100).toFixed(2) }]);
                 }}>
                   <option value="">Add an item</option>
                   {(laundriesQ.data?.items ?? []).filter((x) => !rows.some((r) => r.itemId === x.id))

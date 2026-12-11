@@ -110,7 +110,7 @@ export default function OutsidePendingPage() {
                   <tr key={`${r.laundry}${r.itemName}`}>
                     <td className="px-3 py-2">{r.laundry}</td><td className="px-3 py-2">{r.itemName}</td>
                     <td className="px-3 py-2 text-right tabular">{r.sent}</td><td className="px-3 py-2 text-right tabular">{r.back}</td>
-                    <td className="px-3 py-2 text-right tabular">{r.billedQty}</td><td className="px-3 py-2 text-right tabular">{rupees(r.billedPaise)}</td>
+                    <td className="px-3 py-2 text-right tabular">{r.billedQty}</td><td className="px-3 py-2 text-right tabular">{r.billedQty === 0 ? "-" : rupees(r.billedPaise)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -120,7 +120,7 @@ export default function OutsidePendingPage() {
                   <td className="px-3 py-2 text-right tabular">{rq.data.totals.sent}</td>
                   <td className="px-3 py-2 text-right tabular">{rq.data.totals.back}</td>
                   <td className="px-3 py-2 text-right tabular">{rq.data.totals.billedQty}</td>
-                  <td className="px-3 py-2 text-right tabular">{rupees(rq.data.totals.billedPaise)}</td>
+                  <td className="px-3 py-2 text-right tabular">{rq.data.totals.billedQty === 0 ? "-" : rupees(rq.data.totals.billedPaise)}</td>
                 </tr>
               </tfoot>
             </table>

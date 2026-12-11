@@ -246,7 +246,7 @@ describe("each person's menu", () => {
     /* Module by module since 9 December: the Front office, Housekeeping, Stores. */
     expect(menu("housekeeping")).toEqual(
       ["Notifications", "Rooms", "Guest requests", "Lost property", "Housekeeping", "Work orders", "Dockets",
-       "Store", "Equipment", "Purchasing"]);
+       "Sent to laundry", "Store", "Equipment", "Purchasing"]);
     expect(menu("stores")).toEqual(["Notifications", "Store", "Inventory", "Equipment", "Purchasing"]);
     for (const role of ["housekeeping", "stores", "chef", "kitchen_manager", "pos"] as Role[]) {
       expect(menu(role)).not.toContain("Dashboard");
@@ -528,8 +528,9 @@ describe("the modules", () => {
   it("lists each module's setup in the module, and keeps Settings to the hotel itself", () => {
     expect(items("owner", "housekeeping")).toEqual({
       "Housekeeping": ["Housekeeping", "Work orders", "Checklists", "Minibar", "Wake-up calls"],
-      /* The price list stays beside the Dockets, under laundry's own switch. */
-      "Laundry": ["Dockets", "Price list"],
+      /* The price list stays beside the Dockets, under laundry's own switch; linen to an outside
+         laundry (release 44) is housekeeping's and its managers', and only Sent to laundry is in a working menu. */
+      "Laundry": ["Dockets", "Price list", "Sent to laundry", "Outside laundries", "Laundry bills", "Linen pending"],
       "Reports": ["All reports", "Equipment report"],
       "Setup": ["Ready reasons"],
     });
