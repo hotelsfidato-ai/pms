@@ -31,7 +31,9 @@ Work that touches the core or several services still goes in the root
 
 **For the CA:** (1) a split bill part-paid to a room is in neither the register's restaurant rows nor excluded from the room's invoice by this report: it follows GSTR-1's existing rule (whole-bill payment method); whether its room part is invoiced twice is a POS/finance question. (2) Whether restaurant bills need a GSTR-1 Table 13 series apart from the hotel's invoices (already counted there) and e-invoicing over ₹5 crore remain the CA's (r44 "Not built").
 
-**Proved:** see Commits.
+- Kitchen, for a line stamped with no KOT kind (bills from before 211, and the demo's), is the kind its dish prints on now (`app.pos_kot_kind_for`, POS's own function).
+
+**Proved:** `npx tsc -b --force` exit 0. Web: `vitest run src/modules/reports` 15 files, 80 tests, exit 0 (new `itemSalesFilters.test.tsx`; `gstSalesType.test.tsx` gains the restaurant rows). API: `ncAndItemSales.test.ts` (14, 6 new: register rows, NC left out, the tie with the Manager report; item sales discount tie, the four filters, group view, refusals on screen and file, the filtered CSV), `receivablesAndGst`, `reportFiles`, `reportColumns`: 46 passed, exit 0; the whole `test/modules/reports` folder with the file tests: 17 of 18 files passed, the 18th (`receivablesAndGst`) timed out connecting to Postgres under load; run alone, 16 of 16 passed, exit 0. On the demo (r44gst, three bills settled by card and UPI, one 10% off): the register lists DH-001 to DH-003, GST ₹180.70 = the Manager report's CGST + SGST ₹180.70; Item sales' discount ₹70 = the Manager report's Discount. Seen in the browser pane: both screens, Kitchen and Bill type picked, By group.
 
 **Left open:** time-of-day and session (Morning/Evening) filters, terminal filter (no terminal recorded per bill).
 
