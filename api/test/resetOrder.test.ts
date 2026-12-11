@@ -32,7 +32,7 @@ const SUPER =
   process.env["SUPER_DATABASE_URL"] ??
   "postgres://postgres:pw@127.0.0.1:55432/fidato";
 
-type Edge = { child: string; parent: string; cascades: boolean };
+type Edge = { child: string; parent: string; cascades: boolean; setsNull: boolean };
 let edges: Edge[] = [];
 let CLEAR: [table: string][] = [];
 let missingGuards: string[] = [];
@@ -42,7 +42,8 @@ beforeAll(async () => {
   try {
     const { rows } = await pool.query<Edge>(
       `select c.relname as child, f.relname as parent,
-              con.confdeltype in ('c', 'n') as cascades
+              con.confdeltype in ('c', 'n') as cascades,
+              con.confdeltype = 'n' as "setsNull"
          from pg_constraint con
          join pg_class c on c.oid = con.conrelid
          join pg_class f on f.oid = con.confrelid
@@ -100,6 +101,10 @@ describe("the reset deletes children before parents", () => {
 
     const wrong = edges
       .filter((e) => position.has(e.child) && position.has(e.parent))
+      /* A key that SETS NULL lets the parent go first: Postgres clears the
+         child's column, it never refuses. Its child's update guard must allow
+         that, as 331 makes stock_documents' do (an amenity issue's stay). */
+      .filter((e) => !e.setsNull)
       .filter((e) => position.get(e.parent)! < position.get(e.child)!)
       .map((e) => `${e.parent} is deleted before ${e.child}, which points at it`);
 

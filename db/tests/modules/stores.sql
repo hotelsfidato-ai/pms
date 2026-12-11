@@ -782,6 +782,13 @@ begin
     exists (select 1 from stock_documents where hotel_id = h and number = 'PR-X-4'));
   perform test.ok('amenities and preparations', 'the owner''s reset lets the stay go before the documents',
     (select confdeltype from pg_constraint where conname = 'stock_documents_stay_fk') = 'n');
+  -- 331: an undone document still lets its stay go (the reset's set null), and nothing else.
+  update stock_documents set cancelled_at = now(), cancelled_by = who, cancel_reason = 'test'
+   where hotel_id = h and number = 'AM-X-2';
+  update stock_documents set reservation_id = null where hotel_id = h and number = 'AM-X-2';
+  perform test.ok('amenities and preparations', 'an undone amenity issue still lets its stay go (331)', true);
+  perform test.raises('amenities and preparations', 'an undone document is otherwise never changed (331)',
+    format($q$update stock_documents set number = 'AM-X-9' where hotel_id = %L and number = 'AM-X-2'$q$, h), '23514');
 
   perform test.ok('parcel-only recipe lines', 'a line is taken always unless marked',
     (select column_default from information_schema.columns

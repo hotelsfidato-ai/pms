@@ -136,14 +136,17 @@ echo "── migrations ──────────────────�
 #
 # Nothing here may open its own transaction. 008 used to and no longer does:
 # an inner `commit;` ends this one and silently unwraps everything after it.
+# Paths relative to the checkout, read from inside it: 330 absolute paths of a
+# copy under .claude/worktrees went past Windows' command-line limit
+# ("Argument list too long", release 44, 11 December 2026).
 FILES=()
-for f in "$ROOT"/db/migrations/*.sql; do FILES+=(-f "$f"); done
+for f in "$ROOT"/db/migrations/*.sql; do FILES+=(-f "db/migrations/${f##*/}"); done
 N=$(( ${#FILES[@]} / 2 ))
 # LAST, in the same transaction: every run ends with 014's ownership, so a
 # first deploy is never the mixed state a definer is refused in (db/ownership.sql).
-FILES+=(-f "$ROOT/db/ownership.sql")
+FILES+=(-f "db/ownership.sql")
 
-out=$("$PSQL" $S -d "$DB" -1 -v ON_ERROR_STOP=1 -q "${FILES[@]}" 2>&1)
+out=$(cd "$ROOT" && "$PSQL" $S -d "$DB" -1 -v ON_ERROR_STOP=1 -q "${FILES[@]}" 2>&1)
 if [ $? -ne 0 ]; then
   red "  x the migration run failed and was ROLLED BACK"
   # THE ERROR FIRST, and the notices never. This was one grep for
