@@ -438,7 +438,28 @@ export const SHOTS = [
       { n: 1, at: "text:Ready to open", side: "right" },
       { n: 2, at: "text:A waiter", side: "right" },
       { n: 3, at: "text:Save name", side: "right" },
-      { n: 4, at: "text:Sections and tables", side: "right" },
+    ],
+  },
+  /* Release 44: each section picks the price its tables ring (329). */
+  {
+    id: "A8-57", title: "Restaurant setup: each section's price list", as: "Owner",
+    path: "/pos/5EL/setup", steps: [{ waitFor: "text:Sections and tables" },
+      { eval: "[...document.querySelectorAll('h2')].find((h) => h.innerText.trim() === 'Sections and tables').scrollIntoView({ block: 'start' })" },
+      { wait: 400 }],
+    marks: [
+      { n: 1, at: "text:Menu price", nth: 1, side: "bottom" },
+      { n: 2, at: "text:Home delivery price", nth: 1, side: "bottom" },
+    ],
+  },
+  /* Release 44: every open bill under the tables, settled together. */
+  {
+    id: "A8-58", title: "Tables: Unsettled bills, settled together", as: "Owner",
+    path: "/pos/5EL/tables", steps: [{ clickIf: "text:Got it" }, { waitFor: "css:[data-unsettled]", ms: 60000 },
+      { eval: "document.querySelector('[data-unsettled]').scrollIntoView({ block: 'start' })" }, { wait: 400 }],
+    marks: [
+      { n: 1, at: "text:Tick all", side: "right" },
+      { n: 2, at: "css:[data-unsettled-total]", side: "bottom" },
+      { n: 3, at: "text:Settle by Cash", side: "bottom" },
     ],
   },
   /* An earlier day's bill, to print again (the team's feedback of 18 Oct,

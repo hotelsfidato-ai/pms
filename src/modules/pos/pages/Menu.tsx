@@ -1120,7 +1120,8 @@ function CategoryCard({ category, hotelId, servesAlcohol, homeDelivery, dishesBy
                     <span className="tabular">
                       {t.choices.map((v) => `${v.label} ${v.price === 0 ? "Free"
                         : `${i > 0 ? "+" : ""}${moneyPrecise(v.price)}`}${i === 0
-                        ? ` (MRP ${v.mrp == null ? "-" : moneyPrecise(v.mrp)})` : ""}`).join(" · ")}
+                        ? ` (MRP ${v.mrp == null ? "-" : moneyPrecise(v.mrp)}${homeDelivery
+                          ? `, delivery ${v.deliveryPrice == null ? "-" : moneyPrecise(v.deliveryPrice)}` : ""})` : ""}`).join(" · ")}
                     </span>
                   </p>
                 ))}

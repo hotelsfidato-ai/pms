@@ -428,7 +428,8 @@ function DuplicatePrints({ hotelId, from, to, onOpen }: {
         <h2 className="text-md font-semibold text-ink-900 flex-1">
           Duplicate prints, {dateShort(from)}{from === to ? "" : ` to ${dateShort(to)}`}
         </h2>
-        <Button variant="secondary" size="sm" onClick={download} disabled={!q.data?.length}>
+        <Button variant="secondary" size="sm" onClick={download} disabled={!q.data?.length}
+                aria-label="Duplicate prints as CSV">
           <Download className="size-4" />
           CSV
         </Button>

@@ -438,7 +438,7 @@ function ReprintReasons({ hotelId, setup, run }: { hotelId: string; setup: TillS
       <Card>
         <CardBody>
           <form className="space-y-3 max-w-md" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-            <Field label="One reason per line" hint="At least one, at most 20, each up to 60 letters.">
+            <Field label="Reasons for a duplicate, one per line" hint="At least one, at most 20, each up to 60 letters.">
               {(f) => <Textarea {...fieldProps(f)} rows={4} value={text}
                                 onChange={(e) => setText(e.target.value)} />}
             </Field>

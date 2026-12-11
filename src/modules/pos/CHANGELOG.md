@@ -11,6 +11,67 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · Release 44, lane POS2: settle ticked bills together, a duplicate says why, a Home delivery price (migrations 328, 329)
+
+**Asked for:** the release 44 queue's "After POS" item (`.local/r44/QUEUE.md`): tick several bills to settle or
+print together; reprint reasons from a hotel list with a Duplicate prints report; price lists per area (a second
+price for Home delivery, picked by the area or outlet; a blank price refused, never zero). HotelMate gaps 3 and 4
+(`.local/pan-old-soft-r1/screens-02-restaurant.md`) and rate cards (`01-restaurant-kot.md` item 4). The owner's 6
+December choice stands: the Peshwa price is the dish's one price; the second list is Home delivery only.
+
+**Shipped**
+- **Tables, Unsettled bills** (`components/UnsettledBills.tsx`): every open bill (tables and parcels) with its
+  number and amount, All open total, ticks and the ticked total; Settle by Cash / Card / UPI, with one optional
+  reference for card or UPI. Each bill goes through the Till's own settle route, one after another.
+- **A duplicate says why (328)**: `pos_outlets.reprint_reasons` (seeded Guest asked, Printer jam, Lost copy; the
+  same on every outlet; never empty), `pos_bill_prints.reason` (only on a duplicate). `bill-print` and
+  `bill-print/here` refuse a duplicate without a listed reason and send the list back; `useBillPrint` asks it as
+  one button per reason (the tap that prints opens the tab). The bill page (`/bill/<id>,<id>?reason=`) shows
+  several bills and asks the reason when none came. Restaurant setup, "Printing a paid bill again"
+  (`POST till/setup/reprint-reasons`).
+- **Bill history**: a tick per bill and one for the page; Print N bills (reason once, each to the bill printer, or
+  all together on the device); the **Duplicate prints** report under the bills (`GET till/reprints?from&to`, by
+  the day printed): bill, when, table, total, by, why, where; CSV.
+- **Home delivery price (329)**: `pos_menu_items.delivery_price`, `pos_item_variations.delivery_price` (first type
+  only), both above 0 or null; `pos_sections.price_list` and `pos_outlets.price_list` ('standard' default /
+  'home_delivery'). `addOneLine` takes the table's area's list, else the outlet's (a bill on no table); on Home
+  delivery it rings the delivery price and refuses a dish or choice with none in words. Menu: a Delivery chip per
+  dish and a Delivery column on the variations form, shown once any list is Home delivery
+  (`POST till/menu/items/:id/delivery-price`; the menu read says `homeDelivery`). Restaurant setup: a Menu price /
+  Home delivery price switch on each section's card and "Price lists" for a bill on no table. The order pad on
+  Tables shows the area's list (`lib/pricing.ts` `onPriceList`); a dish with none shows "no Home delivery price".
+
+**Decided under D27-396**
+- Ticked bills are settled one by one through the existing settle, not in one all-or-nothing transaction: because
+  every check of a single settle then holds per bill, and one bill refused for its own reason (a function's bill, a
+  missing UPI reference) must not keep the night's other bills open. The screen names each refused bill.
+- The reprint reasons live on every outlet row and Restaurant setup writes them all: a hotel list without a new
+  table or a `hotels` column (which test hotels copy). Seeded words are not prices, so seeding them breaks no rule.
+- A duplicate printed before 328 has no reason: a dash in the report, never a made-up one.
+- An area picks its list; the outlet's list is only for a bill on no table (not a default the areas follow), so
+  switching the outlet never silently re-prices the room.
+- The list follows the table, not the order's channel (Dine in / Delivery): lines already rung keep their price and
+  the channel can change after.
+- A Home delivery price of 0 is refused (a blank is "none"), as the MRP is; a later variation type adds its own
+  price on either list.
+- The Duplicate prints file is a CSV, not the reports' PDF/Excel: their registry (`api/src/modules/reports/listExports.ts`)
+  is the reports lane's, running now.
+
+**Proved**: `api/test/modules/pos/priceListsReprints.test.ts` (new), `kotSection.test.ts` (the duplicate refused
+bare and with an unlisted reason, nothing waiting, then printed with its reason); `src/modules/pos/batchBills.test.tsx`
+(new: batch settle with a refusal, batch print with one reason, the pad's list); `db/tests/modules/pos.sql` "pos r44".
+Seen in the browser on r44pos2: the setup sections, the Delivery chip, B2 (Bar, Home delivery) ringing Paneer Tikka
+at ₹340 with the rest "no Home delivery price", two bills settled by card from Unsettled bills, the reason dialog for
+two ticked bills, the two-bill page with BILL · DUPLICATE and its reason box, and the Duplicate prints list.
+
+**Left open**
+- The Till and the Terminal pick dishes at the menu price on screen; the server rings the area's list, so on a
+  Home delivery table their bill shows the delivery price after the dish is added. Only Tables' pad shows it before.
+- The menu import has no Home delivery column (`MENU_SPEC` is the master's file).
+- A test hotel copies dishes without their delivery prices only if its copy lists columns (not checked).
+- "Print the N bills here" on the bill page was seen, not pressed (the browser pane's print dialog); its server
+  calls are the single page's, proved in the API test.
+
 ## 2026-12-11 · Release 42, lane POS: a KOT confirmed as printed, the STOP slip, payment references, Bill history paged (migration 317, Fidato Printer 1.4.0)
 
 **Asked for:** the owner, 11 December, "start building the P1 items, go with your recommendations" - the
