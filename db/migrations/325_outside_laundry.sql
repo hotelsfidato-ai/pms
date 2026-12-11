@@ -237,9 +237,10 @@ create or replace function app.laundry_back_line_fits()
 returns trigger language plpgsql as $fn$
 declare v_sent int; v_back int; v_note uuid; v_status text; v_line_note uuid;
 begin
-  -- Serialise two receipts of the same line: lock it, then count.
-  select quantity, note_id into v_sent, v_line_note
-    from laundry_sent_lines where id = new.sent_line_id for update;
+  -- Serialise two receipts of the same line (a lock, not FOR UPDATE: the
+  -- application holds no update right on a sent line), then count.
+  perform pg_advisory_xact_lock(hashtextextended(new.sent_line_id::text, 0));
+  select quantity, note_id into v_sent, v_line_note from laundry_sent_lines where id = new.sent_line_id;
   select sent_note_id into v_note from laundry_back_notes where id = new.back_note_id;
   if v_note is distinct from v_line_note then
     raise exception 'That linen is not on the note this receipt is against.'
