@@ -328,8 +328,11 @@ the same act with the same refusals. `POST /:code/bookings` now reads a
 request body and calls it. Anything that changes what a booking IS belongs in
 that file, not in either caller.
 
-Still to come: each night at its own price (D17-82, migration and the night
-audit's reading of it), and `amendChannelBooking` for a change SU sends.
+Each night at its own price (D17-82) is built (migration 313, 11 December):
+`reservation_nights` keeps a calendar-priced booking's nights, the audit reads
+`app.night_rate`. The channel door does not write them yet (a machine's
+booking still sends one rate). Still to come: `amendChannelBooking` for a
+change SU sends.
 
 ## One page, three buttons (29 September, D27-158, D27-163)
 
@@ -472,9 +475,9 @@ already knows").
   111 (the commission a site sends, and cancelling), and
   `api/test/modules/reservations/channelDoor.test.ts`.
 - **18 September, channel manager:** a reservation that keeps each night's own
-  price (their request 7, the owner's D17-82). **Open** - it needs the night
-  audit to post from those rows where they exist, so it lands with that
-  change, not before.
+  price (their request 7, the owner's D17-82). **Built 11 December (313)**:
+  `reservation_nights(reservation_id, for_date, price_before_tax)`, the audit
+  posting from it. Open: `createChannelBooking` writing SU's nights into it.
 
 - **27 September, reservations to the MASTER (core):** the `Stay` type's
   status union (`src/data/repositories/types.ts`) has no `tentative`, which

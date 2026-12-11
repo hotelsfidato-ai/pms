@@ -427,7 +427,7 @@ export function QuickBooking({ hotelId, start, onClose }: {
             <p className="-mt-2 text-sm text-grey-600 tabular" data-quick-price>
               {quote?.unpriced ? <span className="text-warning-dark font-medium">No price for {quote.unpriced}</span>
                 : quote?.nightly == null ? (tariffs[0]?.isLoading ? "Pricing…" : "-")
-                  : <>{moneyPrecise(quote.nightly)} a night + {quote.taxPerNight === null ? "-" : moneyPrecise(quote.taxPerNight)} tax
+                  : <>{moneyPrecise(quote.nightly)} {quote.differs ? "the first night" : "a night"} + {quote.taxPerNight === null ? "-" : moneyPrecise(quote.taxPerNight)} tax
                     {quote.taxRate != null && ` (${quote.taxRate}%)`}
                     {quote.contract && <span data-contract-line> · Contract: {quote.contract}</span>}</>}
             </p>

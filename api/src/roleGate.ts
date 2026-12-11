@@ -993,6 +993,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/stays/:id/keys`]: STAYS,
   /* D27-315: what the Check out step shows a guest leaving early. */
   [`GET ${H}/stays/:id/leaving-early`]: STAYS,
+  [`GET ${H}/stays/:id/nights`]: STAYS,
   /* D27-187: View voucher, for the people who may send it. */
   [`GET ${H}/stays/:id/voucher.pdf`]: grant("reservation", "create", "Viewing a booking's voucher"),
   /* D27-348: Settings › Documents' sample voucher - a made-up booking. */

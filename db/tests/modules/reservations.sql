@@ -101,7 +101,6 @@ begin
   delete from hotels where id = h;
   alter table hotels enable trigger hotels_no_delete;
   alter table guests disable trigger guests_no_delete;
-  delete from guests where id = g;
   alter table guests enable trigger guests_no_delete;
 
   select count(*) into n from hotels where code = 'RSX';
@@ -197,7 +196,6 @@ begin
   delete from hotels where id = h;
   alter table hotels enable trigger hotels_no_delete;
   alter table guests disable trigger guests_no_delete;
-  delete from guests where id = g;
   alter table guests enable trigger guests_no_delete;
 
   select count(*) into n from hotels where code = 'NBX';
@@ -263,4 +261,64 @@ begin
   alter table hotels enable trigger hotels_no_delete;
   select count(*) into n from waitlist where hotel_id = h;
   perform test.ok('waitlist', 'the fixture does not outlive the test', n = 0, n || ' left behind');
+end $$;
+
+-- =============================================================================
+-- EACH NIGHT AT ITS OWN PRICE (313, the owner's D17-82; release 42, lane STAY)
+-- =============================================================================
+--   * a night with a kept price is charged it; a night with none, agreed_rate
+--   * a kept price is never null and never below zero
+--   * one rate set by hand (Change rate, a move with a rate) replaces them all
+--   * the table is a test hotel's trading data and in the full reset
+-- =============================================================================
+do $$
+declare
+  h uuid; t uuid; g uuid; r uuid; failed boolean; n int;
+begin
+  h := app.provision_property_unchecked('ENT', 'Each Night Test', 'Nowhere');
+  select id into t from room_types where hotel_id = h order by sort_order limit 1;
+  insert into guests (full_name) values ('ENT guest') returning id into g;
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out,
+                            agreed_rate, status, meal_plan)
+  values (h, 'ENT-1', g, t, date '2030-04-03', date '2030-04-06', 2000, 'confirmed', 'EP')
+  returning id into r;
+  insert into reservation_nights (hotel_id, reservation_id, for_date, price_before_tax)
+  values (h, r, date '2030-04-03', 2000), (h, r, date '2030-04-04', 3000);
+
+  perform test.ok('reservations', 'a night is charged its kept price',
+    app.night_rate(r, date '2030-04-04') = 3000);
+  perform test.ok('reservations', 'a night with none is charged the agreed rate',
+    app.night_rate(r, date '2030-04-05') = 2000);
+
+  failed := false;
+  begin
+    insert into reservation_nights (hotel_id, reservation_id, for_date, price_before_tax)
+    values (h, r, date '2030-04-05', null);
+  exception when not_null_violation then failed := true;
+  end;
+  perform test.ok('reservations', 'a kept price is never a default (null refused)', failed);
+
+  failed := false;
+  begin
+    insert into reservation_nights (hotel_id, reservation_id, for_date, price_before_tax)
+    values (h, r, date '2030-04-05', -1);
+  exception when check_violation then failed := true;
+  end;
+  perform test.ok('reservations', 'a kept price is never below zero', failed);
+
+  update reservations set agreed_rate = 2500 where id = r;
+  select count(*) into n from reservation_nights where reservation_id = r;
+  perform test.ok('reservations', 'one rate set by hand replaces the kept nights',
+    n = 0 and app.night_rate(r, date '2030-04-04') = 2500, n || ' kept');
+
+  perform test.ok('reservations', 'reservation_nights is a test hotel''s trading data',
+    exists (select 1 from app.test_hotel_classes() c where c.table_name = 'reservation_nights' and c.class = 'trading'));
+  perform test.ok('reservations', 'reservation_nights is in the full reset',
+    position('"reservation_nights"' in pg_get_functiondef('owner_reset.steps(boolean)'::regprocedure)) > 0);
+
+  alter table hotels disable trigger hotels_no_delete;
+  delete from hotels where id = h;
+  alter table hotels enable trigger hotels_no_delete;
+  select count(*) into n from reservation_nights where hotel_id = h;
+  perform test.ok('reservations', 'the fixture does not outlive the test', n = 0, n || ' left behind');
 end $$;

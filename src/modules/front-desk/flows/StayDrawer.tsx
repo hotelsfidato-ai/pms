@@ -10,6 +10,7 @@ import {
   Tabs, TabsList, TabsTrigger, TabsContent, type Tone,
 } from "@/components/ui";
 import { getFolio, useStayDue } from "@/modules/finance";
+import { getStayNights } from "@/modules/front-desk/data/operations";
 import { queryKeys, type Stay } from "@/data/repositories";
 import { setGuestVip, EditGuestFlow, StayCompanions, GuestPreferences, PreferenceMark } from "@/modules/guests";
 import { CheckInFlow } from "@/modules/front-desk/flows/CheckInFlow";
@@ -330,9 +331,9 @@ function StayFacts({ stay: s }: { stay: Stay }) {
 
       <FactGroup title="Rate">
         <Fact label="Rate plan">{s.ratePlan}</Fact>
-        <Fact label="Per night" tabular>
-          {s.isComplimentary ? "Complimentary" : s.offeredTariff === null ? "-" : money(s.offeredTariff)}
-        </Fact>
+        {s.isComplimentary || s.offeredTariff === null
+          ? <Fact label="Per night" tabular>{s.isComplimentary ? "Complimentary" : "-"}</Fact>
+          : <NightPrices stay={s} />}
         <Fact label="Rack rate" tabular>
           {/* A dash when the room type has no rate set — never ₹0.
               Defect 246: the API flattened NULL into 0 and this row
@@ -383,6 +384,39 @@ function StayFacts({ stay: s }: { stay: Stay }) {
   );
 }
 
+/* EACH NIGHT AT ITS OWN PRICE (D17-82, 313): "Per night" while every night
+   is the same, else "Each night", each with its price before GST, a night
+   charged already marked so. The arrival night's price until the list comes. */
+function NightPrices({ stay: s }: { stay: Stay }) {
+  const nights = useQuery({
+    queryKey: ["stay-nights", s.hotelId, s.id, s.arrival, s.departure, s.adults, s.children],
+    queryFn: () => getStayNights(s.hotelId, s.id),
+    enabled: !s.isDayUse,
+  });
+  const list = nights.data ?? [];
+  if (new Set(list.map((n) => n.rate)).size <= 1) {
+    return <Fact label="Per night" tabular>{money(list[0]?.rate ?? s.offeredTariff ?? 0)}</Fact>;
+  }
+  return (
+    <Fact label="Each night" tabular wide>
+      <ul className="space-y-0.5" data-night-prices>
+        {list.map((n) => (
+          <li key={n.night} className="flex gap-4">
+            <span className="w-24 text-grey-600">{nightLabel(n.night)}</span>
+            <span className="w-20 text-right">{n.rate === null ? "-" : money(n.rate)}</span>
+            {n.charged && <span className="text-grey-500">charged</span>}
+          </li>
+        ))}
+      </ul>
+    </Fact>
+  );
+}
+
+/* "Sat 12 Dec": the weekday is why a night costs more. */
+const nightLabel = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
+    .replace(",", "");
+
 function FactGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
@@ -397,11 +431,13 @@ function FactGroup({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
-function Fact({ label, children, tabular }: {
+function Fact({ label, children, tabular, wide }: {
   label: string; children: ReactNode; tabular?: boolean;
+  /** Two columns: a list, such as each night's price. */
+  wide?: boolean;
 }) {
   return (
-    <div className="min-w-0">
+    <div className={cn("min-w-0", wide && "col-span-2")}>
       <dt className="text-sm text-grey-600">{label}</dt>
       {/* Regular weight (VIS-10): only the balance at the foot is bold. */}
       <dd className={cn(

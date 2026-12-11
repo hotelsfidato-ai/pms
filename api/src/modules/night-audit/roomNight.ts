@@ -98,16 +98,19 @@ export async function roomNightsDue(
                to its own. */
             app.folio_for_room_charge(r.id)::text as folio_id,
             coalesce(a.number, '-') as room,
-            r.agreed_rate::text as rate,
+            /* THE NIGHT'S OWN KEPT PRICE (D17-82, 313), else the stay's one
+               agreed rate - a booking from before 313, or a typed rate. */
+            n.rate::text as rate,
             r.is_complimentary as comp,
             (r.route_room_to_group and r.group_id is not null) as routed,
             r.is_day_use as day_use,
             /* Read-only, for a caller that shows the charge before it is
                posted: null where the property has no GST rule for rooms. */
-            app.gst_rate_or_null($1, 'room', r.agreed_rate)::text as gst,
-            round(r.agreed_rate * app.gst_rate_or_null($1, 'room', r.agreed_rate)
+            app.gst_rate_or_null($1, 'room', n.rate)::text as gst,
+            round(n.rate * app.gst_rate_or_null($1, 'room', n.rate)
                   / 100.0, 2)::text as tax
        from reservations r
+       cross join lateral (select app.night_rate(r.id, $2::date) as rate) n
        /* THE ROOM THIS STAY IS IN **TONIGHT**, and exactly one of them.
 
           ⚠ THIS WAS A PLAIN LEFT JOIN ON "released_at is null", WITH NO
@@ -251,4 +254,138 @@ export async function postRoomNight(
      amount, source],
   );
   return amount;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   EACH NIGHT ITS OWN PRICE, AS A STAY CHANGES (D17-82, migration 313;
+   release 42, lane STAY)
+
+   A night no room line pays for yet is priced again when its stay is
+   changed - never a night already charged: that is history, and the
+   ledger is append-only.
+   - A GUEST ADDED OR TAKEN OFF (an adult or a child): each remaining night
+     gains or loses what the calendar adds for that party on that night -
+     the extra adult or child, or the second guest on a one-guest price -
+     on top of the night's own kept price, so a discount on the room stays.
+     The desk may do it; no GM is needed.
+   - NEW NIGHTS (dates changed): a stay priced night by night takes each new
+     night's calendar price (its contract's, under one), with the booking's
+     discount; a stay on one rate (a typed rate, a booking from before 313)
+     keeps that one rate for them, as it always did.
+   - A night with no price for the party on the calendar refuses the change,
+     naming the night. Never a default.
+   ══════════════════════════════════════════════════════════════════ */
+
+/** The party and dates before the change. */
+export interface StayBefore { checkIn: string; checkOut: string; adults: number; children: number }
+export interface StayAfter { checkIn: string; checkOut: string; adults: number; children: number }
+
+const longDate = (d: string) => new Date(`${d}T00:00:00Z`)
+  .toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** The prices the changed stay's uncharged nights take: read only, asked
+    before anything is written. Null when nothing is repriced (a gift, a day
+    use, a stay with no rate yet, or a change that touches no price). */
+export async function planNightPrices(
+  client: Client, hotelId: string, stayId: string, was: StayBefore, now: StayAfter,
+): Promise<{ ok: true; nights: { night: string; rate: number }[] | null } | { ok: false; reason: string }> {
+  const { rows } = await client.query<{
+    night: string; was: boolean; kept: string; by_night: boolean;
+    new_total: string | null; new_unpriced: string | null;
+    old_total: string | null; old_unpriced: string | null;
+    pct: string | null; off: string | null;
+  }>(
+    `select to_char(d, 'YYYY-MM-DD') as night,
+            (d >= $3::date and d < $4::date) as was,
+            app.night_rate(r.id, d::date)::text as kept,
+            exists (select 1 from reservation_nights n where n.reservation_id = r.id) as by_night,
+            nw.total::text as new_total, nw.unpriced as new_unpriced,
+            od.total::text as old_total, od.unpriced as old_unpriced,
+            r.discount_percent::text as pct, r.discount_amount::text as off
+       from reservations r
+      cross join generate_series($5::date, $6::date - 1, interval '1 day') d
+      cross join lateral (
+        select c.total, c.unpriced from app.contract_price(r.contract_id, r.room_type_id, coalesce(r.meal_plan, 'EP'), d::date, $7, $8) c
+         where r.contract_id is not null
+        union all
+        select t.total, t.unpriced from app.tariff_for(r.room_type_id, coalesce(r.meal_plan, 'EP'), d::date, $7, $8) t
+         where r.contract_id is null) nw
+      cross join lateral (
+        select c.total, c.unpriced from app.contract_price(r.contract_id, r.room_type_id, coalesce(r.meal_plan, 'EP'), d::date, $9, $10) c
+         where r.contract_id is not null
+        union all
+        select t.total, t.unpriced from app.tariff_for(r.room_type_id, coalesce(r.meal_plan, 'EP'), d::date, $9, $10) t
+         where r.contract_id is null) od
+      where r.hotel_id = $1 and r.id = $2
+        and not r.is_complimentary and not r.is_day_use and r.agreed_rate is not null
+        and not ${CHARGED("d::date")}
+      order by d`,
+    [hotelId, stayId, was.checkIn, was.checkOut, now.checkIn, now.checkOut,
+     now.adults, now.children, was.adults, was.children],
+  );
+  const partyChanged = was.adults !== now.adults || was.children !== now.children;
+  const out: { night: string; rate: number }[] = [];
+  let changed = false;
+  for (const n of rows) {
+    let rate = Number(n.kept);
+    if (!n.was && n.by_night) {
+      /* A new night of a stay priced night by night: the calendar's. */
+      if (n.new_total === null) {
+        return { ok: false, reason: `No price for ${n.new_unpriced ?? "this party"} on ${longDate(n.night)}. `
+          + "Set it on Rates first." };
+      }
+      rate = Number(n.new_total);
+      if (n.off !== null && rate > 0) rate = Math.round((rate - Number(n.off)) * 100) / 100;
+      else if (n.pct !== null && rate > 0) rate = Math.round(rate * (100 - Number(n.pct))) / 100;
+      if (rate < 0) return { ok: false, reason: `The booking's discount would leave nothing of ${longDate(n.night)}.` };
+      changed = true;
+    } else if (partyChanged) {
+      /* What the calendar adds or takes off for the party, on this night. */
+      if (n.new_total === null || n.old_total === null) {
+        const what = n.new_total === null ? n.new_unpriced : n.old_unpriced;
+        return { ok: false, reason: `No price for ${what ?? "this party"} on ${longDate(n.night)}. `
+          + "Set it on Rates first, or ask the GM to change the rate." };
+      }
+      rate = Math.round((rate + Number(n.new_total) - Number(n.old_total)) * 100) / 100;
+      if (rate < 0) return { ok: false, reason: `${longDate(n.night)} would cost less than nothing.` };
+      changed = true;
+    }
+    out.push({ night: n.night, rate });
+  }
+  return { ok: true, nights: changed ? out : null };
+}
+
+/** Keep the planned prices (after the stay changed) and drop any kept night
+    now outside the stay. */
+export async function keepNightPrices(
+  client: Client, hotelId: string, stayId: string, nights: { night: string; rate: number }[] | null,
+): Promise<void> {
+  if (nights) {
+    await client.query(
+      `insert into reservation_nights (hotel_id, reservation_id, for_date, price_before_tax)
+       select $1, $2, n.night, n.rate from jsonb_to_recordset($3::jsonb) as n(night date, rate numeric)
+       on conflict (reservation_id, for_date) do update set price_before_tax = excluded.price_before_tax
+        where reservation_nights.price_before_tax is distinct from excluded.price_before_tax`,
+      [hotelId, stayId, JSON.stringify(nights)]);
+  }
+  await client.query(
+    `delete from reservation_nights n using reservations r
+      where n.reservation_id = r.id and r.id = $1
+        and (n.for_date < r.check_in or n.for_date >= r.check_out)`,
+    [stayId]);
+}
+
+/** The stay's nights, each with its price and whether a room line pays for
+    it yet: the booking's and the bill's night-by-night view (D17-82). */
+export async function stayNights(client: Client, hotelId: string, stayId: string) {
+  const { rows } = await client.query<{ night: string; rate: string | null; charged: boolean }>(
+    `select to_char(d, 'YYYY-MM-DD') as night,
+            app.night_rate(r.id, d::date)::text as rate,
+            ${CHARGED("d::date")} as charged
+       from reservations r
+      cross join generate_series(r.check_in, r.check_out - 1, interval '1 day') d
+      where r.hotel_id = $1 and r.id = $2 and not r.is_complimentary
+      order by d`,
+    [hotelId, stayId]);
+  return rows.map((n) => ({ night: n.night, rate: n.rate === null ? null : Number(n.rate), charged: n.charged }));
 }

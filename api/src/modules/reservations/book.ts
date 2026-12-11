@@ -657,8 +657,11 @@ export async function makeBooking(
        the second room type must find nothing of the first on file. */
     const planned: {
       line: BookingLineInput; typeName: string; adults: number; children: number;
-      /** Null only for a line brought in with no rate (rateNotKnown). */
+      /** Null only for a line brought in with no rate (rateNotKnown). The
+          arrival night's price: agreed_rate. */
       rate: number | null;
+      /** Each night's price, kept night by night (313); null for one rate. */
+      nights: { night: string; rate: number }[] | null;
     }[] = [];
 
     for (const line of lines) {
@@ -703,89 +706,106 @@ export async function makeBooking(
         return refuse(`${rt[0].name} on ${line.mealPlan ?? "EP"} is not sold through this source.`);
       }
 
-      /* The FIRST night's tariff, and the clerk sees the whole breakdown
-         before submitting. agreed_rate is one number the audit posts every
-         night — that is what "snapshotted at booking" means — so a stay
-         crossing a season is charged what was agreed, not what the calendar
-         says on night four. */
+      /* EACH NIGHT AT ITS OWN PRICE (the owner's D17-82, migration 313). A
+         line priced from the Rates calendar (or the company's contract) keeps
+         every night's price as it is today, night by night; the audit charges
+         each night its own. A typed rate, a day use and a gift are one figure
+         for every night, as they always were. agreed_rate keeps the ARRIVAL
+         night's price - what every reader of "a night" means by it. */
       /* A COMPLIMENTARY ROOM IS ₹0 AND NEEDS NO PRICE: the night audit posts
          nothing for it (020), and an unpriced calendar does not stop a gift. */
-      let rate = line.complimentary === true ? 0 : line.agreedRate ?? null;
+      const typedRate = line.complimentary === true ? 0 : line.agreedRate ?? null;
       /* A DAY USE'S PRICE IS TYPED, EVERY TIME (the owner's D27-229): there is
          no day rate to look up and the night's tariff is not one - never
          filled in, never a zero. Any role that may book may type it. */
-      if (dayUse && line.complimentary !== true && !(rate !== null && rate > 0)) {
+      if (dayUse && line.complimentary !== true && !(typedRate !== null && typedRate > 0)) {
         return refuse("Type the day-use price.");
       }
       /* BROUGHT IN WITH NO RATE (old system import, D27-383 item 7): none is
          looked up and none invented - the booking keeps a dash until the desk
          sets it. Every other rule above and below still applies. */
-      if (rate === null && line.rateNotKnown === true) {
-        planned.push({ line, typeName: rt[0].name, adults, children, rate: null });
+      if (typedRate === null && line.rateNotKnown === true) {
+        planned.push({ line, typeName: rt[0].name, adults, children, rate: null, nights: null });
         continue;
       }
-      /* The contract's own figure priced this line (D27-233): before GST. */
-      let byContract = false;
-      if (rate === null) {
+      /* Each night's figure as found, and whether the contract gave it
+         (D27-233: before GST already). One row for a typed rate. */
+      let found: { night: string; rate: number; byContract: boolean }[];
+      if (typedRate !== null) {
+        found = [{ night: request.checkIn, rate: typedRate, byContract: false }];
+      } else {
         /* Under a contract, its price - or, where it has no figure for this
            room type and plan, the calendar's (C-4), inside the same function. */
         const { rows: t } = await client.query<{
-          total: string | null; unpriced: string | null; from_contract: boolean;
+          night: string; total: string | null; unpriced: string | null; from_contract: boolean;
         }>(
-          contract
-            ? `select total::text, unpriced, from_contract
-                 from app.contract_price($6::uuid,$1,$2,$3::date,$4,$5)`
-            : `select total::text, unpriced, false as from_contract
-                 from app.tariff_for($1,$2,$3::date,$4,$5)`,
+          `select to_char(d, 'YYYY-MM-DD') as night, t.total::text, t.unpriced, ${contract ? "t.from_contract" : "false as from_contract"}
+             from generate_series($3::date, $6::date - 1, interval '1 day') d
+            cross join lateral ${contract
+              ? "app.contract_price($7::uuid,$1,$2,d::date,$4,$5)"
+              : "app.tariff_for($1,$2,d::date,$4,$5)"} t
+            order by d`,
           [line.roomTypeId, line.mealPlan ?? "EP", request.checkIn,
-           adults, children, ...(contract ? [contract.id] : [])]);
-        if (t[0]?.total === null || t[0]?.total === undefined) {
-          /* NEVER A ZERO. A machine is told "unpriced" by name, so the channel
-             manager can say which nights need a price rather than selling the
-             room for nothing (D17-49). */
+           adults, children, request.checkOut, ...(contract ? [contract.id] : [])]);
+        const gap = t.find((n) => n.total === null);
+        if (gap || t.length === 0) {
+          /* NEVER A ZERO, AND THE NIGHT IS NAMED. A machine is told
+             "unpriced" by name, so the channel manager can say which nights
+             need a price rather than selling the room for nothing (D17-49). */
+          const on = gap ? ` on ${new Date(`${gap.night}T00:00:00Z`).toLocaleDateString("en-IN",
+            { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}` : "";
           return {
             ok: false, kind: "unpriced",
-            reason: `${rt[0].name} has no price for ${t[0]?.unpriced ?? "this party"}. `
+            reason: `${rt[0].name} has no price for ${gap?.unpriced ?? "this party"}${on}. `
               + "Set it on Rates, or enter a rate for this booking.",
           };
         }
-        rate = Number(t[0].total);
-        byContract = t[0].from_contract;
+        found = t.map((n) => ({ night: n.night, rate: Number(n.total), byContract: n.from_contract }));
       }
 
-      /* A RATE THAT INCLUDES GST (D27-187, D27-195) is split here, before it is
-         kept: agreed_rate is the rate before GST the audit posts, and its GST
-         by the slab adds back to the figure (finance's one split). The typed
-         rate, or with none typed the list price the tariff gave (D27-199) -
-         never a contract's rate, which is before GST already (D27-233). */
-      if (rate > 0 && line.rateIncludesGst === true && !byContract) {
-        const split = await roomRateBeforeGst(client, hotelId, rate);
-        if (!split.ok) return refuse(split.reason);
-        rate = split.pre;
-      }
-
-      /* THE DISCOUNT LOWERS THE ONE FIGURE THE BOOKING KEEPS, rounded to the
-         paisa by Postgres, so the audit, the tax slab and finance's bill
-         (app.stay_bill) all follow from it with no second sum (D27-36). */
-      if (terms.discount?.amount != null && rate > 0) {
-        /* ₹ OFF EACH NIGHT (191, D27-259 Q4): free-hand up to the cap's share
-           of the night with a reason; more only by a named promotion. */
-        const off = terms.discount.amount;
-        if (terms.discount.cap !== undefined && off > rate * terms.discount.cap / 100) {
-          return refuse(
-            `₹${off} off is more than ${terms.discount.cap}% of the night's ₹${rate}. `
-            + "More is given only through a named promotion.");
+      /* The same three steps for every night, so a night is never priced by
+         a second rule. */
+      const priced: { night: string; rate: number }[] = [];
+      for (const f of found) {
+        let rate = f.rate;
+        /* A RATE THAT INCLUDES GST (D27-187, D27-195) is split here, before it
+           is kept: the price is before GST, and its GST by the slab adds back
+           to the figure (finance's one split). The typed rate, or with none
+           typed the list price the tariff gave (D27-199) - never a contract's
+           rate, which is before GST already (D27-233). */
+        if (rate > 0 && line.rateIncludesGst === true && !f.byContract) {
+          const split = await roomRateBeforeGst(client, hotelId, rate);
+          if (!split.ok) return refuse(split.reason);
+          rate = split.pre;
         }
-        if (off >= rate) return refuse(`₹${off} off would leave nothing of the night's ₹${rate}.`);
-        rate = Math.round((rate - off) * 100) / 100;
-      } else if (terms.discount && rate > 0) {
-        const { rows: after } = await client.query<{ rate: string }>(
-          "select round($1::numeric * (100 - $2::numeric) / 100, 2)::text as rate",
-          [rate, terms.discount.percent]);
-        rate = Number(after[0]!.rate);
+
+        /* THE DISCOUNT LOWERS THE FIGURE KEPT, rounded to the paisa by
+           Postgres, so the audit, the tax slab and finance's bill (app.stay_bill)
+           all follow from it with no second sum (D27-36). */
+        if (terms.discount?.amount != null && rate > 0) {
+          /* ₹ OFF EACH NIGHT (191, D27-259 Q4): free-hand up to the cap's share
+             of the night with a reason; more only by a named promotion. */
+          const off = terms.discount.amount;
+          if (terms.discount.cap !== undefined && off > rate * terms.discount.cap / 100) {
+            return refuse(
+              `₹${off} off is more than ${terms.discount.cap}% of the night's ₹${rate}. `
+              + "More is given only through a named promotion.");
+          }
+          if (off >= rate) return refuse(`₹${off} off would leave nothing of the night's ₹${rate}.`);
+          rate = Math.round((rate - off) * 100) / 100;
+        } else if (terms.discount && rate > 0) {
+          const { rows: after } = await client.query<{ rate: string }>(
+            "select round($1::numeric * (100 - $2::numeric) / 100, 2)::text as rate",
+            [rate, terms.discount.percent]);
+          rate = Number(after[0]!.rate);
+        }
+        priced.push({ night: f.night, rate });
       }
 
-      planned.push({ line, typeName: rt[0].name, adults, children, rate });
+      planned.push({
+        line, typeName: rt[0].name, adults, children, rate: priced[0]!.rate,
+        nights: typedRate === null ? priced : null,
+      });
     }
 
     /* ── THE RETURNING GUEST, the last refusal (D21-20). ────────────────
@@ -813,16 +833,18 @@ export async function makeBooking(
 
     /* ── OVER THE COMPANY'S CREDIT LIMIT (the owner's D27-275), the last
        refusal: an allowance is written when a GM allows it (MEMORY 243).
-       What the booking bills: every room's nights at its rate, with the
-       room's GST. ponytail: no GST rule set counts as none here. */
+       What the booking bills: every room's nights, each at its own price
+       (313), with the room's GST. ponytail: no GST rule set counts as none here. */
     if (terms.companyId) {
       const nights = dayUse ? 1
         : Math.round((Date.parse(request.checkOut) - Date.parse(request.checkIn)) / 86_400_000);
+      const each = planned.flatMap((p) => (p.nights ?? Array.from({ length: nights }, () => ({ rate: p.rate })))
+        .map((n) => ({ rooms: Math.max(1, p.line.rooms ?? 1), rate: n.rate })));
       const { rows: [bill] } = await client.query<{ total: string }>(
-        `select coalesce(sum(l.rooms * $2::int * (l.rate
+        `select coalesce(sum(l.rooms * (l.rate
                   + round(l.rate * coalesce(app.gst_rate_or_null($1, 'room', l.rate), 0) / 100.0, 2))), 0)::text as total
-           from jsonb_to_recordset($3::jsonb) as l(rooms int, rate numeric)`,
-        [hotelId, nights, JSON.stringify(planned.map((p) => ({ rooms: Math.max(1, p.line.rooms ?? 1), rate: p.rate })))]);
+           from jsonb_to_recordset($2::jsonb) as l(rooms int, rate numeric)`,
+        [hotelId, JSON.stringify(each)]);
       const over = await overCreditLimit(client, hotelId, terms.companyId, Number(bill!.total), {
         reason: request.overLimitReason,
         title: `booking for ${guestName}, ${request.checkIn} to ${request.checkOut}`,
@@ -871,7 +893,7 @@ export async function makeBooking(
     const reservationIds: string[] = [];
     const folioIds: string[] = [];
 
-    for (const { line, typeName, adults, children, rate } of planned) {
+    for (const { line, typeName, adults, children, rate, nights: kept } of planned) {
       for (let i = 0; i < Math.max(1, line.rooms ?? 1); i += 1) {
         /* ONE REFERENCE, FROM ONE PLACE (RES-2, 092). FH-<hotel code>-<YYMM>-
            <number>, the month on the hotel's own clock — the owner's format of
@@ -963,6 +985,15 @@ export async function makeBooking(
            typeof request.messagesOff === "boolean" ? request.messagesOff : null,
            terms.btcType],
         );
+
+        /* EACH NIGHT'S PRICE, KEPT (D17-82, 313): the audit charges these. */
+        if (kept) {
+          await client.query(
+            `insert into reservation_nights (hotel_id, reservation_id, for_date, price_before_tax)
+             select $1, $2, n.night, n.rate
+               from jsonb_to_recordset($3::jsonb) as n(night date, rate numeric)`,
+            [hotelId, booked[0]!.id, JSON.stringify(kept)]);
+        }
 
         /* A BOOKING NEEDS SOMEWHERE TO PUT MONEY, from the moment it
            exists. Nothing created a folio for a reservation made here:

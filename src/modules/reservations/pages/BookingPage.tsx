@@ -1554,15 +1554,17 @@ function LinePrice({ line, quote, pricing, nights, dayUse }: {
   if (quote.nightly === null) return <span className="text-grey-500">{pricing ? "Pricing…" : "-"}</span>;
   return (
     <span className="text-grey-600">
-      {moneyPrecise(quote.nightly)} {dayUse ? "for the day" : "a night"}
+      {moneyPrecise(quote.nightly)} {dayUse ? "for the day" : quote.differs ? "the first night" : "a night"}
       {" + "}
       {quote.taxPerNight === null ? "-" : moneyPrecise(quote.taxPerNight)} tax
       {quote.taxRate !== null && quote.taxRate !== undefined && ` (${quote.taxRate}%)`}
       {line.rate.trim() !== "" && ", agreed"}
       {dayUse ? " · day use" : nights > 0 && ` · ${nights} ${nights === 1 ? "night" : "nights"}`}
-      {quote.differs && (
-        <span className="block text-warning-dark">
-          The first night's price is kept for every night; the calendar differs later.
+      {/* EACH NIGHT AT ITS OWN PRICE (D17-82, 313): the booking keeps them. */}
+      {quote.differs && quote.perNight && (
+        <span className="block" data-night-prices>
+          Each night at its own price: {quote.perNight.map((n) =>
+            `${dateShort(n.night)} ${moneyPrecise(n.rate)}`).join(" · ")}
         </span>
       )}
       {quote.contract && line.rate.trim() === "" && (
@@ -1660,7 +1662,7 @@ function Summary({ nights, dayUse, lines, quotes, types, advance, full }: {
   full: boolean;
 }) {
   const rooms = lines.reduce((n, l) => n + l.rooms, 0);
-  const { units, priced, taxed, charges, tax, bill } = bookingBill(nights, dayUse, lines, quotes);
+  const { priced, taxed, charges, tax, bill } = bookingBill(nights, dayUse, lines, quotes);
   const due = bill === null ? null : Math.round((bill - (advance ?? 0)) * 100) / 100;
   const unpriced = quotes.filter((q) => q.unpriced).map((q) => q.unpriced);
   const noRule = priced && !taxed && quotes.some((q) => q.taxRate === null);
@@ -1682,8 +1684,9 @@ function Summary({ nights, dayUse, lines, quotes, types, advance, full }: {
                   {l.comp && ", complimentary"}
                 </span>
                 <span className="tabular shrink-0">
+                  {/* Each night at its own price (D17-82): the line's own bill. */}
                   {quotes[i]?.nightly === null || quotes[i]?.nightly === undefined
-                    ? "-" : money(quotes[i]!.nightly! * units * l.rooms)}
+                    ? "-" : money(bookingBill(nights, dayUse, [l], [quotes[i]!]).charges ?? 0)}
                 </span>
               </li>
             ))}
