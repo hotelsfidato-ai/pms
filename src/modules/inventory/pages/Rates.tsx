@@ -871,7 +871,7 @@ function BaseGrid({ hotelId, dates, nav, pricing, left, days, mayEdit, onDone, s
                     ) : (
                       <span className={cn(
                         "text-sm leading-5 tabular",
-                        older ? "text-grey-500 italic"
+                        older ? "text-grey-400"
                           : derived ? "text-grey-600" : "text-ink-900 font-semibold",
                       )}>
                         {money(cell.price)}
@@ -1046,7 +1046,7 @@ function BaseGrid({ hotelId, dates, nav, pricing, left, days, mayEdit, onDone, s
       <div className="-mt-2 flex flex-wrap gap-x-6 gap-y-2 text-xs text-grey-600">
         <span><b className="text-ink-900">4,000</b> a base</span>
         <span className="text-grey-600">4,000 from the base room type</span>
-        <span className="text-grey-500 italic">4,000 a price set before (covers 2)</span>
+        <span className="text-grey-400">4,000 a price set before (covers 2)</span>
         <span className="text-grey-500">- not priced</span>
         <span className="text-grey-500">3 left: rooms of the type still to sell that day</span>
         <span className="text-grey-500">
