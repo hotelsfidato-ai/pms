@@ -28,7 +28,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const isPaise = (n: unknown): n is number =>
   typeof n === "number" && Number.isFinite(n) && n >= 0 && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
 /* Who reads the reconciliation (Cash deposits' list) and who types into it. */
-const READERS = ["owner", "admin", "gm", "finance", "read_only"];
+export const READERS = ["owner", "admin", "gm", "finance", "read_only"];
 const TYPERS = ["owner", "admin", "gm", "finance"];
 
 async function hotelIdFor(client: Client, code: string) {

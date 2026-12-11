@@ -48,6 +48,7 @@ const SPA = ["owner", "admin", "gm", "hotel_manager", "front_desk", "housekeepin
 const MANAGERS = ["owner", "admin", "gm"];
 export const OWN_READERS: Partial<Record<ListScreenKey, readonly string[]>> = {
   "cash-deposits": [...MANAGERS, "finance", "read_only"],                 // finance/deposits.ts SEE
+  "card-reconciliation": [...MANAGERS, "finance", "read_only"],           // finance/cardMachines.ts READERS (330)
   "wake-up-calls": DESK,                                                  // guest-services/requests.ts DESK
   "lost-property": [...DESK, "housekeeping"],                             // guest-services LOST_LOGGERS
   "guest-messages": [...DESK, "finance", "read_only"],                    // guest-messaging VIEW_ROLES

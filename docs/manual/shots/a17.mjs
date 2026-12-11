@@ -862,4 +862,16 @@ export const SHOTS = [
       { n: 3, at: "text:Save", side: "top" },
     ],
   },
+  /* Release 44 FIN2 (330): the card machines (made first: HDFC counter, HDFC Bank, 1.8%;
+     ICICI restaurant with no bank and no %). */
+  {
+    id: "A17-67", title: "Card machines: the list and the switch", as: "Owner",
+    path: "/settings/money/card-machines", steps: [{ waitFor: "css:[data-card-machine-rules]", ms: 45000 }, { wait: 800 }],
+    marks: [
+      { n: 1, at: "text:The machine is compulsory for card", side: "left" },
+      { n: 2, at: "text:Add a machine", side: "top" },
+      { n: 3, at: "text:HDFC counter", side: "left" },
+      { n: 4, at: "text:commission -", side: "left" },
+    ],
+  },
 ];

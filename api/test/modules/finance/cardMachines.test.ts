@@ -132,8 +132,8 @@ describe("the machines", () => {
 
 describe("a card payment names its machine", () => {
   it("at the desk: kept on the payment; optional while the switch is off", async () => {
-    expect((await pay({ method: "Card", amount: 1000, cardMachineId: machine })).status).toBe(200);
-    expect((await pay({ method: "Card", amount: 500 })).status).toBe(200);
+    expect((await pay({ method: "Credit Card", amount: 1000, cardMachineId: machine })).status).toBe(200);
+    expect((await pay({ method: "Credit Card", amount: 500 })).status).toBe(200);
     /* A machine on cash is not kept. */
     expect((await pay({ method: "Cash", amount: 10, cardMachineId: machine })).status).toBe(200);
     const rows = await sql<{ method: string; m: string | null }>(
@@ -142,13 +142,13 @@ describe("a card payment names its machine", () => {
   });
 
   it("refuses another hotel's or a switched-off machine, and none at all once the switch is on", async () => {
-    expect(await reason(await pay({ method: "Card", amount: 1, cardMachineId: "00000000-0000-4000-8000-000000000000" })))
+    expect(await reason(await pay({ method: "Credit Card", amount: 1, cardMachineId: "00000000-0000-4000-8000-000000000000" })))
       .toContain("not one of this hotel's");
     await call("dev-owner", `/card-machines/${other}`, "PATCH", { isActive: false });
-    expect(await reason(await pay({ method: "Card", amount: 1, cardMachineId: other }))).toContain("switched off");
+    expect(await reason(await pay({ method: "Credit Card", amount: 1, cardMachineId: other }))).toContain("switched off");
     expect((await call(people["front_desk"]!, "/card-machine-rules", "PATCH", { required: true })).status).toBe(403);
     expect((await call("dev-owner", "/card-machine-rules", "PATCH", { required: true })).status).toBe(200);
-    expect(await reason(await pay({ method: "Card", amount: 1 }))).toContain("which card machine");
+    expect(await reason(await pay({ method: "Credit Card", amount: 1 }))).toContain("which card machine");
   });
 
   it("at the restaurant: on its card tender, and refused without one while the switch is on", async () => {
@@ -163,6 +163,17 @@ describe("a card payment names its machine", () => {
       "select card_machine_id::text as m, amount::text from pos_order_tenders where order_id = $1", [a]);
     expect(t).toEqual({ m: machine, amount: "1000.00" });
     await call("dev-owner", "/card-machine-rules", "PATCH", { required: false });
+  });
+
+  it("a card tender changed to cash afterwards loses its machine", async () => {
+    const b = await bill("CMX-2");
+    expect((await call("dev-owner", `/till/orders/${b}/settle`, "POST", { method: "card", cardMachineId: machine })).status).toBe(200);
+    const [t] = await sql<{ id: string }>("select id::text from pos_order_tenders where order_id = $1", [b]);
+    const res = await call("dev-owner", `/till/orders/${b}/tenders/change`, "POST",
+      { changes: [{ tenderId: t!.id, method: "cash" }], reason: "Paid in cash after all" });
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(await sql("select method, card_machine_id from pos_order_tenders where order_id = $1", [b]))
+      .toEqual([{ method: "cash", card_machine_id: null }]);
   });
 
   it("a machine that took money is not deleted", async () => {

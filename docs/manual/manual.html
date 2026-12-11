@@ -236,7 +236,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="foot">
     The screens in this book are from the test hotel, 5 Elements Akkalkot. Every guest in it is made up.<br>
     Decision numbers such as D27-249 are the owner's decisions; the list is kept in <code style="background:none;color:inherit">docs/briefs/decisions-*.md</code>.<br>
-    520 pictures. Built from the chapters in docs/manual/chapters.
+    522 pictures. Built from the chapters in docs/manual/chapters.
   </div>
 </section>
 
@@ -2861,6 +2861,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Payments</td><td>The accountant, the GM</td><td>Every receipt against a bill, newest first. Reversed receipts stay on the list.</td></tr>
       <tr><td>Cashiering</td><td>Reception, and whoever takes cash at the desk</td><td>Your own cash drawer: what you took, money in and out, the count, the hand-over (A4.10).</td></tr>
       <tr><td>Cash deposits</td><td>The owner, an administrator, the GM, the accountant, the Viewer</td><td>Each closed day's cash to deposit, what was banked, and who verified it.</td></tr>
+      <tr><td>Card reconciliation</td><td>The owner, an administrator, the GM, the accountant, the Viewer</td><td>Each day's card money per card machine against the bank's credit, less its commission (A4.10).</td></tr>
       <tr><td>Company accounts</td><td>The desk and the accountant</td><td>What each company or booking site owes and paid. <span class="ui">Record payment</span> when a company pays (A4.8).</td></tr>
       <tr><td>BTC bills</td><td>The desk and the accountant</td><td>Every bill sent to a company, what it has paid on each, the TDS it kept back and what is left. Record a company's payment bill by bill (A4.8).</td></tr>
       <tr><td>Supplier dues</td><td>The accountant, the GM, the owner, an Admin</td><td>What the hotel owes suppliers: the bills taken on credit, part payments, TDS, credit notes and each supplier's statement - the same list as Purchasing's Supplier dues tab (A9.11).</td></tr>
@@ -3186,6 +3187,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>The <span class="ui">Amount</span> is filled in with what is owed. Change it for a part payment.</li>
     <li><b>Paid in two or more ways</b> (₹500 cash and ₹500 UPI): type the first way's amount, click <span class="ui">Another way of paying</span>, and choose <span class="ui">Method 2</span>; <span class="ui">Amount 2</span> offers what is left. Under the lines: <span class="msg">“₹1,000.00 in all: Cash ₹500.00, UPI ₹500.00”</span>. Each way once, each line above 0. All the lines are taken together, or none.</li>
     <li>For UPI, a card or a bank transfer, type its <span class="ui">Reference</span> (the UPI or bank reference, the card slip's number). It is kept with the payment and printed on its receipt. Cash and Bill to company have none.</li>
+    <li>For a card, choose the <span class="ui">Card machine</span> that took it, when the hotel has its machines set up (A17.8). It is optional (<span class="ui">Not named</span>), unless the hotel has made it compulsory: then the payment is refused until a machine is chosen, in words. New booking's advance and a function's bill ask the same.</li>
     <li>Check <span class="ui">Outstanding</span>, <span class="ui">Paying</span> and <span class="ui">Remaining</span>, and click <span class="ui">Take payment</span>. The message names the amount received and the method (each way, when there are several), with <span class="ui">Open bill</span> for those who may print bills: it opens the printed bill in a new tab, for the guest's receipt (UXF-21, <span class="d">D27-400</span>).</li>
   </ol>
   <p>For a guest in the house paying the whole bill, the window also offers <span class="ui">Take payment and check out</span>, the orange one then: the payment, then the check-out, in one step (A5.2).</p>
@@ -3319,7 +3321,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <h3>A company's bill paid in cash by mistake: bill it to the company instead</h3>
   <p>When a closed bill of a company's was settled as cash (or another way) but was really billed to the company, the owner, an administrator or the GM corrects it on the bill. On the guest's <span class="ui">Bill</span> tab, beside the payment, click the building button, <span class="ui">Bill it to the company instead</span>, say <span class="ui">Why</span>, and click <span class="ui">Bill …</span> with the company's name. Today the payment is taken back (its own line, <span class="msg">“Taken back - Cash, billed to … instead (why: …)”</span>) and the same amount is sent to the company (<span class="msg">“Transferred to city ledger”</span>). The bill stays at ₹0 and closed; the payment and its day stay as they were, and the tax invoice is not changed. The cash leaves today's cash in the payments and the day book. The amount is then an open bill on BTC bills.</p>
-  <p>It is refused on a bill still open (reverse the payment and settle it <span class="ui">Bill to company</span>), on a bill with no company, on a payment already reversed, and a second time: <span class="msg">“This payment was moved to the company's bill already.”</span> Neither the payment nor the line taken back can be reversed afterwards. Reception and the accountant do not see the button.</p>
+  <p>It is refused on a bill still open (reverse the payment and settle it <span class="ui">Bill to company</span>), on a bill with no company, on a payment already reversed, and a second time: <span class="msg">“This payment was moved to the company's bill already.”</span> Neither the payment nor the line taken back can be reversed afterwards. Once a payment has been billed to the company, its button is gone. Reception and the accountant do not see the button.</p>
 
   <figure class="shot" id="fig-A4-31">
     <img src="img/A4-31.png" alt="Bill it to the company instead, on Kiran Joshi's closed bill: Received - Cash ₹1,785, what it does, Why, Keep it and Bill Raana Hospitality Pvt Ltd">
@@ -3490,6 +3492,27 @@ figure.shot.phone img { max-width: 72mm; }
   <p><span class="ui">Cash reconciliation</span> at the top opens the report that sets the cash beside the deposits, day by day (A11.6). A slip number in it opens Cash deposits on that slip; <span class="ui">Every deposit</span> shows the rest again.</p>
 
   <p><span class="ui">PDF</span> and <span class="ui">Excel</span> on <span class="ui">Cash deposits</span> save the deposits on the page shown, newest first: it carries money, so it is for those who download reports (A11.2, <span class="d">D27-383</span>).</p>
+
+  <h3>Card reconciliation: the card money against the bank</h3>
+  <p><span class="ui">Card reconciliation</span> (Accounts › Finance) checks each day's card money against what the bank credited, machine by machine. Choose <span class="ui">From</span> and <span class="ui">To</span>; the last seven days are shown first. Each row is one day and one machine:</p>
+  <ul>
+    <li><b>Card taken</b>: the card payments at the desk (none reversed) and the restaurant's settled bills paid by card, that named this machine. Card money that named no machine is on its own row, <b>No machine named</b>, and cannot be matched.</li>
+    <li><b>Commission</b>: as typed from the bank statement, and under it what the machine's % comes to (<b>₹36.00 at 1.8%</b>). The typed figure is used when there is one.</li>
+    <li><b>Expected</b>: the card money less the commission. <b>Bank credit</b>: as typed by accounts. A figure nobody has is a dash.</li>
+    <li><b>Difference</b>, in words: <span class="msg">“Matches”</span>, <span class="msg">“₹3.50 short”</span>, <span class="msg">“₹5.00 more than expected”</span>, or what is missing.</li>
+  </ul>
+  <p>The owner, an administrator, the GM or the accountant clicks <span class="ui">Type credit</span> on a row, types the <span class="ui">Bank credit</span> from the statement and, when the statement shows it, the <span class="ui">Commission</span>, and clicks <span class="ui">Save</span>. <span class="ui">Change</span> corrects it; <span class="ui">Clear</span> takes it away. Nothing here posts to the books: like the cash count, it is a check. <span class="ui">PDF</span> and <span class="ui">Excel</span> save the rows shown, for those who download reports.</p>
+
+  <figure class="shot" id="fig-A4-35">
+    <img src="img/A4-35.png" alt="Card reconciliation: From and To, a row for the HDFC counter with card taken ₹2,000.00, commission ₹36.00 at 1.8%, expected ₹1,964.00, bank credit ₹1,960.50 and ₹3.50 short; the ICICI restaurant machine below with ₹1,743.00 taken, no % set and its bank credit not typed yet">
+    <figcaption><b>Figure A4-35.</b> One machine's day, the bank's credit typed.</figcaption>
+    <ol class="callouts">
+      <li>The days shown</li>
+      <li>The commission typed, and at the machine's %</li>
+      <li>The difference, in words</li>
+      <li>Type or change the bank's credit</li>
+    </ol>
+  </figure>
 
   <div class="box why">
     <h4>Why it works this way</h4>
@@ -12686,6 +12709,30 @@ figure.shot.phone img { max-width: 72mm; }
   <ul>
     <li>To change the default, open a method with its pencil and tap <span class="ui">Make default</span>. The default stays On. <span class="ui">Times and rules</span> shows it as <span class="ui">Way of paying</span> (A17.11).</li>
     <li>Drag a method by its handle to change the order.</li>
+  </ul>
+
+  <h3>Card machines</h3>
+  <p><span class="msg">“The bank's card machines at the desk and the restaurant, for the card reconciliation.”</span> The owner, an administrator or the GM sets them up in Accounts › Setup.</p>
+  <ol class="steps">
+    <li>Tap <span class="ui">Add a machine</span>.</li>
+    <li>Type its <span class="ui">Name</span>, as the desk knows it (“HDFC counter”), its <span class="ui">Bank</span>, and the <span class="ui">Commission %</span> the bank keeps. A % not agreed is left blank: it shows as a dash, never 0.</li>
+    <li>Tap <span class="ui">Save</span>.</li>
+  </ol>
+  <figure class="shot" id="fig-A17-67">
+    <img src="img/A17-67.png" alt="Card machines: the switch The machine is compulsory for card, Add a machine, HDFC counter with HDFC Bank and commission 1.8%, ICICI restaurant with no bank named and commission -">
+    <figcaption><b>Figure A17-67.</b> The hotel's card machines.</figcaption>
+    <ol class="callouts">
+      <li>The machine is compulsory for card</li>
+      <li>Add a machine</li>
+      <li>A machine with its bank and commission</li>
+      <li>No % agreed: a dash</li>
+    </ol>
+  </figure>
+  <ul>
+    <li>A card payment at the desk (Settle, New booking's advance, a function's bill) and at the restaurant (the Till, the Terminal, Part) then offers <span class="ui">Card machine</span>. It may be left as <span class="ui">Not named</span>.</li>
+    <li><span class="ui">The machine is compulsory for card</span>, Off at first: On, a card payment is refused until it names its machine.</li>
+    <li>A machine that took money is switched Off, never deleted.</li>
+    <li>Each day's card money per machine is checked against the bank's credit on <span class="ui">Card reconciliation</span> (A4.10).</li>
   </ul>
 
   <div class="box why">

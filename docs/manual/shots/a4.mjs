@@ -562,4 +562,17 @@ export const SHOTS = [
       { n: 3, at: "text:Add the bill", side: "top" },
     ],
   },
+  /* Release 44 FIN2 (330): the card reconciliation, one machine's day with the bank's
+     credit typed (made first: a ₹2,000 card payment on the HDFC counter machine, and a
+     credit of ₹1,960.50 typed for its day). */
+  {
+    id: "A4-35", title: "Card reconciliation: one machine's day against the bank's credit", as: "Owner",
+    path: "/h/5EL/card-reconciliation", steps: [{ clickIf: "text:Got it" }, { waitFor: "css:[data-card-reconciliation]", ms: SLOW }, { wait: 800 }],
+    marks: [
+      { n: 1, at: "text:From", side: "top" },
+      { n: 2, at: "text:at 1.8%", side: "bottom" },
+      { n: 3, at: "text:short", side: "top" },
+      { n: 4, at: "text:Change", side: "left" },
+    ],
+  },
 ];
