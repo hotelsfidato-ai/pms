@@ -236,7 +236,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="foot">
     The screens in this book are from the test hotel, 5 Elements Akkalkot. Every guest in it is made up.<br>
     Decision numbers such as D27-249 are the owner's decisions; the list is kept in <code style="background:none;color:inherit">docs/briefs/decisions-*.md</code>.<br>
-    511 pictures. Built from the chapters in docs/manual/chapters.
+    514 pictures. Built from the chapters in docs/manual/chapters.
   </div>
 </section>
 
@@ -9798,6 +9798,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Treatments</td><td>Owner, Admin, GM</td><td>What the spa sells, how long each takes, its price, and the therapists (A13.5).</td></tr>
       <tr><td>Dockets</td><td>Reception and housekeeping (in their menus); the owner, an Admin, the GM, the hotel manager</td><td>Every laundry bag, a guest's and the hotel's own: collect, record what came back, charge to the room (A13.6).</td></tr>
       <tr><td>Price list</td><td>The same people, one search away</td><td>What the hotel charges for each thing it launders (A13.6).</td></tr>
+      <tr><td>Sent to laundry, Outside laundries, Laundry bills, Linen pending</td><td>Housekeeping, the hotel manager, the GM, an Admin, the owner (not reception)</td><td>Linen sent to an outside laundry and back, the laundry's rates and bill, and what is still out (A13.6).</td></tr>
     </tbody>
   </table>
 
@@ -10075,12 +10076,53 @@ figure.shot.phone img { max-width: 72mm; }
     <li><span class="ui">Print</span> prints the docket. <span class="ui">Cancel</span> works until it is on a bill; after that the charge is reversed on the bill instead. A docket already on a bill carries a card, <span class="ui">Already on the bill</span>: <span class="msg">“It is its own line on the room's folio. A charge is reversed on the folio, never by cancelling the docket under it.”</span></li>
   </ul>
 
+  <h3 id="a13-6-out">Linen to an outside laundry</h3>
+  <p>For a hotel that sends its own linen (sheets, towels, pillow covers) to a laundry outside, and pays that laundry by the piece. It sits beside the dockets and never inside them: a docket is one bag, a guest's or the hotel's own; this is linen counted <i>by item</i> on a numbered note. It is for housekeeping and the people who run it: the owner, an Admin, the GM, the hotel manager and housekeeping. Reception, who run the guests' bags, are not let in. The four screens are in the <span class="ui">Laundry</span> part of the menu: <span class="ui">Sent to laundry</span> (in housekeeping's working menu), <span class="ui">Outside laundries</span>, <span class="ui">Laundry bills</span> and <span class="ui">Linen pending</span>.</p>
+  <p>The linen items are the Store's own list (Housekeeping, or linen where the Store keeps them so; if none are grouped, every active item is offered). Nothing here moves stock: what is at a laundry is counted on these notes only. Every amount is in whole paise, and a rate is never blank and never zero.</p>
+
+  <h4>The laundries and their rates</h4>
+  <ol class="steps">
+    <li>Open <span class="ui">Outside laundries</span> and tap <span class="ui">Add a laundry</span>. Type its name and, if you want it on the slip, its phone.</li>
+    <li>On the laundry's card, choose a <span class="ui">Linen item</span>, type the <span class="ui">Rate for one piece (rupees)</span> and tap <span class="ui">Set the rate</span>. A blank or zero rate is refused: <span class="msg">“A blank or zero rate is not a rate.”</span> An item with no rate stays without one.</li>
+    <li><span class="ui">Stop using</span> takes a laundry off the list for new notes; its old notes and bills stay.</li>
+  </ol>
+
+  <h4>Sent to laundry, and back</h4>
+  <ol class="steps">
+    <li>On <span class="ui">Sent to laundry</span>, tap <span class="ui">New note</span>. Choose the laundry, then on each line a <span class="ui">Linen item</span> and a <span class="ui">Count</span>; <span class="ui">Add a line</span> for the next. Tap <span class="ui">Make the note</span>. It is numbered LS-0001, LS-0002 and so on, and opens.</li>
+    <li><span class="ui">Print the slip</span> prints a slip to go with the bundle: the laundry, the date, each item and its count, a column for the laundry to write what it counted, and two lines to sign.</li>
+    <li>When linen comes back, tap <span class="ui">Record what came back</span> and count what came back <i>today</i>, item by item. An item left empty, or short, stays pending. More than is still out is refused: <span class="msg">“Bedsheet: 41 came back but only 40 are still out.”</span> Each time makes a receipt, LB-0001 and so on.</li>
+    <li>A note with nothing back can be cancelled (<span class="ui">Cancel this note</span>). Once any linen has come back it cannot.</li>
+  </ol>
+  <figure class="shot" id="fig-A13-26">
+    <img src="img/A13-26.png" alt="Sent to laundry: note LS-0001 to Sparkle Dhobi, 115 sent, none back, 115 pending">
+    <figcaption><b>Figure A13-26.</b> Sent to laundry: (1) New note; (2) the note's number opens it; (3) what is still pending.</figcaption>
+  </figure>
+
+  <figure class="shot" id="fig-A13-27">
+    <img src="img/A13-27.png" alt="Note LS-0001: bath towel, bedsheet, hand towel and pillow cover with sent, back and pending">
+    <figcaption><b>Figure A13-27.</b> One note: (1) Print the slip; (2) Record what came back; (3) the pending count, worked out and never typed.</figcaption>
+  </figure>
+
+
+  <h4>The laundry's bill</h4>
+  <p>The laundry sends a paper bill. On <span class="ui">Laundry bills</span> tap <span class="ui">Enter a bill</span>, choose the laundry, type its <span class="ui">Bill number</span> and <span class="ui">Bill date</span>, and tick the receipts the bill is for. The lines start from what came back and the agreed rate; change them to what the paper says (a count and a rate for each item), take a line <span class="ui">Off</span> if it is not billed, or add an item the laundry billed that is not listed. A blank or zero rate is refused. A receipt can be on one bill only.</p>
+  <p>The bill is then checked, and every difference is said in words: more billed than came back, linen that came back and is not on the bill, a rate above or below the agreed one, an item with no agreed rate (so it cannot be checked), and the total against what the agreed rates on what came back would make. The agreed rate and the count that came back are kept with the bill, so changing a rate later does not rewrite an old check.</p>
+  <figure class="shot" id="fig-A13-28">
+    <img src="img/A13-28.png" alt="Laundry bill SD-1042 with the differences listed in words under it">
+    <figcaption><b>Figure A13-28.</b> A bill, checked: (1) Enter a bill; (2) the rate billed beside the rate agreed; (3) the differences, in words.</figcaption>
+  </figure>
+
+
+  <h4>Pending, and the report</h4>
+  <p><span class="ui">Linen pending</span> lists every item still out at an outside laundry, oldest first, with its note and how many days it has been out. Under it, <span class="ui">Sent, back and billed</span> gives, for each laundry and item over any <span class="ui">From</span> and <span class="ui">To</span>, what was sent (on the note's date), what came back (on the receipt's date) and what was billed (on the bill's date), with the amount billed. A cancelled note is left out. An item nobody billed shows a dash, not a zero.</p>
+
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
       <li><b>Price the list before you collect.</b> The description and price are copied onto the docket when the bag is collected. A bag holding an item with no price has no total and cannot be charged, and pricing the item afterwards does not change a bag already collected: <span class="msg">“A price added to the price list later applies to new bags only: cancel this one and take it again.”</span> Cancel the bag and take it again.</li>
       <li>If the hotel has not set its laundry GST rule, the charge is refused: <span class="msg">“This property has no GST rule for laundry.”</span></li>
-      <li>Not in this version: linen par levels per room type, an outside laundry's bills, express surcharges, and a guest sending a bag from their own page.</li>
+      <li>Not in this version: linen par levels per room type, express surcharges, and a guest sending a bag from their own page. Linen sent to an outside laundry has no stock movement: the Store does not know it is out.</li>
     </ul>
   </div>
 

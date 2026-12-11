@@ -101,6 +101,7 @@ begin
   delete from hotels where id = h;
   alter table hotels enable trigger hotels_no_delete;
   alter table guests disable trigger guests_no_delete;
+  delete from guests where id = g;
   alter table guests enable trigger guests_no_delete;
 
   select count(*) into n from hotels where code = 'RSX';
@@ -196,6 +197,7 @@ begin
   delete from hotels where id = h;
   alter table hotels enable trigger hotels_no_delete;
   alter table guests disable trigger guests_no_delete;
+  delete from guests where id = g;
   alter table guests enable trigger guests_no_delete;
 
   select count(*) into n from hotels where code = 'NBX';

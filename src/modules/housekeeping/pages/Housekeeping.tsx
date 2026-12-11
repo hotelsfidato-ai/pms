@@ -564,7 +564,7 @@ function RoomCard({
     >
       <div className="min-w-0">
         <div className="flex items-baseline gap-2 flex-wrap">
-          <span className="text-xl font-semibold text-ink-900 tabular tracking-[-0.02em] leading-none">
+          <span className="text-xl font-semibold text-ink-900 tabular leading-none">
             {room.number}
           </span>
           <span className="text-sm text-grey-500">{room.type}</span>
@@ -893,7 +893,7 @@ function BoardHead({ rooms, onJump }: { rooms: HousekeepingRoom[]; onJump: (grou
               arcs={[{ value: empty ? ready / empty : null, color: "#fff", track: "rgb(255 255 255 / 0.12)" }]}
             />
             <div>
-              <p className="text-3xl font-semibold tabular tracking-[-0.03em]">{of(ready)}</p>
+              <p className="text-3xl font-semibold tabular">{of(ready)}</p>
               <p className="text-xs text-white/55 mt-0.5">clean</p>
             </div>
           </div>
@@ -941,7 +941,7 @@ function HeadCount({ icon: Icon, chip = "neutral", label, n, job, warn, goodAtZe
       <span className="row-start-1 flex items-center gap-2">
         <IconChip size={24} tone={chip}><Icon /></IconChip>
         <b className={cn(
-          "inline-flex items-center gap-1 text-xl leading-6 font-semibold tabular tracking-[-0.02em]",
+          "inline-flex items-center gap-1 text-xl leading-6 font-semibold tabular",
           warn || job === "orange" ? "text-brand-orange-700"
             : goodAtZero && n === 0 ? "text-success-600" : "text-ink-900",
         )}>

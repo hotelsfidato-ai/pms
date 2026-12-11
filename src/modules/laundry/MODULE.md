@@ -32,6 +32,14 @@ same number in one hour because none had been given one (MEMORY 301). Numbers
 are settled in merge order now, never reserved ahead: a reserved number is a
 gap, and `src/test/migrationNumbers.test.ts` refuses gaps (MEMORY 302).
 
+## Linen to an outside laundry (release 44)
+
+Beside the dockets, never inside them. `api/src/modules/laundry/outside.ts`, `pages/outside/`,
+`data/outside.ts`, migration 325 (tables `outside_laundries`, `outside_laundry_rates`,
+`laundry_sent_notes/_lines`, `laundry_back_notes/_lines`, `laundry_bills/_lines`). Housekeeping and its
+managers only (`LINEN_ROLES`; `roleGate.ts` calls the routes `own`). Counted by Store item, money in whole paise, a rate
+never blank or zero, nothing moves stock. The decisions are in CHANGELOG.md, 2026-12-11.
+
 ---
 
 ## What is built
@@ -122,7 +130,7 @@ Dockets page links to it.
 ## Not in the first version
 
 Said on screen where a person would look — the foot of every docket: linen par
-levels per room type, an outside laundry's bills, express surcharges, and a
+levels per room type, express surcharges, and a
 guest sending a bag from their own page (that arrives with the guest's door —
 the master says when it can carry a request).
 

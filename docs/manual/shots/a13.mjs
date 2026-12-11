@@ -413,6 +413,38 @@ const RAW = [
       { n: 3, at: "text:Record what came back", side: "bottom" },
     ],
   },
+  /* Linen to an outside laundry (release 44): housekeeping's. NEEDS, on the local demo: linen items
+     Bedsheet, Pillow cover, Bath towel and Hand towel in the Store (category Housekeeping); laundry "Sparkle
+     Dhobi" with rates Bedsheet 20.50 and Bath towel 15.00 (none for Pillow cover); note LS-0001 (40 bedsheets,
+     30 bath towels, 20 hand towels, 25 pillow covers); receipt LB-0001 (38 bedsheets, 30 bath towels) on
+     bill SD-1042 (40 bedsheets at 22.00, 30 bath towels at 15.00, 3 pillow covers at 5.00). */
+  {
+    id: "A13-26", title: "Sent to laundry: the notes, and what is still out", as: "Housekeeping",
+    path: "/h/5EL/laundry/outside/sent", steps: [{ waitFor: "text:LS-0001", ms: 240000 }, { settle: true }],
+    marks: [
+      { n: 1, at: "text:New note", side: "left" },
+      { n: 2, at: "text:LS-0001", side: "right" },
+      { n: 3, at: "text:Pending", side: "bottom" },
+    ],
+  },
+  {
+    id: "A13-27", title: "One note: what is back, what is pending, and the slip", as: "Housekeeping",
+    path: "/h/5EL/laundry/outside/sent", steps: [{ waitFor: "text:LS-0001", ms: 240000 }, { click: "text:LS-0001" }, { waitFor: "text:Record what came back" }, { settle: true }],
+    marks: [
+      { n: 1, at: "text:Print the slip", side: "bottom" },
+      { n: 2, at: "text:Record what came back", side: "bottom" },
+      { n: 3, at: "text:PENDING", side: "bottom" },
+    ],
+  },
+  {
+    id: "A13-28", title: "A laundry bill checked against what came back", as: "Housekeeping",
+    path: "/h/5EL/laundry/outside/bills", steps: [{ waitFor: "text:SD-1042", ms: 240000 }, { settle: true }],
+    marks: [
+      { n: 1, at: "text:Enter a bill", side: "left" },
+      { n: 2, at: "text:RATE AGREED", side: "bottom" },
+      { n: 3, at: "text:Bedsheet: billed for 40, but 38 came back", side: "right" },
+    ],
+  },
 ];
 
 /* SIGNING IN, WITH PATIENCE, AND ONCE PER PERSON. The dev server is slow on a page's first load (and
@@ -428,6 +460,7 @@ const ORDER = [
   "A13-03", "A13-04", "A13-05", "A13-06", "A13-08", "A13-09", "A13-10", "A13-11", "A13-12", "A13-13", "A13-18", "A13-21",
   "A13-07", "A13-14", "A13-15", "A13-16", "A13-17", "A13-20", "A13-22", "A13-23", "A13-24", "A13-25",
   "A13-19",
+  "A13-26", "A13-27", "A13-28",
 ];
 const ids = process.argv.slice(3);
 const ordered = ORDER.map((id) => RAW.find((x) => x.id === id));

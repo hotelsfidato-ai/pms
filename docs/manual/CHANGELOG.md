@@ -2,6 +2,7 @@
 
 One line per chapter and picture set, in the order they were committed; the decision numbers are the owner's.
 
+- 11 Dec, A13 (release 44, lane LAUNDRY): A13.6's Linen to an outside laundry (the laundries and rates, Sent to laundry and back with the slip, the laundry's bill and its differences in words, Linen pending and the report); new pictures A13-26, A13-27, A13-28. Pictures stale: A13-03 (the Laundry part of the menu now lists four more screens for housekeeping and its managers).
 - 8 Dec, A0 and A16 (lane SI, SI-1): somebody with both a user ID and an email signs in with either, with the same password (A0.1's step 2; A16's Email (optional) and the User ID hint on Edit). No picture shows the changed words.
 
 - 7 Dec, A17 and B6 (release 39, lane OR, D7-5): A17.14's Prices per OTA and Chosen rivals on Rivals' prices, and the new page Rivals' prices per OTA (what each reason means, what the sites allowed on 7 December); B6.15's decisions, left out and open. Pictures stale: A17-48 (the page now goes on under the switch), A17-50 (the GM's menu has Rivals' prices per OTA; its callout already says so). New pictures wanted: Rivals' prices per OTA, and the Add a rival dialog.
