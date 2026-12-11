@@ -199,7 +199,8 @@ describe("room amenities given on a stay (326)", () => {
     const [stay] = await sql<{ number: string; id: string; reference: string }>(
       `select rm.number, r.id::text, r.reference from room_assignments ra join reservations r on r.id = ra.reservation_id
          join rooms rm on rm.id = ra.room_id
-        where r.hotel_id = $1 and ra.released_at is null and r.status = 'checked_in' order by rm.number limit 1`, [hotel]);
+        where r.hotel_id = $1 and ra.released_at is null and r.status = 'checked_in'
+        order by rm.number, r.check_in, r.reference limit 1`, [hotel]);
     const [empty] = await sql<{ number: string }>(
       `select rm.number from rooms rm where rm.hotel_id = $1 and rm.is_active and not exists (
          select 1 from room_assignments ra join reservations r on r.id = ra.reservation_id

@@ -236,7 +236,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="foot">
     The screens in this book are from the test hotel, 5 Elements Akkalkot. Every guest in it is made up.<br>
     Decision numbers such as D27-249 are the owner's decisions; the list is kept in <code style="background:none;color:inherit">docs/briefs/decisions-*.md</code>.<br>
-    509 pictures. Built from the chapters in docs/manual/chapters.
+    511 pictures. Built from the chapters in docs/manual/chapters.
   </div>
 </section>
 
@@ -4877,6 +4877,25 @@ figure.shot.phone img { max-width: 72mm; }
     </ol>
   </figure>
 
+  <h3>Room amenities: given free, never charged</h3>
+  <p>Soap, shampoo and water put in a room for the guest are given free. Record them on <span class="ui">Room amenities</span> (Find a screen: “amenities”), so the store's count moves and the cost per room shows. They never go on the bill: an item the guest pays for is a minibar item, above.</p>
+  <ol class="steps">
+    <li>Tap <span class="ui">Give to a room</span>.</li>
+    <li>Pick the <span class="ui">Room</span> (only a room with a stay checked in) and the store it comes <span class="ui">From</span> (the housekeeping store is first).</li>
+    <li>Pick each item and how many. The list shows what the store holds.</li>
+    <li>Tap <span class="ui">Give</span>. It is numbered <span class="ui">AM-</span>, noted on the stay by its booking, and printed or undone from the Store (A9.14).</li>
+  </ol>
+  <figure class="shot" id="fig-A6-36a">
+    <img src="img/A6-36a.png" alt="Room amenities: Give to a room, two lines for room 201 with the booking, the item, how many and the cost, and a total per item for all rooms">
+    <figcaption><b>Figure A6-36a.</b> Room amenities given, by day, room and item.</figcaption>
+    <ol class="callouts">
+      <li>Give to a room</li>
+      <li>What was given: the day, the room and its booking, the item, how many, the cost</li>
+      <li>All rooms: the total of each item</li>
+    </ol>
+  </figure>
+  <p>Pick a From and a To to read any days. Housekeeping, the GM, the hotel manager, the Inventory Manager, an administrator and the owner give and read them. With too few in the store, nothing is given and the message says how many it holds.</p>
+
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
@@ -7247,6 +7266,8 @@ figure.shot.phone img { max-width: 72mm; }
     <li>A <b>size</b> (a variation), a <b>side</b> and a numbered <b>add-on</b> have lines of their own, taken <b>on top of</b> the dish's. Left empty, they take nothing extra: Paneer Tikka (Full) may add another 0.1 kg of paneer, and (Half) nothing.</li>
     <li>A <b>dish with no recipe sells as before and takes nothing</b>. The Recipes part lists every such dish at the top, so none is forgotten.</li>
     <li>A custom add-on typed at the table has no recipe and takes nothing.</li>
+    <li><b>Parcel only.</b> Tick <span class="ui">Parcel only</span> on a line such as a box, a lid or a carry bag: a parcel or delivery bill takes it, a dine-in or room-service bill does not. The list then says <i>Parcel box 1 piece (parcel only)</i>.</li>
+    <li>A line may name a <b>prepared item</b>, such as a sauce made in the kitchen (A9.14, A preparation): it is a Store item like any other, and costs what its preparation cost.</li>
   </ul>
   <ol class="steps">
     <li>Open <span class="ui">Inventory</span>, tap <span class="ui">Restaurant</span>, then <span class="ui">Recipes</span>. The food on the menu is listed by section, each size under its dish, then the sides and the add-ons. <span class="ui">Find a dish</span> narrows it.</li>
@@ -7536,6 +7557,25 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
   <p>A note is undone whole, from the note, with a reason; a line of a note is not undone on its own from History. A gas cylinder is issued on its own (it asks for the empties).</p>
 
+  <h3>A preparation: a sauce made from items, into stock</h3>
+  <p>When the kitchen makes a batch (a sauce, a gravy base, a batter), record it so the items it used leave the store and what it made comes in, with a cost.</p>
+  <ol class="steps">
+    <li>Paperwork, <span class="ui">Preparation</span>.</li>
+    <li><span class="ui">From</span>: the store the items come out of. <span class="ui">Makes</span>: the prepared item (add it to the Store first, like any item). <span class="ui">How many it made</span>: the yield, in its unit. <span class="ui">Goes into</span>: the store it is kept in.</li>
+    <li>Add a line for each item that went in, and how much. Under the lines: what went in, at the running average, and what each unit made costs.</li>
+    <li>Tap <span class="ui">Save the preparation</span>. It is numbered <span class="ui">PR-</span> and prints as a slip.</li>
+  </ol>
+  <figure class="shot" id="fig-A9-60">
+    <img src="img/A9-60.png" alt="A preparation: from the Main store, makes Tomato sauce, 4 kg made, into the Main store; Onion 3 kg went in; Went in Rs 90.00, each kg made costs Rs 22.50">
+    <figcaption><b>Figure A9-60.</b> A preparation.</figcaption>
+    <ol class="callouts">
+      <li>What it makes</li>
+      <li>How many it made: the yield</li>
+      <li>What went in, and what each unit made costs</li>
+    </ol>
+  </figure>
+  <p>The cost of each unit is what went in divided by how many it made. If an item that went in has no cost yet, the prepared item has none either: a dash, never a zero. A preparation is undone whole, like a note, while what it made is still in the store.</p>
+
   <h3>The kitchen and housekeeping ask the store</h3>
   <p>Paperwork, <span class="ui">Asks</span>. <span class="ui">Ask the store</span>: which store is asked, for which store or department, and the lines. The store keeper taps <span class="ui">Issue</span>: the note opens with what is still asked; change the quantities to issue part. What is not issued stays on the ask until it is issued or someone taps <span class="ui">Close</span> with a reason. Who may ask is set on the same page by the owner or an administrator; the bar asks from Bar stock.</p>
   <figure class="shot" id="fig-A9-55">
@@ -7563,7 +7603,7 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
 
   <h3>The stock register and an item's ledger</h3>
-  <p>Paperwork, <span class="ui">Stock register</span>: for any From and To, one store or all, each item's opening, what came in (received, moved in, counted more), what went out (issued, moved out, wasted, returned, counted less) and its closing, in its unit with the rupees under. The value is the running average cost the Store keeps: each movement at the average of its moment, a delivery at what was paid. An item nobody priced is a dash. Tap an item for its ledger: every movement, its document, who, and what was held after it. PDF, Excel and CSV.</p>
+  <p>Paperwork, <span class="ui">Stock register</span>: for any From and To, one store or all, each item's opening, what came in (received, moved in, counted more), what went out (issued, moved out, wasted, returned, counted less) and its closing, in its unit with the rupees under. A preparation shows as <span class="ui">Made</span> (what it made) and <span class="ui">Used to make</span> (what went in). <span class="ui">Valued at</span> picks the rupees: <span class="ui">Running average</span> (the default) is the cost the Store keeps, each movement at the average of its moment and a delivery at what was paid; <span class="ui">Last purchase cost</span> values everything at the last price paid before it. The switch changes the report only, never a stored cost. An item nobody priced is a dash. Tap an item for its ledger: every movement, its document, who, and what was held after it. PDF, Excel and CSV.</p>
   <figure class="shot" id="fig-A9-57">
     <img src="img/A9-57.png" alt="The stock register for the Main store: per item Opening, Received, Moved in, Counted more, Issued, Moved out, Wasted, Returned, Counted less and Closing, in quantity and rupees">
     <figcaption><b>Figure A9-57.</b> The stock register.</figcaption>

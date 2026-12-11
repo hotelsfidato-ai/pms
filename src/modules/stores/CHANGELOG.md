@@ -11,6 +11,48 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · Room amenities, preparations, parcel-only recipe lines, last-cost valuation (release 44, lane STORE2, migrations 326-327)
+
+**Asked for:** the owner, 11 December: "build all based on your recommendations, continue building" - the "After
+STORE" item of `.local/r44/QUEUE.md`, with the master's four decisions.
+**Shipped:**
+- Migration 326: two more store document kinds on 319's table. `amenity` (AM-2627-0001) names `room_id` and
+  `reservation_id` (the stay checked in; `on delete set null (reservation_id)` because the owner's reset deletes
+  bookings first); `prep` (PR-2627-0001) names `made_item_id` and `made_quantity` (the yield), from `store_id` into
+  `to_store_id`. Checks for each; `app.next_stock_document_no` patched in place (AM, PR).
+- Migration 327: `recipe_lines.parcel_only` (default false); 251's `app.pos_line_takes_from_kitchen` patched in place:
+  a parcel-only line is taken only when the bill is `takeaway` or `delivery`. Dine-in and room service do not take it.
+- `POST /stores/notes` takes `kind: "prep"` with `madeItemId`, `madeQuantity`, `toStoreId`: inputs are issues
+  (department "Preparation"), the output a receipt at (what went in at each item's running average) / yield, to the
+  paisa; an unpriced input leaves the output unpriced. Refused: no prepared item, a yield of none, making what it
+  uses, more than the store holds. Undone whole by `/stores/documents/:id/undo` (amenities too).
+- The stock register and the ledger take `?value=last`: the last purchase cost (a delivery at what was paid, all
+  else at the last price paid before it). Default the running average. Stored costs never change. The register has
+  two new columns, **Made** and **Used to make**; the day book values a preparation once and keeps it out of
+  Received and Issued.
+- `GET/PUT /kitchen-stock/recipes` carry `parcelOnly`; the recipe editor has a **Parcel only** box per line.
+- Screens: Paperwork, **Preparation** (`/stores/note/prep`, the note screen with Makes, How many it made, Goes into
+  and the cost per unit); the document page for a preparation and an amenity issue; Stock register **Valued at**.
+**Decided under D27-396:**
+- A preparation's output is a `receipt` (no new movement kind: MEMORY 284), so it feeds the running average as a
+  delivery does. Its supplier is empty. The reports lane's GST purchase list (`reports/builders/gst.ts`, receipts)
+  and the Store's purchases report (`stock.ts:609`) will list it as a delivery with no supplier until they leave out
+  receipts whose document is a `prep` (the master's to pass on; not this lane's files).
+- Under "last purchase cost", a prepared item's price is its preparation's cost (it has no purchase).
+- A preparation may go into the store it came from; it refuses using what it makes.
+- The amenity document shows the booking's reference, never the guest's name (the Store's readers do not all read
+  bookings, D27-142).
+**Proved:** `api/test/modules/stores/store2.test.ts` (4 tests); `db/tests/modules/stores.sql` "amenities and
+preparations" and "parcel-only recipe lines" (11 checks); `src/modules/stores/kitchenStock.test.tsx` (Parcel only
+ticked and sent). The parcel guard with its fault put back (the trigger's clause made always true): "dine-in takes no
+box: expected 8 to be 10". Runs: see the lane report.
+**Left open:** pos's Dish profit (`pos/dishProfit.ts`) counts a parcel-only line in every dish's cost: lane POS to
+leave it out (or show both). The stay's own screen (front-desk) does not list its amenities yet: front-desk to read
+`stock_documents.reservation_id`. A "room-amenities" list export in `reports/listExports.ts` (the reports lane's file):
+until then the amenities report exports through the Store's export right.
+
+---
+
 ## 2026-12-11 · The store office: documents, asks, reorder, registers (release 43, lane STORE, migrations 319-320)
 
 **Asked for:** the owner, 11 December: "yes start the inventory set as release 43" - FLOWS-20 items 14 to 20, with the

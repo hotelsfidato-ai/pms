@@ -540,6 +540,16 @@ export const SHOTS = [
       { n: 3, at: "text:Change", nth: 1, side: "left" },
     ],
   },
+  /* Release 44 (lane STORE2): room amenities given on a stay, and the report. */
+  {
+    id: "A6-36a", title: "Room amenities given, by day, room and item", as: "Housekeeping", path: "/h/5EL/room-amenities",
+    steps: [{ clickIf: "text:Got it" }, { waitFor: "css:[data-amenities]", ms: 20000 }, { settle: true }],
+    marks: [
+      { n: 1, at: "text:Give to a room", side: "left" },
+      { n: 2, at: "css:[data-amenities] tbody tr", side: "left" },
+      { n: 3, at: "css:[data-amenities] tfoot tr", side: "left" },
+    ],
+  },
 
   /* ── Checklists (D27-383 item 10) ────────────────────────────────────
      A checkout clean and an inspection for every room type, the switch on,
