@@ -8,7 +8,7 @@ import type { PoolClient as Client } from "pg";
    (D17-21) — through its front door, never its files. */
 import { whyNotAttachable } from "../banquet/index.ts";
 import {
-  overCashLimit, panFor, CASH_REFUND_CEILING, categoryProblem, putExpensePhoto, serveExpensePhoto,
+  overCashLimit, panFor, CASH_REFUND_CEILING, cardMachineFor, categoryProblem, putExpensePhoto, serveExpensePhoto,
   sourceProblem, movementInput, photoMissing, photoRequired, storePhoto,
 } from "../finance/index.ts";
 /* The one way an outlet row is made (Restaurant setup, D22-6). */
@@ -5324,13 +5324,17 @@ till.post("/:code/till/day-end/close", async (c) => {
 till.post("/:code/till/orders/:id/settle", async (c) => {
   type Tender = {
     method?: string; amount?: number; tendered?: number; reference?: string;
+    /* 330: the card machine a card tender was taken on. */
+    cardMachineId?: string;
   };
   type SettleBody = {
     method?: string; room?: string; folioId?: string; tenders?: Tender[];
     /* 317: the card's approval or the UPI reference, paid one way. */
     reference?: string;
+    /* 330: the card machine, paid one way by card. */
+    cardMachineId?: string;
     /* D27-366: method "allowance" - how the part above the free amount is paid. */
-    rest?: { method?: string; tendered?: number; reference?: string };
+    rest?: { method?: string; tendered?: number; reference?: string; cardMachineId?: string };
     /* D25-40: asked when more than ₹1,00,000 of the bill is cash. */
     pan?: string; form97?: boolean; nonResident?: boolean;
     /* 264: a tip for the staff, taken the same way as the bill. */
@@ -5375,6 +5379,8 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
   let tenders: {
     method: string; amount: number;
     tendered: number | null; reference: string | null;
+    /* 330: as asked; checked with the rest below. */
+    machine?: string | undefined;
   }[] | null = null;
 
   if (raw) {
@@ -5403,6 +5409,7 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
       amount: Number(t.amount),
       tendered: t.tendered === undefined ? null : Number(t.tendered),
       reference: t.reference?.trim() || null,
+      machine: t.cardMachineId,
     }));
 
     /* A room charge reaches the folio as one posting per tax rate. Paying
@@ -5588,7 +5595,7 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
         ...(free > 0 ? [{ method: "allowance", amount: free, tendered: null, reference: null }] : []),
         ...(owed > 0 ? [{ method: rest!.method!, amount: owed,
                           tendered: rest!.tendered === undefined ? null : Number(rest!.tendered),
-                          reference: rest!.reference?.trim() || null }] : []),
+                          reference: rest!.reference?.trim() || null, machine: rest!.cardMachineId }] : []),
       ];
       method = tenders.length === 1 ? tenders[0]!.method : "split";
     }
@@ -5614,7 +5621,17 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
           amount: payable, tendered: null,
           /* A card's approval or a UPI reference, typed at the settle (317). */
           reference: method === "card" || method === "upi" ? input.reference?.trim().slice(0, 60) || null : null,
+          machine: input.cardMachineId,
         }];
+
+    /* ITS CARD MACHINE (330, release 44 FIN2): optional unless the hotel's
+       switch is on; one of the hotel's, switched on. Before anything is written. */
+    const machines: (string | null)[] = [];
+    for (const t of rows) {
+      const m = t.method === "card" ? await cardMachineFor(client, hotelId, t.machine) : null;
+      if (m && !m.ok) { await undo(); return refuse(m.reason); }
+      machines.push(m?.ok ? m.id : null);
+    }
 
     /* A REFERENCE MAY BE COMPULSORY (317): the hotel's switch, off unless
        it is turned on. The restaurant takes no bank transfer; UPI it is. */
@@ -5637,14 +5654,14 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
     if (!kept.ok) { await undo(); return { ok: false as const, reason: kept.reason, needs: "pan" as const }; }
 
     const writeTenders = async () => {
-      for (const t of rows) {
+      for (const [i, t] of rows.entries()) {
         await client.query(
           `insert into pos_order_tenders
-             (order_id, hotel_id, method, amount, tendered, reference, taken_by)
-           values ($1,$2,$3,$4,$5,$6,$7)`,
+             (order_id, hotel_id, method, amount, tendered, reference, taken_by, card_machine_id)
+           values ($1,$2,$3,$4,$5,$6,$7,$8::uuid)`,
           [orderId, hotelId, t.method, t.amount.toFixed(2),
            t.tendered === null ? null : t.tendered.toFixed(2),
-           t.reference, session.staffId],
+           t.reference, session.staffId, machines[i]],
         );
       }
     };

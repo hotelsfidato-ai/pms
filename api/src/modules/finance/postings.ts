@@ -11,6 +11,7 @@ import { openOwnDrawer } from "./cashier.ts";
 import { FOLIO_SELECT, STANDING_INVOICE, folioBalance } from "./folios.ts";
 import { RECIPIENT_COMPANY } from "./invoices.ts";
 import { overCreditLimit, type OverLimit } from "./creditLimit.ts";
+import { cardMachineFor } from "./cardMachines.ts";
 import { POSTING_NIGHTS } from "../reports/index.ts";
 /* A closed day's charge is put right by the night audit's one correction
    (D27-162), for a stay's Change rate. */
@@ -876,6 +877,9 @@ export interface PaymentToTake {
   /* The UPI, card or bank reference (release 42, FIN-1): kept on a payment
      that is not cash and not "Bill to company"; printed on its receipt. */
   reference?: string | undefined;
+  /* The card machine a card payment was taken on (330, release 44 FIN2):
+     optional unless the hotel's switch says otherwise; ignored on any other way. */
+  cardMachineId?: string | null | undefined;
 }
 
 /** WHO IS PAYING - the caller's part. The stay route: the guest's and the
@@ -938,6 +942,9 @@ export async function takeFolioPayment(
       "select 1 from folios where id = $1::uuid and hotel_id = $2", [folioId, hotelId]);
     if (!rows.length) return { ok: false, reason: "No such bill." };
   }
+  /* ITS CARD MACHINE (330): on a card payment, checked before any write. */
+  const machine = method === "card" ? await cardMachineFor(client, hotelId, input.cardMachineId) : null;
+  if (machine && !machine.ok) return machine;
 
   /* ON CREDIT ONLY WHERE CREDIT IS GIVEN (D27-184, C-9). The company is the
      one the City ledger names: the bill's own, else its booking's. A bill
@@ -1042,9 +1049,11 @@ export async function takeFolioPayment(
   );
 
   await client.query(
-    `insert into payments (hotel_id, posting_id, method, method_label, amount, pan, form_97, round_off, receipt_id, reference)
-     values ($1, $2::bigint, $3, $4, $5, $6, $7, $8, $9::uuid, $10)`,
-    [hotelId, made[0]!.id, method, way.label, amount, pan, form97, roundOff, input.receiptId ?? null, reference],
+    `insert into payments (hotel_id, posting_id, method, method_label, amount, pan, form_97, round_off, receipt_id, reference,
+                           card_machine_id)
+     values ($1, $2::bigint, $3, $4, $5, $6, $7, $8, $9::uuid, $10, $11::uuid)`,
+    [hotelId, made[0]!.id, method, way.label, amount, pan, form97, roundOff, input.receiptId ?? null, reference,
+     machine?.ok ? machine.id : null],
   );
 
   return { ok: true, id: made[0]!.id, roundOff };
@@ -1067,7 +1076,7 @@ export async function takePayment(
   if (lines === undefined) return takeFolioPayment(client, hotelId, folioId, one, payer);
   const no = (reason: string) => ({ ok: false as const, reason });
   if (!Array.isArray(lines) || lines.length === 0) return no("Say how it was paid.");
-  const ways = lines as { method?: unknown; amount?: unknown }[];
+  const ways = lines as { method?: unknown; amount?: unknown; cardMachineId?: unknown }[];
   for (const [i, l] of ways.entries()) {
     if (typeof l?.amount !== "number" || !Number.isFinite(l.amount) || l.amount <= 0) {
       return no(`Line ${i + 1}: an amount above 0.`);
@@ -1101,6 +1110,8 @@ export async function takePayment(
   for (const [i, l] of ways.entries()) {
     const taken = await takeFolioPayment(client, hotelId, folioId, {
       ...one, method: labels[i], amount: l.amount as number,
+      /* A line's own machine (330), else the payment's. */
+      cardMachineId: typeof l.cardMachineId === "string" ? l.cardMachineId : one.cardMachineId,
       idempotencyKey: i === 0 ? input.idempotencyKey : null, receiptId,
     }, payer);
     if (!taken.ok) {

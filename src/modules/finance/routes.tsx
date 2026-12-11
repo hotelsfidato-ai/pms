@@ -17,6 +17,7 @@ import InterimBillPage from "@/modules/finance/pages/InterimBill";
 import RefundReceiptPage from "@/modules/finance/pages/RefundReceipt";
 import AdvanceReceiptPage from "@/modules/finance/pages/AdvanceReceipt";
 import BtcPage from "@/modules/finance/pages/Btc";
+import CardReconciliationPage from "@/modules/finance/pages/CardReconciliation";
 
 /* Finance's screen addresses. Mounted by App.tsx inside the signed-in
    shell. */
@@ -45,6 +46,11 @@ export const routes = (
     <Route
       path="/h/:code/cash-deposits"
       element={<><PropertyScope /><CashDepositsPage /></>}
+    />
+    {/* Release 44 FIN2 (330): each day's card money per machine against the bank. */}
+    <Route
+      path="/h/:code/card-reconciliation"
+      element={<><PropertyScope /><CardReconciliationPage /></>}
     />
     {/* An invoice number contains slashes — 5EL/2026-27/00001 — so
         the segment has to swallow them. `*` after the param is how

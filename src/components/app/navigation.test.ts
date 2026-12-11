@@ -541,7 +541,7 @@ describe("the modules", () => {
       "Setup": ["Rates", "Rate plans", "Meal plans", "Room discounts", "Discount at check-out", "Holidays", "Channel manager", "Rival prices"],
     });
     expect(items("owner", "accounts")["Setup"]).toEqual(
-      ["Taxes", "Bank details", "Payment methods", "Extra charges", "Commission", "Pickup and drop", "Petty cash rules"]);
+      ["Taxes", "Bank details", "Payment methods", "Card machines", "Extra charges", "Commission", "Pickup and drop", "Petty cash rules"]);
     expect(groups("owner", "accounts")).toEqual(["Cashiering", "Finance", "Reports", "Tax reports", "Setup"]);
     expect(groups("owner", "stores")).toEqual(["Stores and purchasing", "Reports"]);
     expect(groups("owner", "sales")).toEqual(["Guests", "Sales and marketing"]);

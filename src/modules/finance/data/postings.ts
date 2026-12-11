@@ -28,6 +28,8 @@ export type BillLine = Posting & {
   receiptId?: string;
   /** Its advance receipt's number (release 42, FIN-1): printed from the line. */
   advanceReceipt?: string;
+  /** Billed to the company instead already (btc.ts, to-company): not offered again. */
+  moved?: boolean;
 };
 
 export async function getFolioPostings(hotelId: string, stayId: string): Promise<BillLine[]> {
@@ -210,6 +212,8 @@ export interface SettleInput {
   overLimitReason?: string;
   /** The UPI, card or bank reference (release 42, FIN-1). */
   reference?: string;
+  /** The card machine a card payment was taken on (330, release 44 FIN2). */
+  cardMachineId?: string;
 }
 
 /** SETTLE A GROUP'S MASTER BILL (the owner's D27-305 (10)): the stay's own

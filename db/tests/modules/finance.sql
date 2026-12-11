@@ -1002,3 +1002,51 @@ begin
     position('"company_payment_bills"' in pg_get_functiondef('owner_reset.steps(boolean)'::regprocedure))
       < position('"company_opening_bills"' in pg_get_functiondef('owner_reset.steps(boolean)'::regprocedure)));
 end $$;
+
+
+-- =============================================================================
+-- CARD MACHINES (330, release 44 lane FIN2): named on a card payment only; the
+-- bank's credit one per machine a day; nothing in the ledger; kept per hotel.
+-- =============================================================================
+do $$
+declare
+  h uuid; v_staff uuid; m uuid;
+begin
+  h := app.provision_property_unchecked('PCM', 'Card Machine Test', 'Nowhere');
+  select id into v_staff from staff where email = 'owner@fidato.in';
+  perform set_config('app.user_id', v_staff::text, true);
+
+  insert into card_machines (hotel_id, name, bank, commission_pct) values (h, 'HDFC 1', 'HDFC Bank', 1.80)
+    returning id into m;
+  perform test.raises('card machines', 'one name per hotel, whatever its case',
+    format($q$insert into card_machines (hotel_id, name) values (%L, 'hdfc 1')$q$, h), '23505');
+  perform test.raises('card machines', 'a commission under 100%',
+    format($q$insert into card_machines (hotel_id, name, commission_pct) values (%L, 'X', 100)$q$, h), '23514');
+  insert into card_machines (hotel_id, name) values (h, 'Blank');
+  perform test.ok('card machines', 'a commission left blank stays blank',
+    (select commission_pct is null from card_machines where hotel_id = h and name = 'Blank'));
+
+  perform test.ok('card machines', 'a payment names a machine on a card payment only',
+    exists (select 1 from pg_constraint where conname = 'payments_card_machine_on_card')
+    and exists (select 1 from pg_constraint where conname = 'pos_order_tenders_card_machine_on_card'));
+
+  insert into card_bank_credits (hotel_id, machine_id, day, credit, noted_by) values (h, m, '2026-12-01', 980.40, v_staff);
+  perform test.raises('card machines', 'one bank credit per machine a day',
+    format($q$insert into card_bank_credits (hotel_id, machine_id, day, credit, noted_by) values (%L, %L, '2026-12-01', 1, %L)$q$,
+           h, m, v_staff), '23505');
+  perform test.raises('card machines', 'a credit is never negative',
+    format($q$insert into card_bank_credits (hotel_id, machine_id, day, credit, noted_by) values (%L, %L, '2026-12-02', -1, %L)$q$,
+           h, m, v_staff), '23514');
+
+  perform test.ok('card machines', 'the switch is off unless the hotel turns it on',
+    not (select card_machine_required from hotels where id = h));
+  perform test.ok('card machines', 'one hotel''s machines and credits are kept from another''s',
+    (select bool_and(relrowsecurity and relforcerowsecurity) from pg_class
+      where oid in ('card_machines'::regclass, 'card_bank_credits'::regclass)));
+  perform test.ok('card machines', 'machines are setup and credits trading for a test hotel',
+    exists (select 1 from app.test_hotel_classes() where table_name = 'card_machines' and class = 'setup')
+    and exists (select 1 from app.test_hotel_classes() where table_name = 'card_bank_credits' and class = 'trading'));
+  perform test.ok('card machines', 'the full reset clears the credits; the machines stay',
+    position('"card_bank_credits"' in pg_get_functiondef('owner_reset.steps(boolean)'::regprocedure)) > 0
+    and position('"card_machines"' in pg_get_functiondef('owner_reset.steps(boolean)'::regprocedure)) = 0);
+end $$;

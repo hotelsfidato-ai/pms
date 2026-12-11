@@ -26,6 +26,8 @@ export { listBillingCompanies, type BillingCompany } from "./data/folios";
 export { settle } from "./data/postings";
 /* 2 December: one payment in several ways, the booking's and Settle's. */
 export { MoreWays, waysPayload, waysProblem, waysTotal, waysWords, type WayLine } from "./flows/MoreWays";
+/* 330: which card machine took a card payment - the booking pages' advance and a function's bill too. */
+export { CardMachineField, cardMachinePayload } from "./flows/CardMachineField";
 /* D27-305 (10): a group's master bill is settled and invoiced on the group's
    page with the bill's own Settle and Invoices' own "are you sure". */
 export { SettleDialog } from "./flows/FolioPanel";

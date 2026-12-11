@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { money, moneyPrecise, parseAmount, amountError } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { payingWays } from "@/lib/rules";
+import { CardMachineField, cardMachinePayload } from "@/modules/finance";
 import { useCurrentHotel, useRole } from "@/lib/session";
 import {
   Card, CardHeader, CardBody, Button, toast, Checkbox,
@@ -248,6 +249,8 @@ function PayDialog({
   const [form97, setForm97] = useState(false);
   const [asCredit, setAsCredit] = useState(false);
   const [busy, setBusy] = useState(false);
+  /* Which card machine took a card payment (330, release 44 FIN2). */
+  const [machine, setMachine] = useState("");
   /* One per press, kept until it lands (the release fixes' FIN-11). */
   const [pressKey, setPressKey] = useState(() => crypto.randomUUID());
 
@@ -263,6 +266,7 @@ function PayDialog({
       method, amount: value,
       ...(asksPan ? (form97 ? { form97 } : { pan }) : {}),
       ...(extra > 0 ? { heldAsCredit: true } : {}),
+      ...cardMachinePayload(machine),
     }, pressKey);
     setBusy(false);
     if (!res.ok) return toast.error("Not taken", res.reason);
@@ -304,6 +308,7 @@ function PayDialog({
                      onChange={(ev) => { setAmount(ev.target.value); setAsCredit(false); }} />
             )}
           </Field>
+          <CardMachineField hotelId={hotelId} methods={[method]} value={machine} onChange={setMachine} />
           {asksPan && (
             <div className="space-y-3">
               <Field label="Payer's PAN"

@@ -99,3 +99,37 @@ export const setSourceCommission = (hotelId: string, sourceId: string, commissio
 export const getPettyCashRules = (h: string) => api<{ photoRequired: boolean }>(`${base(h)}/petty-cash-rules`);
 export const setPettyCashRules = (hotelId: string, photoRequired: boolean) =>
   send(`${base(hotelId)}/petty-cash-rules`, "PATCH", { photoRequired });
+
+/* ── Card machines and the card reconciliation (330, release 44 FIN2) ── */
+
+export interface CardMachine {
+  id: string; name: string; bank: string | null;
+  /** Null: not agreed - a dash, never 0. */
+  commissionPct: number | null;
+  isActive: boolean;
+  /** A payment or a bank credit names it: switched Off, never deleted. */
+  used: boolean;
+}
+export const getCardMachines = (h: string) =>
+  api<{ machines: CardMachine[]; required: boolean }>(`${base(h)}/card-machines`);
+export const cardMachineList = (hotelId: string) => ({
+  add: (body: object) => send(`${base(hotelId)}/card-machines`, "POST", body),
+  change: (id: string, body: object) => send(`${base(hotelId)}/card-machines/${id}`, "PATCH", body),
+  remove: (id: string) => send(`${base(hotelId)}/card-machines/${id}`, "DELETE"),
+});
+export const setCardMachineRequired = (hotelId: string, required: boolean) =>
+  send(`${base(hotelId)}/card-machine-rules`, "PATCH", { required });
+
+/** One day and one machine; every null is a dash. */
+export interface CardDay {
+  day: string; machineId: string | null; machine: string; bank: string | null;
+  taken: number; commissionPct: number | null;
+  commissionAtPct: number | null; commissionTyped: number | null;
+  expected: number | null; credit: number | null; difference: number | null;
+}
+export const getCardReconciliation = (h: string, from: string, to: string) =>
+  api<{ days: CardDay[]; mayType: boolean }>(`${base(h)}/card-reconciliation?from=${from}&to=${to}`);
+/** The bank's credit for a machine and a day; credit null clears it. */
+export const setCardCredit = (hotelId: string, body: {
+  machineId: string; day: string; credit: number | null; commission: number | null;
+}) => send(`${base(hotelId)}/card-reconciliation`, "PUT", body);

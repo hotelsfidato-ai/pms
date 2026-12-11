@@ -8,6 +8,7 @@ import { LIST_SCREENS, exportRefusal, maskId } from "../src/modules/reports/list
 import { ROLES } from "../src/permissions.ts";
 import { OWN_READERS } from "../src/modules/reports/listFiles.ts";
 import { SEE as DEPOSIT_SEE } from "../src/modules/finance/deposits.ts";
+import { READERS as CARD_RECONCILIATION_READERS } from "../src/modules/finance/cardMachines.ts";
 import { DESK, teamsFor } from "../src/modules/guest-services/requests.ts";
 import { LOST_LOGGERS } from "../src/modules/guest-services/wakeAndLost.ts";
 import { VIEW_ROLES as MESSAGE_VIEW } from "../src/modules/guest-messaging/messages.ts";
@@ -117,6 +118,7 @@ describe("which screens, and who", () => {
     const same = (key: keyof typeof OWN_READERS, original: readonly string[]) =>
       expect([...OWN_READERS[key]!].sort(), key).toEqual([...original].sort());
     same("cash-deposits", DEPOSIT_SEE);
+    same("card-reconciliation", CARD_RECONCILIATION_READERS);
     same("wake-up-calls", DESK);
     same("lost-property", LOST_LOGGERS);
     same("guest-messages", MESSAGE_VIEW);

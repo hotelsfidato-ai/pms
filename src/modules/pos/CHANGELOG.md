@@ -11,6 +11,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · Release 44, lane FIN2 (finance's lane, pos data only): a card tender names its card machine (migration 330)
+
+**Asked for:** the master: the card machine on the restaurant's card tender, and the settle screen's picker once lane POS2 was merged.
+**Shipped:** `pos_order_tenders.card_machine_id` (migration 330, card only). `till.ts` settle: `cardMachineId` on a one-way card settle, on each card tender of Part, and on the allowance's rest; checked by finance's `cardMachineFor` before anything is written (off by default; with the hotel's switch on, a card with no machine is refused in words). `tenderChanges.ts`: a tender changed away from card drops its machine. Web: `settleOrder(..., cardMachineId)`, `TenderInput.cardMachineId`; the Till's and the Terminal's settle and the Part panel show finance's `CardMachineField`.
+**Left open:** Unsettled bills' batch settle and the allowance dialog have no picker.
+**Commits:** see the master's merge.
+
 ## 2026-12-11 · Release 44, lane POS2: settle ticked bills together, a duplicate says why, a Home delivery price (migrations 328, 329)
 
 **Asked for:** the release 44 queue's "After POS" item (`.local/r44/QUEUE.md`): tick several bills to settle or

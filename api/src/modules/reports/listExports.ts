@@ -77,6 +77,8 @@ export const LIST_SCREENS = {
   /* A commission agreed is a term, like a rate: not money owed. */
   "booking-sources": { title: "Booking sources", read: `${H}/booking-sources` },
   "cash-deposits": { title: "Cash deposits", read: `${H}/cash-deposits`, holds: "money" },
+  /* Release 44 FIN2 (330): the card money per machine against the bank. */
+  "card-reconciliation": { title: "Card reconciliation", read: `${H}/card-reconciliation`, holds: "money" },
   /* Without the repairs' costs, which stay on the screen. */
   "work-orders": { title: "Work orders", read: `${H}/work-orders` },
   "minibar": { title: "Minibar", read: `${H}/minibar`, holds: "money" },

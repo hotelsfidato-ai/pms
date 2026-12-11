@@ -376,6 +376,14 @@ describe("correcting a cash payment typed on a closed company bill (the owner, 1
     expect(sent).toMatchObject({ account: A, amount: 1785, left: 1785, state: "open" });
   });
 
+  it("the bill's lines say the payment was moved, and only that payment (release 44 FIN2)", async () => {
+    const res = await call("dev-owner", `/stays/${stays["cash"]}/postings`);
+    expect(res.status).toBe(200);
+    const lines = (await res.json()) as { id: string; moved?: boolean; category: string }[];
+    const moved = lines.filter((l) => l.moved).map((l) => l.id);
+    expect(moved).toEqual([bills["cash-paid"]]);
+  });
+
   it("is done once, and neither side is reversed afterwards", async () => {
     expect((await to("dev-owner", "cash", ok)).status).toBe(409);
     const [back] = await sql<{ id: string }>(

@@ -136,7 +136,9 @@ export function registerTenderChanges(till: App, hotelFor: HotelFor): void {
            values ($1, $2, $3, $4, $5, $6, $7, $8::date, $9, $10)`,
           [hotelId, o.id, t.id, t.method, x.method, t.amount, reason, o.business_date, closed!.yes, session.staffId]);
         await client.query(
-          `update pos_order_tenders set method = $2, tendered = case when $2 = 'cash' then tendered else null end
+          `update pos_order_tenders set method = $2, tendered = case when $2 = 'cash' then tendered else null end,
+                  -- A card machine stays only on a card (330).
+                  card_machine_id = case when $2 = 'card' then card_machine_id end
             where id = $1`, [t.id, x.method]);
       }
       /* The bill's own mode: one payment's, or split. */

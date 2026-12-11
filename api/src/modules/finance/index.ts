@@ -13,6 +13,7 @@ import { refunds } from "./refunds.ts";
 import { receipts } from "./receipts.ts";
 import { deskDiscount } from "./deskDiscount.ts";
 import { openingBills } from "./openingBills.ts";
+import { cardMachines } from "./cardMachines.ts";
 
 /* The front door of the finance service on the server — the only file
    the core or another service may import (src/test/boundaries.test.ts).
@@ -38,7 +39,11 @@ export const mounts: readonly Mount[] = [
   ["/api/hotels", receipts],
   ["/api/hotels", deskDiscount],
   ["/api/hotels", openingBills],
+  /* Release 44, lane FIN2: card machines and the card reconciliation (330). */
+  ["/api/hotels", cardMachines],
 ];
+/* 330: a card payment's machine, checked the same way at the restaurant's settle. */
+export { cardMachineFor } from "./cardMachines.ts";
 /* The GM decides a discount the desk asked for (routes/approvals.ts). */
 export { performBillDiscount, rejectBillDiscount } from "./deskDiscount.ts";
 

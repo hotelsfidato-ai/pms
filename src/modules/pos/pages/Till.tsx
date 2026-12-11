@@ -15,6 +15,7 @@ import { oneLinePerDish } from "@/modules/pos/lib/oneLinePerDish";
 import { FunctionPicker } from "@/modules/pos/components/FunctionPicker";
 import { OrderHeaderPanel } from "@/modules/pos/flows/OrderHeaderPanel";
 import { RoomPreferences } from "@/modules/guests";
+import { CardMachineField } from "@/modules/finance";
 import { cn } from "@/lib/cn";
 import { hasFoodAndLiquor } from "@/modules/pos/components/BillSlip";
 import { money, moneyPrecise, dateShort } from "@/lib/format";
@@ -983,6 +984,8 @@ export function SplitPanel({
     { method: "cash", amount: 0 },
   ]);
   const [cashId, setCashId] = useState<CashId>({});
+  /* The card machine (330): every card row takes it. */
+  const [machine, setMachine] = useState("");
 
   /* Paid wholly in cash, the bill is whole rupees (NA-2), and any bill at a
      hotel on automatic round-off (192): the server rounds it the same way at
@@ -1004,7 +1007,8 @@ export function SplitPanel({
   const settle = async () => {
     setBusy(true);
     const res = await settleSplit(hotelId, order.id,
-      rows.filter((r) => Number(r.amount) > 0), cashId);
+      rows.filter((r) => Number(r.amount) > 0)
+        .map((r) => (r.method === "card" && machine ? { ...r, cardMachineId: machine } : r)), cashId);
     setBusy(false);
     if (!res.ok) return toast.error("Not settled", res.reason);
     toast.success("Settled", `${money(res.order.payable)} across ${rows.length}`);
@@ -1060,6 +1064,9 @@ export function SplitPanel({
           )}
         </div>
       ))}
+
+      <CardMachineField hotelId={hotelId} forCard={rows.some((r) => r.method === "card")}
+        value={machine} onChange={setMachine} />
 
       {cash && (
         <div className="flex gap-2 items-center">
@@ -1220,6 +1227,8 @@ export function OrderPanel({
   const [tip, setTip] = useState("");
   /* The card's approval or the UPI reference (317), sent with Card or UPI. */
   const [reference, setReference] = useState("");
+  /* The card machine (330), sent with Card. */
+  const [machine, setMachine] = useState("");
   const [discounting, setDiscounting] = useState(false);
   /* The owner's allowance: offered once it is set (D27-366). */
   const [onAllowance, setOnAllowance] = useState(false);
@@ -1246,7 +1255,7 @@ export function OrderPanel({
     setBusy(true);
     const res = await settleOrder(hotelId, order.id, method,
       method === "room" ? room : undefined, folioId, cashId,
-      method === "room" || method === "function" ? null : Number(tip) || null, reference);
+      method === "room" || method === "function" ? null : Number(tip) || null, reference, machine || undefined);
     setBusy(false);
 
     if (!res.ok) {
@@ -1257,6 +1266,7 @@ export function OrderPanel({
     }
     setTip("");
     setReference("");
+    setMachine("");
     toast.success(
       "Settled",
       res.guest ? `${money(order.gross)} to ${res.guest}`
@@ -1811,6 +1821,8 @@ export function OrderPanel({
                 onChange={(e) => setReference(e.target.value)} placeholder="UTR or approval no."
                 className="flex-1 min-w-0 h-11 px-3 rounded-md border border-grey-300 text-base tabular pointer-coarse:text-[16px] disabled:bg-grey-50" />
             </div>
+            {/* WHICH CARD MACHINE (330): for Card below; optional unless the hotel asks. */}
+            {!onFunction && <CardMachineField hotelId={hotelId} forCard value={machine} onChange={setMachine} />}
             <div className="grid grid-cols-3 gap-2">
               {METHODS.filter((m) => m.key !== "room").map((m) => (
                 <Button

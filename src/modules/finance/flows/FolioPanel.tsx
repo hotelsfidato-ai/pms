@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useCurrentHotel, useRole } from "@/lib/session";
+import { useUi } from "@/lib/ui";
 import { can } from "@/lib/permissions";
 import { money, moneyPrecise, dateShort, parseAmount, amountError } from "@/lib/format";
 import {
@@ -31,6 +32,7 @@ import { getChargeList } from "@/modules/finance/data/money";
 import { billSections, sectionsTotal } from "@/modules/finance/sections";
 import { BillPrint } from "./BillPrint";
 import { MoreWays, waysPayload, waysProblem, waysTotal, waysWords, type WayLine } from "./MoreWays";
+import { CardMachineField, cardMachinePayload } from "./CardMachineField";
 import { RefundStep } from "./RefundStep";
 import { TaxInvoiceStep } from "./TaxInvoiceStep";
 import { useGroupSettings } from "@/modules/admin";
@@ -985,7 +987,8 @@ function MethodButton({
    billed to the company. The owner, an Admin or the GM, with a reason. The
    payment is taken back and the same amount sent to the company today; the
    payment, its day and the tax invoice stay as they are (finance/btc.ts).
-   Only on a closed bill with a company, on money taken. */
+   Only on a closed bill with a company, on money taken - and not once it was
+   moved (release 44 FIN2: the bill lines say `moved`). */
 function ToCompanyButton({
   hotelId, stay, posting, folio, onDone,
 }: {
@@ -996,7 +999,7 @@ function ToCompanyButton({
   const [busy, setBusy] = useState(false);
   const company = folio?.company ?? stay.btc?.company ?? null;
   if (folio?.status !== "closed" || !company || posting.category !== "payment" || posting.reversalOf
-      || posting.reversed || !(posting.amount < 0) || posting.description.startsWith("Transferred to city ledger")) return null;
+      || posting.reversed || posting.moved || !(posting.amount < 0) || posting.description.startsWith("Transferred to city ledger")) return null;
 
   const paid = Math.abs(posting.amount);
   const save = async () => {
@@ -1525,6 +1528,9 @@ export function SettleDialog({
   const [open, setOpen] = useState(false);
   /* The UPI, card or bank reference, kept on the payment and its receipt. */
   const [reference, setReference] = useState("");
+  /* Which card machine took it (330), when a card is one of the ways. */
+  const [machine, setMachine] = useState("");
+  const hotelId = useUi((s) => s.hotelId);
   const lastReceipt = useRef<string | null>(null);
   /* OVER THE COMPANY'S CREDIT LIMIT (D27-275, D27-305): "Bill to company" on
      a group's master bill; the owner, an administrator or the GM may allow
@@ -1611,6 +1617,7 @@ export function SettleDialog({
       ...(split && folioId ? { folioId } : {}),
       ...(overLimit && allowReason.trim() ? { overLimitReason: allowReason.trim() } : {}),
       ...(asksReference && reference.trim() ? { reference: reference.trim() } : {}),
+      ...cardMachinePayload(machine),
     }, pressKey);
     if (res.ok) {
       const taken = res.data as { id?: string; receipt?: string | null } | undefined;
@@ -1625,7 +1632,7 @@ export function SettleDialog({
          and with the amount still typed it offered the same
          money "as the guest's credit" - a tick and a press
          from taking it twice. */
-      setAmount(""); setMore([]); setAsCredit(false); setOverLimit(null); setAllowReason(""); setReference("");
+      setAmount(""); setMore([]); setAsCredit(false); setOverLimit(null); setAllowReason(""); setReference(""); setMachine("");
       return true;
     }
     if (res.needs === "credit-limit") {
@@ -1728,6 +1735,7 @@ export function SettleDialog({
                 onChange={(e) => setReference(e.target.value)} autoComplete="off" />}
             </Field>
           )}
+          <CardMachineField hotelId={hotelId} methods={all.map((l) => l.method)} value={machine} onChange={setMachine} />
 
           {asksPan && (
             <div className="space-y-3">

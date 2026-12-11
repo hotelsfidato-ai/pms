@@ -893,6 +893,8 @@ banquet.post("/:code/banquet/events/:id/reopen", async (c) => {
 banquet.post("/:code/banquet/events/:id/payments", async (c) => {
   type Body = {
     method?: string; amount?: number; pan?: string; form97?: boolean; heldAsCredit?: boolean;
+    /* 330: the card machine a card payment was taken on. */
+    cardMachineId?: string;
   };
   const body = await c.req.json<Body>().catch(() => ({}) as Body);
 
@@ -909,6 +911,7 @@ banquet.post("/:code/banquet/events/:id/payments", async (c) => {
 
     return takeFolioPayment(client, hotelId, folioId, {
       method: body.method, amount: body.amount, pan: body.pan, form97: body.form97,
+      cardMachineId: body.cardMachineId,
       /* Before the bill, everything paid is an advance held on it (D27-137);
          after, more than the bill waits for the desk's tick (D27-4). */
       heldAsCredit: e.status === "confirmed" ? true : body.heldAsCredit,

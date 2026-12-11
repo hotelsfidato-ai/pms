@@ -6,6 +6,10 @@ export const settingsPages: SettingsPage[] = [
   { group: "money", slug: "payment-methods", section: "accounts-setup", label: "Payment methods", icon: CreditCard, order: 10,
     keywords: ["ways of paying", "default", "UPI", "card", "Agoda"],
     load: () => import("./pages/money/PaymentMethods") },
+  /* Release 44 FIN2 (330): the bank's card machines, for the card reconciliation. */
+  { group: "money", slug: "card-machines", section: "accounts-setup", label: "Card machines", icon: CreditCard, order: 15,
+    keywords: ["card machine", "POS machine", "swipe", "EDC", "bank commission", "MDR"],
+    load: () => import("./pages/money/CardMachines") },
   { group: "money", slug: "extra-charges", section: "accounts-setup", label: "Extra charges", icon: ReceiptText, order: 20,
     keywords: ["early check-in fee", "late check-out fee", "inclusions"],
     load: () => import("./pages/money/ExtraCharges") },
