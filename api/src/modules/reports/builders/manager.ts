@@ -84,7 +84,7 @@ const section = (key: string, title: string, rows: ReportRow[]): ReportSection =
   ({ key, title, columns: COLUMNS, rows });
 
 /* The kinds of extra charge, in the order the export lists its own. */
-const EXTRA_KINDS: Array<[string, string]> = [
+export const EXTRA_KINDS: Array<[string, string]> = [
   ["late", "Late Check-out Fee"],
   ["early", "Early Check-in Fee"],
   ["no_show", "No-show retention"],
@@ -97,7 +97,7 @@ const EXTRA_KINDS: Array<[string, string]> = [
   ["misc", "Miscellaneous"],
 ];
 
-const PAY_METHODS: Array<[string, string, boolean]> = [
+export const PAY_METHODS: Array<[string, string, boolean]> = [
   // [method, label, always printed]
   ["cash", "Cash", true],
   ["upi", "UPI", true],
@@ -109,7 +109,7 @@ const PAY_METHODS: Array<[string, string, boolean]> = [
   ["bank_transfer", "Bank Transfer", false],
 ];
 
-const POS_METHODS: Array<[string, string]> = [
+export const POS_METHODS: Array<[string, string]> = [
   ["cash", "Payment - Cash"],
   ["card", "Payment - Card"],
   ["upi", "Payment - UPI"],
@@ -453,15 +453,18 @@ export async function managerReport(
 
 type Money3 = { today: number; ptd: number; ytd: number };
 
-async function posFigures(client: Client, hotelId: string, w: Windows) {
-  const params = [hotelId, w.ytd, w.asOn];
+/* The restaurant's settled bills, day by day and outlet by outlet: the one read
+   behind the Manager report's POS sections and Business activity (release 42).
+   Each row also says its order's kind (dine_in, takeaway, room_service,
+   delivery) and a tender who took it; the Manager report adds across both. */
+export async function posRows(client: Client, hotelId: string, from: string, to: string) {
+  const params = [hotelId, from, to];
   const settled = `o.hotel_id = $1 and o.status = 'settled' and o.business_date between $2::date and $3::date`;
-
   const [{ rows: outlets }, { rows: cats }, { rows: rates }, { rows: offs }, { rows: tenders }] = await Promise.all([
     client.query<{ id: string; name: string }>(
       `select id::text, name from pos_outlets where hotel_id = $1 and is_active order by name`, [hotelId]),
-    client.query<{ outlet: string; date: string; category: string; net: string }>(
-      `select o.outlet_id::text as outlet, to_char(o.business_date, 'YYYY-MM-DD') as date,
+    client.query<{ outlet: string; date: string; kind: string; category: string; net: string }>(
+      `select o.outlet_id::text as outlet, to_char(o.business_date, 'YYYY-MM-DD') as date, o.order_type as kind,
               coalesce(c.name, 'Other') as category,
               sum(round(l.qty * l.unit_price, 2))::text as net
          from pos_orders o
@@ -469,12 +472,12 @@ async function posFigures(client: Client, hotelId: string, w: Windows) {
          left join pos_menu_items i on i.id = l.item_id
          left join pos_menu_categories c on c.id = i.category_id
         where ${settled}
-        group by 1, 2, 3`, params),
+        group by 1, 2, 3, 4`, params),
     /* By tax as well as rate: alcohol's VAT is one line, never a CGST and
        SGST pair (D21-91). `rate` carries the tax in front of it - "vat:10",
        "gst:5" - so the loop below keeps one key per line it prints. */
-    client.query<{ outlet: string; date: string; rate: string; discount: string; tax: string; service: string }>(
-      `select o.outlet_id::text as outlet, to_char(o.business_date, 'YYYY-MM-DD') as date,
+    client.query<{ outlet: string; date: string; kind: string; rate: string; discount: string; tax: string; service: string }>(
+      `select o.outlet_id::text as outlet, to_char(o.business_date, 'YYYY-MM-DD') as date, o.order_type as kind,
               r.tax_scheme || ':' || r.tax_rate::text as rate,
               sum(r.discount)::text as discount, sum(r.tax)::text as tax,
               /* The voluntary service charge, inside each rate's taxable (pos 264). */
@@ -482,19 +485,24 @@ async function posFigures(client: Client, hotelId: string, w: Windows) {
          from pos_orders o
          cross join lateral app.pos_order_by_tax(o.id) r
         where ${settled}
-        group by 1, 2, 3`, params),
-    client.query<{ outlet: string; date: string; round_off: string }>(
-      `select o.outlet_id::text as outlet, to_char(o.business_date, 'YYYY-MM-DD') as date,
+        group by 1, 2, 3, 4`, params),
+    client.query<{ outlet: string; date: string; kind: string; round_off: string }>(
+      `select o.outlet_id::text as outlet, to_char(o.business_date, 'YYYY-MM-DD') as date, o.order_type as kind,
               sum(coalesce(o.round_off, 0))::text as round_off
          from pos_orders o where ${settled}
-        group by 1, 2`, params),
-    client.query<{ outlet: string; date: string; method: string; amount: string }>(
+        group by 1, 2, 3`, params),
+    client.query<{ outlet: string; date: string; method: string; by: string; amount: string }>(
       `select o.outlet_id::text as outlet, to_char(o.business_date, 'YYYY-MM-DD') as date,
-              t.method, sum(t.amount)::text as amount
+              t.method, t.taken_by::text as by, sum(t.amount)::text as amount
          from pos_orders o join pos_order_tenders t on t.order_id = o.id
         where ${settled}
-        group by 1, 2, 3`, params),
+        group by 1, 2, 3, 4`, params),
   ]);
+  return { outlets, cats, rates, offs, tenders };
+}
+
+async function posFigures(client: Client, hotelId: string, w: Windows) {
+  const { outlets, cats, rates, offs, tenders } = await posRows(client, hotelId, w.ytd, w.asOn);
 
   const summary: ReportRow[] = [];
   const payments: ReportRow[] = [];

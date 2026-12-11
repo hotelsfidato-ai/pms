@@ -36,6 +36,8 @@ function fileQuery(query: ReportQuery, view: ReportViewQuery = {}): string {
   if (query.ignoreZero !== undefined) params.set("ignoreZero", query.ignoreZero ? "1" : "0");
   if (query.supplier) params.set("supplier", query.supplier);
   if (query.account) params.set("account", query.account);
+  if (query.by) params.set("by", query.by);
+  if (query.per) params.set("per", query.per);
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }

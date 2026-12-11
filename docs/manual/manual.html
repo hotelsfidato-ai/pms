@@ -236,7 +236,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="foot">
     The screens in this book are from the test hotel, 5 Elements Akkalkot. Every guest in it is made up.<br>
     Decision numbers such as D27-249 are the owner's decisions; the list is kept in <code style="background:none;color:inherit">docs/briefs/decisions-*.md</code>.<br>
-    501 pictures. Built from the chapters in docs/manual/chapters.
+    504 pictures. Built from the chapters in docs/manual/chapters.
   </div>
 </section>
 
@@ -391,6 +391,15 @@ figure.shot.phone img { max-width: 72mm; }
       <li>If you made changes with no connection and they are not sent yet, they stay on the computer, under your name. The sign-in page says <span class="msg">“1 change is kept on this computer and will be sent when you sign in here again.”</span> They go when <b>you</b> sign in on <b>this</b> computer again, not on another one.</li>
     </ul>
   </div>
+
+  <h3>To change your password</h3>
+  <p>Anybody who signs in with a user ID or email and a password changes it themselves. Somebody who signs in with Google has no password here, and no such item.</p>
+  <ol class="steps">
+    <li>Click your name at the top right, then <span class="ui">Change my password</span>.</li>
+    <li>Type your <span class="ui">Current password</span>, then the <span class="ui">New password</span>: at least 8 characters (10 for the owner, an Admin or a General Manager), and not the same as the current one.</li>
+    <li>Click <span class="ui">Change it</span>. <span class="msg">“Your password is changed”</span>: use the new one the next time you sign in. You stay signed in.</li>
+  </ol>
+  <p>A wrong current password is refused: <span class="msg">“That is not your current password.”</span> Forgotten it? Your general manager sets a new one for you from People (B2).</p>
 
   <h3>Two-step sign-in: a code from your phone as well</h3>
   <p>With two-step sign-in on, signing in takes your password <b>and</b> a 6-digit code from an authenticator app on your phone (Google Authenticator or Microsoft Authenticator, both free). Somebody who learns your password still cannot get in without your phone. Anybody may switch it on for themselves. The owner may also make it required for the owner, Admins, GMs and Accountants (A17.13); then the system asks you to set it up before anything else.</p>
@@ -973,7 +982,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>The marks</td><td>The status, and the guest's marks such as VIP.</td></tr>
       <tr><td>The one main button</td><td><span class="ui">Check in</span> for a guest still to arrive (not on the Upcoming list); <span class="ui">Settle and check out</span> for a guest in the house (it opens the Bill tab).</td></tr>
       <tr><td><span class="ui">More options</span></td><td>The rarer acts: <span class="ui">Change dates or guests</span>, <span class="ui">View voucher</span>, <span class="ui">The voucher we sent</span> (the very PDF that went to the guest, kept), <span class="ui">Move to another room</span>, <span class="ui">Exchange with another guest</span>, <span class="ui">What this booking includes</span>, <span class="ui">Change rate</span> (owner, Admin and GM), and at the end, in red, <span class="ui">Cancel this booking</span> and <span class="ui">Void this booking</span>. An option you cannot use says why, for example <span class="msg">“This stay is over.”</span> Chapter A2 covers each one.</td></tr>
-      <tr><td><span class="ui">Stay</span> tab</td><td><b>Stay</b>: Arrival, Departure, Nights, Room (or <span class="msg">“Deluxe · no room yet”</span>), Guests; a day use also has <b>Hours</b>, for example <span class="msg">“Booked 11:00–17:00 · stayed 5 h 40 min”</span>, or <span class="msg">“· in since 11:05”</span> while the guest is in, and <span class="msg">“Booked -”</span> for one booked without hours. <b>Rate</b>: Rate plan, Per night, Rack rate. <b>Booked through</b>: Source, Business source, Segment, Sold by. For whoever records IDs, <b>Adults in the room</b>: everybody on the stay, and how many are recorded (A3.3).</td></tr>
+      <tr><td><span class="ui">Stay</span> tab</td><td><b>Stay</b>: Arrival, Departure, Nights, Room (or <span class="msg">“Deluxe · no room yet”</span>), Guests; a day use also has <b>Hours</b>, for example <span class="msg">“Booked 11:00–17:00 · stayed 5 h 40 min”</span>, or <span class="msg">“· in since 11:05”</span> while the guest is in, and <span class="msg">“Booked -”</span> for one booked without hours. <b>Rate</b>: Rate plan, Per night (or <b>Each night</b>, every night with its price and the nights already charged, when the nights cost different amounts), Rack rate. <b>Booked through</b>: Source, Business source, Segment, Sold by. For whoever records IDs, <b>Adults in the room</b>: everybody on the stay, and how many are recorded (A3.3).</td></tr>
       <tr><td><span class="ui">Bill</span> tab</td><td>The guest's bill (chapter A4).</td></tr>
       <tr><td>The foot</td><td>Always in view: <span class="ui">Charged</span>, <span class="ui">Paid</span> and the <span class="ui">Balance</span>. The last one reads <span class="ui">Due</span> while tonight's room charge is still to be added, with that charge and its GST counted in; <span class="ui">In advance</span> when the guest has paid ahead; <span class="ui">Overpaid</span> after they leave with credit.</td></tr>
     </tbody>
@@ -1518,7 +1527,7 @@ figure.shot.phone img { max-width: 72mm; }
     <h4>Watch out</h4>
     <ul>
       <li><b>No price, no total.</b> If Rates has no price for this party, the line says <span class="msg">“No price for …”</span> and the total stays a dash: <span class="msg">“Set it on Rates, or type a rate on the line.”</span> The system never guesses a price.</li>
-      <li><b>The first night's price is kept for every night.</b> If the calendar's price changes later in the stay, the line says so: <span class="msg">“The first night's price is kept for every night; the calendar differs later.”</span></li>
+      <li><b>Each night keeps its own price.</b> With no rate typed, every night takes the Rates calendar's price for that night, and the booking keeps it: a Saturday that costs more is charged more. When the nights differ, the line lists them: <span class="msg">“Each night at its own price: 11 Dec 2026 ₹3,699.00 · 12 Dec 2026 ₹4,499.00 · 13 Dec 2026 ₹3,699.00”</span>, and the total adds them up. A night with no price on Rates stops the booking and names the night: <span class="msg">“Deluxe has no price for the room on 13 December 2026. Set it on Rates, or enter a rate for this booking.”</span> A rate typed on the line is kept for every night.</li>
       <li>The booking source cannot be filled in later. Ask how the guest found you before you save.</li>
       <li><b>A GSTIN is checked.</b> It is 15 characters, and its last character is a check on the other fourteen. A mistyped one is refused: <span class="msg">“That GSTIN is not right - a character is mistyped. Check it against the company's GST certificate.”</span> Copy it from the certificate, not from memory.</li>
       <li>The company typed here is not added to the Companies list, and it does not bill the company: that is <span class="ui">Bill to company</span> on the Payment row (A2.3). When a booking has both, the invoice goes to the company billed.</li>
@@ -1946,7 +1955,7 @@ figure.shot.phone img { max-width: 72mm; }
   <ol class="steps">
     <li>More options, <span class="ui">Change dates or guests</span>. The window is called <span class="msg">“Amend A2 Test Sharma”</span> and says the stay as it is.</li>
     <li>Change <span class="ui">Arrival</span>, <span class="ui">Departure</span>, <span class="ui">Adults</span> or <span class="ui">Children</span>. Once the guest has arrived, only the owner, an Admin or the GM can change the arrival: <span class="msg">“They have arrived: no later than today, and never a closed day.”</span> Reception reads <span class="msg">“They have already arrived. The GM may change it.”</span> and has <span class="ui">Ask the GM to change the arrival date</span> under the fields.</li>
-    <li>Read the line under them: <span class="msg">“2 → 3 nights · ₹11,097 of room charges at ₹3,699 a night”</span>.</li>
+    <li>Read the line under them: <span class="msg">“2 → 3 nights”</span>.</li>
     <li>Tap <span class="ui">Save</span>. The message says <span class="msg">“Stay amended”</span> and the change: <span class="msg">“A2 Test Sharma: 2 nights becomes 3.”</span></li>
   </ol>
 
@@ -1956,7 +1965,7 @@ figure.shot.phone img { max-width: 72mm; }
     <ol class="callouts">
       <li>Arrival</li>
       <li>Departure</li>
-      <li>The change, said in words: the nights, and the room charges at the rate agreed</li>
+      <li>The change, said in words: the nights before and after</li>
       <li>Save</li>
     </ol>
   </figure>
@@ -1969,7 +1978,9 @@ figure.shot.phone img { max-width: 72mm; }
 
   <ul>
     <li>The room held for the booking moves with it. If the room is taken for a night being added, nothing changes at all, and the message says which.</li>
-    <li>Added nights are charged at the rate already agreed. Changing the rate is separate (Change rate, or the bill).</li>
+    <li><b>Each night keeps its own price.</b> A night added takes the Rates calendar's price for that night; a booking made at one rate (a typed rate, or one made before night-by-night prices) keeps that one rate for it. A night with no price on Rates stops the change and names the night.</li>
+    <li><b>A guest added during the stay</b> (an adult or a child) adds the extra-adult or extra-child price to the nights still to come, each at that night's add-on on Rates. Reception may do it; no GM is needed. Taking the guest off takes it off the nights still to come. A night already charged never changes. The stay panel's <span class="ui">Each night</span> shows every night's price.</li>
+    <li>Changing the rate is separate: Change rate sets one rate for every night of the stay.</li>
     <li>A night already charged cannot be dropped here: correct it on the bill first (A4). A stay is at most 90 nights.</li>
   </ul>
 
@@ -8260,7 +8271,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- A11.1 -->
   <h2 id="a11-1"><span class="n">A11.1</span>Finding a report</h2>
-  <p>Reports is a place of its own since 2 December (A0.4): <span class="ui">Reports</span> in the top bar. Its menu has <span class="ui">All reports</span> (<code>/reports</code>) at the top, then every report you may open in groups: <span class="ui">Front office</span> (Manager report, Night audit report, No show, Day use), <span class="ui">Statistics</span> (the monthly occupancy and statistics, the yearly statistics), <span class="ui">Money</span> (the ledgers, what is owed, the cashier and petty cash, the supplier reports, Accounting export), <span class="ui">Tax</span> (Lodging tax, GST sales register, GSTR-1, Input tax credit, GST on advances, Form III register), <span class="ui">Restaurant</span> (Voids, NC bills, Item sales, the bar's) and <span class="ui">Store and equipment</span>. The <span class="ui">Find a report</span> box at the top of the menu keeps only the reports whose name has what you type. <span class="ui">Night audit</span>, the screen that runs the audit (A7), is the Front office's last group. Anybody with a shortened menu, reception for one, has no Reports place: their reports are one search away with <span class="ui">Find a screen</span> (Ctrl K, A0.6).</p>
+  <p>Reports is a place of its own since 2 December (A0.4): <span class="ui">Reports</span> in the top bar. Its menu has <span class="ui">All reports</span> (<code>/reports</code>) at the top, then every report you may open in groups: <span class="ui">Front office</span> (Manager report, Business activity, Night audit report, No show, Day use), <span class="ui">Statistics</span> (the monthly occupancy and statistics, the yearly statistics), <span class="ui">Money</span> (the ledgers, what is owed, the cashier and petty cash, the supplier reports, Accounting export), <span class="ui">Tax</span> (Lodging tax, GST sales register, GSTR-1, Input tax credit, GST on advances, Form III register), <span class="ui">Restaurant</span> (Voids, NC bills, Item sales, the bar's) and <span class="ui">Store and equipment</span>. The <span class="ui">Find a report</span> box at the top of the menu keeps only the reports whose name has what you type. <span class="ui">Night audit</span>, the screen that runs the audit (A7), is the Front office's last group. Anybody with a shortened menu, reception for one, has no Reports place: their reports are one search away with <span class="ui">Find a screen</span> (Ctrl K, A0.6).</p>
 
   <figure class="shot" id="fig-A11-01">
     <img src="img/A11-01.png" alt="All reports, opened from a module's Reports: the group The day with its report cards, a star and Open">
@@ -8280,7 +8291,7 @@ figure.shot.phone img { max-width: 72mm; }
   <table>
     <thead><tr><th style="width:20%">Group</th><th style="width:36%">Reports</th><th>Who opens them</th></tr></thead>
     <tbody>
-      <tr><td>The day</td><td>Manager report, Night audit report, Monthly occupancy, Voids, NC bills, Item sales, Monthly statistics, Yearly statistics (A11.3 to A11.5)</td><td>Owner, Admin, General Manager, Hotel Manager, Revenue Manager, Reception, Accountant, Viewer</td></tr>
+      <tr><td>The day</td><td>Manager report, Business activity (the owner, Admin and General Manager only), Night audit report, Monthly occupancy, Voids, NC bills, Item sales, Monthly statistics, Yearly statistics (A11.3 to A11.5)</td><td>Owner, Admin, General Manager, Hotel Manager, Revenue Manager, Reception, Accountant, Viewer</td></tr>
       <tr><td>Money owed</td><td>City ledger, No show, Day use, Guest ledger, Cashier shift, Supplier dues, Petty cash, Cash reconciliation (A11.6)</td><td>The same, except that the Revenue Manager does not open City ledger, Guest ledger, Cashier shift or Petty cash; Supplier dues only the Owner, Admin, General Manager and Accountant; Cash reconciliation only those who open Cash deposits - the Owner, Admin, General Manager, Accountant and Viewer</td></tr>
       <tr><td>Statutory</td><td>Lodging tax, GST sales register, Form III register (A11.7)</td><td>The same as The day; the Form III register only for the Owner, Admin, General Manager, Hotel Manager and Reception</td></tr>
       <tr><td>Store and equipment</td><td>Closing stock, Stock movement by day, Consumption, Wastage and breakage, Count differences, Dead stock, Days of cover, Supplier spend, Equipment report, Bar stock, FLR-1A/2A/3A register, FLR-3 register (A11.9)</td><td>Owner, Admin, General Manager, Hotel Manager, Inventory Manager, Accountant, Viewer</td></tr>
@@ -8433,12 +8444,12 @@ figure.shot.phone img { max-width: 72mm; }
   </ul>
 
   <h3>Which day a report is for</h3>
-  <p>Except Voids, NC bills, Item sales and Bar stock, which have a From and a To, and the Manager report, which has an As on date, the reports have no date to choose. Each is for the hotel's <b>business date</b> (A1.1), or that date's month or year:</p>
+  <p>Every report opens on the hotel's <b>business date</b> (A1.1), or that date's month or year. Those with a date at the top take another: the Manager report and the Night audit report an <span class="ui">As on</span> day; Business activity, Guest ledger, Cashier shift, GST sales register, Form III register, Voids, NC bills, Item sales and Bar stock a <span class="ui">From</span> and a <span class="ui">To</span>, up to the business date. A From after the To is refused in words: <span class="msg">“The first day is after the last.”</span></p>
   <table>
     <thead><tr><th style="width:40%">Covers</th><th>Reports</th></tr></thead>
     <tbody>
-      <tr><td>The business date</td><td>Manager report (with the month and the year so far), until you choose another day (A11.3); Night audit report, City ledger, No show, Cashier shift, Closing stock, Dead stock, Days of cover, Equipment report; Bar stock, until you choose other days</td></tr>
-      <tr><td>The 1st of the month to the business date</td><td>Guest ledger, GST sales register, Form III register, Stock movement by day, Consumption, Wastage and breakage, Count differences, Supplier spend, Supplier dues (owed on the business date; paid in the month so far)</td></tr>
+      <tr><td>The business date</td><td>Manager report (with the month and the year so far) and Night audit report, until you choose another day (A11.3, A11.4); Cashier shift, until you choose other days; City ledger, No show, Closing stock, Dead stock, Days of cover, Equipment report; Bar stock, until you choose other days</td></tr>
+      <tr><td>The 1st of the month to the business date</td><td>Business activity, Guest ledger, GST sales register and Form III register, until you choose other days; Stock movement by day, Consumption, Wastage and breakage, Count differences, Supplier spend, Supplier dues (owed on the business date; paid in the month so far)</td></tr>
       <tr><td>The whole month</td><td>Monthly occupancy, Monthly statistics, Lodging tax</td></tr>
       <tr><td>The calendar year, January to December</td><td>Yearly statistics</td></tr>
       <tr><td>Any days you choose</td><td>Voids, NC bills and Item sales (A11.4), Day use (A11.6), Bar stock report (A11.9), Accounting export (A11.8); Petty cash and Cash reconciliation, which open on the 1st of the month to the business date (A11.6)</td></tr>
@@ -8518,8 +8529,29 @@ figure.shot.phone img { max-width: 72mm; }
   </div>
 
   <!-- A11.4 -->
+  <h3>Business activity: business, settlement and collection over any days</h3>
+  <p><span class="ui">Business activity</span> (<code>/reports/business-activity</code>), in the Front office group under the Manager report, is HotelMate's daily screen: three tabs over any <span class="ui">From</span> and <span class="ui">To</span>, a column per day (<span class="ui">Day-wise</span>) or per month (<span class="ui">Month-wise</span>) and a <b>Total</b>. Only the owner, an Admin and the General Manager open it.</p>
+  <ul>
+    <li><b>Business</b>: what was sold, without tax. <b>Rooms</b>, <b>Other charges (front office)</b>, then each restaurant outlet as <b>Dine-in</b>, <b>Parcel</b> and <b>Room service</b>, with its total, and <b>Total business</b>.</li>
+    <li><b>Settlement</b>: how it was paid. <b>Front office</b> by way of payment, net of refunds; <b>Restaurant</b> by way of payment, room postings and the owner's allowance included; then <b>Money taken</b> by way, across both. A restaurant bill posted to a room is paid at the front office, so it is counted there only.</li>
+    <li><b>Collection</b>: the same money taken, by the person who took it, way by way. Money posted before the system recorded who took it is under <b>Not on record</b>.</li>
+  </ul>
+  <p>The figures are the Manager report's own: a day's column is that day's Today on the Manager report, and the month's Total its PTD. Day-wise is for up to 62 days; a longer window is shown month by month, and the report says so in its first note. <span class="ui">PDF</span>, <span class="ui">Excel</span>, <span class="ui">CSV</span> and <span class="ui">Email</span> give the tab and the days on screen.</p>
+
+  <figure class="shot" id="fig-A11-43">
+    <img src="img/A11-43.png" alt="Business activity, Settlement tab, month-wise from August: the three tabs, From and To, Day-wise and Month-wise, and the Front office band by way of payment">
+    <figcaption><b>Figure A11-43.</b> Business activity: settlement by way of payment, month by month.</figcaption>
+    <ol class="callouts">
+      <li>The three tabs: Business, Settlement, Collection</li>
+      <li>From and To</li>
+      <li>A column per day, or per month</li>
+      <li>Front office, by way of payment</li>
+    </ol>
+  </figure>
+
   <h2 id="a11-4"><span class="n">A11.4</span>The Night audit report</h2>
   <p>Open <span class="ui">All reports</span>, <span class="ui">Night audit report</span> (<code>/reports/night-audit</code>). It is one day, to the paisa: every room charged and every room given free, who checked out, the day's sales, every receipt, the rooms and guests, and the restaurant. It is wider than the screen: it scrolls sideways.</p>
+  <p>It opens on the business date. For a day already closed, change the <span class="ui">As on</span> date at the top to any day up to the business date: the screen, <span class="ui">PDF</span>, <span class="ui">Excel</span>, <span class="ui">CSV</span> and <span class="ui">Email</span> then give that day (release 42).</p>
 
   <figure class="shot" id="fig-A11-06">
     <img src="img/A11-06.png" alt="The Night audit report: Room Charges with every room, the VAR % and CHECKIN BY columns, Complimentary, and Checked Out">
@@ -8766,7 +8798,7 @@ figure.shot.phone img { max-width: 72mm; }
   </ul>
 
   <h3>Guest ledger</h3>
-  <p><span class="ui">Guest ledger</span> (<code>/reports/guest-ledger</code>) is every guest's bill that moved from the 1st of the month to the business date: <b>Opening</b>, <b>Charges</b>, <b>Received</b>, <b>Closing</b>.</p>
+  <p><span class="ui">Guest ledger</span> (<code>/reports/guest-ledger</code>) is every guest's bill that moved in the days chosen in <span class="ui">From</span> and <span class="ui">To</span> (it opens on the 1st of the month to the business date): <b>Opening</b>, <b>Charges</b>, <b>Received</b>, <b>Closing</b>.</p>
 
   <figure class="shot" id="fig-A11-12">
     <img src="img/A11-12.png" alt="Guest ledger: Print, PDF, Excel and CSV, the window line, and one row per guest with Opening, Charges, Received and Closing, one closing in red">
@@ -8776,14 +8808,14 @@ figure.shot.phone img { max-width: 72mm; }
       <li>PDF</li>
       <li>Excel</li>
       <li>CSV</li>
-      <li>The window: from the 1st of the month to the business date</li>
+      <li>The window: the days chosen in From and To</li>
       <li>A closing below zero, in red: more was received than charged</li>
     </ol>
   </figure>
   <p>Opening is the balance before the window; Closing includes the last day. A charge that was reversed, and its reversal, are both left out.</p>
 
   <h3>Cashier shift</h3>
-  <p><span class="ui">Cashier shift</span> (<code>/reports/cashier-shift</code>) is what each cashier took on the business date, by method: how many receipts, and how much.</p>
+  <p><span class="ui">Cashier shift</span> (<code>/reports/cashier-shift</code>) is what each cashier took, by method, in the days chosen in <span class="ui">From</span> and <span class="ui">To</span> (it opens on the business date alone): how many receipts, and how much.</p>
 
   <figure class="shot" id="fig-A11-13">
     <img src="img/A11-13.png" alt="Cashier shift: Print, PDF, Excel and CSV, Business date, rows by cashier and method with one cashier not on record, and the note under the table">
@@ -8896,7 +8928,7 @@ figure.shot.phone img { max-width: 72mm; }
   <p>The tax columns carry the room rent less its discount. Everything else on those bills is in <b>Other Bills</b>, except alcohol and its VAT, which are not on this sheet.</p>
 
   <h3>GST sales register</h3>
-  <p><span class="ui">GST sales register</span> (<code>/reports/gst-sales</code>) is every invoice and credit note issued from the 1st of the month to the business date, as GSTR-1 wants them: invoice, date, recipient, GSTIN, type (B2B or B2C), place, taxable value, CGST, SGST, total.</p>
+  <p><span class="ui">GST sales register</span> (<code>/reports/gst-sales</code>) is every invoice and credit note issued in the days chosen in <span class="ui">From</span> and <span class="ui">To</span> (it opens on the 1st of the month to the business date), as GSTR-1 wants them: invoice, date, recipient, GSTIN, type (B2B or B2C), place, taxable value, CGST, SGST, total.</p>
 
   <figure class="shot" id="fig-A11-15">
     <img src="img/A11-15.png" alt="GST sales register: Print, PDF, Excel and CSV, the GSTR-1 extract line, the invoice of the period, Total 1 document and the note">
@@ -10232,30 +10264,32 @@ figure.shot.phone img { max-width: 72mm; }
   <p>Open <span class="ui">Rates</span>. It says <span class="msg">“Each day's price, and how the day sold. The add-ons follow the base.”</span> It opens on two weeks from the hotel's own business date.</p>
 
   <figure class="shot" id="fig-A15-01">
-    <img src="img/A15-01.png" alt="Rates: two weeks of each room type's base with rooms left, and under each the price for two guests on each meal plan">
-    <figcaption><b>Figure A15-01.</b> Rates: each room type's base and its break-up.</figcaption>
+    <img src="img/A15-01.png" alt="Rates: two weeks of each room type's base, the suggestion under it and the rooms left; each room type's floor and ceiling; Add-ons folded; Rivals' lowest under the room types">
+    <figcaption><b>Figure A15-01.</b> Rates: each night's price, its suggestion and the rooms left.</figcaption>
     <ol class="callouts">
-      <li>Prices: the calendar of prices (<span class="ui">Rooms left</span> beside it is A15.5)</li>
-      <li>Set prices: a room type, from a day through a day (A15.3)</li>
+      <li>Suggestions: shows or hides the suggestion under each price</li>
+      <li>The room type's floor and ceiling; the pencil changes them (A15.3)</li>
+      <li>A night: the base, the suggestion with its arrow (orange at 5% or more off the price, grey under that), and the rooms left. In grey italics: a price set before (here the old rack rate)</li>
+      <li>Add-ons: opens what the room sells for, for two guests and on each meal plan</li>
+      <li>Rivals' lowest: the lowest price of the hotels nearby that night</li>
       <li>The next two weeks; the arrow beside it goes back two weeks</li>
-      <li>The hotel's business date, in dark blue</li>
-      <li>A room type's base that day, and under it how many rooms of the type are left. In grey italics: a price set before (here the old rack rate)</li>
-      <li>What the room sells for on a plan, for two guests: here CP, with breakfast</li>
     </ol>
   </figure>
 
   <ul>
-    <li><b>The base</b> is the grey line of each room type: what one guest pays for the room alone (room only, EP) that day. Under the price, <span class="msg">“3 left”</span> is the rooms of that type still to sell that day.</li>
-    <li><b>The rows under it</b> are what the room really sells for that day: for two guests on room only, then <span class="ui">CP</span>, <span class="ui">MAP</span>, <span class="ui">AP</span> and <span class="ui">AI</span>. Where the room sleeps more, <span class="ui">+ per extra adult</span> and <span class="ui">+ per extra child</span> say what one more guest adds; where it sleeps no more, those rows are left out.</li>
+    <li><b>The base</b> is the first line of each room type: what one guest pays for the room alone (room only, EP) that day. Under it the suggestion, then <span class="msg">“3 left”</span>, the rooms of that type still to sell that day.</li>
+    <li><b>The suggestion</b> (A15.3) is a rate worked out for that night: <span class="msg">“↑ 4,714”</span> above the price, <span class="msg">“↓ 3,484”</span> below it. It is orange when it is 5% or more off the price, grey when less; no line, no suggestion. <span class="ui">Suggestions</span> on the calendar's bar hides the lines.</li>
+    <li><b>Under each date</b>, how full the night is: a short bar and the occupancy.</li>
+    <li><b>Add-ons</b> under each room type opens what the room really sells for that day: for two guests on room only, then <span class="ui">CP</span>, <span class="ui">MAP</span>, <span class="ui">AP</span> and <span class="ui">AI</span>. Where the room sleeps more, <span class="ui">+ per extra adult</span> and <span class="ui">+ per extra child</span> say what one more guest adds; where it sleeps no more, those rows are left out.</li>
     <li>The arrows move two weeks at a time. Away from the business date, <span class="ui">Today</span> brings you back. Weekends and the hotel's holidays are shaded grey.</li>
   </ul>
 
   <figure class="shot" id="fig-A15-02">
-    <img src="img/A15-02.png" alt="The foot of the Rates calendar: the extra-person rows, Paying rooms sold with occupancy, ADR, Revenue, and the key">
+    <img src="img/A15-02.png" alt="The foot of the Rates calendar: a room type's add-on rows open, Paying rooms sold, ADR, Revenue, and the key">
     <figcaption><b>Figure A15-02.</b> How each day sold, and the key.</figcaption>
     <ol class="callouts">
-      <li>What one more adult adds: a dash, not set</li>
-      <li>Paying rooms sold, and the occupancy under it</li>
+      <li>What the room sells for all inclusive (AI), for two guests: an add-on row, open</li>
+      <li>Paying rooms sold (the night's occupancy is under its date)</li>
       <li>ADR: the average rate of the paying rooms</li>
       <li>Revenue: the paying rooms' revenue that night</li>
       <li>In bold: a base</li>
@@ -10273,6 +10307,8 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>4,000 (grey)</td><td>From the base room type: the base room type's base plus this type's difference (A15.4).</td></tr>
       <tr><td><i>4,000</i> (grey italics)</td><td>A price set before, covering two guests (A15.4).</td></tr>
       <tr><td>-</td><td>Not priced. Nothing that needs it is sold. Never read a dash as zero.</td></tr>
+      <tr><td>↑ 4,714 (orange)</td><td>A suggestion 5% or more off the price: worth a look.</td></tr>
+      <tr><td>↓ 3,899 (grey)</td><td>A suggestion under 5% off the price.</td></tr>
       <tr><td>3 left</td><td>Rooms of the type still to sell that day.</td></tr>
     </tbody>
   </table>
@@ -10289,7 +10325,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>One screen for the price and how the day sold, in place of the old Pricing, Rate plans, Rate calendar and Rate performance: <span class="d">D27-188</span>. The break-up rows under each room type and Set prices: <span class="d">D27-206</span>; every room type always open: <span class="d">D27-237</span>. Paying rooms sold beside one occupancy rule everywhere: <span class="d">D27-151</span>.</p>
+    <p>One screen for the price and how the day sold, in place of the old Pricing, Rate plans, Rate calendar and Rate performance: <span class="d">D27-188</span>. The break-up rows under each room type and Set prices: <span class="d">D27-206</span>; every room type always open: <span class="d">D27-237</span>; the add-ons folded behind a chevron, and the suggestions in the calendar: the Owner, 11 December 2026. Paying rooms sold beside one occupancy rule everywhere: <span class="d">D27-151</span>.</p>
   </div>
 
   <!-- A15.3 -->
@@ -10298,14 +10334,14 @@ figure.shot.phone img { max-width: 72mm; }
 
   <h3>One day, or from that day: tap the price</h3>
   <ol class="steps">
-    <li>Tap the room type's base on the day. The window is named after it: <span class="msg">“Deluxe · base”</span>.</li>
+    <li>Tap the room type's base on the day: the night opens (Figure A15-21). Tap <span class="ui">Set prices</span> in it. The window is named after it: <span class="msg">“Deluxe · base”</span>.</li>
     <li>Type the <span class="ui">Base per night</span> in rupees. Or tick <span class="ui">Free</span> if it really is free.</li>
-    <li>Leave <span class="ui">Through</span> on the same day for that day only, or choose a later day. The line under it says what it covers: <span class="msg">“12 Oct 2026 only.”</span> or <span class="msg">“5 days, 12 Oct 2026 through 16 Oct 2026.”</span></li>
+    <li>Leave <span class="ui">Through</span> on the same day for that day only, or choose a later day. The line under it says what it covers: <span class="msg">“12 Dec 2026 only.”</span> or <span class="msg">“5 days, 12 Dec 2026 through 16 Dec 2026.”</span></li>
     <li>Tap <span class="ui">Set base</span>. The message says <span class="msg">“Base set”</span> with the room type and the days.</li>
   </ol>
 
   <figure class="shot" id="fig-A15-03">
-    <img src="img/A15-03.png" alt="The Deluxe · base window: Base per night 3500, Free, Through 12-10-2026, 12 Oct 2026 only, Set base">
+    <img src="img/A15-03.png" alt="The Deluxe · base window: Base per night 3500, Free, Through 12-12-2026, 12 Dec 2026 only, Set base">
     <figcaption><b>Figure A15-03.</b> A tapped price: the base for that day, or through a later day. (Left unsaved.)</figcaption>
     <ol class="callouts">
       <li>The room type</li>
@@ -10316,6 +10352,41 @@ figure.shot.phone img { max-width: 72mm; }
       <li>Set base</li>
     </ol>
   </figure>
+
+  <h3>A suggestion: open the night, Approve</h3>
+  <p>Each night's suggestion is worked out when the page opens, for each room type for the next ninety nights, from how full the night is and is expected to be, the nearby hotels' prices and the rate now <span class="d">D7-4</span>. A suggestion moves at most 15% from the rate now and never leaves the room type's floor and ceiling. Approving changes only Fidato's Rates: <b>nothing is sent to the booking sites</b>.</p>
+  <ol class="steps">
+    <li><b>Floor and ceiling first</b> (the Owner, an Admin or the GM). Tap the pencil under the room type's name, type <span class="ui">Floor (₹)</span> and <span class="ui">Ceiling (₹)</span>, tap <span class="ui">Save</span>. Without them the room type has no suggestion.</li>
+    <li>Tap a night. It opens beside the calendar (on a phone, from the foot of the screen): <span class="ui">Now</span>, <span class="ui">Suggested</span> and how far off, <span class="ui">Rivals' lowest</span>, and the reason in one line, for example <span class="msg">“72% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; +5%”</span>.</li>
+    <li>The suggested rate is filled in. Change it if you wish, and tap <span class="ui">Approve</span>. The rate on Rates for that night and room type changes, and nothing else.</li>
+  </ol>
+  <figure class="shot" id="fig-A15-21">
+    <img src="img/A15-21.png" alt="A night opened on the Rates calendar: Now, Suggested with how far off, Rivals' lowest, the reason, the rate filled in and Approve">
+    <figcaption><b>Figure A15-21.</b> A night opened. (Not approved.)</figcaption>
+    <ol class="callouts">
+      <li>Suggested, and how far off the price now; orange at 5% or more</li>
+      <li>Rivals' lowest that night</li>
+      <li>Why, in one line</li>
+      <li>The rate to approve, filled in with the suggestion</li>
+      <li>Approve</li>
+    </ol>
+  </figure>
+  <h3>Several nights at once: select them</h3>
+  <p>On a computer, drag across the nights of one room type, or tap one and shift-click another. One outline goes round them and a dark bar opens under the calendar: <span class="ui">Approve these 6</span> gives each night its own suggestion; <span class="ui">Set one price</span> gives them all the one price you type. They are approved together or not at all: if one night is outside the floor and ceiling, or its rate changed since the page was opened, nothing changes and the message says which. The X clears the selection.</p>
+  <figure class="shot" id="fig-A15-22">
+    <img src="img/A15-22.png" alt="Six nights of Superior selected on the Rates calendar, one outline round them, and the dark bar: Approve these 6, Set one price">
+    <figcaption><b>Figure A15-22.</b> Nights selected. (Not approved.)</figcaption>
+    <ol class="callouts">
+      <li>The first night selected; one outline goes round them all</li>
+      <li>Approve these 6: each night at its own suggestion</li>
+      <li>Set one price: one price for all of them</li>
+    </ol>
+  </figure>
+  <ul>
+    <li>A room type that follows the base room type has no suggestion of its own: approve the base's rate.</li>
+    <li>The Revenue Manager sees the suggestions and the reasons; the floor, the ceiling and Approve are the Owner's, an Admin's and the GM's.</li>
+    <li><b>Offers</b> under a reason are only words: a last-minute offer, an early-bird offer or a two-night minimum on a busy weekend. Nothing is applied.</li>
+  </ul>
 
   <h3>A run of days: Set prices</h3>
   <ol class="steps">
@@ -10478,14 +10549,14 @@ figure.shot.phone img { max-width: 72mm; }
   <p>Open <span class="ui">Revenue outlook</span> (in the Revenue module, or the link under the Rates calendar). <span class="msg">“What the coming ninety nights look like, what they suggest, and a rate per room type a manager can approve. Nothing changes a price by itself.”</span> What to consider names no price: <span class="msg">“These name no price. Suggested rates, below, do.”</span></p>
 
   <figure class="shot" id="fig-A15-10">
-    <img src="img/A15-10.png" alt="Revenue outlook: This month on the books with occupancy, rooms sold, room nights, against last year and a week ago; What to consider with lower-rate suggestions">
+    <img src="img/A15-10.png" alt="Revenue outlook: This month on the books in the dark tile with occupancy, rooms sold and room nights; Against last year and A week ago beside it; What to consider with lower-rate suggestions">
     <figcaption><b>Figure A15-10.</b> This month on the books, and what to consider.</figcaption>
     <ol class="callouts">
-      <li>This month, on the books: occupancy, rooms sold, and the room nights the hotel can sell this month</li>
+      <li>This month, on the books, the dark tile: occupancy (the ring and the figure), rooms sold, and the room nights the hotel can sell this month</li>
       <li>Against last year: a dash when the property was not selling then</li>
       <li>A week ago: where the month stood seven days back; a dash when the records do not reach back a week</li>
       <li>What to consider: up to five nights</li>
-      <li>A suggestion, and under it its reason</li>
+      <li>A suggestion, and under it its reason; an orange mark is a night to lower</li>
       <li>Nearby: the hotels nearby that night; a dash when nothing was checked</li>
     </ol>
   </figure>
@@ -10504,33 +10575,23 @@ figure.shot.phone img { max-width: 72mm; }
   <p>Each suggestion's reason gives the figures, for example <span class="msg">“2 days out, 47.06% sold, 9 of 17 rooms left.”</span> The sold figures are the reports' own: complimentary rooms count, over the rooms that can be sold.</p>
   <p><span class="ui">Nearby</span> shows the lowest and middle price of the hotels nearby that night, and when they were checked, where <span class="ui">Nearby hotels on Google</span> or <span class="ui">Prices from TripAdvisor (free)</span> is switched on on <span class="ui">Rival prices</span> (Revenue, Setup; A17). From TripAdvisor, each of your rivals counts with its lowest price of the night on any site TripAdvisor shows. Tap it for the list. They are other hotels' public prices, never a price this hotel sells at.</p>
 
-  <h3>Suggested rates, and Approve</h3>
-  <p><span class="ui">Suggested rates</span> works out, when the page opens, a rate for each room type for each of the next ninety nights <span class="d">D7-4</span>. Pick the <span class="ui">Room type</span>. Each night shows the rate on Rates <span class="ui">Now</span>, the <span class="ui">Suggested</span> rate, and <span class="ui">Why</span> in one line, for example <span class="msg">“72% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; +5%”</span>.</p>
-  <ul>
-    <li><b>Floor and ceiling first.</b> The Owner, an Admin or the GM types the <span class="ui">Floor (₹)</span> and <span class="ui">Ceiling (₹)</span> for the room type and taps <span class="ui">Save</span>. Without them: <span class="msg">“Set a floor and ceiling first.”</span> and no suggestion.</li>
-    <li><b>How it is worked out.</b> How full the night is now and how full it is expected to be (against the same night last year, as the books stood this far out), the middle of the nearby hotels' prices, and the rate now. A suggestion moves at most 15% from the rate now and never leaves the floor and ceiling. A nearby hotel more than 22% under the others' middle is left out. Nearby prices are each hotel's cheapest room, so they count for the base room type (or the room type priced lowest that night); the others say so. A holiday is named, not priced in.</li>
-    <li><b>Offers</b> are only words: a last-minute offer, an early-bird offer or a two-night minimum on a busy weekend. Nothing is applied.</li>
-    <li><b>Approve.</b> The Owner, an Admin or the GM may change the figure in the box, then tap <span class="ui">Approve</span>: the rate on Rates for that night and that room type changes, and nothing else. It is refused outside the floor and ceiling, and refused if the rate on Rates changed since the page was opened: <span class="msg">“The rate for this night changed since you looked …”</span>. A room type that follows the base room type is changed by approving the base's rate.</li>
-    <li><b>Never by itself.</b> No rate changes without a person pressing Approve, and nothing is sent to the booking sites.</li>
-    <li><b>Nearby hotels that count.</b> Tick the hotels to compare with and tap <span class="ui">Save</span>. None ticked: every nearby hotel counts.</li>
-    <li><b>Approved rates</b> lists every approval: when, by whom, the night, the room type, from, to, and what was suggested.</li>
-  </ul>
-  <p>The Revenue Manager sees the suggestions and the reasons; the floor, the ceiling and Approve are the Owner's, an Admin's and the GM's: <span class="msg">“Approve is for the owner, an administrator or the GM.”</span></p>
+  <h3>Suggested rates</h3>
+  <p>The suggested rates are on the Rates calendar (A15.3): <span class="ui">Suggested rates are on Rates</span> opens it. Under it, <span class="ui">Approved rates</span> lists the latest approvals: the night, the room type, from and to, when, by whom, and what was suggested. Which nearby hotels count is set on <span class="ui">Rival prices</span> (A17): tick the hotels to compare with and tap <span class="ui">Save</span>; none ticked, every nearby hotel counts.</p>
 
   <figure class="shot" id="fig-A15-11">
-    <img src="img/A15-11.png" alt="Dates worth a look: each soft night with days out, rooms left, of, sold, new 1 day, 7 days and 30 days, and Soft">
+    <img src="img/A15-11.png" alt="Dates worth a look: a tile for each soft night with how full it is, days out, rooms left, new 1 day, 7 days and 30 days, and the number of soft nights beside the heading">
     <figcaption><b>Figure A15-11.</b> Dates worth a look.</figcaption>
     <ol class="callouts">
-      <li>A suggestion never names a price</li>
-      <li>Dates worth a look: the soft nights, the emptiest and nearest first</li>
+      <li>Dates worth a look, and how many soft nights there are</li>
+      <li>One soft night: how full it is, under its date</li>
       <li>Rooms left, of the rooms that can be sold</li>
       <li>New 7 days: of the rooms sold for that night, how many were booked in the last 7 days</li>
-      <li>Soft</li>
+      <li>New 30 days: the same, over 30 days; a dash where the records do not reach back that far</li>
     </ol>
   </figure>
 
   <ul>
-    <li><b>Dates worth a look</b> lists the soft nights, emptiest first, then the nearest. With none soft, it lists the coming nights.</li>
+    <li><b>Dates worth a look</b> shows a tile for each soft night, emptiest first, then the nearest; the number beside the heading counts them. With none soft, it lists the coming nights in a table.</li>
     <li><span class="ui">New 1 day</span>, <span class="ui">New 7 days</span>, <span class="ui">New 30 days</span>: how many of the rooms sold for that night were booked in that long, counted back from the property's own day. A dash where the records do not reach back that far, as on the demo.</li>
   </ul>
 
@@ -10785,7 +10846,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>One price changes at several properties</td><td>Group rate change: read What will change, then Save.</td><td>A16.10</td></tr>
       <tr><td>A plan or a second guest shows a dash</td><td>How rates are built, Edit: set its add-on.</td><td>A15.4</td></tr>
       <tr><td>A date to close, or a minimum stay</td><td>Rates, Rooms left, tap the day, Apply.</td><td>A15.5</td></tr>
-      <tr><td>Which nights are soft</td><td>Revenue outlook: What to consider, Suggested rates, Dates worth a look. Approve a suggested rate, or change the price on Rates.</td><td>A15.6</td></tr>
+      <tr><td>Which nights are soft</td><td>Revenue outlook: What to consider, Dates worth a look. Approve a suggestion on the Rates calendar (A15.3), or change the price there.</td><td>A15.6</td></tr>
       <tr><td>A booking site's booking refused or waiting</td><td>Channel manager: settle it, then I have dealt with this.</td><td>A15.7</td></tr>
       <tr><td>A booking site's bookings wait for a person</td><td>Booking sources: pick its SU code.</td><td>A15.7</td></tr>
       <tr><td>A company agrees a rate</td><td>Contracts: open the company, Add contract.</td><td>A15.9</td></tr>
@@ -12830,15 +12891,15 @@ figure.shot.phone img { max-width: 72mm; }
     <ol class="callouts">
       <li>Which sources are on, and when each last ran</li>
       <li>Find my five and Add a rival</li>
-      <li>Each night's lowest price, the site that had it, and how far above or below your own rate</li>
+      <li>The week, nights across: your rate, then the lowest price and the site that had it, then how far above or below your rate</li>
       <li>Every site: each site's price, and where it came from</li>
       <li>Prices from TripAdvisor (free): the switch, and your hotel on TripAdvisor</li>
     </ol>
   </figure>
-  <p><span class="ui">Rival prices</span> is one page (since 9 December 2026). <b>Nothing here changes a price.</b> The line at the top says which sources are on and when each last ran, or <span class="msg">No source of prices is switched on yet</span>.</p>
+  <p><span class="ui">Rival prices</span> is one page (since 9 December 2026). <b>Nothing here changes a price.</b> The line at the top says which sources are on and when each last ran, or <span class="msg">No source of prices is switched on yet</span>. At the foot, <span class="ui">Nearby hotels that count</span> says which nearby hotels the suggestions on Rates compare with (A15.3): tick them and tap <span class="ui">Save</span>; none ticked, every nearby hotel counts.</p>
 
   <h3>Your rivals</h3>
-  <p>Each hotel that counts for this one, with its next 7 nights: one row a night with its <span class="ui">Lowest</span> price and the site that had it, and <span class="ui">Against yours</span>, how far above or below your own rate for the base room that night it is (the base room type on Rates; with none chosen, the type priced lowest that night). A night with nothing is a dash, never a nought. <span class="ui">Every site</span> under it opens a column a site: the price and where it came from (<i>TripAdvisor</i>, <i>Google</i>, or <i>site</i> when the reader read it), or why there is none: <span class="msg">no price</span> (TripAdvisor had none that night), <span class="msg">blocked</span>, <span class="msg">not allowed by the site</span>, <span class="msg">could not read</span>. With no price this week the card says so in words, for example <span class="msg">TripAdvisor has no prices for this hotel for these nights yet.</span></p>
+  <p>Each hotel that counts for this one, with its next 7 nights across: <span class="ui">Your rate</span> first, the row the others are read against, then its <span class="ui">Lowest</span> price and the site that had it, and <span class="ui">Against yours</span>, how far above or below your own rate for the base room that night it is (the base room type on Rates; with none chosen, the type priced lowest that night). A night with nothing is a dash, never a nought. On a phone the nights scroll inside the card. <span class="ui">Every site</span> under it opens a column a site: the price and where it came from (<i>TripAdvisor</i>, <i>Google</i>, or <i>site</i> when the reader read it), or why there is none: <span class="msg">no price</span> (TripAdvisor had none that night), <span class="msg">blocked</span>, <span class="msg">not allowed by the site</span>, <span class="msg">could not read</span>. With no price this week the card says so in words, for example <span class="msg">TripAdvisor has no prices for this hotel for these nights yet.</span></p>
   <ul>
     <li><span class="ui">Add a rival</span>: type part of the hotel's name in the one box, and tap it in TripAdvisor's list for your area. The first time, the window asks <span class="ui">Where your hotel is on TripAdvisor</span>: paste the TripAdvisor link of your town or of your hotel, or its code (like g1010180); only the code is kept. A hotel not in the list can be saved by its name alone. <span class="ui">More ways (optional)</span> holds the Google property token and each OTA's page, never needed; a link must be that OTA's own address. <span class="ui">Edit</span> and <span class="ui">Remove</span> beside each; removing a rival also removes the prices seen for it. A hotel already a rival is refused with a line saying so.</li>
     <li><span class="ui">Find my five</span>: the first time, pick your own hotel from TripAdvisor's list (<span class="ui">This is my hotel</span>). The window then proposes the five nearest hotels of the same kind (Hotel, Lodge...) with a rating within half a point of yours, each with its distance in km, rating and reviews; where a price is known for one, it must be within 40% of your own rate tonight. Tick the ones to keep and tap <span class="ui">Add</span>: nothing is added unticked. <span class="ui">Propose again</span> asks again; it never changes your rivals by itself.</li>

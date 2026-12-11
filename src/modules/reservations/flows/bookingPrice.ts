@@ -1,5 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
-import { moneyPrecise } from "@/lib/format";
+import { moneyPrecise, dateShort } from "@/lib/format";
 import { getTariff, type Tariff } from "@/modules/inventory";
 import { getRateBeforeGst, getTaxRate } from "@/modules/finance";
 import { getContractTariff, type ContractTariff } from "@/modules/contracts";
@@ -57,6 +57,11 @@ export interface Quote {
   note?: string | null;
   taxRate: number | null | undefined;
   taxPerNight: number | null;
+  /** Each night's price for one room, a line priced from the calendar or a
+      contract (D17-82: each night is kept at its own); null for one rate. */
+  perNight?: { night: string; rate: number }[] | null;
+  /** The GST on those nights for one room, each by its slab; null while unknown. */
+  taxNights?: number | null;
 }
 
 export const addDays = (s: string, n: number) => {
@@ -108,16 +113,26 @@ export function useQuotes({ hotelId, from, to, dayUse, lines, contractOf = "", d
   const inclusive = (l: Line, i: number): boolean => l.inclusive && !byContract(l, i);
 
   /* A rate that includes GST, split by the server (D27-195): the typed rate,
-     or with none typed the list price the calendar gives (D27-199). */
+     or with none typed the list price the calendar gives (D27-199) - each
+     night's, since each night is kept at its own price (D17-82). One query
+     per figure, shared by every line and night that has it. */
   const allIn = (l: Line, i: number): number | null =>
     l.rate.trim() !== "" ? Number(l.rate) : tariffs[i]?.data?.nights[0]?.total ?? null;
-  const splits = useQueries({
-    queries: lines.map((l, i) => ({
-      queryKey: ["before-gst", hotelId, allIn(l, i)],
-      queryFn: () => getRateBeforeGst(hotelId, allIn(l, i) ?? 0),
-      enabled: inclusive(l, i) && !l.comp && (allIn(l, i) ?? 0) > 0,
+  const calendarNights = (l: Line, i: number): (number | null)[] | null =>
+    l.comp || l.rate.trim() !== "" ? null : tariffs[i]?.data?.nights.map((n) => n.total) ?? null;
+  const toSplit = [...new Set(lines.flatMap((l, i) => (inclusive(l, i) && !l.comp
+    ? [allIn(l, i), ...(calendarNights(l, i) ?? [])] : []))
+    .filter((g): g is number => g !== null && g > 0))];
+  const splitQueries = useQueries({
+    queries: toSplit.map((g) => ({
+      queryKey: ["before-gst", hotelId, g],
+      queryFn: () => getRateBeforeGst(hotelId, g),
     })),
   });
+  const splitOf = (g: number | null) => (g === null ? undefined : splitQueries[toSplit.indexOf(g)]?.data);
+  const splits = lines.map((l, i) => ({
+    data: inclusive(l, i) && !l.comp && (allIn(l, i) ?? 0) > 0 ? splitOf(allIn(l, i)) : undefined,
+  }));
   const inclusiveNote = (l: Line, i: number): string | null => {
     const s = splits[i]?.data;
     const gross = allIn(l, i);
@@ -128,7 +143,8 @@ export function useQuotes({ hotelId, from, to, dayUse, lines, contractOf = "", d
       : null;
   };
 
-  const priced = lines.map((l, i): Omit<Quote, "taxRate" | "taxPerNight"> => {
+  type Priced = Omit<Quote, "taxRate" | "taxPerNight" | "taxNights">;
+  const priced = lines.map((l, i): Priced => {
     if (l.comp) return { nightly: 0, unpriced: null, differs: false };
     if (l.rate.trim() !== "") {
       const s = splits[i]?.data;
@@ -140,33 +156,48 @@ export function useQuotes({ hotelId, from, to, dayUse, lines, contractOf = "", d
     const t = tariffs[i]?.data;
     if (!t) return { nightly: null, unpriced: null, differs: false };
     const terms = "contract" in t ? { contract: t.contract?.name ?? null, note: t.note } : {};
-    const first = t.nights[0]?.total ?? null;
-    if (first === null) {
-      return { nightly: null, unpriced: t.nights[0]?.unpriced ?? t.unpriced ?? "this party", differs: false, ...terms };
+    /* A night with no price names itself (D17-82): never a default. */
+    const gap = t.nights.find((n) => n.total === null);
+    if (gap || t.nights.length === 0) {
+      return {
+        nightly: null, differs: false, ...terms,
+        unpriced: `${gap?.unpriced ?? t.unpriced ?? "this party"}${gap && t.nights.length > 1 ? ` on ${dateShort(gap.night)}` : ""}`,
+      };
     }
     /* The list price as the all-in figure: the rate before GST (D27-199). */
-    const split = inclusive(l, i) ? splits[i]?.data : undefined;
-    if (inclusive(l, i) && !split?.ok) return { nightly: null, unpriced: null, differs: false };
+    const each = t.nights.map((n) => {
+      if (!inclusive(l, i)) return n.total;
+      const split = splitOf(n.total);
+      return split?.ok ? split.pre : null;
+    });
+    if (each.some((n) => n === null)) return { nightly: null, unpriced: null, differs: false, ...terms };
+    const perNight = (each as number[]).map((n, k) => ({ night: t.nights[k]!.night, rate: discounted(n) }));
     return {
-      nightly: discounted(split?.ok ? split.pre : first), unpriced: null,
-      differs: t.nights.some((n) => n.total !== first), ...terms,
+      nightly: perNight[0]!.rate, unpriced: null,
+      differs: perNight.some((n) => n.rate !== perNight[0]!.rate), perNight, ...terms,
     };
   });
 
+  /* The tax card's rate for every figure a night is priced at, asked once. */
+  const toTax = [...new Set(priced.flatMap((p) => p.perNight?.map((n) => n.rate) ?? (p.nightly === null ? [] : [p.nightly]))
+    .filter((n) => n > 0))];
   const taxes = useQueries({
-    queries: priced.map((p) => ({
-      queryKey: ["tax-rate", hotelId, "room", p.nightly],
-      queryFn: () => getTaxRate(hotelId, "room", p.nightly ?? 0),
-      enabled: p.nightly !== null && p.nightly > 0,
+    queries: toTax.map((n) => ({
+      queryKey: ["tax-rate", hotelId, "room", n],
+      queryFn: () => getTaxRate(hotelId, "room", n),
     })),
   });
+  const rateOf = (n: number): number | null | undefined => (n === 0 ? 0 : taxes[toTax.indexOf(n)]?.data?.rate);
 
-  const quotes: Quote[] = priced.map((p, i) => {
-    const taxRate = p.nightly === 0 ? 0 : taxes[i]?.data?.rate;
+  const quotes: Quote[] = priced.map((p) => {
+    const taxRate = p.nightly === null ? undefined : rateOf(p.nightly);
+    const nightTaxes = p.perNight?.map(({ rate: n }) => { const r = rateOf(n); return r == null ? null : taxOn(n, r); });
     return {
       ...p, taxRate,
       taxPerNight: p.nightly === null || taxRate === null || taxRate === undefined
         ? null : taxOn(p.nightly, taxRate),
+      taxNights: !nightTaxes ? null : nightTaxes.some((x) => x === null) ? null
+        : nightTaxes.reduce<number>((sum, x) => sum + paise(x ?? 0), 0) / 100,
     };
   });
 
@@ -182,11 +213,15 @@ export function bookingBill(nights: number, dayUse: boolean, lines: Line[], quot
   /* What is charged: each night, or a day use's one day (D27-227). */
   const units = dayUse ? 1 : nights;
   const priced = lines.length > 0 && quotes.every((q) => q.nightly !== null);
-  const taxed = priced && quotes.every((q) => q.taxPerNight !== null);
-  const sum = (each: (q: Quote, l: Line) => number) =>
-    lines.reduce((p, l, i) => p + paise(each(quotes[i]!, l)) * l.rooms * units, 0) / 100;
-  const charges = priced ? sum((q) => q.nightly ?? 0) : null;
-  const tax = taxed ? sum((q) => q.taxPerNight ?? 0) : null;
+  const taxed = priced && quotes.every((q) => (q.perNight ? q.taxNights != null : q.taxPerNight !== null));
+  /* One room's stay: each night at its own price where the line has them
+     (D17-82), else the one rate times the nights. In paise. */
+  const sum = (stay: (q: Quote) => number) =>
+    lines.reduce((p, l, i) => p + stay(quotes[i]!) * l.rooms, 0) / 100;
+  const charges = priced ? sum((q) => (q.perNight
+    ? q.perNight.reduce((a, n) => a + paise(n.rate), 0) : paise(q.nightly ?? 0) * units)) : null;
+  const tax = taxed ? sum((q) => (q.perNight
+    ? paise(q.taxNights ?? 0) : paise(q.taxPerNight ?? 0) * units)) : null;
   const bill = charges !== null && tax !== null ? Math.round((charges + tax) * 100) / 100 : null;
   return { units, priced, taxed, charges, tax, bill };
 }

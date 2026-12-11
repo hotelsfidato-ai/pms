@@ -1,199 +1,49 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeIndianRupee } from "lucide-react";
 import { dateShort, dateTime, money } from "@/lib/format";
-import {
-  Button, Card, CardBody, Checkbox, DataTable, ErrorState, Field, fieldProps, IconChip, Input,
-  NativeSelect, Skeleton, toast, type Column,
-} from "@/components/ui";
-import {
-  approveRate, getSuggestions, setBounds, setCompSet, type SuggestedNight, type Suggestions,
-} from "@/modules/revenue-management/data/suggestions";
+import { Button, Card, Checkbox, toast } from "@/components/ui";
+import { getSuggestions, setCompSet, type Suggestions } from "@/modules/revenue-management/data/suggestions";
 
 /* ══════════════════════════════════════════════════════════════════
-   SUGGESTED RATES, WITH ONE-CLICK APPROVE (the owner's D7-4)
+   WHAT IS LEFT OF THE SUGGESTED RATES CARD (lane RD, 11 December)
 
-   Per room type, the next ninety nights: the rate on Rates now, the
-   suggestion and its reason in one line. Approve - the owner, an Admin or
-   the GM - changes the rate for that night and room type, and only that;
-   the figure can be changed first, inside the floor and ceiling. Nothing
-   changes by itself and nothing goes to the booking sites.
-
-   Every figure is the server's; a missing one is a dash, never a nought.
+   The owner's yes of 11 December: suggestions, approving them and the floor
+   and ceiling live INSIDE the Rates calendar now (inventory/pages/Rates.tsx,
+   through this service's front door). What stays here is read where it
+   belongs: the approved rates, on the Revenue outlook; which nearby hotels
+   count, on Rival prices. Every figure is the server's; a missing one is a
+   dash, never a nought.
    ══════════════════════════════════════════════════════════════════ */
 
-const rupees = (n: number | null) => (n === null ? "-" : money(n));
+const KEY = (code: string) => ["revenue-suggestions", code];
 
-export function SuggestedRates({ code }: { code: string }) {
-  const queries = useQueryClient();
-  const q = useQuery({ queryKey: ["revenue-suggestions", code], queryFn: () => getSuggestions(code) });
-  const [typeId, setTypeId] = useState("");
-  const data = q.data;
-  const type = data?.roomTypes.find((t) => t.id === typeId) ?? data?.roomTypes[0];
-
-  const refresh = () => queries.invalidateQueries({ queryKey: ["revenue-suggestions", code] });
-  const failed = (e: unknown) => toast.error("Not saved", e instanceof Error ? e.message : String(e));
-
-  return (
-    <Card className="mb-5">
-      <CardBody>
-        <h2 className="text-md font-semibold text-ink-900 flex items-center gap-2.5">
-          <IconChip><BadgeIndianRupee /></IconChip>
-          Suggested rates
-        </h2>
-        <p className="text-sm text-grey-600 mt-1">
-          Worked out when this page opens, for the next ninety nights. Approve changes the rate on
-          Rates for that night and room type. Nothing changes by itself, and nothing is sent to the
-          booking sites.
-        </p>
-
-        {q.isLoading ? <Skeleton className="h-24 mt-3" />
-          : q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-          : !data || !type ? <p className="text-sm text-grey-600 mt-3">This property has no room types yet.</p>
-          : (
-            <>
-              <div className="mt-4 flex flex-wrap items-end gap-4">
-                <Field label="Room type" className="w-56">
-                  {(f) => (
-                    <NativeSelect {...fieldProps(f)} value={type.id} onChange={(e) => setTypeId(e.target.value)}>
-                      {data.roomTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </NativeSelect>
-                  )}
-                </Field>
-                {!type.follows && (
-                  <Bounds key={type.id} code={code} type={type} may={data.mayApprove}
-                          onSaved={refresh} onFailed={failed} />
-                )}
-              </div>
-
-              {type.follows ? (
-                <p className="text-sm text-grey-600 mt-4">
-                  {type.name} follows {type.follows}: its rate moves when {type.follows}'s does.
-                </p>
-              ) : type.floor === null || type.ceiling === null ? (
-                <p className="text-sm text-grey-600 mt-4">
-                  Set a floor and ceiling first. Without them there is no suggestion for {type.name}.
-                </p>
-              ) : (
-                <Nights key={type.id} code={code} data={data}
-                        nights={data.nights.filter((n) => n.roomTypeId === type.id)}
-                        onSaved={refresh} onFailed={failed} />
-              )}
-
-              <CompSet code={code} data={data} onSaved={refresh} onFailed={failed} />
-              <History data={data} />
-            </>
-          )}
-      </CardBody>
-    </Card>
-  );
+/** Which nearby hotels count (Rival prices). None ticked: every one counts. */
+export function NearbyHotelsThatCount({ code }: { code: string }) {
+  const q = useQuery({ queryKey: KEY(code), queryFn: () => getSuggestions(code) });
+  if (!q.data) return null;
+  return <Card><div className="px-4 py-3.5"><CompSet key={q.data.compSet.join("|")} code={code} data={q.data} /></div></Card>;
 }
 
-function Bounds({ code, type, may, onSaved, onFailed }: {
-  code: string; type: Suggestions["roomTypes"][number]; may: boolean;
-  onSaved: () => void; onFailed: (e: unknown) => void;
-}) {
-  const [floor, setFloor] = useState(type.floor === null ? "" : String(type.floor));
-  const [ceiling, setCeiling] = useState(type.ceiling === null ? "" : String(type.ceiling));
-  const save = useMutation({
-    mutationFn: () => setBounds(code, type.id, floor === "" ? null : Number(floor), ceiling === "" ? null : Number(ceiling)),
-    onSuccess: () => { toast.success("Floor and ceiling saved"); onSaved(); },
-    onError: onFailed,
-  });
-  if (!may) {
-    return (
-      <p className="text-sm text-grey-600 pb-2">
-        Floor {rupees(type.floor)}, ceiling {rupees(type.ceiling)}. Set by the owner, an administrator or the GM.
-      </p>
-    );
-  }
-  return (
-    <>
-      <Field label="Floor (₹)" className="w-32">
-        {(f) => <Input {...fieldProps(f)} numeric type="number" min={1} value={floor} onChange={(e) => setFloor(e.target.value)} />}
-      </Field>
-      <Field label="Ceiling (₹)" className="w-32">
-        {(f) => <Input {...fieldProps(f)} numeric type="number" min={1} value={ceiling} onChange={(e) => setCeiling(e.target.value)} />}
-      </Field>
-      <Button variant="secondary" loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
-    </>
-  );
-}
-
-function Nights({ code, data, nights, onSaved, onFailed }: {
-  code: string; data: Suggestions; nights: SuggestedNight[];
-  onSaved: () => void; onFailed: (e: unknown) => void;
-}) {
-  /* The figure each row will approve: the suggestion until somebody types another. */
-  const [typed, setTyped] = useState<Record<string, string>>({});
-  const value = (n: SuggestedNight) => typed[n.date] ?? (n.suggested === null ? "" : String(n.suggested));
-  const approve = useMutation({
-    mutationFn: (n: SuggestedNight) => approveRate(code, n.roomTypeId, n.date, Number(value(n)), n.current!),
-    onSuccess: (r, n) => {
-      toast.success(`${dateShort(n.date)}: ${money(r.from)} to ${money(r.to)}`, "Approved. The rate on Rates has changed.");
-      setTyped(({ [n.date]: _, ...rest }) => rest);
-      onSaved();
-    },
-    onError: onFailed,
-  });
-
-  const columns: Column<SuggestedNight>[] = [
-    { key: "date", header: "Night", width: "w-[120px]", cell: (n) => dateShort(n.date) },
-    { key: "now", header: "Now", numeric: true, cell: (n) => rupees(n.current) },
-    { key: "suggested", header: "Suggested", numeric: true, width: "w-[130px]",
-      cell: (n) => n.suggested === null ? "-"
-        : data.mayApprove
-          ? <Input numeric type="number" aria-label={`Rate for ${dateShort(n.date)}`} className="w-28"
-                   value={value(n)} onChange={(e) => setTyped((t) => ({ ...t, [n.date]: e.target.value }))} />
-          : money(n.suggested) },
-    { key: "why", header: "Why", cell: (n) => (
-        <span className="text-sm text-grey-600">
-          {n.line ?? n.why}
-          {n.offer && <span className="block">{n.offer}</span>}
-        </span>
-      ) },
-    ...(data.mayApprove ? [{
-      key: "approve", header: "", width: "w-[110px]",
-      cell: (n: SuggestedNight) => n.suggested === null ? null : (
-        <Button size="sm" disabled={value(n) === "" || Number(value(n)) === n.current}
-                loading={approve.isPending && approve.variables?.date === n.date}
-                onClick={() => approve.mutate(n)}>Approve</Button>
-      ),
-    }] : []),
-  ];
-
-  return (
-    <div className="mt-4">
-      <DataTable columns={columns} rows={nights} rowKey={(n) => n.date} />
-      {!data.mayApprove && (
-        <p className="text-2xs text-grey-500 mt-2">Approve is for the owner, an administrator or the GM.</p>
-      )}
-    </div>
-  );
-}
-
-/* Which nearby hotels count. None ticked: every one rivals' prices found. */
-function CompSet({ code, data, onSaved, onFailed }: {
-  code: string; data: Suggestions; onSaved: () => void; onFailed: (e: unknown) => void;
-}) {
+function CompSet({ code, data }: { code: string; data: Suggestions }) {
+  const qc = useQueryClient();
   const names = [...new Set([...data.rivals, ...data.compSet])].sort();
   const [picked, setPicked] = useState(new Set(data.compSet));
   const save = useMutation({
     mutationFn: () => setCompSet(code, [...picked]),
-    onSuccess: () => { toast.success("Saved: the nearby hotels that count"); onSaved(); },
-    onError: onFailed,
+    onSuccess: () => { toast.success("Saved: the nearby hotels that count"); void qc.invalidateQueries({ queryKey: KEY(code) }); },
+    onError: (e) => toast.error("Not saved", e instanceof Error ? e.message : String(e)),
   });
   return (
-    <div className="mt-6">
-      <h3 className="text-sm font-semibold text-ink-900">Nearby hotels that count</h3>
-      <p className="text-2xs text-grey-500 mt-0.5">
+    <div>
+      <h3 className="text-sm font-semibold tracking-normal text-ink-900">Nearby hotels that count</h3>
+      <p className="text-xs text-grey-500 mt-0.5">
         Rivals' prices are each hotel's cheapest room, so they count for the base room type (or the
         one priced lowest that night). None ticked: every nearby hotel counts.
       </p>
       {names.length === 0 ? (
         <p className="text-sm text-grey-600 mt-2">No nearby prices have been checked for these nights.</p>
       ) : (
-        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
           {names.map((n) => (
             <Checkbox key={n} label={n} checked={picked.has(n)} disabled={!data.mayApprove}
                       onCheckedChange={(on) => setPicked((s) =>
@@ -208,23 +58,31 @@ function CompSet({ code, data, onSaved, onFailed }: {
   );
 }
 
-function History({ data }: { data: Suggestions }) {
-  type Row = Suggestions["history"][number];
-  const columns: Column<Row>[] = [
-    { key: "at", header: "Approved", width: "w-[170px]", cell: (h) => dateTime(h.at) },
-    { key: "by", header: "By", cell: (h) => h.by ?? "-" },
-    { key: "night", header: "Night", cell: (h) => dateShort(h.night) },
-    { key: "type", header: "Room type", hideBelow: "sm", cell: (h) => h.roomType },
-    { key: "from", header: "From", numeric: true, cell: (h) => money(h.from) },
-    { key: "to", header: "To", numeric: true, cell: (h) => money(h.to) },
-    { key: "suggested", header: "Suggested", numeric: true, hideBelow: "md", cell: (h) => rupees(h.suggested) },
-  ];
+/** The approved rates, newest first: quiet rows, not a table (no capital
+    labels on a phone). */
+export function ApprovedRates({ code }: { code: string }) {
+  const q = useQuery({ queryKey: KEY(code), queryFn: () => getSuggestions(code) });
+  const history = q.data?.history ?? [];
   return (
-    <div className="mt-6">
-      <h3 className="text-sm font-semibold text-ink-900 mb-2">Approved rates</h3>
-      {data.history.length === 0
-        ? <p className="text-sm text-grey-600">Nothing approved yet.</p>
-        : <DataTable columns={columns} rows={data.history} rowKey={(h) => `${h.at}/${h.night}`} />}
+    <div>
+      <h3 className="text-sm font-semibold tracking-normal text-ink-900">Approved rates</h3>
+      {!q.data ? null : history.length === 0 ? (
+        <p className="text-sm text-grey-600 mt-1">Nothing approved yet.</p>
+      ) : (
+        <ul className="mt-1 divide-y divide-grey-100">
+          {history.slice(0, 10).map((h) => (
+            <li key={`${h.at}/${h.night}/${h.roomType}`} className="py-3 min-h-14 flex flex-col gap-0.5">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
+                <span className="text-ink-900 font-medium">{dateShort(h.night)} · {h.roomType}</span>
+                <span className="tabular text-grey-700">{money(h.from)} → {money(h.to)}</span>
+              </span>
+              <span className="text-xs text-grey-500">
+                {dateTime(h.at)}{h.by ? ` · ${h.by}` : ""}{h.suggested === null ? "" : ` · suggested ${money(h.suggested)}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

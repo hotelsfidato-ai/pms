@@ -37,6 +37,12 @@ export function readQuery(
   if (from === null) return { error: "The first date must be written YYYY-MM-DD." };
   const missing = paramsProblem(key, q["supplier"], q["account"]);
   if (missing) return { error: missing };
+  if (q["by"] !== undefined && !["business", "settlement", "collection"].includes(q["by"])) {
+    return { error: "Business activity is by business, settlement or collection." };
+  }
+  if (q["per"] !== undefined && !["day", "month"].includes(q["per"])) {
+    return { error: "The columns are day-wise or month-wise." };
+  }
   return {
     asOn,
     rest: {
@@ -46,6 +52,8 @@ export function readQuery(
       ...(q["ignoreZero"] !== undefined ? { ignoreZero: q["ignoreZero"] === "1" } : {}),
       ...(q["supplier"] ? { supplier: q["supplier"] } : {}),
       ...(q["account"] ? { account: q["account"] } : {}),
+      ...(q["by"] ? { by: q["by"] as NonNullable<ReportParams["by"]> } : {}),
+      ...(q["per"] ? { per: q["per"] as NonNullable<ReportParams["per"]> } : {}),
     },
   };
 }

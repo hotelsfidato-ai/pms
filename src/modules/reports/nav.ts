@@ -49,6 +49,12 @@ export const nav: ServiceNavEntry[] = [
   { section: "reports-front-office", order: 30,
     label: "Manager report", to: "/reports/manager", icon: BarChart3, resource: "report",
     keywords: ["flash", "daily report"] },
+  /* Business, settlement and collection over any days (release 42, build 9): the
+     owner, an Admin and the GM - who hold `setting`, as the server asks (roleGate). */
+  { section: "reports-front-office", order: 32,
+    label: "Business activity", to: "/reports/business-activity", icon: BarChart3, resource: "report",
+    canSee: (role) => can(role, "view", "setting"),
+    keywords: ["business summary", "settlement", "collection", "day wise", "month wise", "hotelmate"] },
   /* The printed night audit, the owner's decision of 17 September: in
      All reports, not on the screen that runs the audit. */
   { section: "reports-front-office", order: 35,

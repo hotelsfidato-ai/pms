@@ -947,6 +947,9 @@ const STORE_REPORTS = grant("stock", "export", "Reading the store's reports", ["
    Inventory Manager, who records the bill but does not pay it. */
 const SUPPLIER_DUES = grant("invoice", "approve", "Reading what is owed to suppliers");
 const CASH_RECONCILIATION = grant("invoice", "approve", "Reading the cash reconciliation", ["read_only"]);
+/* Business activity (release 42, pan-old-soft build 9): the owner, an Admin and
+   the GM - the roles holding the console's `setting`, as Scheduled reports. */
+const BUSINESS_ACTIVITY = see("setting", "the business activity");
 const PRICES = see("rate", "prices");
 const SETUP = see("room_config", "the hotel's setup");
 const LAUNDRY = see("laundry", "laundry");
@@ -999,6 +1002,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/stays/:id/keys`]: STAYS,
   /* D27-315: what the Check out step shows a guest leaving early. */
   [`GET ${H}/stays/:id/leaving-early`]: STAYS,
+  [`GET ${H}/stays/:id/nights`]: STAYS,
   /* D27-187: View voucher, for the people who may send it. */
   [`GET ${H}/stays/:id/voucher.pdf`]: grant("reservation", "create", "Viewing a booking's voucher"),
   /* D27-348: Settings › Documents' sample voucher - a made-up booking. */
@@ -1135,6 +1139,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
      too) and each item sold (the Manager report's categories, item by item). */
   [`GET ${H}/reports/nc-bills`]: REPORTS,
   [`GET ${H}/reports/item-sales`]: REPORTS,
+  [`GET ${H}/reports/business-activity`]: BUSINESS_ACTIVITY,
   [`GET ${H}/reports/stock-on-hand`]: STORE_REPORTS,
   [`GET ${H}/reports/bar-stock`]: STORE_REPORTS,  // D27-354
   [`GET ${H}/reports/flr-daily`]: STORE_REPORTS,  // D27-361

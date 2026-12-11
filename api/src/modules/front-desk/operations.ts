@@ -3,7 +3,9 @@ import { withSession, type Session } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { resolveDate, businessDateFor } from "../../businessDate.ts";
 import { folioFor } from "../../folio.ts";
-import { roomNightsDue, postRoomNight, leavingEarly } from "../night-audit/index.ts";
+import {
+  roomNightsDue, postRoomNight, leavingEarly, planNightPrices, keepNightPrices, stayNights,
+} from "../night-audit/index.ts";
 import { editFolioCharge, stayFacts } from "../finance/index.ts";
 import {
   formIIIRefusal, identityProblem, isForeign, maskedId, saveCompanionsDeparture,
@@ -211,7 +213,7 @@ interface CheckInBody {
     "none"; the booking is billed to a company; its room is on the group's
     bill (the host pays); it came from a booking site and is prepaid there;
     it is complimentary or has no agreed rate. ASKED: the first night's - or
-    every night's - agreed rate with its GST, as check-in and the night audit
+    every night's - price (each its own, 313) with its GST, as check-in and the night audit
     post it (no GST rule for rooms: the rate alone, as nothing posts its tax
     yet, D27-205). PAID: payments less refunds on the stay's own bill, where
     New booking's advance lands. `arrival` is the day the stay starts if it
@@ -227,10 +229,14 @@ async function advanceOwed(
              or (r.route_room_to_group and r.group_id is not null)
              or r.is_complimentary
              or (coalesce(bs.kind, r.source) = 'ota' and coalesce($4::boolean, r.prepaid_on_site))) as exempt,
-            ((case when h.advance_before_check_in = 'whole_stay'
-                   then greatest(r.check_out - $3::date, 1) else 1 end)
-             * (r.agreed_rate + coalesce(round(r.agreed_rate
-                 * app.gst_rate_or_null(h.id, 'room', r.agreed_rate) / 100.0, 2), 0)))::text as asked,
+            /* Each night at its own kept price (D17-82, 313) and its GST. */
+            (select sum(n.rate + coalesce(round(n.rate
+                      * app.gst_rate_or_null(h.id, 'room', n.rate) / 100.0, 2), 0))
+               from generate_series($3::date,
+                      case when h.advance_before_check_in = 'whole_stay'
+                           then greatest(r.check_out - 1, $3::date) else $3::date end,
+                      interval '1 day') d
+              cross join lateral (select app.night_rate(r.id, d::date) as rate) n)::text as asked,
             coalesce((select -sum(fp.amount)
                         from folio_postings fp join folios f on f.id = fp.folio_id
                        where f.reservation_id = r.id and fp.category in ('payment', 'refund')
@@ -995,6 +1001,18 @@ operations.get("/:code/stays/:id/leaving-early", async (c) => {
   return body ? c.json(body) : c.json({ error: "No such property." }, 404);
 });
 
+/* ── The stay's nights, each at its price (D17-82, 313) ────────────
+   The booking's night-by-night view: every night with the price it is (or
+   was) charged before GST, and whether a room line pays for it yet. */
+operations.get("/:code/stays/:id/nights", async (c) => {
+  const body = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelIdFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    return { nights: await stayNights(client, hotelId, c.req.param("id")) };
+  });
+  return body ? c.json(body) : c.json({ error: "No such property." }, 404);
+});
+
 /* ── Check out ───────────────────────────────────────────────────── */
 
 operations.post("/:code/stays/:id/check-out", async (c) => {
@@ -1599,10 +1617,11 @@ operations.post("/:code/stays/:id/move", async (c) => {
    booking that says six nights while the room is held for four is invisible
    on every screen until the sixth night's guest opens an occupied door.
 
-   The rate is deliberately not here. `agreed_rate` is snapshotted at booking,
-   so two extra nights are charged at the rate the guest agreed to — which is
-   what a guest expects, and changing it is somebody's decision rather than a
-   side effect of extending a stay. */
+   The agreed rate is not changed here (the GM's Change rate does that). Each
+   night keeps its own price (D17-82, 313): a stay priced night by night takes
+   the calendar's price for nights added, a stay on one rate keeps it, and a
+   guest added or taken off moves the remaining nights by the calendar's
+   add-on (release 42) - planNightPrices, night-audit. */
 export interface StayAmend { checkIn?: string; checkOut?: string; adults?: number; children?: number }
 
 operations.patch("/:code/stays/:id", async (c) => {
@@ -1665,6 +1684,15 @@ export async function amendBooking(
         : "A stay does not become a day use here: book the day use on New booking, with its day price.");
     }
 
+    /* EACH NIGHT ITS OWN PRICE (D17-82, 313; release 42): a guest added or
+       taken off changes the remaining nights by the calendar's add-on, new
+       nights take their price - planned here, before the first write, so a
+       night with no price refuses the change with nothing written. */
+    const plan = await planNightPrices(client, hotelId, stayId,
+      { checkIn: now[0].check_in, checkOut: now[0].check_out, adults: now[0].adults, children: now[0].children },
+      { checkIn, checkOut, adults, children });
+    if (!plan.ok) return refuse(plan.reason);
+
     try {
       const { rows } = await client.query<{
         nights_before: number; nights_after: number; room_held: string | null;
@@ -1673,6 +1701,7 @@ export async function amendBooking(
            from app.amend_stay($1,$2,$3::date,$4::date,$5::smallint,$6::smallint,$7)`,
         [hotelId, stayId, checkIn, checkOut, adults, children, session.staffId],
       );
+      await keepNightPrices(client, hotelId, stayId, plan.nights);
 
       return {
         ok: true as const,

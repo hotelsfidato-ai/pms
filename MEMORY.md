@@ -6561,6 +6561,18 @@ copy will see of theirs.**
 
 ---
 
+### 508 · MINE: a claim on pos left for 17 days, and Postgres down for hours unnoticed (11 December)
+
+**What happened.** Lane POS (release 42) was refused `npm run claim -- pos`: the master's own checkout still held it
+from 24 November ("separate food and liquor bills"), never released. The same lane found the local Postgres down. It
+had stopped at 06:29 (startup process 0xC0000142, no disk-dropout events), and nobody checked before four lanes
+started.
+
+**The rule.** `npm run release -- <service>` when a master-side job ends. Run `pg_isready` before sending lanes off, not
+after the first one reports it down.
+
+---
+
 ### 507 · A test read a response twice, and the full run's load broke it (10 December)
 
 **What happened.** Release 41's full gates (6f083f4d) failed one API file, `pos/tableMoves.test.ts`: "Body is

@@ -273,7 +273,7 @@ describe("each person's menu", () => {
     const reports = (place: Space) => sidebarFor("owner", "5EL", ALL_ON, place)
       .filter((s) => s.key?.startsWith("reports-")).map((s) => [s.label, s.items.map((i) => i.label)]);
     expect(reports("front")).toEqual([["Reports",
-      ["All reports", "Manager report", "Night audit report", "No show", "Day use", "Monthly occupancy"]]]);
+      ["All reports", "Manager report", "Business activity", "Night audit report", "No show", "Day use", "Monthly occupancy"]]]);
     expect(reports("housekeeping")).toEqual([["Reports", ["All reports", "Equipment report"]]]);
     expect(reports("pos")).toEqual([["Reports", ["All reports", "Voids", "NC bills", "Item sales",
       "Bar stock report", "FLR-1A/2A/3A register", "FLR-3 register"]]]);
@@ -519,7 +519,7 @@ describe("the modules", () => {
       "Bookings": ["New booking", "All bookings", "Arrivals", "In house", "Walk-ins", "Groups", "CRS bookings", "Waitlist"],
       "Guests in house": ["Guest requests", "Lost property", "Online check-in", "Guest messages", "Form III"],
       "Night audit": ["Night audit"],
-      "Reports": ["All reports", "Manager report", "Night audit report", "No show", "Day use", "Monthly occupancy"],
+      "Reports": ["All reports", "Manager report", "Business activity", "Night audit report", "No show", "Day use", "Monthly occupancy"],
       "Setup": ["Online check-in setup", "Booking sources", "Market segments", "Reservation types", "ID types",
         "VIP levels", "Times and rules", "Front desk rules"],
     });

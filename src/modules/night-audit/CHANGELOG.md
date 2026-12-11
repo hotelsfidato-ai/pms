@@ -8,6 +8,15 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-11 · Each night charged its own kept price (lane STAY, release 42, D17-82, migration 313)
+
+**Asked for:** the night audit charges each night its own kept price.
+**Shipped:** `roomNightsDue` (the audit's run, check-in's first night and the printed bill's "tonight") reads `app.night_rate(stay, night)` - the night's kept price, else the stay's `agreed_rate`, so every booking from before 313 is charged as it was - and its GST by that figure's slab. New in `roomNight.ts`: `planNightPrices` / `keepNightPrices` (a stay changed: the uncharged nights priced again, by the audit's own CHARGED rule) and `stayNights` (the night-by-night view).
+**Proved:** api `reservations/eachNight.test.ts`: the runs of 26-28 August posted ₹2,500 and ₹3,000 on nights kept at those prices.
+**Commits:** branch r42/stay.
+
+---
+
 ## 2026-12-04 · "Shift ended, drawer still open", and the Cash card for payment readers only
 
 **Asked for:** the owner, 4 December (C, Q3).

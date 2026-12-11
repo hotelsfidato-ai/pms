@@ -57,6 +57,12 @@ const GROUPS: Group[] = [
         description: "Today, period to date and year to date in three columns. The one an owner opens first.",
       },
       {
+        title: "Business activity",
+        icon: ClipboardList,
+        path: "/reports/business-activity",
+        description: "Business by outlet, settlement by way of payment and collection by person, over any days, day by day or month by month. The Manager report's own figures.",
+      },
+      {
         title: "Night audit report",
         icon: ScrollText,
         path: "/reports/night-audit",

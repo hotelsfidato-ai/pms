@@ -1051,6 +1051,11 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **11 December, later.** Merged on cp6: RD (75d98152), REP (f1c2e6f4), STAY (efd40508, migration 313). Running: POS
+> (317), FIN (315-316, plus the "Due" per-night fix), STORE r43 (319-322), CHAN r44 (323), GST r44 (324). The owner:
+> "build all based on your recommendations, continue building" - the queue, lane by lane, is `.local/r44/QUEUE.md`;
+> start each queued item when its lane is merged. Then full gates on everything, release files, launch steps.
+
 > **11 December. RELEASE 42 IN BUILD.** The owner: "start building the P1 items, go with your recommendations", and
 > "yes build it" (the rate calendar). Lanes, each in its own worktree copy, merged by the master after its report:
 > RD (Revenue redesign + suggestions inside the Rates calendar, branch r42/revenue-design), POS (KOT print

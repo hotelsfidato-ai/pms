@@ -100,8 +100,8 @@ export const SHOTS = [
     size: "wall", path: "/reports/night-audit", steps: [LOADED("Daily Sales"), SMALLER, { wait: 600 }],
     marks: [
       { n: 1, at: "text:Room Charges", nth: 0, side: "left" },
-      { n: 2, at: "text:VAR %", side: "top" },
-      { n: 3, at: "text:CHECKIN BY", side: "top" },
+      { n: 2, at: "text:Var %", side: "top" },
+      { n: 3, at: "text:Checkin By", side: "top" },
       { n: 4, at: "text:Complimentary", nth: 0, side: "left" },
       { n: 5, at: "text:Checked Out", nth: 0, side: "left" },
     ],
@@ -460,6 +460,23 @@ export const SHOTS = [
       { n: 1, at: "text:From", nth: 0, side: "right" },
       { n: 2, at: "text:By outlet and category", side: "left" },
       { n: 3, at: "text:Every item sold, by outlet and category", side: "left" },
+    ],
+  },
+  /* Business activity (release 42): the Settlement tab, month by month from August. */
+  {
+    id: "A11-43", title: "Business activity: settlement by way of payment", as: "General Manager", size: "wall",
+    path: "/reports/business-activity", steps: [LOADED("Business, by outlet"),
+      { click: "text:Settlement" }, { click: "text:Month-wise" },
+      /* A date box takes no typed text here: its value is set as React reads it. */
+      { eval: `(() => { const el = document.querySelector("input[aria-label=From]");
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "2026-08-01");
+        el.dispatchEvent(new Event("input", { bubbles: true })); })()` },
+      { waitFor: "text:Aug 2026", ms: 45000 }, { wait: 800 }],
+    marks: [
+      { n: 1, at: "text:Collection", nth: 0, side: "bottom" },
+      { n: 2, at: "label:From", side: "bottom" },
+      { n: 3, at: "text:Month-wise", nth: 0, side: "bottom" },
+      { n: 4, at: "text:Front office", nth: 1, side: "left" },
     ],
   },
   /* The excise department's daily register, like the paper (D27-361). */

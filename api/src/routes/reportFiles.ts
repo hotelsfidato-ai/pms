@@ -51,6 +51,10 @@ const DUES_REPORTS: readonly string[] = ["supplier-dues", "tds", "supplier-state
    holds `approve` on `invoice` - the owner, an administrator, the GM, the accountant. */
 const CASH_REPORTS: readonly string[] = ["cash-reconciliation"];
 
+/* Business activity (release 42): the screen asks `setting` view (roleGate
+   BUSINESS_ACTIVITY) - the owner, an Admin, the GM - so does the file. */
+const SETTING_REPORTS: readonly string[] = ["business-activity"];
+
 /* Commission owed (D27-383): the screen asks `commission` view, so does the file. */
 const COMMISSION_REPORTS: readonly string[] = ["commission"];
 
@@ -122,6 +126,8 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
           ? REPORT_EXPORTERS.filter((r) => can(r as Role, "approve", "invoice"))
         : COMMISSION_REPORTS.includes(key)
           ? REPORT_EXPORTERS.filter((r) => can(r as Role, "view", "commission"))
+        : SETTING_REPORTS.includes(key)
+          ? REPORT_EXPORTERS.filter((r) => can(r as Role, "view", "setting"))
         : MONEY_REPORTS.includes(key)
           ? REPORT_EXPORTERS.filter((r) => can(r as Role, "view", "invoice"))
           : REPORT_EXPORTERS]);
@@ -137,6 +143,8 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
           : isStoreReport(key)
           ? "Downloading the store's reports is for the owner, an administrator, the general manager, "
             + "the Inventory Manager or the accountant. Ask one of them."
+          : SETTING_REPORTS.includes(key)
+          ? "Business activity is for the owner, an administrator or the general manager. Ask one of them."
           : COMMISSION_REPORTS.includes(key)
           ? "Downloading the commission owed is for the owner, an administrator, the general manager, "
             + "the revenue manager or the accountant. Ask one of them."
@@ -156,6 +164,8 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
       ...(q["ignoreZero"] !== undefined ? { ignoreZero: q["ignoreZero"] === "1" } : {}),
       ...(q["supplier"] ? { supplier: q["supplier"] } : {}),
       ...(q["account"] ? { account: q["account"] } : {}),
+      ...(q["by"] === "business" || q["by"] === "settlement" || q["by"] === "collection" ? { by: q["by"] } : {}),
+      ...(q["per"] === "day" || q["per"] === "month" ? { per: q["per"] } : {}),
     };
     if (await switchedOff(client, hotel.id, key)) return { status: 403 as const, error: BAR_STOCK_OFF };
     /* A builder that fails is a fault, not "no such report": it is left to

@@ -93,11 +93,13 @@ describe("Rates", () => {
     ]));
   });
 
-  it("shows every room type open with all its rows, a dash where an add-on is not set (D27-237 5.1)", async () => {
+  it("shows a room type's add-on rows behind its chevron, a dash where an add-on is not set (D27-237 5.1, lane RD)", async () => {
     ratesPage();
     const sup = await screen.findByRole("rowgroup", { name: "Superior" });
-    /* Always open: nothing to open or close (replaces D27-206's "closed by default"). */
-    expect(screen.queryByRole("button", { name: "Superior" })).toBeNull();
+    /* Folded by default since lane RD (the owner's yes, 11 December). */
+    expect(within(sup).queryByText("CP · 2 guests")).toBeNull();
+    fireEvent.click(within(sup).getByRole("button", { name: "Superior: add-ons" }));
+    await within(sup).findByText("CP · 2 guests");
     const cp = within(sup).getByText("CP · 2 guests").closest("tr")!;
     /* The rows show "…" until their figures arrive. */
     expect(await within(cp).findByText("₹4,800"), "the server's figure, as sent").toBeTruthy();
@@ -121,6 +123,7 @@ describe("Rates", () => {
   it("shows no extra-guest rows for a room type no further guest fits in (D27-206)", async () => {
     ratesPage();
     const twin = await screen.findByRole("rowgroup", { name: "Twin" });
+    fireEvent.click(within(twin).getByRole("button", { name: "Twin: add-ons" }));
     expect(await within(twin).findByText("CP · 2 guests")).toBeTruthy();
     /* The hotel's figures exist (the read sends them), but a guest who can
        never be sold must not show one: the same rule as the dash. */

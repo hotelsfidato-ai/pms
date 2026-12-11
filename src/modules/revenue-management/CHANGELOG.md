@@ -12,6 +12,133 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · Suggestions inside the Rates calendar (lane RD, third pass)
+
+**Asked for:** the owner approved the rate calendar design
+(`.local/r42/rate-calendar/`) with every recommendation: suggestions in the
+Rates calendar (orange at 5% or more off, a Suggestions switch), Rivals' lowest
+row, floor and ceiling in the row header, a night's popover / phone bottom
+sheet with Approve, nights selected with "Approve these N" / "Set one price" in
+one all-or-nothing call, the add-ons folded, the outlook's list replaced by a
+link, the nearby-hotels setting moved to Rival prices.
+
+**Shipped**
+- `api/.../suggestions.ts`: the approve route takes one night or a run of
+  nights (`nights: [{ night, rate, seen }]`) for one room type: who first, every
+  night checked (window, floor and ceiling, rate unchanged since read) before
+  the first write, locks in date order, the same writer and record per night.
+  One route, so `neverWritesARate.test.ts` still finds the writer once, inside
+  the approve route (unchanged test).
+- `data/suggestions.ts` `approveNights`; the front door exports the reads, the
+  approve and two small pieces (`NearbyHotelsThatCount`, `ApprovedRates`).
+- `pages/SuggestedRates.tsx` keeps only those two (approved rates as quiet
+  rows, no table); `Outlook.tsx` links "Suggested rates are on Rates" and lists
+  the approved rates; `market-rates/RivalsPrices.tsx` shows the setting.
+- `inventory/pages/Rates.tsx` (BaseGrid, presentation and the calls above):
+  everything in the brief; arrow keys move, Enter opens, Esc closes and clears.
+  The date header in sentence case with an occupancy capsule; the add-on rows
+  behind "Add-ons"; a phone shows one room type, 3.25 nights in view.
+- `components/ui/BottomSheet.tsx` + test (approved by the master).
+- Manual A15: A15-01, 02, 03, 10 retaken, A15-21 (a night opened) and A15-22
+  (nights selected) new; the text moved to A15.3; A17 notes the setting; A17-48
+  retaken; built.
+
+**Proved** (copy database `r42rd`; made-up nearby prices and rivals only)
+- API `npm test -- modules/revenue-management` on a scratch database: 3 files,
+  32 tests passed, four new: a revenue manager refused (403), one night outside
+  the floor refuses the run in words, one stale night refuses the run, a good
+  run changes every night and records each; nothing moved on each refusal.
+- Web: tsc clean; the touched files (inventory, revenue-management, market-rates, BottomSheet, manual, boundaries) 14 files, 85 tests passed. `bash scripts/gates.sh rd2 quick` (1103 s): web types 0, api types 0, strip 0, web tests 299 files, 2042 tests passed (quick: the API suite and database gates not run; the revenue API tests above were run on their own).
+
+**Left open**
+- The italic on a price set before stays: it carries meaning in the key.
+- The kit's page title and h3 still carry negative tracking (`theme.css`).
+- "under 5%" in the key is the design's wording, beside the approved
+  "5% or more off".
+
+**Commits:** on `r42/revenue-design`, not merged.
+
+---
+
+## 2026-12-10 · The revenue screens in the Fidato look (lane RD, presentation only)
+
+**Asked for:** the owner, 10 December: "use the fidato design system to build a
+better design for the revenue system which was developed". Revenue outlook,
+Suggested rates and Rival prices (market-rates) to read like the skill's
+Dashboard, Rooms and Calendar; the owner's "no AI look" list of 4 December wins
+where it conflicts. No API, database, data or wording change.
+
+**Shipped**
+- `pages/Outlook.tsx`: the page at full width (was a 1024px column); a 12-column
+  bento. The month on the books is the one navy anchor (the occupancy ring and
+  figure, Rooms sold and Room nights beside it); Against last year and A week
+  ago beside it as two figure tiles levelled by subgrid. What to consider as
+  quiet rows, an orange chip only on a night to lower. Dates worth a look: one
+  orange level tile per soft night (date, how full, then Days out, Rooms left,
+  New 1/7/30 days as rows; on a phone one tile across with the counts in three
+  label-over-value columns) and the one solid count pill; with no soft night,
+  the ninety-night table as before, its reading in coloured words, not a pill.
+- `pages/SuggestedRates.tsx`: a full row of the bento; the chip off the heading,
+  even headings. Nothing else.
+- `market-rates/pages/RivalWeek.tsx`: the week turned into a comparison grid,
+  nights across: **Your rate** (new wording, see Left open) as the grey-washed
+  reference row, then Lowest with its site, then Against yours; the label column
+  sticky, the nights scroll inside the card on a phone.
+- `market-rates/pages/RivalsPrices.tsx`: 20px between sections, 12px between
+  cards, 16px headings, the rival's name as a heading.
+- Manual: A15-10, A15-11 and A17-48 retaken (A15-11's arrows moved to the
+  tiles; its first arrow and A17-48's first pointed at text no longer on the
+  page); A15 and A17 text says what the screens now show; `manual.html` built.
+
+**Found**
+- The kit's page title and every h1-h4 carry negative letter-spacing
+  (`theme.css`), and DataTable's phone cards print their labels in capitals.
+  Both are the master's files; left as they are (Left open).
+- On the demo, Suggested rates' line for 10 December says "now 60%" while the
+  outlook says 35.29% sold that night. Not changed (figures are not this lane's);
+  a question for the revenue lane.
+
+**Proved** (this copy, database `r42rd`, servers 8911/5311, made-up rivals
+"Example Hotel A/B (made up)" only, no outside site called)
+- `npx tsc -b`: no output.
+- vitest, the touched files (`src/modules/revenue-management`,
+  `src/modules/market-rates`, 2 workers): 6 files, 43 tests passed; the rival
+  test now also checks the Your rate row (a figure, and a dash for a night
+  without one). `src/test/manual.test.ts`: 3 passed.
+- `bash scripts/gates.sh rd quick` (589 s): web types 0, api types 0, strip 0
+  (292 files), web tests 298 files, 2038 tests passed. Quick: the API suite,
+  the database, the replay, PostgreSQL 16 and the restores not run.
+- The skill's § 6 check at 1440, 1024 and 390 on both pages: no size off the
+  ladder, no sideways scroll, no squeezed label; the only negative tracking is
+  the kit's page title. Screenshots in
+  `.local/screenshots/2026-12-10-revenue-design/`.
+
+**Left open** (questions for the owner)
+- New wording: "Your rate" (the reference row on Rival prices). The nearest
+  existing words were "your own rate".
+- The lead figure is this month's occupancy on the books; the coming 30 nights'
+  occupancy is not a figure the outlook loads. Wanted?
+- The master's: drop negative tracking from `.page-title`/h1-h4 and the capitals
+  in DataTable's phone labels, if the 4 December rule is to hold everywhere.
+- Approve stays a secondary button (one primary per page).
+
+**Second pass (the master, same day):** Suggested rates was a 90-row table
+(a 6,000px stack of capital labels on a phone). Now a module-local list: the
+next 14 nights, plus any night already approved for that room type or soft on
+the outlook; "Show all 90 nights" opens the rest in place. A row is night ·
+now → suggested · Approve on one line, the reason under it at 12px, one line,
+full text in its title; the early-bird line its own caption. On a phone: night
+and Approve, then the figures, then the reason. Room type, floor and ceiling on
+one line (two on a phone). New test: 14 shown, an approved 19th shown, the rest
+on the button. tsc clean; the two modules 6 files, 44 tests passed; § 6 at
+1440/1024/390 clean (no capitals now). The "now 60%" against the outlook's
+35.29% is not a mismatch: the suggestion's "now" is that room type's own rooms
+(`app.inventory_grid`, Superior), the outlook is the whole hotel.
+
+**Commits:** on `r42/revenue-design`, not merged.
+
+---
+
 ## 2026-12-07 · Suggested rates with one-click approve (lane RM, migration 303)
 
 **Asked for:** the owner's D7-4 (replaces D18-15 in one way only) and the lane
