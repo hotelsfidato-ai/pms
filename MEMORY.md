@@ -6561,6 +6561,22 @@ copy will see of theirs.**
 
 ---
 
+### 511 · MINE: the connect retry hid stranded backends until Postgres ran out of slots (12 December)
+
+**What happened.** Release 44's third full run failed 223 API files with "sorry, too many clients already", and the
+restores with it. No program held the connections: 100 postgres.exe backends sat with no socket and 0.03 s of CPU,
+born about two a minute from 22:43 while the API suite ran. Each one is a connect this PC dropped (MEMORY 509): the
+client times out, the server's backend never finishes starting and keeps its slot. The retry in
+`api/test/connectRetry.ts` made the tests pass, so the leak grew unseen until the 100 slots were gone at 00:10.
+A clean `pg_ctl stop -m fast` cleared them; on the fresh server 600 connects lost none and stranded none.
+
+**The rule.** After a long run, count `postgres.exe` against `pg_stat_activity`; backends with no client are the
+machine's dropped connects. The local server now allows 300 connections (postgresql.conf, 12 December) so one full
+run fits; restart Postgres before every release run. A retry that makes a fault pass must also be watched for what
+the fault leaves behind.
+
+---
+
 ### 510 · Release 42's lanes changed behaviour four tests still checked, and only the full run showed it (11 December)
 
 **What happened.** Release 44's second full run failed ten API tests that no lane ran: STAY repriced a changed party
