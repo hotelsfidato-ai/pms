@@ -50,6 +50,60 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-11 · pan-old-soft release 1 (HotelMate against Fidato); releases 42, 43 and 44 built in thirteen lanes
+
+**Asked for:**
+- pan-old-soft release 1: a report on HotelMate (Hill Top, Panhala) against Fidato. Files are in `.local/pan-old-soft-r1/`: REPORT, the catalogue, the four screen reviews, the COMBINED-REPORT, FLOWS-20, and a live Stores walk with nothing saved in HotelMate.
+- The rate calendar.
+- "start building the P1 items, go with your recommendations".
+- "start the inventory set as release 43".
+- "build all based on your recommendations, continue building".
+
+**Shipped (each lane's CHANGELOG has the detail):**
+
+| Lane | Migrations | What it built |
+|---|---|---|
+| RD | | Revenue in the Fidato look; suggestions inside the Rates calendar |
+| REP | | Business activity; a chosen day or period on reports; Change my password |
+| STAY | 313 | Each night at its own price; a guest added mid-stay |
+| POS | 317 | KOT confirmed as printed (Fidato Printer 1.4.0, installer in `.local/printer-1.4.0`); STOP slip; UPI/card reference; bill history paged with a settlement register |
+| FIN | 315-316 | Advance receipt; discount at check-out with reasons and a cap; company opening bills and the Companies template; Due at each night's price |
+| STORE | 319-320 | The store office: supplier bill, issue/move/waste notes, asks, returns, reorder, stock register and item ledger, purchase register, day book |
+| CHAN | | A channel booking keeps each night's price |
+| GST | | Restaurant bills in the GST sales register (REP-21); item sales in depth |
+| LAUNDRY | 325 | Linen to an outside laundry |
+| STORE2 | 326-327 | Preparations with yield; room amenities; parcel-only recipe lines; a valuation switch |
+| POS2 | 328-329 | Unsettled bills settled together; reprint reasons and the Duplicate prints report; Home delivery prices |
+| REP3 | | Preparations out of purchases; amenity and laundry exports; amenities on the stay panel |
+| FIN2 | 330 | Card machines and card reconciliation; the company-bill button hidden once moved |
+
+The master's own changes:
+- No negative letter-spacing and no capital labels on screens (the owner's 4 December rule).
+- 331: an undone store document lets its stay go, so the owner's reset cannot stop part-way.
+- `migrate.sh` reads relative paths.
+- 314, 318 and 321-324 kept as "not used".
+- The menu import's Home delivery column.
+- The Till and the Terminal show delivery prices.
+- Test fixes: the reservations fixture, the test types, A1's Room amenities line.
+
+**Found:** MEMORY 507 (a test read a reply twice) and MEMORY 508 (a stale pos claim; Postgres down for hours).
+
+**Proved:**
+- Each lane's tests, quoted in its report.
+- cp6 after the merges:
+  - tsc clean on both sides.
+  - Database suite: all 2,254 assertions (before 330-331).
+  - resetOrder: 5/5.
+- The full gates `r44-release` on `release/r44` (05f07aea): see the launch file.
+
+**Left open:**
+- AC / Non-AC (the owner).
+- E-invoicing and bill series per outlet (the CA).
+- The CA's questions from each lane: TDS ledger, Rule 50 for advances, opening balances in Tally, commission GST, a split bill paid partly to a room.
+- Fidato Printer's status read has not been tried on a real printer.
+
+---
+
 ## 2026-12-10 · Release 40 ready to launch; release 41 (BTC) built and checked; Room 402's cash corrected by a tool
 
 **Asked for:** "start 1 2 and 3" (release 40 gates and launch file, the manual's pictures, the release 39 videos);

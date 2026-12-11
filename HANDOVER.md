@@ -1051,7 +1051,14 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
-> **11 December, later.** Merged on cp6: RD (75d98152), REP (f1c2e6f4), STAY (efd40508, migration 313). Running: POS
+> **11 December, evening. RELEASE 44 = `release/r44` 05f07aea** carries 42, 43 and 44: thirteen lanes, all merged and
+> their copies recycled. Migrations 313-331 (314, 318, 321-324 are "not used"). Full gates `r44-release` were running
+> in `.claude/worktrees/release-r44` (log `.local/gates/r44-release.out`). Then `node scripts/release.mjs release/r44`
+> in that copy, and `.local/LAUNCH-r44.md`, which covers the Fidato Printer 1.4.0 install from `.local/printer-1.4.0`.
+> Release 41's copy is kept, so the owner can launch 41 first or go straight to 44. The 11 December CHANGELOG entry
+> lists the lanes.
+
+> **11 December, later (history).** Merged on cp6: RD (75d98152), REP (f1c2e6f4), STAY (efd40508, migration 313). Running: POS
 > (317), FIN (315-316, plus the "Due" per-night fix), STORE r43 (319-322), CHAN r44 (323), GST r44 (324). The owner:
 > "build all based on your recommendations, continue building" - the queue, lane by lane, is `.local/r44/QUEUE.md`;
 > start each queued item when its lane is merged. Then full gates on everything, release files, launch steps.
