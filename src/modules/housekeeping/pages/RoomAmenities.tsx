@@ -3,8 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { Plus, SoapDispenserDroplet, X } from "lucide-react";
 import { dateShort, moneyPrecise } from "@/lib/format";
-import { can } from "@/lib/permissions";
-import { useRole } from "@/lib/session";
 import {
   Page, PageHeader, Button, Card, CardBody, EmptyState, ErrorState, Skeleton,
   Dialog, DialogContent, Field, fieldProps, Input, NativeSelect, toast,
@@ -39,8 +37,6 @@ export default function RoomAmenitiesPage() {
   const [period, setPeriod] = useState<{ from: string; to: string } | null>(null);
   const [draft, setDraft] = useState<{ from: string; to: string } | null>(null);
   const [giving, setGiving] = useState(false);
-  /* The file is the Store's export (screen "store"): shown to those who may take it. */
-  const mayExport = can(useRole(), "export", "stock");
   const q = useQuery({
     queryKey: ["room-amenities", code, period?.from, period?.to],
     queryFn: () => getRoomAmenities(code, period?.from, period?.to), enabled: !!code,
@@ -66,7 +62,7 @@ export default function RoomAmenitiesPage() {
         primary={data && (
           <Button variant="primary" onClick={() => setGiving(true)}><SoapDispenserDroplet className="size-4" />Give to a room</Button>
         )}
-        exports={mayExport && <ExportButtons screen="store" rows={data?.given} columns={COLUMNS}
+        exports={<ExportButtons screen="room-amenities" rows={data?.given} columns={COLUMNS}
           facts={[["Register", "Room amenities"], ["From", shown.from], ["To", shown.to]]} />}
       />
       {q.isLoading ? <Skeleton className="h-48" />

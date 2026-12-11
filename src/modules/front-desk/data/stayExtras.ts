@@ -100,6 +100,14 @@ export async function stayInclusions(
   }
 }
 
+/** Room amenities given on the stay (release 44): no cost, reception does not read it. */
+export interface StayAmenity { day: string; item: string; unit: string; quantity: number }
+
+export async function stayAmenities(hotelId: string, stayId: string): Promise<StayAmenity[]> {
+  const out = await api<{ amenities: StayAmenity[] }>(`/api/hotels/${hotelId}/stays/${stayId}/amenities`);
+  return out.amenities;
+}
+
 export async function addStayInclusion(
   hotelId: string, stayId: string,
   input: {

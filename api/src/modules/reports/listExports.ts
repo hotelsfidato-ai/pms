@@ -111,10 +111,16 @@ export const LIST_SCREENS = {
      an `export` right of its own in the matrix, asks that right instead of
      the reports' (decided under D27-396, as the Equipment register). */
   "store": { title: "Store", read: `${H}/stores`, right: { action: "export", resource: "stock" } },
+  /* Room amenities given (release 44): whoever reads the register takes it
+     as a file, its cost at the running average as on the screen. */
+  "room-amenities": { title: "Room amenities", read: `${H}/room-amenities` },
   /* Quantities only. */
   "kitchen-stock": { title: "Kitchen stock", read: `${H}/kitchen-stock/sheet` },
   "purchasing": { title: "Purchasing", read: `${H}/purchasing`, right: { action: "export", resource: "purchasing" } },
   "laundry-dockets": { title: "Laundry dockets", read: `${H}/laundry/dockets`, right: { action: "export", resource: "laundry" } },
+  /* Linen at an outside laundry (release 44, migration 325): sent, back and
+     billed over a From-To, for whoever reads the laundry's own screens. */
+  "laundry-outside-report": { title: "Outside laundry report", read: `${H}/laundry/outside/report` },
   /* Prices, as a dish's and a room's. */
   "laundry-prices": { title: "Laundry price list", read: `${H}/laundry/price-list` },
   "spa-diary": { title: "Spa diary", read: `${H}/spa`, right: { action: "export", resource: "spa" } },

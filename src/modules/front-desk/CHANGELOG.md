@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-11 · Amenities given on the stay panel (lane REP3, release 44)
+
+**Asked for:** the master, release 44 lane REP3: a short read-only list of the room amenities given on the stay.
+
+**Shipped:** `GET /stays/:id/amenities` (`api/src/modules/front-desk/stayExtras.ts`, read rule STAYS in `roleGate.ts`): the date, item, unit and how many from the stay's `amenity` store documents (migration 326), summed per day and item, an undone one left out, and NO cost. The stay panel's Stay tab shows "Amenities given" under the companions (`flows/StayDrawer.tsx`, `AmenitiesGiven`), only when there are any.
+
+**Decided under D27-396:** nothing at all is drawn when the list fails to load: it is a note about the stay, and an error box in the panel would weigh more than the list.
+
+**Proved:** `api/test/modules/front-desk/stayAmenities.test.ts` (reception reads 2 piece of soap after housekeeping gives it, never a value; gone after the Store undoes it; a bad id is no such stay).
+
 ## 2026-12-11 · A guest added mid-stay, and each night's price on the stay panel (lane STAY, release 42, migration 313)
 
 **Asked for:** P1 for Hill Top (lane STAY item 2): adding an adult or a child to a checked-in stay adds the extra-adult or extra-child add-on to the REMAINING nights, by the desk, no GM; removing takes it off the remaining nights; past nights never change; each night's line shows it.

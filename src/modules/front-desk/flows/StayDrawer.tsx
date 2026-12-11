@@ -11,6 +11,7 @@ import {
 } from "@/components/ui";
 import { getFolio, useStayDue } from "@/modules/finance";
 import { getStayNights } from "@/modules/front-desk/data/operations";
+import { stayAmenities } from "@/modules/front-desk/data/stayExtras";
 import { queryKeys, type Stay } from "@/data/repositories";
 import { setGuestVip, EditGuestFlow, StayCompanions, GuestPreferences, PreferenceMark } from "@/modules/guests";
 import { CheckInFlow } from "@/modules/front-desk/flows/CheckInFlow";
@@ -262,6 +263,7 @@ function StayBody({
               <GuestPreferences hotelId={hotelId} guestId={stay.guestId} />
               {/* D27-382: every adult in the room, and who is still to record. */}
               <StayCompanions hotelId={hotelId} stayId={stay.id} today={businessDate} />
+              <AmenitiesGiven hotelId={hotelId} stayId={stay.id} />
               {/* D27-168: the CRS number, salesperson, company and any change
                   made in the CRS since; nothing for a booking the CRS did not sell. */}
               <CrsFacts code={hotelId} reservationId={stay.id} />
@@ -409,6 +411,28 @@ function NightPrices({ stay: s }: { stay: Stay }) {
         ))}
       </ul>
     </Fact>
+  );
+}
+
+/* AMENITIES GIVEN (release 44): soap, shampoo, water given free to the room,
+   from housekeeping's register. Read-only, no cost; nothing at all when none
+   were given (or the list did not load: it is a note, not the stay). */
+function AmenitiesGiven({ hotelId, stayId }: { hotelId: string; stayId: string }) {
+  const q = useQuery({ queryKey: ["stay-amenities", hotelId, stayId], queryFn: () => stayAmenities(hotelId, stayId) });
+  if (!q.data?.length) return null;
+  return (
+    <section data-amenities-given>
+      <h3 className="text-sm font-medium text-grey-600 mb-3">Amenities given</h3>
+      <ul className="space-y-0.5 text-base text-ink-900">
+        {q.data.map((a) => (
+          <li key={`${a.day} ${a.item}`} className="flex gap-4">
+            <span className="w-28 shrink-0 whitespace-nowrap tabular text-grey-600">{dateShort(a.day)}</span>
+            <span className="min-w-0 flex-1 break-words">{a.item}</span>
+            <span className="tabular">{a.quantity} {a.unit}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
