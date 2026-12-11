@@ -191,6 +191,19 @@ export function StoreViews({ code, view, search }: { code: string; view: "shelf"
         onChange={(v) => navigate(`/h/${code}/stores${v === "days" ? "/days" : ""}${tail}`)}
         options={[{ value: "shelf", label: "Shelf" }, { value: "days", label: "Days" }]}
       />
+      {/* The store's paperwork (release 43): documents, asks, levels, registers. */}
+      <Menu label="Paperwork">
+        <MenuItem onSelect={() => navigate(`/h/${code}/stores/book`)}>Day book</MenuItem>
+        {can(role, "create", "stock") && <>
+          <MenuItem onSelect={() => navigate(`/h/${code}/stores/bill`)}>Supplier bill</MenuItem>
+          <MenuItem onSelect={() => navigate(`/h/${code}/stores/note/issue`)}>Issue note</MenuItem>
+          <MenuItem onSelect={() => navigate(`/h/${code}/stores/note/transfer`)}>Move note</MenuItem>
+          <MenuItem onSelect={() => navigate(`/h/${code}/stores/note/waste`)}>Waste note</MenuItem>
+        </>}
+        <MenuItem onSelect={() => navigate(`/h/${code}/stores/asks`)}>Asks</MenuItem>
+        <MenuItem onSelect={() => navigate(`/h/${code}/stores/reorder`)}>Reorder sheet</MenuItem>
+        <MenuItem onSelect={() => navigate(`/h/${code}/stores/register`)}>Stock register</MenuItem>
+      </Menu>
       {mayReadStockReports(role) && (
         <Menu label="Reports">
           {STOCK_REPORT_LINKS.map((r) => (
@@ -1692,6 +1705,9 @@ function LevelsDialog({ code, item, stores, open, onOpenChange, onDone }: {
   const asText = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n));
   const [levels, setLevels] = useState<Record<string, string>>(
     () => Object.fromEntries(stores.map((s) => [s.id, asText(item.levels[s.id])])));
+  /* "Fill up to" per store (297's par): the reorder sheet's suggestion (release 43). */
+  const [pars, setPars] = useState<Record<string, string>>(
+    () => Object.fromEntries(stores.map((s) => [s.id, asText(item.pars?.[s.id])])));
   const [onDeposit, setOnDeposit] = useState(asText(item.cylindersOnDeposit));
   const [each, setEach] = useState(asText(item.depositPerCylinder));
   const [busy, setBusy] = useState(false);
@@ -1701,17 +1717,22 @@ function LevelsDialog({ code, item, stores, open, onOpenChange, onDone }: {
   const changedLevels = Object.fromEntries(stores
     .filter((s) => parse(levels[s.id] ?? "") !== (item.levels[s.id] ?? null))
     .map((s) => [s.id, parse(levels[s.id] ?? "")]));
+  const changedPars = Object.fromEntries(stores
+    .filter((s) => parse(pars[s.id] ?? "") !== (item.pars?.[s.id] ?? null))
+    .map((s) => [s.id, parse(pars[s.id] ?? "")]));
   const depositChanged = item.cylinder
     && (parse(onDeposit) !== item.cylindersOnDeposit || parse(each) !== item.depositPerCylinder);
   const wholeDeposit = parse(onDeposit) === null || Number.isInteger(parse(onDeposit));
-  const valid = Object.values(levels).every(sane) && sane(onDeposit) && sane(each) && wholeDeposit;
-  const ready = valid && (Object.keys(changedLevels).length > 0 || depositChanged);
+  const valid = Object.values(levels).every(sane) && Object.values(pars).every(sane) && sane(onDeposit) && sane(each)
+    && wholeDeposit;
+  const ready = valid && (Object.keys(changedLevels).length > 0 || Object.keys(changedPars).length > 0 || depositChanged);
 
   const submit = async () => {
     if (busy || !ready) return;
     setBusy(true);
     const res = await setStockItem(code, item.id, {
       ...(Object.keys(changedLevels).length > 0 ? { levels: changedLevels } : {}),
+      ...(Object.keys(changedPars).length > 0 ? { pars: changedPars } : {}),
       ...(depositChanged
         ? { cylindersOnDeposit: parse(onDeposit), depositPerCylinder: parse(each) } : {}),
     });
@@ -1725,7 +1746,7 @@ function LevelsDialog({ code, item, stores, open, onOpenChange, onDone }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         title={`${item.cylinder ? "Levels and deposit" : "Levels"} - ${item.name}`}
-        description={`Warn when a store holds this many ${item.unit} or fewer. Blank is no warning, not zero.`}
+        description={`Warn when a store holds this many ${item.unit} or fewer, and what fills it up again. Blank is none, not zero.`}
         footer={
           <>
             <Button variant="secondary"
@@ -1739,13 +1760,22 @@ function LevelsDialog({ code, item, stores, open, onOpenChange, onDone }: {
       >
         <div className="space-y-3">
           {stores.map((s) => (
-            <Field key={s.id} label={`${s.name}, in ${item.unit}`}
-                   error={sane(levels[s.id] ?? "") ? undefined : "Zero or more, or blank."}>
-              {(f) => (
-                <Input {...fieldProps(f)} value={levels[s.id] ?? ""} inputMode="decimal"
-                       onChange={(e) => setLevels({ ...levels, [s.id]: e.target.value })} />
-              )}
-            </Field>
+            <div key={s.id} className="grid grid-cols-2 gap-3">
+              <Field label={`${s.name}: warn at`}
+                     error={sane(levels[s.id] ?? "") ? undefined : "Zero or more, or blank."}>
+                {(f) => (
+                  <Input {...fieldProps(f)} value={levels[s.id] ?? ""} inputMode="decimal" placeholder={item.unit}
+                         onChange={(e) => setLevels({ ...levels, [s.id]: e.target.value })} />
+                )}
+              </Field>
+              <Field label="Fill up to"
+                     error={sane(pars[s.id] ?? "") ? undefined : "Zero or more, or blank."}>
+                {(f) => (
+                  <Input {...fieldProps(f)} value={pars[s.id] ?? ""} inputMode="decimal" placeholder={item.unit}
+                         onChange={(e) => setPars({ ...pars, [s.id]: e.target.value })} />
+                )}
+              </Field>
+            </div>
           ))}
           {item.cylinder && (
             <>

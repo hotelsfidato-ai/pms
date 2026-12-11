@@ -791,6 +791,12 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/stores/counts`]: own("stores/stockGrants.ts"),
   [`POST ${H}/stores/deliveries/:id/photo`]: own("stores/stockGrants.ts: mayStock create, as receiving is"),  // 5 Dec
   [`PUT ${H}/stores/expiry-warning`]: own("stores/stores.ts: WARNING_SETTERS"),  // D27-383 item 11
+  /* Release 43 (319, 320): notes, asks, who may ask. */
+  [`POST ${H}/stores/notes`]: own("stores/documents.ts: mayStock create"),
+  [`POST ${H}/stores/documents/:id/undo`]: own("stores/documents.ts: mayStock edit"),
+  [`POST ${H}/stores/asks`]: own("stores/documents.ts: app.may_ask_store (320)"),
+  [`POST ${H}/stores/asks/:id/close`]: own("stores/documents.ts: mayStock edit, or whoever asked"),
+  [`PUT ${H}/stores/askers/:role`]: own("stores/documents.ts: ASKER_KEEPERS"),
 
   /* housekeeping */
   [`PUT ${H}/rooms/:number/housekeeping`]: ROOM_STATE,
@@ -867,6 +873,10 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/purchasing/dues/:id/payment`]: own("purchasing/supplierDues.ts: DUES_ROLES"),  // D27-370
   [`POST ${H}/purchasing/dues/credit-notes`]: own("purchasing/supplierDues.ts: DUES_ROLES"),  // D27-372
   [`POST ${H}/purchasing/dues/reverse`]: own("purchasing/supplierDues.ts: DUES_ROLES"),  // D27-372
+  /* Release 43 (319): the supplier bill as one document and its return. */
+  [`POST ${H}/purchasing/bills`]: own("purchasing/supplierBills.ts: the Store's mayDeliverInto, per store"),
+  [`POST ${H}/purchasing/bills/:id/return`]: own("purchasing/supplierBills.ts: the Store's mayDeliverInto"),
+  [`POST ${H}/purchasing/documents/:id/undo`]: own("purchasing/supplierBills.ts: the Store's edit roles"),
 
   /* laundry */
   [`POST ${H}/laundry/price-list`]: LAUNDRY_PRICE_ADD,
@@ -1264,6 +1274,13 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/stores/items/:id/movements`]: own("stores/stockGrants.ts: mayStock"),
   [`GET ${H}/stores/days`]: own("stores/stockGrants.ts: mayStock"),
   [`GET ${H}/stores/deliveries/:id/photo`]: own("stores/stockGrants.ts: mayStock"),  // 5 Dec
+  /* Release 43 (319, 320). */
+  [`GET ${H}/stores/documents/:id`]: own("stores/documents.ts: mayStock view, or may ask"),
+  [`GET ${H}/stores/asks`]: own("stores/documents.ts: mayStock view, or may ask"),
+  [`GET ${H}/stores/askers`]: own("stores/documents.ts: mayStock view, or may ask"),
+  [`GET ${H}/stores/register`]: own("stores/documents.ts: mayStock view"),
+  [`GET ${H}/stores/items/:id/ledger`]: own("stores/documents.ts: mayStock view"),
+  [`GET ${H}/stores/day-book`]: own("stores/documents.ts: mayStock view"),
   [`GET ${H}/equipment`]: own("equipment/grants.ts"),
   [`GET ${H}/equipment/items/:id`]: own("equipment/grants.ts"),
   [`GET ${H}/equipment/export`]: own("equipment/grants.ts"),
@@ -1272,6 +1289,8 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/purchasing/requests/:id`]: own("purchasing/purchasingGrants.ts: VIEW_ROLES"),
   [`GET ${H}/purchasing/requesters`]: own("purchasing/purchasingGrants.ts: VIEW_ROLES"),
   [`GET ${H}/purchasing/dues`]: own("purchasing/supplierDues.ts: DUES_ROLES"),  // D27-370
+  [`GET ${H}/purchasing/bill-form`]: own("purchasing/supplierBills.ts: VIEW_ROLES"),  // release 43
+  [`GET ${H}/purchasing/register`]: own("purchasing/supplierBills.ts: VIEW_ROLES"),  // release 43
   [`GET ${H}/bar/purchases`]: own("purchasing/purchasingGrants.ts: BAR_VIEW"),
   [`GET ${H}/bar/purchases/:id/photo`]: own("purchasing/purchasingGrants.ts: BAR_VIEW"),
   [`GET ${H}/bar/drinks`]: own("purchasing/purchasingGrants.ts: BAR_VIEW"),

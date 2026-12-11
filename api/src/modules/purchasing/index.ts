@@ -2,6 +2,7 @@ import type { Mount } from "../../mount.ts";
 import { purchasing } from "./purchasing.ts";
 import { barBills } from "./barBills.ts";
 import { supplierDues } from "./supplierDues.ts";
+import { supplierBills } from "./supplierBills.ts";
 
 /* The front door of the purchasing service on the server — the only file
    the core or another service may import (src/test/boundaries.test.ts).
@@ -12,6 +13,8 @@ export const mounts: readonly Mount[] = [
   ["/api/hotels", barBills],
   /* What we owe suppliers, and its payment (D27-370). */
   ["/api/hotels", supplierDues],
+  /* The supplier bill as one document, its return, the purchase register (release 43, 319). */
+  ["/api/hotels", supplierBills],
 ];
 
 /* Nothing else is exported yet: no other service reads a purchase. When

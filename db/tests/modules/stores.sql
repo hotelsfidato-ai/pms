@@ -654,3 +654,83 @@ begin
   perform test.ok('store barcodes', 'a test hotel copies them with its items',
     exists (select 1 from app.test_hotel_classes() c where c.table_name = 'stock_item_barcodes' and c.class = 'setup'));
 end $$;
+
+
+-- =============================================================================
+-- THE STORE'S DOCUMENTS (319, release 43) AND WHO MAY ASK (320)
+-- =============================================================================
+-- A document is numbered per hotel, kind and financial year; a movement
+-- written while app.stock_document is set is its line; a document is undone
+-- or closed once and never edited; a supplier bill's credit has a third
+-- source. The server's side is api/test/modules/stores/storeDocuments.test.ts.
+-- =============================================================================
+do $$
+declare h uuid; other uuid; store uuid; rice uuid; who uuid; doc uuid; mv bigint; n text;
+        their_store uuid; their_rice uuid;
+begin
+  h     := app.provision_property_unchecked('PSD', 'Documents Test', 'Nowhere');
+  other := app.provision_property_unchecked('PSE', 'Documents Other', 'Nowhere');
+  select id into store from locations where hotel_id = h and name = 'Main store';
+  insert into stock_items (hotel_id, name, unit) values (h, 'Rice', 'kg') returning id into rice;
+  select id into their_store from locations where hotel_id = other and name = 'Main store';
+  insert into stock_items (hotel_id, name, unit) values (other, 'Rice', 'kg') returning id into their_rice;
+  select id into who from staff where is_group_admin limit 1;
+
+  n := app.next_stock_document_no(h, 'issue', '2026-12-11');
+  perform test.ok('store documents', 'numbered by kind and financial year', n = 'IS-2627-0001');
+  perform test.ok('store documents', 'April starts the year', app.next_stock_document_no(h, 'bill', '2027-04-01') = 'PB-2728-0001');
+  perform test.ok('store documents', 'March ends it', app.next_stock_document_no(h, 'bill', '2027-03-31') = 'PB-2627-0001');
+
+  insert into stock_documents (hotel_id, kind, number, business_date, store_id, created_by)
+  values (h, 'issue', n, '2026-12-11', store, who) returning id into doc;
+  perform test.ok('store documents', 'the next number follows', app.next_stock_document_no(h, 'issue', '2026-12-20') = 'IS-2627-0002');
+  perform test.raises('store documents', 'one number once per hotel',
+    format($q$insert into stock_documents (hotel_id, kind, number, business_date, store_id, created_by)
+              values (%L, 'issue', %L, '2026-12-11', %L, %L)$q$, h, n, store, who), '23505');
+
+  perform set_config('app.stock_document', doc::text, true);
+  insert into stock_movements (hotel_id, item_id, location_id, business_date, kind, quantity, moved_by)
+  values (h, rice, store, '2026-12-11', 'adjustment', 5, who) returning id into mv;
+  perform set_config('app.stock_document', '', true);
+  perform test.ok('store documents', 'a movement written under the setting is the document''s line',
+    (select document_id from stock_movements where id = mv) = doc);
+  insert into stock_movements (hotel_id, item_id, location_id, business_date, kind, quantity, moved_by)
+  values (h, rice, store, '2026-12-11', 'adjustment', 1, who) returning id into mv;
+  perform test.ok('store documents', 'and one written after it is not',
+    (select document_id from stock_movements where id = mv) is null);
+
+  perform test.raises('store documents', 'a bill names its supplier and total',
+    format($q$insert into stock_documents (hotel_id, kind, number, business_date, created_by, bill_no, bill_date, payment)
+              values (%L, 'bill', 'PB-X-1', '2026-12-11', %L, '1', '2026-12-11', 'cash')$q$, h, who), '23514');
+  perform test.raises('store documents', 'a move is between two stores',
+    format($q$insert into stock_documents (hotel_id, kind, number, business_date, store_id, to_store_id, created_by)
+              values (%L, 'transfer', 'MV-X-1', '2026-12-11', %L, %L, %L)$q$, h, store, store, who), '23514');
+  perform test.raises('store documents', 'a document of one hotel is not another''s movement''s',
+    format($q$insert into stock_movements (hotel_id, item_id, location_id, business_date, kind, quantity, moved_by, document_id)
+              values (%L, %L, %L, '2026-12-11', 'adjustment', 1, %L, %L)$q$, other, their_rice, their_store, who, doc), '23503');
+
+  update stock_documents set cancelled_at = now(), cancelled_by = who, cancel_reason = 'Wrong store' where id = doc;
+  perform test.raises('store documents', 'undone once, never again',
+    format($q$update stock_documents set cancelled_at = now(), cancelled_by = %L, cancel_reason = 'again' where id = %L$q$,
+           who, doc), '23514');
+  perform test.ok('store documents', 'the app writes and reads, and changes only the undo',
+    has_table_privilege('pms_app', 'stock_documents', 'INSERT')
+    and not has_table_privilege('pms_app', 'stock_documents', 'DELETE')
+    and has_column_privilege('pms_app', 'stock_documents', 'cancelled_at', 'UPDATE')
+    and not has_column_privilege('pms_app', 'stock_documents', 'total', 'UPDATE')
+    and not has_table_privilege('pms_app', 'stock_document_lines', 'UPDATE'));
+  perform test.ok('store documents', 'a supplier bill on credit may come from a document',
+    position('stock_document_id' in (select pg_get_constraintdef(oid) from pg_constraint
+                                      where conname = 'supplier_bills_one_source')) > 0);
+  perform test.ok('store documents', 'trading for a test hotel; cleared by the owner''s reset',
+    exists (select 1 from app.test_hotel_classes() c where c.table_name = 'stock_documents' and c.class = 'trading')
+    and exists (select 1 from owner_reset.steps(false) s where s.table_name = 'stock_documents'));
+
+  perform test.ok('store askers', 'the chef and housekeeping may ask by default; the bar may not',
+    app.store_asker_default('chef') and app.store_asker_default('housekeeping') and not app.store_asker_default('bar'));
+  perform test.raises('store askers', 'only a role a person can be given',
+    format($q$insert into store_askers (hotel_id, role, may_ask, changed_by) values (%L, 'nobody', true, %L)$q$, h, who),
+    '23514');
+  perform test.ok('store askers', 'a test hotel copies the setting',
+    exists (select 1 from app.test_hotel_classes() c where c.table_name = 'store_askers' and c.class = 'setup'));
+end $$;

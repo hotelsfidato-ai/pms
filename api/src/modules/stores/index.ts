@@ -4,6 +4,7 @@ import { barPours } from "./barPours.ts";
 import { barSheet } from "./barSheet.ts";
 import { barRequests } from "./barRequests.ts";
 import { kitchenSheet } from "./kitchenSheet.ts";
+import { documents } from "./documents.ts";
 
 /* The front door of the store service on the server — the only file
    the core or another service may import (src/test/boundaries.test.ts).
@@ -18,6 +19,8 @@ export const mounts: readonly Mount[] = [
   ["/api/hotels", barRequests],
   /* The kitchen's daily sheet, its count and recipes (D27-373, D27-374). */
   ["/api/hotels", kitchenSheet],
+  /* Notes, asks, the stock register and the day book (release 43, 319-320). */
+  ["/api/hotels", documents],
 ];
 
 /* ⚠ ADDED FOR PURCHASING (116), AND BY THAT CHAT — the master reviews it
@@ -45,3 +48,7 @@ export { expiryAlerts, type ExpiryAlert } from "./expiry.ts";
 /* The minibar's refill (housekeeping, D27-383 item 10): an issue, by the
    Store's own checks and insert. */
 export { issueFromStore } from "./stores.ts";
+/* The store's documents (release 43, 319): Purchasing's supplier bill and its
+   return are documents of the Store's table, their lines the Store's own
+   receipts and returns, undone whole by the Store's rules. */
+export { newDocument, asDocument, undoProblem, undoMovements, returnFromStore } from "./documents.ts";

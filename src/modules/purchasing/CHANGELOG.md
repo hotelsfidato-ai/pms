@@ -8,6 +8,56 @@ proved until it has refused something; "Left open" is the handover.
 
 ---
 
+## 2026-12-11 · The supplier bill as one document, its return, the purchase register (release 43, lane STORE, 319)
+
+**Asked for:** the master's decisions 1, 4 and 7 of `.local/r43/lane-store.md` (the owner: "go with your
+recommendations"): a supplier's whole bill as one document, a return against it, and the purchase register for the CA.
+**Shipped:** `api/src/modules/purchasing/supplierBills.ts`:
+- `POST /purchasing/bills`: the supplier (from the list), bill number and date, an order if any (one sent and not
+  received; its own delivery is then refused: "This order's goods came on supplier bill PB-..."), cash or credit
+  with its due date, GST claimable yes or no; stock lines (item, store, quantity, free quantity, rate, discount,
+  GST %, use-by; the HSN is the item's); expense lines (what for, amount before GST, GST %); freight, packing,
+  round-off, TDS and the total PRINTED on the bill. `workBill` works it in paise and refuses a total that differs
+  ("The lines, freight, packing and round-off make ₹772.09; the bill says ₹772.00"), a blank rate ("type the rate
+  as printed"), a rate of 0 ("put free goods in Free"). Each stock line is the Store's own receipt
+  (`receiveIntoStore`), a line of the document; freight and packing are spread into the stock lines' cost by value
+  (FLOWS-20 Q33), the last line taking the rounding. A credit bill goes into Supplier dues at total less TDS.
+  Who: whoever may receive into each line's store (`mayDeliverInto`). A bill already recorded (same supplier and
+  number, not undone) is refused, naming its PB number.
+- `POST /purchasing/bills/:id/return`: quantities up to what came (free goods too) less what is already returned,
+  and no more than the store holds; value and GST back in proportion to what came; the supplier's credit note number
+  and date; each line the Store's `return`; a `supplier_credit_notes` row against the bill while it owes enough,
+  else against the supplier.
+- `POST /purchasing/documents/:id/undo`: a bill or a return, whole, with a reason, by the Store's `edit` roles. A
+  bill with a return standing, or with a payment or credit note standing in Supplier dues, is refused; the stock
+  must bear it (STO-11's words). Its supplier bill is reversed (`supplier_reversals`), a return's credit note too.
+- `GET /purchasing/register`, `GET /purchasing/bill-form`. **Purchase register** (`/purchasing/register`, a button
+  on Purchasing): bill by bill and return by return (negative), taxable and GST at each rate, CGST and SGST or IGST,
+  freight and packing, round-off, total, TDS, payable, claimable; CSV, PDF and Excel.
+
+**Decided under D27-396:**
+- Purchasing has no expense heads, so an expense line is a description, an amount and its GST (the finance lane's
+  petty cash categories are not purchasing's to borrow).
+- TDS on the bill lowers what is owed: Supplier dues gets total less TDS. The payment's own TDS box is then not used
+  again for this bill.
+- Freight and packing are spread into the stock lines' cost (not GST'd separately: as printed). A return takes back
+  goods' value and GST only; freight is not returned.
+- Discount is in rupees per line (the bill's own figure), not a per cent.
+- GST claimable is the bill's, starting from the supplier: no GSTIN, no.
+- Whoever may receive may record a bill and a return (stock `create`); the dues stay the accountant's.
+**For the CA:**
+- IGST or CGST and SGST is read from the first two digits of the two GSTINs (IGST Act s.7); when either is missing
+  the register says "state not known".
+- A return lowers the bill's ITC by its proportion; a cash bill's return is a credit note against the supplier
+  (dues may go below zero: the supplier owes the hotel).
+- Input tax on food bought for a restaurant at 5% is not claimable (the restaurant's rate takes no ITC): the bill's
+  "GST can be claimed" says so per bill; the CA confirms which.
+- TDS under 194Q or 194C on purchases: entered as deducted; the CA confirms the section.
+**Proved:** `api/test/modules/stores/storeDocuments.test.ts` (with the Store's notes and asks). Runs and exit codes:
+the report to the master.
+
+---
+
 ## 2026-12-05 · A photo of the supplier's bill on a delivery (the Store lane)
 
 **Shipped:** Record the delivery takes an optional **Photo of the bill**, sent once the delivery is recorded; the

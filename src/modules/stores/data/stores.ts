@@ -92,6 +92,14 @@ export interface StockItem {
   /** The level set in each store, by store id (D25-12). A store with none is
       absent: a dash, never "below" - which is not "warn me when it runs out". */
   levels: Record<string, number>;
+  /** "Fill up to" in each store (297's par level), by store id; absent is none set. */
+  pars?: Record<string, number>;
+  /** The item's HSN and GST % (297): a supplier bill's starting figures. */
+  hsn?: string | null;
+  gstRate?: number | null;
+  /** The last priced delivery's cost per unit and its supplier; null for none. */
+  lastCost?: number | null;
+  lastSupplier?: string | null;
   /** The stores switched on where it is at or below its level (D25-14).
       Derived on the server so a list and a report cannot disagree. */
   lowIn: string[];
@@ -273,6 +281,8 @@ export async function setStockItem(
   hotelId: string, itemId: string,
   input: {
     levels?: Record<string, number | null>;
+    /** "Fill up to" per store (release 43). */
+    pars?: Record<string, number | null>;
     cylindersOnDeposit?: number | null;
     depositPerCylinder?: number | null;
     crockery?: boolean;

@@ -49,7 +49,7 @@ const refuse = (reason: string) => ({ ok: false as const, reason });
 const forbid = (action: StockAction) => ({ forbidden: action });
 const forbidden = (action: StockAction) => refuse(STOCK_REFUSED[action]);
 
-async function hotelFor(client: Client, code: string): Promise<string | null> {
+export async function hotelFor(client: Client, code: string): Promise<string | null> {
   const { rows } = await client.query<{ id: string }>(
     "select id from hotels where code = $1", [code.toUpperCase()],
   );
@@ -86,8 +86,14 @@ const UNDONE_NOUN: Record<StoredKind, string> = {
   breakage: "breakage",
 };
 
+/** A store document's kind, as a sentence names it (319). */
+export const DOC_WORDS: Record<string, string> = {
+  bill: "supplier bill", issue: "issue note", transfer: "move note", waste: "waste note",
+  return: "return to supplier", ask: "ask",
+};
+
 /* A figure a person reads: no trailing zeros from numeric(12,3). */
-const figure = (n: number) => String(Math.round(n * 1000) / 1000);
+export const figure = (n: number) => String(Math.round(n * 1000) / 1000);
 
 interface StoreRow { id: string; name: string; is_active: boolean; kind: string }
 
@@ -98,7 +104,7 @@ const IN_USE_KINDS = ["restaurant", "bar", "kitchen"];
 /** A store at this hotel, as a request names it — or null. Only a place of kind
     `store` holds stock (094); the database says so too (106). With `inUse`, a
     crockery item's restaurant, bar or kitchen place too (D27-242). */
-async function storeAt(
+export async function storeAt(
   client: Client, hotelId: string, id: unknown, inUse = false,
 ): Promise<StoreRow | null> {
   if (typeof id !== "string" || id === "") return null;
@@ -110,7 +116,7 @@ async function storeAt(
   return rows[0] ?? null;
 }
 
-async function onHandIn(client: Client, itemId: string, storeId: string): Promise<number> {
+export async function onHandIn(client: Client, itemId: string, storeId: string): Promise<number> {
   const { rows } = await client.query<{ n: string }>(
     "select app.stock_on_hand($1, $2)::text as n", [itemId, storeId]);
   return Number(rows[0]!.n);
@@ -120,7 +126,7 @@ async function onHandIn(client: Client, itemId: string, storeId: string): Promis
     to. The route below uses it, and so does `receiveIntoStore`, which is how
     a delivery against a purchase order gets in (116). Two writers for one
     ledger is the shape of half the defects in MEMORY.md. */
-async function writeMovement(
+export async function writeMovement(
   client: Client, hotelId: string, staffId: string,
   m: {
     itemId: string; storeId: string; kind: StoredKind; signed: number;
@@ -486,12 +492,13 @@ stores.get("/:code/stores", async (c) => {
       on_deposit: number | null; per_cylinder: string | null;
       on_hand: string; unit_cost: string | null;
       last_movement: string | null; movements: string;
-      crockery: boolean; held_in: string[]; size_ml: number | null;
+      crockery: boolean; held_in: string[]; size_ml: number | null; hsn: string | null; gst_rate: number | null;
     }>(
       /* On hand and cost come from the FUNCTIONS, not from columns. That
          is the whole design: one definition, and it cannot disagree with
          the history below it. */
-      `select i.id::text, i.name, i.unit, i.category, i.sub_category, i.code, i.is_active,
+      `select i.id::text, i.name, i.unit, i.category, i.sub_category, i.code, i.is_active, i.hsn,
+              i.gst_rate::float8 as gst_rate,
               app.counted_in_cylinders(i.unit)               as cylinder,
               app.stock_empties(i.id)::text                  as empties,
               i.cylinders_on_deposit                         as on_deposit,
@@ -598,14 +605,25 @@ stores.get("/:code/stores", async (c) => {
     const holding = new Set(held.filter((h) => Number(h.n) !== 0 || Number(h.e) !== 0).map((h) => h.store));
 
     /* THE LEVELS, per store (D25-12). A cleared one (null) is no level. */
-    const { rows: levelRows } = await client.query<{ item: string; store: string; level: string }>(
-      `select item_id::text as item, location_id::text as store, reorder_level::text as level
-         from stock_levels where hotel_id = $1 and reorder_level is not null`,
+    const { rows: levelRows } = await client.query<{ item: string; store: string; level: string | null; par: string | null }>(
+      `select item_id::text as item, location_id::text as store, reorder_level::text as level, par_level::text as par
+         from stock_levels where hotel_id = $1 and (reorder_level is not null or par_level is not null)`,
       [hotelId]);
     const levelsByItem = new Map<string, Record<string, number>>();
+    const parsByItem = new Map<string, Record<string, number>>();
     for (const l of levelRows) {
-      levelsByItem.set(l.item, { ...(levelsByItem.get(l.item) ?? {}), [l.store]: Number(l.level) });
+      if (l.level !== null) levelsByItem.set(l.item, { ...(levelsByItem.get(l.item) ?? {}), [l.store]: Number(l.level) });
+      /* "Fill up to" (297), for the reorder sheet (release 43). */
+      if (l.par !== null) parsByItem.set(l.item, { ...(parsByItem.get(l.item) ?? {}), [l.store]: Number(l.par) });
     }
+    /* The last priced delivery: its rate and supplier, for the reorder sheet. */
+    const { rows: lastRows } = await client.query<{ item: string; cost: string; supplier: string | null }>(
+      `select distinct on (item_id) item_id::text as item, unit_cost::text as cost, supplier
+         from stock_movements m
+        where hotel_id = $1 and kind = 'receipt' and unit_cost is not null and not empty and reverses_id is null
+          and not exists (select 1 from stock_movements r where r.reverses_id = m.id)
+        order by item_id, id desc`, [hotelId]);
+    const lastByItem = new Map(lastRows.map((r) => [r.item, { cost: Number(r.cost), supplier: r.supplier }]));
     const open = new Set([...places, ...inUsePlaces].filter((p) => p.is_active).map((p) => p.id));
 
     /* BARCODES (305): each item's codes, with who added them and when. The
@@ -670,6 +688,11 @@ stores.get("/:code/stores", async (c) => {
           code: r.code,
           onHand,
           levels,
+          pars: parsByItem.get(r.id) ?? {},
+          /* The item's HSN and GST % (297), the supplier bill's starting figures. */
+          hsn: r.hsn, gstRate: r.gst_rate,
+          lastCost: lastByItem.get(r.id)?.cost ?? null,
+          lastSupplier: lastByItem.get(r.id)?.supplier ?? null,
           lowIn,
           low: lowIn.length > 0,
           /* CYLINDERS (D25-18, D25-19): counted in "cylinder", on hand is the
@@ -1289,6 +1312,15 @@ stores.post("/:code/stores/movements/:id/reverse", async (c) => {
       [c.req.param("id"), hotelId],
     );
     if (legs.length === 0) return refuse("No such movement in this store.");
+    /* A LINE OF A DOCUMENT (319) is undone with its whole document: a bill or a
+       note is never taken apart line by line. */
+    const { rows: [doc] } = await client.query<{ number: string; kind: string }>(
+      `select d.number, d.kind from stock_movements m join stock_documents d on d.id = m.document_id
+        where m.id = $1 and m.hotel_id = $2`, [c.req.param("id"), hotelId]);
+    if (doc) {
+      return refuse(`This is a line of ${DOC_WORDS[doc.kind] ?? "document"} ${doc.number}. `
+        + "Open it and undo the whole of it.");
+    }
 
     /* WOULD THIS UNDO LEAVE LESS THAN NOTHING? (STO-11, the owner's answer
        of 16 September: refuse, and say why.) Undoing a delivery after some
@@ -1347,6 +1379,12 @@ const deliverySubject = (id: string): string | null =>
 
 /** Which table this delivery lives in, or null when it is not one here. */
 async function deliveryAt(client: Client, hotelId: string, id: string): Promise<string | null> {
+  /* A supplier bill (319) is a delivery too: its photo hangs on the bill. */
+  if (UUID.test(id)) {
+    const { rows: bill } = await client.query(
+      "select 1 from stock_documents where id = $1 and hotel_id = $2 and kind = 'bill'", [id, hotelId]);
+    if (bill.length) return "stock_documents";
+  }
   const { rows } = UUID.test(id)
     ? await client.query(
       "select 1 from purchase_requests where id = $1 and hotel_id = $2 and status = 'received'", [id, hotelId])
@@ -1410,7 +1448,7 @@ stores.get("/:code/stores/deliveries/:id/photo", async (c) => {
     if (!hotelId || !(await mayStock(client, hotelId, "view"))) return null;
     const { rows } = await client.query<{ filename: string; content_type: string; storage_key: string; storage_backend: string }>(
       `select filename, content_type, storage_key, storage_backend from attachments
-        where hotel_id = $1 and subject_table in ('stock_movements', 'purchase_requests')
+        where hotel_id = $1 and subject_table in ('stock_movements', 'purchase_requests', 'stock_documents')
           and subject_id = $2::uuid
         order by uploaded_at desc limit 1`, [hotelId, subject]);
     return rows[0] ?? null;
@@ -1440,6 +1478,8 @@ stores.get("/:code/stores/deliveries/:id/photo", async (c) => {
 stores.patch("/:code/stores/items/:id", async (c) => {
   type Body = {
     levels?: Record<string, number | null>;
+    /** "Fill up to" per store (297's par_level; the reorder sheet, release 43). */
+    pars?: Record<string, number | null>;
     cylindersOnDeposit?: number | null;
     depositPerCylinder?: number | null;
     /** Crockery and cutlery (D27-242). */
@@ -1447,11 +1487,12 @@ stores.patch("/:code/stores/items/:id", async (c) => {
   };
   const input = await c.req.json<Body>().catch(() => ({}) as Body);
   const levels = Object.entries(input.levels ?? {});
+  const pars = Object.entries(input.pars ?? {});
   const deposit = "cylindersOnDeposit" in input || "depositPerCylinder" in input;
   const crockery = typeof input.crockery === "boolean" ? input.crockery : null;
 
-  if (levels.length === 0 && !deposit && crockery === null) return c.json(refuse("Nothing to change."), 409);
-  if (levels.some(([, n]) => n !== null && !isCount(n))) {
+  if (levels.length === 0 && pars.length === 0 && !deposit && crockery === null) return c.json(refuse("Nothing to change."), 409);
+  if ([...levels, ...pars].some(([, n]) => n !== null && !isCount(n))) {
     return c.json(refuse("A level is zero or more, or blank for none."), 409);
   }
   const onDeposit = input.cylindersOnDeposit;
@@ -1485,7 +1526,7 @@ stores.patch("/:code/stores/items/:id", async (c) => {
     }
     /* A par at a restaurant, bar or kitchen is crockery's (D27-242). */
     const isCrockery = crockery ?? item[0].crockery;
-    for (const [storeId] of levels) {
+    for (const [storeId] of [...levels, ...pars]) {
       if (!(await storeAt(client, hotelId, storeId, isCrockery))) return refuse("That is not a store at this property.");
     }
     if (crockery !== null) {
@@ -1494,6 +1535,13 @@ stores.patch("/:code/stores/items/:id", async (c) => {
 
     for (const [storeId, level] of levels) {
       await setLevel(client, hotelId, item[0].id, storeId, level, session.staffId);
+    }
+    for (const [storeId, par] of pars) {
+      await client.query(
+        `insert into stock_levels (hotel_id, item_id, location_id, par_level, set_by) values ($1, $2, $3, $4, $5)
+         on conflict (item_id, location_id) do update
+           set par_level = excluded.par_level, set_by = excluded.set_by, set_at = now()`,
+        [hotelId, item[0].id, storeId, par, session.staffId]);
     }
     if (deposit) {
       await client.query(
