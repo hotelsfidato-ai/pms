@@ -41,6 +41,12 @@ December choice stands: the Peshwa price is the dish's one price; the second lis
   Home delivery price switch on each section's card and "Price lists" for a bill on no table. The order pad on
   Tables shows the area's list (`lib/pricing.ts` `onPriceList`); a dish with none shows "no Home delivery price".
 
+- **Dish profit and 327's parcel-only recipe lines** (the master's follow-up, after lane STORE2's merge):
+  `dishProfit.ts` counts a parcel-only line (a box) only on sales of parcel and delivery bills (`order_type`
+  takeaway / delivery, as 327's stock trigger); the menu's cost is the dish at a table without it; a dish sold
+  both ways is two rows of the period's sales, the parcel one named "(parcel)". Test in `restaurantExtras.test.ts`.
+- Tables: the negative letter-spacing (`tracking-[-0.02em]`) taken off the tile labels (the owner's rule, app-wide).
+
 **Decided under D27-396**
 - Ticked bills are settled one by one through the existing settle, not in one all-or-nothing transaction: because
   every check of a single settle then holds per bill, and one bill refused for its own reason (a function's bill, a
