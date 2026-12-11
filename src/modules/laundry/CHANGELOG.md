@@ -12,6 +12,22 @@ yet** (`MODULE.md`).
 
 ---
 
+## 2026-12-11 · Linen to an outside laundry and back, and the laundry's bill (release 44, migration 325)
+
+**Asked for:** the master's queue item "Laundry" (the owner, 11 December: build all on the recommendations).
+**Shipped:** a list of outside laundries with a rate per linen item; "Sent to laundry", a numbered note (LS-0001) of many lines with a printed slip; "Back from laundry" against a note (LB-0001), counts per item, a short item stays pending; the laundry's bill compared with what came back and the agreed rate, differences in words; a pending list; a report of sent, back and billed over any From-To. Four screens (`pages/outside/`), `api/src/modules/laundry/outside.ts` (mounted on the laundry router, so behind the same module switch), migration 325, `db/tests/modules/laundry_outside.sql`, `api/test/modules/laundry/outside.test.ts`, `src/modules/laundry/outside.test.ts`. Manual A13.6 and pictures A13-26 to A13-28.
+**Decided under D27-396 (the master's recommendations, nothing asked):**
+- Housekeeping and its managers only (owner, admin, GM, hotel manager, housekeeping), by a role list in `outside.ts` (`LINEN_ROLES`, as the spa does), not a new permission resource: `roleGate.ts` calls these routes `own`. Reception holds `laundry` for guests' bags and is refused here, in words.
+- Linen items are the Store's `stock_items` (category matching housekeeping, linen or laundry; if none is so grouped, every active item). Nothing writes the Store and nothing moves stock: counts live on the notes only.
+- Money is bigint paise in the new tables and the API. A rate is NOT NULL and above zero (no "free" rate): a blank is refused, never zero.
+- A short item stays pending with no write-off; a note with linen back cannot be cancelled; a receipt is billed once, by a bill of its own laundry; the agreed rate and the count that came back are copied onto the bill line when it is entered, so a later rate change does not rewrite the check.
+- Dates (sent, received) are the property's business date. The bill date is typed from the paper.
+- One working-menu entry (Sent to laundry, housekeeping); the other three are in the full menu only.
+**Found:** the demo has no Store items, so the picker is empty there until linen is added to the Store (dev data only).
+**Left open:** the report has no PDF or Excel (its export key is not in the reports module's list, which is not this service's); no write-off or "close short" of a pending item; the Store does not know linen is out.
+
+---
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** Dockets and Price list: the main action, then PDF and Excel (were PDF and Excel first). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

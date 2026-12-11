@@ -4,6 +4,7 @@ import { withSession } from "../../auth.ts";
 import { businessDateFor, resolveDate } from "../../businessDate.ts";
 import { postCharge } from "../finance/index.ts";
 import { priceProblem } from "../../validate.ts";
+import { outside } from "./outside.ts";
 import type { PoolClient as Client } from "pg";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -73,6 +74,9 @@ async function moduleGate(
 
 laundry.use("/:code/laundry", moduleGate);
 laundry.use("/:code/laundry/*", moduleGate);
+
+/* Linen to an outside laundry (outside.ts) sits behind the same switch. */
+laundry.route("/", outside);
 
 
 const SERVICES = ["wash", "press", "dry_clean"];

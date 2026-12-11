@@ -294,7 +294,7 @@ export default function LaundryDocketPage() {
               {/* The note that stood under the docket, behind an (i) with
                   the same words (D27-45, D27-82). */}
               <InfoButton>
-                {"Not in this version: linen par levels per room type, an outside laundry's bills, express surcharges, and a guest sending a bag from their own page."}
+                {"Not in this version: linen par levels per room type, express surcharges, and a guest sending a bag from their own page."}
               </InfoButton>
             </>
           )
