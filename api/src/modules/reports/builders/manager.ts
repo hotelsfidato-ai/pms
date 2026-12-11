@@ -188,11 +188,15 @@ export async function managerReport(
   for (const t of tdsRows) bump(tdsBy, t.date, Number(t.amount));
   const companyTds = threeOf(w, tdsBy);
   const { rows: [owedBefore] } = await client.query<{ sent: string; paid: string }>(
-    `select coalesce((select sum(-fp.amount)
+    `select (coalesce((select sum(-fp.amount)
                         from folio_postings fp
                         join payments p on p.posting_id = fp.id and p.method = 'city_ledger'
                        where fp.hotel_id = $1 and fp.category = 'payment' and ${LIVE}
-                         and fp.business_date < $2::date), 0)::text as sent,
+                         and fp.business_date < $2::date), 0)
+            /* A company's opening bills from before Fidato (316): the City ledger's debits too. */
+            + coalesce((select sum(o.amount) from company_opening_bills o
+                         where o.hotel_id = $1 and o.reverses_id is null and o.bill_date < $2::date
+                           and not exists (select 1 from company_opening_bills x where x.reverses_id = o.id)), 0))::text as sent,
             (coalesce((select sum(amount) from company_payments
                         where hotel_id = $1 and received_on < $2::date), 0)
              + coalesce((select sum(tds_amount) from (${TDS}) t where received_on < $2::date), 0))::text as paid`,

@@ -528,4 +528,38 @@ export const SHOTS = [
   },
   { id: "A4-26b", title: "Keep it: nothing is cancelled", as: "General Manager", noShot: true,
     steps: [{ click: "text:Keep it" }, { wait: 800 }] },
+
+  /* ── Release 42, lane FIN ──────────────────────────────────────────── */
+  {
+    id: "A4-32", title: "A discount at check-out, above the cap: it goes to the GM (not saved)", as: "Receptionist",
+    path: STAY, steps: [...openBill, { click: "text:More" }, { click: "text:Discount" },
+      { waitFor: "text:Percent off the room charges", ms: SLOW }, SETF("Reason", "Complaint"),
+      SETF("Percent off the room charges", "15"), { wait: 800 }],
+    marks: [
+      { n: 1, at: "text:Reason", side: "left" },
+      { n: 2, at: "text:Percent off the room charges", side: "left" },
+      { n: 3, at: "css:[data-discount-to-gm]", side: "left" },
+      { n: 4, at: "text:Ask the GM", side: "top" },
+    ],
+  },
+  {
+    id: "A4-33", title: "An advance receipt, printed again from its payment line", as: "Receptionist",
+    path: `/h/5EL/stays/${process.env.A4_RECEIPT_STAY ?? KULKARNI}/receipts/${process.env.A4_RECEIPT_LINE ?? "0"}`,
+    steps: [{ waitFor: "css:[data-advance-receipt]", ms: SLOW }, { wait: 800 }],
+    marks: [
+      { n: 1, at: "text:Receipt no.", side: "left" },
+      { n: 2, at: "text:In words", side: "left" },
+      { n: 3, at: "text:Reference", side: "top" },
+    ],
+  },
+  {
+    id: "A4-34", title: "A company's opening bill on BTC bills, and Opening bills (not saved)", as: "Accountant",
+    path: "/h/5EL/btc", steps: [{ clickIf: "text:Got it" }, { waitFor: "css:[data-btc-opening]", ms: SLOW },
+      { click: "text:Opening bills" }, { waitFor: "text:Old bill no.", ms: SLOW }, { wait: 800 }],
+    marks: [
+      { n: 1, at: "text:Company", nth: 1, side: "left" },
+      { n: 2, at: "text:Old bill no.", side: "top" },
+      { n: 3, at: "text:Add the bill", side: "top" },
+    ],
+  },
 ];

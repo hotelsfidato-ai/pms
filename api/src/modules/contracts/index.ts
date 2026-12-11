@@ -18,3 +18,6 @@ export const mounts: readonly Mount[] = [
 /* A booking made against an allotment is checked here, inside the
    booking's own transaction (reservations/book.ts). */
 export { allotmentPickup } from "./allotments.ts";
+/* A company's record read and checked one way (release 42, FIN-3): finance's
+   Companies import makes companies through the same two as the screen. */
+export { companyFrom, companyProblem, type CompanyFields } from "./contracts.ts";

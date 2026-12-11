@@ -92,7 +92,7 @@
       <li>Total charges: everything posted, with tax</li>
       <li>Add charge (A4.3)</li>
       <li>Settle: take a payment (A4.7). Orange while money is owed</li>
-      <li>More: Proforma bill, print the bill as it stands (A4.9); Split the bill, a second bill for a company (A4.8); Change rate (A4.6)</li>
+      <li>More: Proforma bill, print the bill as it stands (A4.9); Split the bill, a second bill for a company (A4.8); Change rate (A4.6); Discount, a discount at check-out from the hotel's reasons (A4.6)</li>
       <li>Why Check out is not open yet: <span class="msg">“₹3,884 is still owed on this bill.”</span></li>
     </ol>
   </figure>
@@ -164,7 +164,7 @@
       <li>Amounts may be typed with commas, as <span class="msg">1,500</span> or <span class="msg">1,50,000</span>, and with ₹. An empty Amount shows a dash, not 0. Anything that is not a number says <span class="msg">“Type the amount, like 1500”</span>.</li>
       <li>One press is one charge: the button waits while the charge is sent.</li>
       <li><b>A company over its credit limit:</b> the window says so in a sentence. The owner, an administrator or the GM can post it anyway with a reason, typed in the box <span class="ui">Why it is allowed</span> (<span class="ui">Allow, with reason</span>); anybody else asks one of them. Settle asks the same way. A charge on the hotel's list with no price set is never offered at ₹0.</li>
-      <li>The bill has no discount button. A lower room price is a manager's <span class="ui">Change rate</span> (A4.6).</li>
+      <li>A discount at check-out is <span class="ui">More</span>, <span class="ui">Discount</span>, from the hotel's reasons and up to its limit (A4.6). A lower room price for the whole stay is a manager's <span class="ui">Change rate</span> (A4.6).</li>
     </ul>
   </div>
 
@@ -318,6 +318,21 @@
   </div>
 
   <!-- A4.7 -->
+  <h3>A discount at check-out</h3>
+  <p>The desk takes a discount off a guest's room charges from the hotel's list of reasons, up to the hotel's limit (Settings, <span class="ui">Discount at check-out</span>, A17: 10% to start, and the reasons Regular guest, Complaint, Management approved and Corporate).</p>
+  <ol class="steps">
+    <li>On the Bill tab of a guest in the house, click <span class="ui">More</span>, then <span class="ui">Discount</span>.</li>
+    <li>Choose the <span class="ui">Reason</span> and type the <span class="ui">Percent off the room charges</span>; a <span class="ui">Note</span> is optional. The window shows what comes off the room charges, before GST.</li>
+    <li>Up to the limit (counted with what the desk gave this stay already), click <span class="ui">Give discount</span>: a line <span class="msg">“Discount 10%: Complaint”</span> goes on the bill, at the room's GST rate, so the GST comes down with it. Above the limit the window says <span class="msg">“Above the hotel's 10%: this goes to the GM, and onto the bill once they approve.”</span> and the button is <span class="ui">Ask the GM</span>: the request waits in the GM's Approvals, and goes on the bill when the GM approves it. The owner, an administrator and the GM give any percentage themselves.</li>
+  </ol>
+  <p>It is given before the tax invoice, never after one: once a tax invoice stands on the stay the window says so, and the invoice is corrected with a credit note (A4.11). A reason not on the hotel's list, a stay not in the house and a second request while one waits with the GM are refused.</p>
+
+  <figure class="shot" id="fig-A4-32">
+    <img src="img/A4-32.png" alt="Discount: Reason Complaint, 15 percent off the room charges, what comes off, the line saying it goes to the GM above the hotel's 10%, and Ask the GM">
+    <figcaption><b>Figure A4-32.</b> A discount above the hotel's limit goes to the GM (shown here, not saved).</figcaption>
+    <ol class="callouts"><li>The reason, from the hotel's list</li><li>Percent off the room charges</li><li>Above the limit: the GM approves</li><li>Ask the GM</li></ol>
+  </figure>
+
   <h2 id="a4-7"><span class="n">A4.7</span>Taking a payment: Settle</h2>
   <h3>To take a payment</h3>
   <ol class="steps">
@@ -326,9 +341,19 @@
     <li>Choose the <span class="ui">Method</span>. The list is the hotel's own ways of paying (Settings); the hotel's default is chosen first. Every hotel started with Cash, UPI, Credit Card, Debit Card and Bill to company.</li>
     <li>The <span class="ui">Amount</span> is filled in with what is owed. Change it for a part payment.</li>
     <li><b>Paid in two or more ways</b> (₹500 cash and ₹500 UPI): type the first way's amount, click <span class="ui">Another way of paying</span>, and choose <span class="ui">Method 2</span>; <span class="ui">Amount 2</span> offers what is left. Under the lines: <span class="msg">“₹1,000.00 in all: Cash ₹500.00, UPI ₹500.00”</span>. Each way once, each line above 0. All the lines are taken together, or none.</li>
+    <li>For UPI, a card or a bank transfer, type its <span class="ui">Reference</span> (the UPI or bank reference, the card slip's number). It is kept with the payment and printed on its receipt. Cash and Bill to company have none.</li>
     <li>Check <span class="ui">Outstanding</span>, <span class="ui">Paying</span> and <span class="ui">Remaining</span>, and click <span class="ui">Take payment</span>. The message names the amount received and the method (each way, when there are several), with <span class="ui">Open bill</span> for those who may print bills: it opens the printed bill in a new tab, for the guest's receipt (UXF-21, <span class="d">D27-400</span>).</li>
   </ol>
   <p>For a guest in the house paying the whole bill, the window also offers <span class="ui">Take payment and check out</span>, the orange one then: the payment, then the check-out, in one step (A5.2).</p>
+  <h3>The advance receipt</h3>
+  <p>Money taken on a booking or from a guest in the house gets an <b>advance receipt</b>, numbered from the hotel's own series for the financial year: <span class="msg">ADV/5EL/2026-27/0001</span>. One payment taken in several ways is one receipt, with a line for each way. <span class="ui">Take payment</span> prints it at once; <span class="ui">Take payment and check out</span> does not (the guest's paper is then the tax invoice). It prints again from the payment's line on the bill: <span class="ui">Receipt ADV/…</span> opens it in a new tab, with <span class="ui">Print</span>. The receipt shows the hotel's name and GSTIN, the guest, the booking and room, the amount in figures and in words, each way it was paid with its reference, and who took it. Bill to company is not money received, so it has no receipt, and nor has money taken after check-out. The number is given by the server when the payment is taken; the same press sent twice keeps one number.</p>
+  <p>It is a plain receipt: no tax is worked out on it. Whether a GST receipt voucher is needed for an advance on a room (CGST Rules, rule 50) is a question for the hotel's CA.</p>
+
+  <figure class="shot" id="fig-A4-33">
+    <img src="img/A4-33.png" alt="An advance receipt: the hotel's name and GSTIN, Receipt no. ADV, the date, the guest, the booking, the amount in figures and in words, each way paid with its reference, and who received it">
+    <figcaption><b>Figure A4-33.</b> An advance receipt, opened from its payment line.</figcaption>
+    <ol class="callouts"><li>The receipt's number, from the hotel's series</li><li>The amount in words</li><li>Each way it was paid, with its reference</li></ol>
+  </figure>
   <p>The payment shows under <span class="ui">Payments received</span>: <span class="msg">“Received - Cash”</span>, or for Bill to company <span class="msg">“Transferred to city ledger”</span>. Paid several ways, each way is its own line, and each says <span class="msg">“part of one payment of ₹1,000.00”</span>; the printed bill and the tax invoice list each line too, and Payments and the cash drawer count each by its own way. Cash goes into <b>your</b> drawer, which opens by itself with your first cash (A4.10). When nothing is owed, <span class="ui">Check out</span> opens (chapter A5).</p>
 
   <figure class="shot" id="fig-A4-16">
@@ -413,6 +438,15 @@
     <li>Fill in <span class="ui">Received on</span> (the day the money reached the hotel), <span class="ui">How</span> (bank transfer, cheque, UPI or card), the <span class="ui">Reference</span> and an optional <span class="ui">Note</span>, then <span class="ui">Record payment</span>. Paid and TDS together close a bill: it shows <b>Paid</b>.</li>
   </ol>
   <p>More than is left on a bill is refused, naming the bill: <span class="msg">“The bill of 2026-12-10 (Rohit Shah) has ₹2,247.90 left: the payment and the TDS on it are more than that.”</span> TDS alone is not a payment, a section without an amount is refused, and a payment cannot be dated after today's business date. A company's payment is never cash.</p>
+  <h3>A company's opening bills: what it owed before Fidato</h3>
+  <p>A company's unpaid bills from the old system are brought in as <b>opening bills</b>, on BTC bills or on Company accounts: <span class="ui">Opening bills</span>, then the <span class="ui">Company</span>, the <span class="ui">Old bill no.</span>, the <span class="ui">Bill date</span> (before the hotel's first day on Fidato) and what is <span class="ui">Unpaid</span>, and <span class="ui">Add the bill</span>. The owner, an administrator, the GM or the accountant add them. Many at once come in with the Companies template (Settings, Import data, A17.2).</p>
+  <p>An opening bill is listed on BTC bills as <span class="msg">“Opening bill HM/1042”</span>, <span class="msg">“from before Fidato”</span>, and is paid like any other bill there, with its TDS. The City ledger, a company's statement and Money owed by age count it on its old date, and so does the company's credit limit. It is <b>not</b> revenue, not tax and not a sale: no revenue report, GST register or Tally sales voucher sees it. One typed by mistake is taken back (<span class="ui">Take back</span> under it, with why) while nothing is paid on it; it stays on record, taken back. The same old bill number is not brought in twice for one company.</p>
+
+  <figure class="shot" id="fig-A4-34">
+    <img src="img/A4-34.png" alt="BTC bills with an opening bill from before Fidato, and the window A company's opening bill: Company, Old bill no., Bill date, Unpaid and Add the bill">
+    <figcaption><b>Figure A4-34.</b> A company's opening bill (shown here, not saved).</figcaption>
+    <ol class="callouts"><li>The company</li><li>The old bill's number, date and what is unpaid</li><li>Add the bill</li></ol>
+  </figure>
   <p>Under the list, <b>Payments not matched to a bill</b> are those recorded on Company accounts against the company. Click <span class="ui">Match to bills</span> and put the payment's money on the bills it paid, with any TDS; never more than the payment has left. Until then it counts on the company's account as it always did. A payment recorded by mistake is reversed on Company accounts (Payments received, <span class="ui">Reverse</span>): its bills and its TDS open again. A bill the company has paid on cannot be reversed on the guest's bill until that payment is reversed.</p>
 
   <figure class="shot" id="fig-A4-29">

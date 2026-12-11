@@ -45,7 +45,7 @@ const key = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/[^a-z0
     (the old CSV templates' second line) are never imported. */
 export const isExampleRow = (cells: unknown[]) => /^\s*(example\s*:|#)/i.test(String(cells[0] ?? ""));
 
-/* ── The four kinds whose import routes take rows ─────────────────── */
+/* ── The kinds whose import routes take rows ──────────────────────── */
 
 export const ITEMS_SPEC: ImportSpec = {
   sheet: "Items", what: "stock items", filename: "stock-items-template",
@@ -130,8 +130,36 @@ export const MENU_SPEC: ImportSpec = {
              taxRate: "", veg: "yes", shortCode: "PT", addonGroups: "", kitchenStation: "Kitchen", course: "1" },
 };
 
+/* Companies and what each owed before Fidato (release 42, FIN-3): one row
+   per opening bill; a company with none has one row, its bill cells blank. */
+export const COMPANIES_SPEC: ImportSpec = {
+  sheet: "Companies", what: "companies and their opening bills", filename: "companies-template",
+  columns: [
+    { header: "Company", field: "name", required: true, also: ["Name", "Company name"],
+      note: "As it is on its GST certificate. A company already on the list is kept as it is; its opening bills are added. Repeat the name on a row for each of its bills." },
+    { header: "GSTIN", field: "gstin", note: "15 characters. Blank if it has none." },
+    { header: "Address", field: "addressLine", note: "" },
+    { header: "City", field: "city", note: "" },
+    { header: "Contact person", field: "contactName", also: ["Contact"], note: "The person accounts rings." },
+    { header: "Phone", field: "phone", note: "" },
+    { header: "Credit allowed", field: "creditAllowed",
+      note: "yes when its bills may be sent to it (Bill to company). Blank: no." },
+    { header: "Credit limit", field: "creditLimit",
+      note: "Rupees. Only with credit allowed. Blank: none set, a dash - never 0." },
+    { header: "Old bill no.", field: "reference", also: ["Bill no", "Reference", "Old reference"],
+      note: "An unpaid bill from the old system: its number. Leave the three bill cells blank for a company that owes nothing." },
+    { header: "Bill date", field: "billDate", note: "The old bill's date, as 30/11/2026: before the hotel's first day on Fidato." },
+    { header: "Amount", field: "amount", also: ["Bill amount", "Balance"],
+      note: "What is still unpaid on that bill, in rupees. An opening balance: never revenue or tax here." },
+  ],
+  example: { name: "Sharma Engineering Pvt Ltd", gstin: "27AAACS1234F1ZS", addressLine: "12 Station Road",
+             city: "Kolhapur", contactName: "Anil Sharma", phone: "9876543210", creditAllowed: "yes",
+             creditLimit: "50000", reference: "HM/1042", billDate: "15/10/2026", amount: "8400" },
+};
+
 export const TEMPLATE_SPECS: Readonly<Record<string, ImportSpec>> = {
   items: ITEMS_SPEC, "opening-stock": OPENING_STOCK_SPEC, suppliers: SUPPLIERS_SPEC, menu: MENU_SPEC,
+  companies: COMPANIES_SPEC,
 };
 
 /* ── The template ─────────────────────────────────────────────────── */

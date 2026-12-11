@@ -15,6 +15,7 @@ import InvoicePage from "@/modules/finance/pages/Invoice";
 import VatBillPage from "@/modules/finance/pages/VatBill";
 import InterimBillPage from "@/modules/finance/pages/InterimBill";
 import RefundReceiptPage from "@/modules/finance/pages/RefundReceipt";
+import AdvanceReceiptPage from "@/modules/finance/pages/AdvanceReceipt";
 import BtcPage from "@/modules/finance/pages/Btc";
 
 /* Finance's screen addresses. Mounted by App.tsx inside the signed-in
@@ -68,6 +69,11 @@ export const routes = (
     <Route
       path="/h/:code/stays/:id/refunds/:postingId"
       element={<RequireAccess path="/h/:code/stays/:id/bill" resource="invoice"><PropertyScope /><RefundReceiptPage /></RequireAccess>}
+    />
+    {/* An advance's numbered receipt (release 42, FIN-1): from a payment's line. */}
+    <Route
+      path="/h/:code/stays/:id/receipts/:postingId"
+      element={<RequireAccess path="/h/:code/stays/:id/bill" resource="invoice"><PropertyScope /><AdvanceReceiptPage /></RequireAccess>}
     />
     <Route
       path="/h/:code/city-ledger"

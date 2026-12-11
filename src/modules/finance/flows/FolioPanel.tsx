@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Undo2, Plus, Receipt, LogOut, Printer, ArrowLeftRight, Pencil, Wallet, Building2,
-  Split as SplitIcon,
+  Split as SplitIcon, Percent,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useCurrentHotel, useRole } from "@/lib/session";
@@ -34,6 +34,8 @@ import { MoreWays, waysPayload, waysProblem, waysTotal, waysWords, type WayLine 
 import { RefundStep } from "./RefundStep";
 import { TaxInvoiceStep } from "./TaxInvoiceStep";
 import { useGroupSettings } from "@/modules/admin";
+import { useReceiptPrinter } from "../pages/AdvanceReceipt";
+import { DiscountDialog } from "./DiscountDialog";
 
 /* ══════════════════════════════════════════════════════════════════
    FLOWS B AND C — charge, settle, check out
@@ -122,6 +124,8 @@ export function FolioPanel({
   /* D27-157: the owner, an administrator or the GM - `approve` on a booking,
      the three who correct a closed day (the server asks the same). */
   const mayEdit = can(role, "approve", "reservation");
+  /* The advance receipt, printed as it is taken (release 42, FIN-1). */
+  const receiptPrinter = useReceiptPrinter(hotelId, stay.id);
 
   const postings = useQuery({
     queryKey: ["folio-postings", hotelId, stay.id],
@@ -186,7 +190,7 @@ export function FolioPanel({
   /* PAID, BUT NOT OUT (UXF-01): the payment stands - it is its own posting -
      and the panel says in red that the guest is still in the house, and why. */
   const [notOut, setNotOut] = useState<string | null>(null);
-  const [more, setMore] = useState<"proforma" | "split" | "rate" | null>(null);
+  const [more, setMore] = useState<"proforma" | "split" | "rate" | "discount" | null>(null);
   const shutMore = (o: boolean) => { if (!o) setMore(null); };
   const outFor = async (earlyReason?: string): Promise<{ ok: boolean; reason?: string; why?: string }> => {
     const res = await checkOut(hotelId, stay.id,
@@ -232,6 +236,7 @@ export function FolioPanel({
 
   return (
     <div className="space-y-5">
+      {receiptPrinter.node}
       <BalanceHeader stay={stay} balance={billed} toCome={toCome} />
 
       {/* THE NEXT ACT, AT THE TOP (UXF-26): Settle while money is owed, Check
@@ -253,6 +258,7 @@ export function FolioPanel({
               advance={stay.status === "due-in" && advance.data ? advance.data.advance?.owed ?? 0 : null}
               pay={(input, key) => settle(hotelId, stay.id, input, key)}
               onDone={refresh}
+              onReceipt={(id) => void receiptPrinter.print(id)}
               {...(mayPrint ? { billPath: `/h/${hotelId}/stays/${stay.id}/bill` } : {})}
               {...(mayLeave && (stay.status === "in-house" || stay.status === "due-out") ? {
                 thenCheckOut: {
@@ -316,6 +322,10 @@ export function FolioPanel({
               {mayPrint && <MenuItem icon={Printer} onSelect={() => setMore("proforma")}>Proforma bill</MenuItem>}
               {mayCharge && <MenuItem icon={SplitIcon} onSelect={() => setMore("split")}>Split the bill</MenuItem>}
               {mayEdit && <MenuItem icon={Pencil} onSelect={() => setMore("rate")}>Change rate</MenuItem>}
+              {/* Release 42, FIN-2: a discount at check-out, from the hotel's reasons. */}
+              {mayCharge && stay.status !== "due-in" && !gone && (
+                <MenuItem icon={Percent} onSelect={() => setMore("discount")}>Discount</MenuItem>
+              )}
             </Menu>
           )}
         </div>
@@ -325,6 +335,8 @@ export function FolioPanel({
           open={more === "split"} onOpenChange={shutMore} />}
         {mayEdit && <ChangeRateDialog hotelId={hotelId} stay={stay} onDone={refreshAll}
           open={more === "rate"} onOpenChange={shutMore} />}
+        {mayCharge && more === "discount" && <DiscountDialog hotelId={hotelId} stayId={stay.id} onDone={refresh}
+          onClose={() => setMore(null)} />}
       </div>
 
       {/* BILL TO COMPANY (292): which way, said once above the bills. */}
@@ -658,6 +670,16 @@ function LedgerList({
             {p.method ? ` · ${p.method}` : ""} · {p.user ?? "-"}
             {p.receiptId && together.has(p.receiptId)
               && ` · part of one payment of ${moneyPrecise(together.get(p.receiptId)! / 100)}`}
+            {/* Its advance receipt, printed again from here (release 42, FIN-1). */}
+            {p.advanceReceipt && !isReversal && (
+              <>
+                {" · "}
+                <a href={`/h/${hotelId}/stays/${stayId}/receipts/${p.id}`} target="_blank" rel="noopener"
+                  className="font-medium text-brand-orange hover:underline" data-advance-receipt-link>
+                  Receipt {p.advanceReceipt}
+                </a>
+              </>
+            )}
           </p>
         </div>
 
@@ -1455,8 +1477,11 @@ function AddChargeDialog({
     (D27-305 (10)) - one dialog, one payment door; `pay` names the bill. */
 export function SettleDialog({
   payer, primary, balance, folios = [], active = null, businessDate, credit = "guest", roundCash = false,
-  advance = null, pay, onDone, size = "sm", thenCheckOut, billPath,
+  advance = null, pay, onDone, size = "sm", thenCheckOut, billPath, onReceipt,
 }: {
+  /** A payment's advance receipt, printed when Take payment took it (release
+      42, FIN-1); not with the check-out, whose paper is the tax invoice. */
+  onReceipt?: (postingId: string) => void;
   /** The trigger's size: full on the Bill tab, where it is the next act (UXF-26). */
   size?: "sm" | "md";
   /** The printed bill, offered as "Open bill" on the payment's message (UXF-21). */
@@ -1490,10 +1515,13 @@ export function SettleDialog({
   /** A room bill (D27-317): cash is taken to the nearest rupee; the server
       keeps the difference with the payment as its round-off. */
   roundCash?: boolean;
-  pay: (input: SettleInput, key: string) => Promise<OperationResult>;
+  pay: (input: SettleInput, key: string) => Promise<OperationResult<unknown>>;
   onDone: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  /* The UPI, card or bank reference, kept on the payment and its receipt. */
+  const [reference, setReference] = useState("");
+  const lastReceipt = useRef<string | null>(null);
   /* OVER THE COMPANY'S CREDIT LIMIT (D27-275, D27-305): "Bill to company" on
      a group's master bill; the owner, an administrator or the GM may allow
      it with a reason, as Add charge does. */
@@ -1549,6 +1577,10 @@ export function SettleDialog({
   const cash = Number(cashLine?.amount) || 0;
   const roundOff = roundCash && cashLine
     ? Math.round((Math.round(cash) - cash) * 100) / 100 : 0;
+  /* A way that is neither cash nor "Bill to company" has a reference to keep. */
+  const kindOf = (label: string) => (desk?.paymentMethods ?? []).find((m) => m.label === label)?.kind
+    ?? (label === "Cash" ? "cash" : label === "Bill to company" ? "city_ledger" : "other");
+  const asksReference = all.some((l) => !["cash", "city_ledger"].includes(kindOf(l.method)));
 
   /* The whole bill, exactly, on one bill: then the check-out may ride with
      it. Not a part payment, not more than the bill (credit is refunded
@@ -1574,8 +1606,11 @@ export function SettleDialog({
       ...(extra > 0 ? { heldAsCredit: true } : {}),
       ...(split && folioId ? { folioId } : {}),
       ...(overLimit && allowReason.trim() ? { overLimitReason: allowReason.trim() } : {}),
+      ...(asksReference && reference.trim() ? { reference: reference.trim() } : {}),
     }, pressKey);
     if (res.ok) {
+      const taken = res.data as { id?: string; receipt?: string | null } | undefined;
+      lastReceipt.current = taken?.receipt && taken.id ? taken.id : null;
       setPressKey(crypto.randomUUID());
       toast.success(roundOff && !more.length
         ? `${moneyPrecise(value + roundOff)} cash taken` : `${money(value)} received`,
@@ -1586,7 +1621,7 @@ export function SettleDialog({
          and with the amount still typed it offered the same
          money "as the guest's credit" - a tick and a press
          from taking it twice. */
-      setAmount(""); setMore([]); setAsCredit(false); setOverLimit(null); setAllowReason("");
+      setAmount(""); setMore([]); setAsCredit(false); setOverLimit(null); setAllowReason(""); setReference("");
       return true;
     }
     if (res.needs === "credit-limit") {
@@ -1683,6 +1718,13 @@ export function SettleDialog({
             onChange={(m) => { setMore(m); setAsCredit(false); setOverLimit(null); }}
             target={deposit ? null : owedFigure} />
 
+          {asksReference && (
+            <Field label="Reference" hint="The UPI, card or bank transfer's reference. It prints on the receipt.">
+              {(f) => <Input {...fieldProps(f)} value={reference} maxLength={60}
+                onChange={(e) => setReference(e.target.value)} autoComplete="off" />}
+            </Field>
+          )}
+
           {asksPan && (
             <div className="space-y-3">
               <Field label="Guest's PAN"
@@ -1776,7 +1818,10 @@ export function SettleDialog({
               onClick={async () => {
                 setSaving(true);
                 try {
-                  if (await take()) { setOpen(false); onDone(); }
+                  if (await take()) {
+                    setOpen(false); onDone();
+                    if (lastReceipt.current) onReceipt?.(lastReceipt.current);
+                  }
                 } finally {
                   setSaving(false);
                 }

@@ -873,6 +873,9 @@ export interface PaymentToTake {
   idempotencyKey?: string | null | undefined;
   /* The lines of one payment taken in several ways share it (280). */
   receiptId?: string | undefined;
+  /* The UPI, card or bank reference (release 42, FIN-1): kept on a payment
+     that is not cash and not "Bill to company"; printed on its receipt. */
+  reference?: string | undefined;
 }
 
 /** WHO IS PAYING - the caller's part. The stay route: the guest's and the
@@ -927,6 +930,8 @@ export async function takeFolioPayment(
   if (!way) return { ok: false, reason: `"${input.method}" is not a payment method this hotel takes.` };
   const method = way.kind;
   const amount = Math.round(input.amount * 100) / 100;
+  const reference = method === "cash" || method === "city_ledger" ? null
+    : input.reference?.trim().slice(0, 60) || null;
 
   if (folioId) {
     const { rows } = await client.query(
@@ -1037,9 +1042,9 @@ export async function takeFolioPayment(
   );
 
   await client.query(
-    `insert into payments (hotel_id, posting_id, method, method_label, amount, pan, form_97, round_off, receipt_id)
-     values ($1, $2::bigint, $3, $4, $5, $6, $7, $8, $9::uuid)`,
-    [hotelId, made[0]!.id, method, way.label, amount, pan, form97, roundOff, input.receiptId ?? null],
+    `insert into payments (hotel_id, posting_id, method, method_label, amount, pan, form_97, round_off, receipt_id, reference)
+     values ($1, $2::bigint, $3, $4, $5, $6, $7, $8, $9::uuid, $10)`,
+    [hotelId, made[0]!.id, method, way.label, amount, pan, form97, roundOff, input.receiptId ?? null, reference],
   );
 
   return { ok: true, id: made[0]!.id, roundOff };
@@ -1171,8 +1176,13 @@ postings.post("/:code/stays/:id/payments", async (c) => {
       openFolio: () => folioFor(client, hotelId, stayId),
       roundCash: true,
     });
-    return taken.ok ? { ok: true, data: { id: taken.id, roundOff: taken.roundOff } }
-      : refuse(taken.reason, taken.needs);
+    if (!taken.ok) return refuse(taken.reason, taken.needs);
+    /* AN ADVANCE GETS ITS RECEIPT NUMBER (release 42, FIN-1; migration 315):
+       money on a booking or a guest in house - none for "Bill to company" or
+       after check-out. The same number again on a repeat press. */
+    const { rows: [receipt] } = await client.query<{ number: string | null }>(
+      "select app.issue_advance_receipt($1::bigint) as number", [taken.id]);
+    return { ok: true, data: { id: taken.id, roundOff: taken.roundOff, receipt: receipt?.number ?? null } };
   });
 
   if (!result) return c.json({ error: "No such property." }, 404);

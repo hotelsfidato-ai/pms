@@ -11,6 +11,11 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · A company's opening bills on the City ledger (release 42, lane FIN item 3, migration 316)
+
+**Shipped (by lane FIN, the brief's ask):** `builders/cityLedger.ts` - `cityLedgerMoves` gains `opening` (standing `company_opening_bills`, a debit on the old bill's date, kind 'opening'); `bill` is text so an opening bill's uuid and a transfer's id share it; TDS on an opening bill carries its id. The City ledger, the Statement ("Opening bill from before Fidato: <ref>") and Money owed by age (a payment matched to an opening bill settles it) read them. `builders/manager.ts`: the City Ledger's Opening Balance counts them (`sent`). Nothing else in reports changed; no revenue or tax report reads the table.
+**Commits:** branch r42/fin.
+
 ## 2026-12-07 · The Day use report (lane DU, migration 301)
 
 **Asked for:** the owner's D7-1: a Day use report in the same shape and download as the others.

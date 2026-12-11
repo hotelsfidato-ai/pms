@@ -17,8 +17,11 @@ export interface BtcBillPayment {
 }
 
 export interface BtcBill {
-  /** The transfer's line on the bill. */
+  /** The transfer's line on the bill; an opening bill's own id. */
   id: string;
+  /** A company's unpaid bill from before Fidato (release 42, FIN-3): its old
+      number is `reference`; no guest, room or tax invoice. */
+  opening: boolean;
   date: string;
   guest: string | null;
   room: string | null;

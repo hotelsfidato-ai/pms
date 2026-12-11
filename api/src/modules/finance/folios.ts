@@ -242,6 +242,7 @@ folios.get("/:code/stays/:id/postings", async (c) => {
       tax_rate: string | null;
       source: string | null;
       receipt_id: string | null;
+      advance_receipt: string | null;
     }>(
       `select fp.id::text, fp.folio_id::text, f.bill_to, co.name as company,
               fp.business_date::text, fp.category, fp.description,
@@ -269,7 +270,13 @@ folios.get("/:code/stays/:id/postings", async (c) => {
               case when fp.source_type = 'night_audit' then 'Night audit'
                    else app.posted_by_name(fp.id) end as posted_by,
               -- One payment taken in several ways shares this (280).
-              pay.receipt_id::text
+              pay.receipt_id::text,
+              -- Its advance receipt's number (315, release 42 FIN-1), on each line of it.
+              (select ar.number from advance_receipts ar
+                where ar.posting_id = fp.id
+                   or (pay.receipt_id is not null
+                       and ar.posting_id = (select min(p2.posting_id) from payments p2 where p2.receipt_id = pay.receipt_id))
+                limit 1) as advance_receipt
          from folio_postings fp
          join folios f on f.id = fp.folio_id
          left join companies co on co.id = f.company_id
@@ -311,6 +318,7 @@ folios.get("/:code/stays/:id/postings", async (c) => {
       rate: p.tax_rate === null ? null : Number(p.tax_rate),
       source: p.source,
       ...(p.receipt_id ? { receiptId: p.receipt_id } : {}),
+      ...(p.advance_receipt ? { advanceReceipt: p.advance_receipt } : {}),
     }));
   });
 

@@ -851,3 +851,154 @@ begin
     position('"company_payment_bills"' in pg_get_functiondef('owner_reset.steps(boolean)'::regprocedure))
       between 1 and position('"company_payments"' in pg_get_functiondef('owner_reset.steps(boolean)'::regprocedure)));
 end $$;
+
+-- ADVANCE RECEIPTS AND THE DESK'S DISCOUNT (migration 315, release 42 lane FIN,
+-- items 1 and 2). A receipt number per payment (one for a payment in several
+-- ways), the same number again on a repeat, none for "Bill to company" alone
+-- or a stay checked out; a discount's record decided once.
+do $$
+declare h uuid; v_staff uuid; g uuid; r uuid; r2 uuid; f uuid; f2 uuid; p1 bigint; p2 bigint; p3 bigint; p4 bigint;
+  n1 text; d uuid; ways uuid := gen_random_uuid();
+begin
+  h := app.provision_property_unchecked('PAR', 'Receipt Test', 'Nowhere');
+  select id into v_staff from staff where email = 'owner@fidato.in';
+  perform set_config('app.user_id', v_staff::text, true);
+  insert into guests (full_name) values ('PAR Guest') returning id into g;
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out, agreed_rate, status)
+  values (h, app.next_reference(h), g, (select id from room_types where hotel_id = h and code = 'STD'),
+          app.business_date(h), app.business_date(h) + 1, 1000, 'confirmed') returning id into r;
+  insert into folios (hotel_id, reservation_id) values (h, r) returning id into f;
+  insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount, tax_rate, tax_amount)
+  values (h, f, app.business_date(h), 'payment', 'Received - Cash', -500, 0, 0) returning id into p1;
+  insert into payments (hotel_id, posting_id, method, amount) values (h, p1, 'cash', 500);
+  n1 := app.issue_advance_receipt(p1);
+  perform test.ok('advance receipt', 'numbered from its own series, per hotel and year',
+    n1 = 'ADV/PAR/' || app.current_fin_year(h) || '/0001', coalesce(n1, 'null'));
+  perform test.ok('advance receipt', 'a repeat gives the same number', app.issue_advance_receipt(p1) = n1);
+
+  -- One payment in two ways: one receipt.
+  insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount, tax_rate, tax_amount)
+  values (h, f, app.business_date(h), 'payment', 'Received - Cash', -100, 0, 0) returning id into p2;
+  insert into payments (hotel_id, posting_id, method, amount, receipt_id) values (h, p2, 'cash', 100, ways);
+  insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount, tax_rate, tax_amount)
+  values (h, f, app.business_date(h), 'payment', 'Received - UPI', -200, 0, 0) returning id into p3;
+  insert into payments (hotel_id, posting_id, method, amount, receipt_id) values (h, p3, 'upi', 200, ways);
+  perform test.ok('advance receipt', 'one payment in several ways is one receipt',
+    app.issue_advance_receipt(p3) = app.issue_advance_receipt(p2)
+    and app.issue_advance_receipt(p2) = 'ADV/PAR/' || app.current_fin_year(h) || '/0002');
+
+  insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount, tax_rate, tax_amount)
+  values (h, f, app.business_date(h), 'payment', 'Transferred to city ledger', -50, 0, 0) returning id into p4;
+  insert into payments (hotel_id, posting_id, method, amount) values (h, p4, 'city_ledger', 50);
+  perform test.ok('advance receipt', '"Bill to company" is no money: no receipt', app.issue_advance_receipt(p4) is null);
+
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out, agreed_rate, status)
+  values (h, app.next_reference(h), g, (select id from room_types where hotel_id = h and code = 'STD'),
+          app.business_date(h) - 2, app.business_date(h) - 1, 1000, 'checked_out') returning id into r2;
+  insert into folios (hotel_id, reservation_id) values (h, r2) returning id into f2;
+  insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount, tax_rate, tax_amount)
+  values (h, f2, app.business_date(h), 'payment', 'Received - Cash', -10, 0, 0) returning id into p4;
+  insert into payments (hotel_id, posting_id, method, amount) values (h, p4, 'cash', 10);
+  perform test.ok('advance receipt', 'money paid after check-out is not an advance', app.issue_advance_receipt(p4) is null);
+
+  perform test.ok('advance receipt', 'pms_app reads receipts; only the function writes them',
+    has_table_privilege('pms_app', 'advance_receipts', 'SELECT')
+    and not has_table_privilege('pms_app', 'advance_receipts', 'INSERT')
+    and not has_table_privilege('pms_app', 'advance_receipts', 'UPDATE')
+    and not has_table_privilege('pms_app', 'advance_receipt_series', 'UPDATE'));
+  perform test.ok('advance receipt', 'one hotel''s receipts are kept from another''s',
+    (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'advance_receipts'::regclass));
+  perform test.ok('advance receipt', 'a test hotel: receipts trading, the series never',
+    exists (select 1 from app.test_hotel_classes() c where c.table_name = 'advance_receipts' and c.class = 'trading')
+    and exists (select 1 from app.test_hotel_classes() c where c.table_name = 'advance_receipt_series' and c.class = 'never'));
+
+  -- The desk's discount: the cap and the reasons, then a record decided once.
+  perform test.ok('desk discount', 'a hotel starts at 10% with the four reasons',
+    (select desk_discount_cap = 10 and discount_reasons = array['Regular guest', 'Complaint', 'Management approved', 'Corporate']
+       from hotels where id = h));
+  perform test.raises('desk discount', 'a cap is above 0 and at most 100',
+    format('update hotels set desk_discount_cap = 101 where id = %L', h), '23514');
+  insert into bill_discounts (hotel_id, reservation_id, percent, reason, status, requested_by)
+  values (h, r, 5, 'Complaint', 'given', v_staff) returning id into d;
+  perform test.raises('desk discount', 'a discount given is not changed',
+    format('update bill_discounts set percent = 50 where id = %L', d), '23514');
+  perform test.raises('desk discount', 'nor turned into a request',
+    format('update bill_discounts set status = ''approved'' where id = %L', d), '23514');
+  insert into bill_discounts (hotel_id, reservation_id, percent, reason, status, requested_by)
+  values (h, r, 30, 'Corporate', 'pending', v_staff) returning id into d;
+  perform test.raises('desk discount', 'one request with the GM per stay',
+    format($q$insert into bill_discounts (hotel_id, reservation_id, percent, reason, status, requested_by)
+              values (%L, %L, 20, 'Corporate', 'pending', %L)$q$, h, r, v_staff), '23505');
+  update bill_discounts set status = 'approved', decided_by = v_staff, decided_at = now() where id = d;
+  perform test.raises('desk discount', 'a decision is made once',
+    format('update bill_discounts set status = ''rejected'' where id = %L', d), '23514');
+  perform test.ok('desk discount', 'never deleted by the app',
+    not has_table_privilege('pms_app', 'bill_discounts', 'DELETE'));
+end $$;
+
+-- A COMPANY'S OPENING BILLS (migration 316, release 42 lane FIN item 3): dated
+-- before Fidato, one per old reference, owed and paid like a BTC bill, taken
+-- back once and only while nothing stands paid on it.
+do $$
+declare h uuid; v_staff uuid; a uuid; b uuid; o uuid; o2 uuid; pay uuid; first_day date;
+  ins constant text := $q$insert into company_opening_bills (hotel_id, company_id, reference, bill_date, amount, recorded_by)
+    values (%L, %L, %L, %L::date, %s, %L)$q$;
+begin
+  h := app.provision_property_unchecked('POB', 'Opening Test', 'Nowhere');
+  select id into v_staff from staff where email = 'owner@fidato.in';
+  perform set_config('app.user_id', v_staff::text, true);
+  first_day := app.backfill_first_day(h);
+  insert into companies (name, credit_allowed) values ('POB Company A', true) returning id into a;
+  insert into companies (name, credit_allowed) values ('POB Company B', true) returning id into b;
+
+  perform test.raises('opening bills', 'dated before the hotel''s first day on Fidato',
+    format(ins, h, a, 'HM-1', first_day, 100, v_staff), '23514');
+  execute format(ins, h, a, 'HM-1', first_day - 40, 1000, v_staff);
+  select id into o from company_opening_bills where reference = 'HM-1' and hotel_id = h;
+  perform test.raises('opening bills', 'one standing bill per old reference',
+    format(ins, h, a, 'hm-1', first_day - 30, 50, v_staff), '23514');
+  perform test.ok('opening bills', 'what a company owes counts them', app.company_owes(a) = 1000,
+    app.company_owes(a)::text);
+
+  insert into company_payments (hotel_id, company_id, amount, received_on, method, recorded_by)
+  values (h, a, 300, app.business_date(h), 'bank_transfer', v_staff) returning id into pay;
+  perform test.raises('opening bills', 'paid no more than is left, its TDS counted',
+    format($q$insert into company_payment_bills (hotel_id, payment_id, opening_bill_id, amount, tds_section, tds_amount, recorded_by)
+              values (%L, %L, %L, 300, '194J', 701, %L)$q$, h, pay, o, v_staff), '23514');
+  insert into company_payment_bills (hotel_id, payment_id, opening_bill_id, amount, tds_section, tds_amount, recorded_by)
+  values (h, pay, o, 300, '194J', 30, v_staff);
+  perform test.ok('opening bills', 'paid + TDS settles that much of it', app.opening_bill_left(o) = 670,
+    app.opening_bill_left(o)::text);
+  perform test.raises('opening bills', 'a line names one bill, never both or neither',
+    format($q$insert into company_payment_bills (hotel_id, payment_id, amount, recorded_by) values (%L, %L, 1, %L)$q$,
+           h, pay, v_staff), '23514');
+
+  execute format(ins, h, b, 'HM-9', first_day - 5, 200, v_staff);
+  select id into o2 from company_opening_bills where reference = 'HM-9' and hotel_id = h;
+  perform test.raises('opening bills', 'never paid from another company''s payment',
+    format($q$insert into company_payment_bills (hotel_id, payment_id, opening_bill_id, amount, recorded_by)
+              values (%L, %L, %L, 1, %L)$q$, h, pay, o2, v_staff), '23514');
+
+  perform test.raises('opening bills', 'not taken back while a payment stands on it',
+    format($q$insert into company_opening_bills (hotel_id, company_id, reference, bill_date, amount, reverses_id, reason, recorded_by)
+              values (%L, %L, 'HM-1', %L::date, 1000, %L, 'typed twice', %L)$q$, h, a, first_day - 40, o, v_staff), '23514');
+  perform test.raises('opening bills', 'a take-back repeats the bill and says why',
+    format($q$insert into company_opening_bills (hotel_id, company_id, reference, bill_date, amount, reverses_id, recorded_by)
+              values (%L, %L, 'HM-9', %L::date, 200, %L, %L)$q$, h, b, first_day - 5, o2, v_staff), '23514');
+  insert into company_opening_bills (hotel_id, company_id, reference, bill_date, amount, reverses_id, reason, recorded_by)
+  values (h, b, 'HM-9', first_day - 5, 200, o2, 'not ours', v_staff);
+  perform test.ok('opening bills', 'taken back, it is owed no more', app.company_owes(b) = 0, app.company_owes(b)::text);
+  perform test.raises('opening bills', 'taken back once',
+    format($q$insert into company_opening_bills (hotel_id, company_id, reference, bill_date, amount, reverses_id, reason, recorded_by)
+              values (%L, %L, 'HM-9', %L::date, 200, %L, 'again', %L)$q$, h, b, first_day - 5, o2, v_staff), '23505');
+
+  perform test.ok('opening bills', 'written and read, never changed or deleted',
+    has_table_privilege('pms_app', 'company_opening_bills', 'INSERT')
+    and not has_table_privilege('pms_app', 'company_opening_bills', 'UPDATE')
+    and not has_table_privilege('pms_app', 'company_opening_bills', 'DELETE'));
+  perform test.ok('opening bills', 'one hotel''s are kept from another''s',
+    (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'company_opening_bills'::regclass));
+  perform test.ok('opening bills', 'the full reset clears them after the lines that pay them',
+    position('"company_payment_bills"' in pg_get_functiondef('owner_reset.steps(boolean)'::regprocedure))
+      < position('"company_opening_bills"' in pg_get_functiondef('owner_reset.steps(boolean)'::regprocedure)));
+end $$;

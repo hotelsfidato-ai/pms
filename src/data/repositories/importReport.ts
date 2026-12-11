@@ -31,7 +31,7 @@ export interface ImportReport {
    (its bundle sits near the PWA's precache limit). The template is made
    on the server from the same columns the import reads. */
 
-export type ImportKind = "items" | "opening-stock" | "suppliers" | "menu" | "guests" | "bookings";
+export type ImportKind = "items" | "opening-stock" | "suppliers" | "menu" | "companies" | "guests" | "bookings";
 
 export interface ImportFile { name: string; data: string }
 
@@ -57,6 +57,8 @@ const IMPORT_PATH: Record<Exclude<ImportKind, "guests" | "bookings">, string> = 
   "opening-stock": "stores/opening-stock",
   suppliers: "suppliers/import",
   menu: "till/menu/import",
+  /* Release 42, FIN-3: companies and their opening bills (finance's route). */
+  companies: "companies/import",
 };
 
 /** Check (`dryRun`) or import a file of one kind. A refusal is a report

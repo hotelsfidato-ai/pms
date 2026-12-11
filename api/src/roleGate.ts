@@ -419,6 +419,15 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`PUT ${H}/payment-methods/order`]: MONEY_SETTING,
   /* The petty cash switch: an expense needs its bill's photo (3 December, 290). */
   [`PATCH ${H}/petty-cash-rules`]: MONEY_SETTING,
+  /* Release 42, FIN-2: the desk's discount at check-out - the cap and the reasons. */
+  [`PUT ${H}/discount-rules`]: MONEY_SETTING,
+  /* A discount at check-out: whoever adds to a bill, up to the cap; above it the GM approves. */
+  [`POST ${H}/stays/:id/discount`]: CHARGE,
+  /* FIN-3: a company's opening bills - the four of D27-125; the Companies
+     template - the owner, an Admin or the GM, who give credit (C-6). */
+  [`POST ${H}/opening-bills`]: own("finance/openingBills.ts: owner, admin, GM, accountant"),
+  [`POST ${H}/opening-bills/:id/take-back`]: own("finance/openingBills.ts: owner, admin, GM, accountant"),
+  [`POST ${H}/companies/import`]: own("finance/openingBills.ts: owner, admin, GM"),
   [`POST ${H}/extra-charges`]: MONEY_SETTING,
   [`PATCH ${H}/extra-charges/:id`]: MONEY_SETTING,
   [`DELETE ${H}/extra-charges/:id`]: MONEY_SETTING,
@@ -1076,6 +1085,9 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   /* D27-315 B: what may be refunded, and a refund's receipt. */
   [`GET ${H}/stays/:id/refunds`]: BILLS,
   [`GET ${H}/stays/:id/refunds/:postingId`]: BILLS,
+  /* FIN-1: an advance's numbered receipt, printed as the refund receipt is. */
+  [`GET ${H}/stays/:id/receipts/:postingId`]: BILLS,
+  [`GET ${H}/stays/:id/discount`]: BILLS,
   [`GET ${H}/stays/:id/postings`]: BILLS,
   [`GET ${H}/billable`]: BILLS,
   [`GET ${H}/billing-companies`]: BILLS,
@@ -1099,6 +1111,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/btc`]: see("invoice", "the bills sent to companies"),
   [`GET ${H}/payment-methods`]: see("setting", "the money settings"),
   [`GET ${H}/petty-cash-rules`]: see("setting", "the money settings"),
+  [`GET ${H}/discount-rules`]: see("setting", "the money settings"),
   [`GET ${H}/extra-charges`]: see("setting", "the money settings"),
   [`GET ${H}/discounts`]: see("setting", "the money settings"),
   [`GET ${H}/commission`]: see("setting", "the money settings"),
