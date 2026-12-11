@@ -24,9 +24,11 @@ import { TOKEN_SANDBOX, ARI_SUCCESS, ok200 } from "./suExamples.ts";
    7. A flood is refused.
    8. (D27-183) A new booking becomes a booking through reservations' door,
       once however often SU sends it; a cancellation cancels it; a change, a
-      site with no SU code, unequal night prices and another currency wait
-      for a person with the reason; a failure is said on the list; the GM
-      reads the list.
+      site with no SU code and another currency wait for a person with the
+      reason; a failure is said on the list; the GM reads the list.
+   9. (D17-82) Each night keeps the price the site sent for it; a night sent
+      with no price takes the Rates calendar's; with neither, a person books
+      it, told which night.
 
    The door is mounted here the way the master mounts it in server.ts
    (`/api/channel`, outside the staff sign-in), because this copy's server.ts
@@ -338,15 +340,12 @@ describe("a booking SU pushes", () => {
     expect(await bookedHere(id)).toHaveLength(1);
   });
 
-  it("waits for a person, with the reason, for what it cannot book by itself (Q1, Q2, Q7)", async () => {
+  it("waits for a person, with the reason, for what it cannot book by itself (Q1, Q7)", async () => {
     await connected();
     su();
     /* Q1: Booking.com still carries the seeded code, not SU's 19. */
     await push(message({ id: "q1_" + SU_HOTEL, reservation_notif_id: "n-q1" }, stay(44)));
     await bookingComIsSu19();
-    /* Q2: two nights at two prices, each listed. */
-    await push(message({ id: "q2_" + SU_HOTEL, reservation_notif_id: "n-q2" },
-      stay(48, ["4500.00", "5200.00"])));
     /* Q7: not in rupees, never converted. */
     await push(message({ id: "q7_" + SU_HOTEL, reservation_notif_id: "n-q7", currencycode: "USD" }, stay(52)));
 
@@ -354,10 +353,71 @@ describe("a booking SU pushes", () => {
     expect(q1["outcome"]).toBe("needs_attention");
     expect(String(q1["reason"])).toContain("SU's code 19");
     expect(String(q1["reason"])).toContain("Booking sources");
-    const q2 = String((await outcomeOf("q2_" + SU_HOTEL))["reason"]);
-    expect(q2).toContain(`${addDays(first, 48)} 4500.00, ${addDays(first, 49)} 5200.00`);
     expect(String((await outcomeOf("q7_" + SU_HOTEL))["reason"])).toContain("USD");
-    for (const q of ["q1", "q2", "q7"]) expect(await bookedHere(`${q}_${SU_HOTEL}`), q).toHaveLength(0);
+    for (const q of ["q1", "q7"]) expect(await bookedHere(`${q}_${SU_HOTEL}`), q).toHaveLength(0);
+  });
+
+  it("keeps each night at the price the site sent it (D17-82)", async () => {
+    await connected();
+    await bookingComIsSu19();
+    su();
+    const id = "nights_" + SU_HOTEL;
+    await push(message({ id, reservation_notif_id: "n-nights" }, stay(48, ["4500.00", "5200.00"])));
+
+    expect(await outcomeOf(id)).toMatchObject({ outcome: "created", made: 1 });
+    /* agreed_rate is the arrival night's; each night is kept as sent, and the
+       audit charges it (app.night_rate). */
+    expect((await bookedHere(id))[0]).toMatchObject({ rate: "4500.00" });
+    expect(await rows(
+      `select n.for_date::text as night, n.price_before_tax::text as kept,
+              app.night_rate(r.id, n.for_date)::text as charged
+         from reservation_nights n join reservations r on r.id = n.reservation_id
+        where r.hotel_id = $1 and r.ota_reference = $2 order by n.for_date`, [hotelId, id]))
+      .toEqual([
+        { night: addDays(first, 48), kept: "4500.00", charged: "4500.00" },
+        { night: addDays(first, 49), kept: "5200.00", charged: "5200.00" },
+      ]);
+  });
+
+  it("prices a night the site sent without one from Rates, or waits for a person, named (D17-82)", async () => {
+    await connected();
+    await bookingComIsSu19();
+    su();
+    const calendar = async (night: string, adults: number) => (await rows(
+      "select total::text as t from app.tariff_for($1, 'EP', $2::date, $3, 0)", [deluxeId, night, adults]))[0]!["t"];
+
+    /* The second night came with no price: the calendar's, for two adults. */
+    const id = "gap_" + SU_HOTEL;
+    const priced = await calendar(addDays(first, 69), 2);
+    expect(priced, "the demo prices a Deluxe for two").not.toBeNull();
+    const gap = stay(68, ["4500.00", "5200.00"]);
+    gap.price[1]!.pricebeforetax = null as unknown as string;
+    await push(message({ id, reservation_notif_id: "n-gap" }, gap));
+    expect(await outcomeOf(id)).toMatchObject({ outcome: "created", made: 1 });
+    expect((await rows(
+      `select n.price_before_tax::text as kept from reservation_nights n join reservations r on r.id = n.reservation_id
+        where r.hotel_id = $1 and r.ota_reference = $2 order by n.for_date`, [hotelId, id])).map((r) => r["kept"]))
+      .toEqual(["4500.00", priced]);
+
+    /* Three adults, and the calendar has no extra adult's price: refused in
+       words, the night named, nothing booked. */
+    const none = "none_" + SU_HOTEL;
+    expect(await calendar(addDays(first, 73), 3), "the demo has no extra adult's price").toBeNull();
+    const bare = stay(72, ["4500.00", "5200.00"]);
+    bare.price = [bare.price[0]!];
+    await push(message({ id: none, reservation_notif_id: "n-none" }, { ...bare, numberofadults: "3" }));
+    const said = await outcomeOf(none);
+    expect(said["outcome"]).toBe("needs_attention");
+    expect(String(said["reason"])).toContain(`SU sent no price for ${addDays(first, 73)}`);
+    expect(String(said["reason"])).toContain("the extra adult");
+    expect(String(said["reason"])).toContain("Nothing was booked");
+    expect(await bookedHere(none)).toHaveLength(0);
+
+    /* A price of nothing is never taken, nor replaced by the calendar's. */
+    const zero = "zero_" + SU_HOTEL;
+    await push(message({ id: zero, reservation_notif_id: "n-zero" }, stay(76, ["4500.00", "0.00"])));
+    expect(String((await outcomeOf(zero))["reason"])).toContain("never booked at nothing");
+    expect(await bookedHere(zero)).toHaveLength(0);
   });
 
   it("cancels the booking here when the site cancels it, under the site's policy (Q4)", async () => {
