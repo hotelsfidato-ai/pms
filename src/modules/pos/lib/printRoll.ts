@@ -41,8 +41,13 @@ export const rollPage = (heightPx: number, minMm: number = DEFAULT_SLIP_MM, widt
    else the browser's own print is used, as before. */
 
 /** Prints the page with the paper set to the roll and the slip's length -
-    through the Fidato Printer app when the page runs in it. */
-export async function printRoll(slip: HTMLElement | null, minMm: number = DEFAULT_SLIP_MM, widthMm: 58 | 80 = 80) {
+    through the Fidato Printer app when the page runs in it. Throws when it
+    did not print; else `confirmed` (317): true only when the printer itself
+    said it printed (the app 1.4.0, ESC/POS); the browser's print and an
+    older app cannot say. */
+export async function printRoll(
+  slip: HTMLElement | null, minMm: number = DEFAULT_SLIP_MM, widthMm: 58 | 80 = 80,
+): Promise<{ confirmed: boolean }> {
   const height = slip?.getBoundingClientRect().height ?? 0;
   const style = document.createElement("style");
   style.textContent = rollPage(height, minMm, widthMm);
@@ -52,11 +57,14 @@ export async function printRoll(slip: HTMLElement | null, minMm: number = DEFAUL
   slip?.setAttribute("data-fidato-slip", "");
   try {
     if (window.fidatoPrinter) {
-      const done = await window.fidatoPrinter.print(rollMm(height, minMm), widthMm);
+      /* `confirmed` is the app 1.4.0's; src/lib/printPage.ts declares the rest. */
+      const done = await window.fidatoPrinter.print(rollMm(height, minMm), widthMm) as
+        { ok: boolean; reason: string | null; confirmed?: boolean };
       if (!done.ok) throw new Error(done.reason ?? "The printer did not take it.");
-    } else {
-      window.print();
+      return { confirmed: done.confirmed === true };
     }
+    window.print();
+    return { confirmed: false };
   } finally {
     style.remove();
     slip?.removeAttribute("data-fidato-slip");

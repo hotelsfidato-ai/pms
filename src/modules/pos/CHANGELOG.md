@@ -11,6 +11,73 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · Release 42, lane POS: a KOT confirmed as printed, the STOP slip, payment references, Bill history paged (migration 317, Fidato Printer 1.4.0)
+
+**Asked for:** the owner, 11 December, "start building the P1 items, go with your recommendations" - the
+pan-old-soft report's P1 items 2 (KOT print confirmation), 7 (STOP slip), the UPI reference at settlement, and 10
+(the bill register without the 500-row cap). Brief: `.local/r42/P1-LANES.md`, Lane POS.
+
+**Shipped**
+- **Fidato Printer 1.4.0** (`printer/`): after each slip it asks the printer with ESC/POS real-time status
+  (DLE EOT 1, 2, 4, read back through the spooler's ReadPrinter for up to 4 s). Paper out, cover open, offline,
+  an error, or no answer: not printed - the job is taken out of Windows' queue and the page is told why. The
+  Windows-driver way answers `confirmed: false`. `readStatus`/`parseSent` in `escpos.js`.
+- **The server counts a KOT printed only when the station says so** (317): `pos_kot_prints.outcome` claimed /
+  printed / sent / failed (+ reason). The claim route takes `confirms`, then the `outcome`; a failed slip, or a
+  claim unanswered for two minutes, is due again. Reprints and STOP slips the same (`pos_kot_reprints.outcome`;
+  failed puts `printed_at` back to null). A page from before 317 claims without `confirms`: "sent", as before.
+- **Tables, the Till, the Terminal and the Kitchen say it in words** (`KotStatus`): "Not printed at Kitchen PC:
+  2 slips (Kitchen). The printer is out of paper. They print by themselves once the printer is ready." (red);
+  "Sent, not confirmed: this printer cannot say it printed" (grey) when its last slip could not be confirmed.
+  The KOT section's last 20 say "not printed" / "sent, not confirmed" per slip.
+- **STOP slip** (317's trigger `pos_order_lines_stop_slip`): a sent dish struck - the cross or one fewer - puts
+  a job on its kind's station's waiting list naming the line; the station prints the KOT's head, STOP - TAKEN OFF
+  in big letters, only that dish and its reason (`DocketSlip` `stop`), confirmed like a KOT.
+- **Card or UPI reference** at the settle on the Till, the Terminal, each card/UPI part of Part - pay two ways,
+  and the owner's allowance. **Restaurant setup > Payment references: "A reference is compulsory for UPI and
+  bank"** (`hotels.payment_reference_required`, off by default; route `POST till/setup/payment-reference`,
+  TILL_SETUP). On, a UPI tender without one is refused in words.
+- **Bill history**: pages of 100 with Previous / Next and "Bills 1 to 100 of N" (no 500 end; `offset`, `matched`);
+  From time and To time (when the bill was settled, the hotel's clock); the **settlement register** - a total per
+  way of payment over every paid bill matched; each bill's references under Paid by and in a Reference column of
+  the files; the files hold every bill matched ("Get all N bills for the files" past one page).
+
+**Decided under D27-396**
+- No answer from a printer that has NEVER answered on this computer is "sent, not confirmed", not "failed":
+  because a driver that hides the printer's answer would otherwise print the same KOT every 30 seconds for ever.
+  Once a printer has answered, no answer is "not printed". Kept per printer name in the app's settings.
+- A failed slip is retried at every station ask (30 s, or at once when an order moves), oldest first, with no cap:
+  because the printer being fixed is what ends it, and a cap would leave a KOT unprinted silently.
+- A claim unanswered for two minutes counts as not printed: because the station's page died mid-print.
+- STOP slips go through `pos_kot_reprints` (225's queue) with `stop_line_id`, not a new table: because it is the
+  same ask, claim and paper as a reprint. Only when a computer prints the kind: no station, nothing waits.
+- The restaurant has no bank tender, so the switch covers UPI at the till; a card's approval is asked but never
+  compulsory. The column is named for the hotel, so the desk's payments (lane FIN) may read it later.
+- The settlement register is the totals block on Bill history, paid bills only (a void gave the money back, an NC
+  took none); not a second screen.
+- The files past one page are gathered on a tap (500 at a time) rather than on every search: because a year of
+  bills is a heavy read to make for a list nobody downloads.
+
+**Found:** a `sed '0,/1.3.0/s//1.4.0/'` on `printer/package-lock.json` changed a dependency's version (es-errors)
+instead of the app's - reverted; the lockfile's own version was already stale (1.2.0) and is left so.
+
+**Proved:** see the lane report: `api/test/modules/pos/kotConfirmed.test.ts`, `src/modules/pos/KotStation.test.tsx`
+(4 new), `printer/escpos.test.mjs` (9 new, the status bytes as the ESC/POS manual gives them), `db/tests/modules/pos.sql`
+("pos confirmed"). Seen in the browser on r42pos: the switch, the UPI refusal and the stored reference, Bill history's
+pages, times and register, the red "Not printed at Kitchen PC" line on Tables.
+
+**Left open**
+- **Not tried on a real receipt printer**: no printer on this PC. Whether ReadPrinter returns the DLE EOT answer
+  through the Tenax's Windows driver is unknown until the owner installs 1.4.0; if it never answers, its slips
+  show "sent, not confirmed" (safe), and the next step would be a direct USB/serial or port-9100 read.
+- The owner installs `printer/dist/Fidato-Printer-Setup.exe` 1.4.0 and copies it to the server's downloads.
+- The STOP slip of a strike made while the station was off prints when it is back, like a KOT; a reprint of an
+  earlier day's STOP is not limited to the business date (as 225's reprints are not).
+- Manual: A8.4, A8.7, Bill history and the Fidato Printer section rewritten; A8-46 retaken. A8-15 (the Till) not
+  retaken: it is one step of the chapter's chained run with the virtual printers on 5199.
+
+---
+
 ## 2026-12-06 · Fidato Printer 1.3.0: slips straight to the printer, as long as they are
 
 **Asked for:** the owner, testing a Tenax receipt printer on two computers: "the website is working properly, but

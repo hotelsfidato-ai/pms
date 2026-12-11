@@ -1380,3 +1380,89 @@ begin
   select count(*) into n from pos_outlets where code = 'MDEL';
   perform test.ok('pos menu delete', 'the fixtures do not outlive the test', n = 0, n || ' left behind');
 end $$;
+
+-- =============================================================================
+-- A KOT CONFIRMED, A STOP SLIP, A PAYMENT'S REFERENCE (release 42)
+-- =============================================================================
+-- A printed slip's claim carries what became of it - printed, sent, failed
+-- (with its reason) or claimed - and is updated, never deleted. A dish the
+-- kitchen had, struck, puts a STOP slip on its kind's station's waiting list
+-- by itself, naming the line; with no station for the kind, nothing waits.
+-- The hotel's switch for a payment's reference is off until turned on.
+-- Uses AGR; its fixtures go at the end.
+-- =============================================================================
+do $$
+declare
+  a uuid; v_staff uuid; v_outlet uuid; v_order uuid; bd date; v_kind uuid; v_station uuid;
+  v_line bigint; v_other bigint; n int;
+begin
+  select id into a from hotels where code = 'AGR';
+  select id into v_staff from staff where email = 'agra@fidato.in';
+  bd := app.business_date(a);
+
+  perform test.ok('pos confirmed', 'the reference switch is off by default',
+    not (select payment_reference_required from hotels where id = a));
+  perform test.ok('pos confirmed', 'the app may change a claim''s outcome',
+    has_column_privilege('pms_app', 'pos_kot_prints', 'outcome', 'update'));
+  perform test.ok('pos confirmed', 'but never delete a claim',
+    not has_table_privilege('pms_app', 'pos_kot_prints', 'delete'));
+
+  insert into pos_kot_kinds (hotel_id, name, sort) values (a, 'Confirm Test', 99) returning id into v_kind;
+  insert into pos_kot_stations (hotel_id, device, name) values (a, 'confirm-test-pc', 'Confirm Test PC')
+  returning id into v_station;
+  insert into pos_outlets (hotel_id, code, name, category, staff_id)
+  values (a, 'CONFIRM', 'Confirm Test', 'food', v_staff) returning id into v_outlet;
+  insert into pos_orders (hotel_id, outlet_id, order_no, business_date, opened_by)
+  values (a, v_outlet, app.pos_next_order_no(a, bd), bd, v_staff) returning id into v_order;
+  insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by)
+  values (v_order, a, 'Confirm Test Dish', 1, 100, 5, v_staff) returning id into v_line;
+  insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by)
+  values (v_order, a, 'Confirm Other Dish', 1, 100, 5, v_staff) returning id into v_other;
+  update pos_order_lines set kot_status = 'sent', kot_sent_at = now(), kot_no = 1, kot_kind_id = v_kind
+   where order_id = v_order;
+
+  -- ---------- the claim's outcome -------------------------------------------------
+  perform test.raises('pos confirmed', 'a failed slip says why',
+    format($q$insert into pos_kot_prints (hotel_id, order_id, kot_no, kind_id, outcome)
+              values (%L, %L, 1, %L, 'failed')$q$, a, v_order, v_kind), '23514');
+  perform test.raises('pos confirmed', 'an outcome it does not know is refused',
+    format($q$insert into pos_kot_prints (hotel_id, order_id, kot_no, kind_id, outcome)
+              values (%L, %L, 1, %L, 'maybe')$q$, a, v_order, v_kind), '23514');
+  perform test.allows('pos confirmed', 'a claim is "claimed" until it is answered',
+    format($q$insert into pos_kot_prints (hotel_id, order_id, kot_no, kind_id) values (%L, %L, 1, %L)$q$,
+           a, v_order, v_kind));
+  perform test.ok('pos confirmed', 'by default',
+    (select outcome from pos_kot_prints where order_id = v_order) = 'claimed');
+  perform test.allows('pos confirmed', 'failed, with the printer''s reason',
+    format($q$update pos_kot_prints set outcome = 'failed', reason = 'The printer is out of paper.'
+              where order_id = %L$q$, v_order));
+
+  -- ---------- the STOP slip --------------------------------------------------------
+  update pos_order_lines set voided = true, voided_by = v_staff, voided_at = now(), void_reason = 'no station yet'
+   where id = v_other;
+  select count(*) into n from pos_kot_reprints where order_id = v_order;
+  perform test.ok('pos confirmed', 'struck with no computer for its kind: nothing waits', n = 0, n::text);
+
+  update pos_kot_kinds set station_id = v_station, station_since = now() where id = v_kind;
+  update pos_order_lines set voided = true, voided_by = v_staff, voided_at = now(), void_reason = 'guest left'
+   where id = v_line;
+  select count(*) into n from pos_kot_reprints
+   where order_id = v_order and stop_line_id = v_line and kind_id = v_kind and kot_no = 1
+     and asked_by = v_staff and printed_at is null;
+  perform test.ok('pos confirmed', 'struck after the kitchen had it: a STOP slip waits at its station', n = 1, n::text);
+  perform test.raises('pos confirmed', 'a reprint marked printed has a time',
+    format($q$update pos_kot_reprints set outcome = 'printed' where stop_line_id = %L$q$, v_line), '23514');
+
+  -- ---------- and the fixtures go ------------------------------------------------
+  delete from pos_kot_reprints where order_id = v_order;
+  delete from pos_kot_prints where order_id = v_order;
+  alter table pos_order_lines disable trigger pos_order_lines_frozen;
+  delete from pos_order_lines where order_id = v_order;
+  delete from pos_orders where id = v_order;
+  alter table pos_order_lines enable trigger pos_order_lines_frozen;
+  delete from pos_outlets where id = v_outlet;
+  delete from pos_kot_kinds where id = v_kind;
+  delete from pos_kot_stations where id = v_station;
+  select count(*) into n from pos_outlets where code = 'CONFIRM';
+  perform test.ok('pos confirmed', 'the fixtures do not outlive the test', n = 0, n || ' left behind');
+end $$;

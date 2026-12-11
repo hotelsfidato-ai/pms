@@ -115,6 +115,8 @@ export default function TerminalPage() {
   const [cashId, setCashId] = useState<CashId>({});
   /* A tip for the staff, taken with a cash, card or UPI payment (260). */
   const [tip, setTip] = useState("");
+  /* The card's approval or the UPI reference (317), sent with Card or UPI. */
+  const [reference, setReference] = useState("");
   /* THE BILL, ON A PHONE. Side by side needs about 1024px: below that a
      300px panel left roughly 75px for the menu, dish names cut off
      mid-word and no price visible at all. Two views, one at a time —
@@ -359,7 +361,7 @@ export default function TerminalPage() {
     setBusy(true);
     const res = await settleOrder(hotelId, orderId, method,
       method === "room" ? room : undefined, folioId, cashId,
-      method === "room" || method === "function" ? null : Number(tip) || null);
+      method === "room" || method === "function" ? null : Number(tip) || null, reference);
     setBusy(false);
 
     if (!res.ok) {
@@ -374,7 +376,7 @@ export default function TerminalPage() {
           : undefined);
     /* The paid bill stays on screen, to print for the guest (UXO-01): its
        Print the bill and Next order are below. */
-    setSettling(false); setRoom(""); setCashId({}); setTip("");
+    setSettling(false); setRoom(""); setCashId({}); setTip(""); setReference("");
     applyOrder(res.order);
     return res;
   };
@@ -1255,6 +1257,15 @@ export default function TerminalPage() {
                       </div>
                     </div>
                     {order.payable > 100000 && <CashIdFields value={cashId} onChange={setCashId} />}
+                    {/* THE PAYMENT'S REFERENCE (317): for Card and UPI below. */}
+                    <div>
+                      <label htmlFor="terminal-reference" className="block text-xs font-medium text-grey-700 mb-1">
+                        Card or UPI reference
+                      </label>
+                      <input id="terminal-reference" value={reference} maxLength={60}
+                        onChange={(e) => setReference(e.target.value)} placeholder="UTR or approval no."
+                        className={cn(FIELD, "h-12 px-3 text-base tabular pointer-coarse:text-[16px]")} />
+                    </div>
                     <div className="grid grid-cols-3 gap-2">
                       {METHODS.map((m) => (
                         <button
