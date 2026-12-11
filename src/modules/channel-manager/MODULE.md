@@ -477,18 +477,16 @@ db      bash db/tests/run.sh    all pass; bash db/tests/rerun.sh re-runnable
    `chargeFrom: "channel"` because an OTA booking follows the OTA's policy
    (D17-44), not the hotel's terms.
 
-7. **17 Sep · a reservation that keeps each night's price** (D17-82) - **still
-   not built.** Until it is, a booking whose nights are priced differently waits
-   for the desk, each night listed (D27-183, Q2). Reservations stores one `agreed_rate` for a stay; SU sends a price a
-   night. The shape asked for:
-
-   ```
-   reservation_nights(reservation_id, for_date, price_before_tax, tax,
-                      meal_plan, primary key (reservation_id, for_date))
-   ```
-   written by the door above when a caller sends `nights`; the night audit posts
-   from it where rows exist and from `agreed_rate` where they do not, so nothing
-   changes for a booking taken at the desk.
+7. **17 Sep · a reservation that keeps each night's price** (D17-82) - **built
+   11 December (lane CHAN, release 44)** on lane STAY's `reservation_nights`
+   (migration 313). A booking SU pushes keeps each night at the price SU sent;
+   a night sent with no price takes the Rates calendar's (`app.tariff_for`, the
+   party's adults and children); with neither it waits for a person, the night
+   named. `inbound/handle.ts` writes the rows itself, in the booking's own
+   transaction, because `createChannelBooking` takes one `agreedRate` a line.
+   **Still asked of reservations:** a `nights` field on the channel door's line,
+   written by book.ts beside its own, so the channel manager stops writing
+   `reservation_nights` (then `keepNights` goes).
 7. **17 Sep · P3-b — ANSWERED 18 September, D17-92:** the rack price goes, rather
    than the date closing, and breakfast sells at the room-only price until
    somebody prices it. Built the same day: migration 110 records which figure went

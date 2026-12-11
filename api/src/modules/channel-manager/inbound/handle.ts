@@ -30,9 +30,12 @@ import type { PushedBooking } from "./parse.ts";
      (createChannelBooking), keyed by SU's booking id so a resend is the
      first booking, never a second. Only when everything it needs was SENT:
      the site's code on a booking source (Q1), rupees (Q7), each room's type
-     and rate plan mapped, a price above zero for every night and the same
-     price every night (Q2: a booking here keeps one rate a night). Anything
-     else waits for a person with every reason at once; nothing is guessed.
+     and rate plan mapped. EACH NIGHT KEEPS THE PRICE THE SITE SENT for it
+     (the owner's D17-82, migration 313; this replaced Q2's "one rate a
+     night, or the desk books it"); a night sent with no price takes the
+     Rates calendar's, and one with neither waits for a person, named.
+     Anything else waits for a person with every reason at once; nothing is
+     guessed, and a night is never priced at nothing.
    - **cancelled**: cancelled here by reservations' door, under the site's
      policy (D17-44, Q4). A guest already arrived waits for a person.
    - **modified**: waits for a person, with the booking here and SU's new
@@ -55,8 +58,14 @@ export interface Handled {
 const forAPerson = (reason: string): Handled =>
   ({ outcome: "needs_attention", reason, pushedBack: null, reservationIds: [] });
 
-const nightsBetween = (from: string, to: string) =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+/** Every night of a stay: the arrival to the night before departure. */
+const nightsOf = (from: string, to: string) =>
+  Array.from(
+    { length: Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) },
+    (_, i) => new Date(Date.parse(`${from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10));
+
+/** One room's nights, each at the price it is kept at (before GST). */
+export type NightPrices = { night: string; rate: number }[];
 
 /** The booking source a person gave SU's site code, on Booking sources (Q1). */
 async function sourceFor(
@@ -77,8 +86,11 @@ async function sourceFor(
     reason it cannot be, at once. */
 export async function planBooking(
   client: Client, hotelId: string, booking: PushedBooking, bookingSourceId: string,
-): Promise<{ input: ChannelBookingInput } | { problems: string[] }> {
+): Promise<{ input: ChannelBookingInput; nights: NightPrices[] } | { problems: string[] }> {
   const problems: string[] = [];
+  /* Each line's nights, in the lines' order: the booking makes one room a
+     line, in that order, so reservation i keeps nights[i]. */
+  const nightsByLine: NightPrices[] = [];
   if (booking.currency?.toUpperCase() !== "INR") {
     problems.push(booking.currency
       ? `SU sent this booking in ${booking.currency}. It is not converted; a person books it in rupees.`
@@ -96,9 +108,10 @@ export async function planBooking(
         where hotel_id = $1 and upper(su_room_id) = upper($2)`, [hotelId, room.suRoomId]);
     if (!type[0]) problems.push(`SU sent a room (${room.suRoomId ?? "no id"}) this hotel has not mapped.`);
 
-    const rateIds = [...new Set(room.nights.map((n) => n.rateId))];
+    /* A night sent with no price may come without its rate plan too. */
+    const rateIds = [...new Set(room.nights.map((n) => n.rateId).filter(Boolean))];
     let mealPlan: string | null = null;
-    if (rateIds.length !== 1 || !rateIds[0]) {
+    if (rateIds.length !== 1) {
       problems.push(`SU did not sell ${which} on one rate plan it named.`);
     } else {
       const { rows: plan } = await client.query<{ meal_plan: string }>(
@@ -108,27 +121,47 @@ export async function planBooking(
       mealPlan = plan[0]?.meal_plan ?? null;
     }
 
-    const nights = room.arrival && room.departure ? nightsBetween(room.arrival, room.departure) : 0;
-    const prices = [...new Set(room.nights.map((n) => n.priceBeforeTax))];
-    const rate = Number(prices[0]);
-    if (room.nights.length !== nights) {
-      problems.push(`SU priced ${room.nights.length} of the ${nights} nights of ${which}.`);
-    } else if (prices.length > 1) {
-      problems.push(`The nights of ${which} are priced differently (`
-        + room.nights.map((n) => `${n.date} ${n.priceBeforeTax ?? "-"}`).join(", ")
-        + "), and a booking here keeps one rate a night, so the desk books it.");
-    } else if (!(rate > 0)) {
-      problems.push(`SU sent a price of ${prices[0] ?? "nothing"} a night for ${which}; `
-        + "a room is never booked at nothing.");
-    }
     if (room.adults === null) problems.push(`SU did not say how many adults are in ${which}.`);
 
-    if (type[0] && mealPlan && room.adults !== null) {
+    /* EACH NIGHT AS THE SITE SENT IT (D17-82, 313). A night it sent no price
+       for takes the Rates calendar's for this party, as a desk booking
+       would; with neither, a person books it, told which night. Never 0. */
+    const sent = new Map<string, string | null>();
+    for (const n of room.nights) {
+      if (sent.has(n.date)) problems.push(`SU priced ${n.date} of ${which} twice.`);
+      sent.set(n.date, n.priceBeforeTax);
+    }
+    const stay = room.arrival && room.departure ? nightsOf(room.arrival, room.departure) : [];
+    const outside = [...sent.keys()].filter((d) => !stay.includes(d));
+    if (outside.length > 0) problems.push(`SU priced ${outside.join(", ")} for ${which}, outside its stay.`);
+
+    const priced: NightPrices = [];
+    for (const night of stay) {
+      const price = sent.get(night) ?? null;
+      if (price !== null) {
+        const rate = Number(price);
+        if (rate > 0) priced.push({ night, rate });
+        else problems.push(`SU sent a price of ${price} for ${night} of ${which}; a room is never booked at nothing.`);
+        continue;
+      }
+      /* Which room, plan and party are already a problem when unknown. */
+      if (!type[0] || !mealPlan || room.adults === null) continue;
+      const { rows: [t] } = await client.query<{ total: string | null; unpriced: string | null }>(
+        "select total::text, unpriced from app.tariff_for($1, $2, $3::date, $4, $5)",
+        [type[0].id, mealPlan, night, room.adults, room.children ?? 0]);
+      if (t?.total != null && Number(t.total) > 0) priced.push({ night, rate: Number(t.total) });
+      else problems.push(`SU sent no price for ${night} of ${which}, and Rates has no price for `
+        + `${t?.unpriced ?? "the room"} that night either. Set it on Rates, or the desk books it.`);
+    }
+
+    if (type[0] && mealPlan && room.adults !== null && priced.length > 0 && priced.length === stay.length) {
       lines.push({
         roomTypeId: type[0].id, mealPlan, adults: room.adults,
         ...(room.children === null ? {} : { children: room.children }),
-        rooms: 1, agreedRate: rate,
+        /* The arrival night's: what every reader of "a night" means (313). */
+        rooms: 1, agreedRate: priced[0]!.rate,
       });
+      nightsByLine.push(priced);
     }
   }
   if (problems.length > 0) return { problems };
@@ -149,6 +182,7 @@ export async function planBooking(
       ...(note ? { specialRequest: note } : {}),
       lines,
     },
+    nights: nightsByLine,
   };
 }
 
@@ -157,12 +191,14 @@ async function whatChanged(client: Client, hotelId: string, booking: PushedBooki
   const { rows } = await client.query<{
     n: number; arrives: string | null; leaves: string | null; rates: string | null; refs: string | null;
   }>(
-    `select count(*)::int as n, min(check_in)::text as arrives, max(check_out)::text as leaves,
-            string_agg(distinct agreed_rate::text, ', ') as rates,
-            string_agg(reference, ', ' order by ota_line) as refs
-       from reservations
-      where hotel_id = $1 and ota_reference = $2 and ota_line is not null
-        and status not in ('cancelled', 'void')`,
+    `select count(distinct r.id)::int as n, min(r.check_in)::text as arrives, max(r.check_out)::text as leaves,
+            /* Each night's kept price, where it has them (313). */
+            string_agg(distinct coalesce(n.price_before_tax, r.agreed_rate)::text, ', ') as rates,
+            string_agg(distinct r.reference, ', ') as refs
+       from reservations r
+       left join reservation_nights n on n.reservation_id = r.id
+      where r.hotel_id = $1 and r.ota_reference = $2 and r.ota_line is not null
+        and r.status not in ('cancelled', 'void')`,
     [hotelId, booking.suBookingId]);
   const here = rows[0]!;
   const live = booking.rooms.filter((r) => r.status?.toLowerCase() !== "cancelled");
@@ -271,7 +307,11 @@ export async function handleBooking(
 
   let made: ChannelBookingResult;
   try {
-    made = await inSession((client, staffId) => createChannelBooking(client, staffId ?? "", plan.input));
+    made = await inSession(async (client, staffId) => {
+      const result = await createChannelBooking(client, staffId ?? "", plan.input);
+      if (result.ok && !result.duplicate) await keepNights(client, hotelId, result.reservationIds, plan.nights);
+      return result;
+    });
   } catch (error) {
     /* Two copies at once: the loser's transaction rolled back at the unique
        index, and the winner's booking is the answer (RES-3). */
@@ -290,6 +330,26 @@ export async function handleBooking(
   }
   if (made.kind === "no_room") return refuseNoRoom(made.reason);
   return forAPerson(`${made.reason} Nothing was booked.`);
+}
+
+/** Each room's nights at the price planned for it, kept for the night audit
+    (D17-82, 313), in the booking's own transaction: a booking never stands
+    without them. Reservations' channel door takes one rate a line; the
+    nights are written here (decided under D27-396, MODULE.md "Requests"). */
+async function keepNights(
+  client: Client, hotelId: string, reservationIds: string[], nights: NightPrices[],
+): Promise<void> {
+  /* One room a line, in order. Anything else is not this booking: throw, and
+     nothing of it stays (the door says so on the list). */
+  if (reservationIds.length !== nights.length) {
+    throw new Error(`${reservationIds.length} rooms were booked for ${nights.length} priced`);
+  }
+  for (const [i, id] of reservationIds.entries()) {
+    await client.query(
+      `insert into reservation_nights (hotel_id, reservation_id, for_date, price_before_tax)
+       select $1, $2, n.night, n.rate from jsonb_to_recordset($3::jsonb) as n(night date, rate numeric)`,
+      [hotelId, id, JSON.stringify(nights[i])]);
+  }
 }
 
 /** A cancellation from the site, under the site's policy (D17-44, Q4). */
