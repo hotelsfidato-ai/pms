@@ -12,6 +12,54 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · Suggestions inside the Rates calendar (lane RD, third pass)
+
+**Asked for:** the owner approved the rate calendar design
+(`.local/r42/rate-calendar/`) with every recommendation: suggestions in the
+Rates calendar (orange at 5% or more off, a Suggestions switch), Rivals' lowest
+row, floor and ceiling in the row header, a night's popover / phone bottom
+sheet with Approve, nights selected with "Approve these N" / "Set one price" in
+one all-or-nothing call, the add-ons folded, the outlook's list replaced by a
+link, the nearby-hotels setting moved to Rival prices.
+
+**Shipped**
+- `api/.../suggestions.ts`: the approve route takes one night or a run of
+  nights (`nights: [{ night, rate, seen }]`) for one room type: who first, every
+  night checked (window, floor and ceiling, rate unchanged since read) before
+  the first write, locks in date order, the same writer and record per night.
+  One route, so `neverWritesARate.test.ts` still finds the writer once, inside
+  the approve route (unchanged test).
+- `data/suggestions.ts` `approveNights`; the front door exports the reads, the
+  approve and two small pieces (`NearbyHotelsThatCount`, `ApprovedRates`).
+- `pages/SuggestedRates.tsx` keeps only those two (approved rates as quiet
+  rows, no table); `Outlook.tsx` links "Suggested rates are on Rates" and lists
+  the approved rates; `market-rates/RivalsPrices.tsx` shows the setting.
+- `inventory/pages/Rates.tsx` (BaseGrid, presentation and the calls above):
+  everything in the brief; arrow keys move, Enter opens, Esc closes and clears.
+  The date header in sentence case with an occupancy capsule; the add-on rows
+  behind "Add-ons"; a phone shows one room type, 3.25 nights in view.
+- `components/ui/BottomSheet.tsx` + test (approved by the master).
+- Manual A15: A15-01, 02, 03, 10 retaken, A15-21 (a night opened) and A15-22
+  (nights selected) new; the text moved to A15.3; A17 notes the setting; A17-48
+  retaken; built.
+
+**Proved** (copy database `r42rd`; made-up nearby prices and rivals only)
+- API `npm test -- modules/revenue-management` on a scratch database: 3 files,
+  32 tests passed, four new: a revenue manager refused (403), one night outside
+  the floor refuses the run in words, one stale night refuses the run, a good
+  run changes every night and records each; nothing moved on each refusal.
+- Web: tsc clean; the touched files (inventory, revenue-management, market-rates, BottomSheet, manual, boundaries) 14 files, 85 tests passed. `bash scripts/gates.sh rd2 quick` (1103 s): web types 0, api types 0, strip 0, web tests 299 files, 2042 tests passed (quick: the API suite and database gates not run; the revenue API tests above were run on their own).
+
+**Left open**
+- The italic on a price set before stays: it carries meaning in the key.
+- The kit's page title and h3 still carry negative tracking (`theme.css`).
+- "under 5%" in the key is the design's wording, beside the approved
+  "5% or more off".
+
+**Commits:** on `r42/revenue-design`, not merged.
+
+---
+
 ## 2026-12-10 · The revenue screens in the Fidato look (lane RD, presentation only)
 
 **Asked for:** the owner, 10 December: "use the fidato design system to build a

@@ -1,14 +1,15 @@
 /* The front door of the Revenue management service - the only file another
    service may import (src/test/boundaries.test.ts).
 
-   It shows and it suggests and it NEVER changes a price (D18-15). Nothing
-   here writes, and nothing here is a writer another service could borrow:
-   `neverWritesARate.test.ts` reads this whole folder and refuses one.
+   It shows and it suggests, and since D7-4 it changes a price in ONE way:
+   a person's Approve, through its own approve route, inside the floor and
+   ceiling. `neverWritesARate.test.ts` reads this whole folder and refuses
+   any other write.
 
    Its screens and its menu entry are registered by `nav.ts` and
-   `routes.tsx`, which the core reads directly. Nothing else needs this
-   service yet, so the door carries only what a reader would want: the
-   words it puts on a date, and the figures behind them. */
+   `routes.tsx`, which the core reads directly. The door carries the words
+   it puts on a date and the figures behind them, and (lane RD) the
+   suggestions and the approve the Rates calendar shows. */
 export {
   suggest, temperOf, softestFirst, datesAhead, aheadBy, comparable,
   THRESHOLDS,
@@ -25,3 +26,9 @@ export {
 export type { Pickup, PickupNight, Picked, Window } from "./logic/pickup";
 export { getOutlook, getPace, getPickup, WINDOW_NIGHTS } from "./data/outlook";
 export type { Outlook } from "./data/outlook";
+/* Suggested rates live inside the Rates calendar (lane RD, 11 December, the
+   owner's yes): the inventory service reads them, and the one approve, through
+   here. The write is still this service's own route and nobody else's. */
+export { getSuggestions, setBounds, approveRate, approveNights } from "./data/suggestions";
+export type { Suggestions, SuggestedNight } from "./data/suggestions";
+export { NearbyHotelsThatCount, ApprovedRates } from "./pages/SuggestedRates";

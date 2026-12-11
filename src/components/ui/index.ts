@@ -17,3 +17,4 @@ export * from "./Menu";
 export * from "./Term";
 export * from "./ReadProblem";
 export * from "./Document";
+export * from "./BottomSheet";

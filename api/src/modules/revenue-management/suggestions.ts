@@ -289,55 +289,95 @@ suggestions.put("/:code/revenue/comp-set", async (c) => {
   return c.json(result);
 });
 
-/* THE ONE WRITE OF A RATE IN THIS SERVICE. A person's approval of one night's
-   rate for one room type: inside the floor and ceiling, and only if the rate
-   is still what the person saw. Who, when, from, to and the suggestion are
-   recorded in the same transaction as the change. */
+/* THE ONE WRITE OF A RATE IN THIS SERVICE. A person's approval of a night's
+   rate for one room type - or of a run of nights in one room type at once
+   (the Rates calendar's "Approve these N" and "Set one price", lane RD,
+   11 December): inside the floor and ceiling, and only if each rate is still
+   what the person saw. ALL OR NOTHING: every night is checked before the
+   first is written, and one night refused refuses the run, in words. Who,
+   when, from, to and the suggestion are recorded in the same transaction as
+   each change.
+
+   Body: { roomTypeId, night, rate, seen } for one night, or
+         { roomTypeId, nights: [{ night, rate, seen }, ...] } for a run. */
+type Wanted = { night: string; rate: number; seen: number };
+const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
 suggestions.post("/:code/revenue/approve", async (c) => {
-  const input = await c.req.json<{ roomTypeId?: string; night?: string; rate?: number; seen?: number }>()
-    .catch(() => ({} as { roomTypeId?: string; night?: string; rate?: number; seen?: number }));
-  const night = isoDateParam(input.night);
-  const rate = Math.round(Number(input.rate) * 100) / 100;
+  type One = { night?: string | undefined; rate?: number | undefined; seen?: number | undefined };
+  const input = await c.req.json<{ roomTypeId?: string; nights?: One[] } & One>()
+    .catch(() => ({} as { roomTypeId?: string; nights?: One[] } & One));
+  const run = Array.isArray(input.nights);
+  const asked: One[] = run ? input.nights! : [{ night: input.night, rate: input.rate, seen: input.seen }];
   if (!input.roomTypeId) return c.json(refuse("Which room type?"), 409);
-  if (!night) return c.json(refuse("Which night? Say it as YYYY-MM-DD."), 409);
-  if (!Number.isFinite(rate) || rate <= 0) return c.json(refuse("A rate is more than 0."), 409);
-  if (!Number.isFinite(Number(input.seen))) return c.json(refuse("Open the suggestions again: the rate you saw did not come with the approval."), 409);
+  if (asked.length === 0) return c.json(refuse("Which nights?"), 409);
+  if (asked.length > NIGHTS) return c.json(refuse(`At most ${NIGHTS} nights at once.`), 409);
+  const wanted: Wanted[] = [];
+  for (const a of asked) {
+    const night = isoDateParam(a.night);
+    const rate = Math.round(Number(a.rate) * 100) / 100;
+    if (!night) return c.json(refuse("Which night? Say it as YYYY-MM-DD."), 409);
+    if (!Number.isFinite(rate) || rate <= 0) return c.json(refuse("A rate is more than 0."), 409);
+    if (!Number.isFinite(Number(a.seen))) return c.json(refuse("Open the suggestions again: the rate you saw did not come with the approval."), 409);
+    wanted.push({ night, rate, seen: Number(a.seen) });
+  }
+  wanted.sort((a, b) => a.night.localeCompare(b.night));
+  if (new Set(wanted.map((w) => w.night)).size !== wanted.length) return c.json(refuse("A night is named twice."), 409);
 
   const result = await withSession(c.get("subject"), async (client, session) => {
     const p = await propertyFor(client, c.req.param("code"));
     if (!p) return null;
     /* WHO, first: inside withSession a refusal after a write is a commit (MEMORY 243). */
     if (!(await manages(client, p.id))) return "refused" as const;
-    if (night < p.businessDate) return refuse("That night has passed.");
-    if (night > plusDays(p.businessDate, NIGHTS - 1)) return refuse(`Only the next ${NIGHTS} nights are suggested.`);
+    const first = wanted[0]!.night;
+    const last = wanted[wanted.length - 1]!.night;
+    if (first < p.businessDate) return refuse("That night has passed.");
+    if (last > plusDays(p.businessDate, NIGHTS - 1)) return refuse(`Only the next ${NIGHTS} nights are suggested.`);
 
     /* One approval at a time per room type and night, so two people pressing
-       Approve together cannot both pass the check below. */
-    await client.query("select pg_advisory_xact_lock(hashtext($1))", [`rate-approve:${input.roomTypeId}:${night}`]);
+       Approve together cannot both pass the checks below. In date order, so
+       two runs that overlap cannot wait on each other. */
+    for (const w of wanted) {
+      await client.query("select pg_advisory_xact_lock(hashtext($1))", [`rate-approve:${input.roomTypeId}:${w.night}`]);
+    }
 
-    const w = await work(client, p, night, night, input.roomTypeId);
-    const t = w.types[0];
+    const work_ = await work(client, p, first, last, input.roomTypeId);
+    const t = work_.types[0];
     if (!t) return refuse("No such room type here.");
     if (t.follows) return refuse(`${t.name} follows ${t.follows}: approve ${t.follows}'s rate, or change the difference on Rates.`);
     if (t.floor === null || t.ceiling === null) return refuse(`Set ${t.name}'s floor and ceiling first.`);
-    if (rate < t.floor || rate > t.ceiling) {
-      return refuse(`₹${rate.toLocaleString("en-IN")} is outside ${t.name}'s floor and ceiling (₹${t.floor.toLocaleString("en-IN")} to ₹${t.ceiling.toLocaleString("en-IN")}). Nothing was changed.`);
+    const outside = wanted.filter((w) => w.rate < t.floor! || w.rate > t.ceiling!);
+    if (outside.length) {
+      const what = outside.length === 1 ? money(outside[0]!.rate) : `${outside.length} of these nights' rates`;
+      return refuse(`${what} ${outside.length === 1 ? "is" : "are"} outside ${t.name}'s floor and ceiling (${money(t.floor)} to ${money(t.ceiling)}). Nothing was changed.`);
     }
-    const n = w.nights[0]!;
-    if (n.current === null) return refuse("This night has no rate on Rates yet: set it there first.");
-    if (n.current !== Number(input.seen)) {
-      return refuse(`The rate for this night changed since you looked: it is ₹${n.current.toLocaleString("en-IN")} now. Nothing was changed: look again and approve.`);
+    const nightOf = new Map(work_.nights.map((n) => [n.date, n]));
+    const changes: Array<Wanted & { n: Night }> = [];
+    for (const w of wanted) {
+      const n = nightOf.get(w.night)!;
+      if (n.current === null) return refuse(`${w.night} has no rate on Rates yet: set it there first. Nothing was changed.`);
+      if (n.current !== w.seen) {
+        return refuse(`The rate for ${w.night} changed since you looked: it is ${money(n.current)} now. Nothing was changed: look again and approve.`);
+      }
+      /* A night already at the rate has nothing to change: in a run it is
+         left as it is; alone, it is said. */
+      if (w.rate !== n.current) changes.push({ ...w, n });
     }
-    if (rate === n.current) return refuse("That is the rate already.");
+    if (changes.length === 0) return refuse(run ? "Those are the rates already." : "That is the rate already.");
 
-    await client.query(
-      "select app.set_base_price($1, $2::uuid, $3::date, $4::date, $5, $6, $7)",
-      [p.id, t.id, night, plusDays(night, 1), rate, LABEL, session.staffId]);
-    await client.query(
-      `insert into rate_approvals (hotel_id, room_type_id, night, from_rate, to_rate, suggested, approved_by)
-       values ($1, $2::uuid, $3::date, $4, $5, $6, $7)`,
-      [p.id, t.id, night, n.current, rate, n.suggested, session.staffId]);
-    return { ok: true as const, roomType: t.name, night, from: n.current, to: rate };
+    for (const { night, rate, n } of changes) {
+      await client.query(
+        "select app.set_base_price($1, $2::uuid, $3::date, $4::date, $5, $6, $7)",
+        [p.id, t.id, night, plusDays(night, 1), rate, LABEL, session.staffId]);
+      await client.query(
+        `insert into rate_approvals (hotel_id, room_type_id, night, from_rate, to_rate, suggested, approved_by)
+         values ($1, $2::uuid, $3::date, $4, $5, $6, $7)`,
+        [p.id, t.id, night, n.current, rate, n.suggested, session.staffId]);
+    }
+    const one = changes[0]!;
+    return run
+      ? { ok: true as const, roomType: t.name, approved: changes.map((x) => ({ night: x.night, from: x.n.current!, to: x.rate })) }
+      : { ok: true as const, roomType: t.name, night: one.night, from: one.n.current!, to: one.rate };
   });
   if (!result) return c.json({ error: "No such property." }, 404);
   if (result === "refused") return c.json(refuse(WHO), 403);

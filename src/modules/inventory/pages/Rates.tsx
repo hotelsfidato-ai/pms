@@ -1,17 +1,21 @@
-import { useState, useMemo, useEffect, useRef } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, useMemo, useEffect, useRef, useSyncExternalStore } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
-import { ChevronLeft, ChevronRight, Ban, LogIn, LogOut, Check } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Ban, LogIn, LogOut, Check, Pencil, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { money, dateShort, percent } from "@/lib/format";
+import { money, dateShort, percent, number } from "@/lib/format";
 import { useUi } from "@/lib/ui";
 import { useRole, useSession } from "@/lib/session";
 import { setsRates } from "@/lib/permissions";
 import {
   Page, PageHeader, Card, CardHeader, CardBody, Button, Skeleton, EmptyState, toast,
   Dialog, DialogContent, DialogClose, Field, fieldProps, Input, NativeSelect,
-  Segmented, Checkbox,
+  Segmented, Checkbox, Switch, Popover, PopoverTrigger, PopoverContent, BottomSheet,
 } from "@/components/ui";
+import {
+  getSuggestions, setBounds, approveRate, approveNights, type Suggestions, type SuggestedNight,
+} from "@/modules/revenue-management";
+import { getNearby, nearbySummary, type CheckedNight } from "@/modules/market-rates";
 import { getInventory, setRestriction, type InventoryCell, type Restriction } from "@/modules/inventory/data/rates";
 import {
   getPricing, getBreakup, setBasis, setBasePrice, setAddon,
@@ -117,6 +121,20 @@ export default function RatesPage() {
     queryFn: () => getRateDays(hotelId, from!, DAYS),
     enabled: Boolean(from),
   });
+  /* The suggestions and rivals' lowest (lane RD): the revenue and market-rates
+     services' own reads, through their front doors. A refusal or a failure
+     leaves the calendar as it was, without them. */
+  const suggestions = useQuery({
+    queryKey: ["revenue-suggestions", hotelId],
+    queryFn: () => getSuggestions(hotelId),
+    retry: false,
+  });
+  const nearby = useQuery({
+    queryKey: ["rates-nearby", hotelId, from],
+    queryFn: () => getNearby(hotelId, from!, addDays(from!, DAYS - 1)),
+    enabled: Boolean(from),
+    retry: false,
+  });
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["inventory", hotelId] });
@@ -217,6 +235,8 @@ export default function RatesPage() {
             days={days.data ?? []}
             mayEdit={mayEdit}
             onDone={refresh}
+            suggestions={suggestions.data}
+            nearby={nearby.data?.nights ?? []}
           />
           {/* Below the calendar (D27-237 5.3): the calendar is what is read daily. */}
           <SetupCard hotelId={hotelId} pricing={pricing.data} mayEdit={mayEdit} onDone={refresh} />
@@ -248,10 +268,15 @@ const dayWash = (d: string, today: string) =>
   d === today ? "bg-ink-900/[0.035]" : dayLabel(d).weekend ? "bg-grey-50" : "";
 
 /** The row-label column: one line, wide enough for "+ per extra adult". */
-const LABEL = "sticky left-0 z-10 border-r border-grey-200 px-3.5 max-sm:px-2.5 text-left whitespace-nowrap min-w-38";
+const LABEL = "sticky left-0 z-10 border-r border-grey-200 px-3.5 max-sm:px-2.5 text-left whitespace-nowrap min-w-38 max-sm:min-w-24 max-sm:w-24 max-sm:whitespace-normal";
 
-function GridShell({ dates, nav, children, corner }: {
-  dates: string[]; nav: Nav; corner: string; children: React.ReactNode;
+function GridShell({ dates, nav, children, corner, tools, occupancy }: {
+  dates: string[]; nav: Nav; corner: React.ReactNode; children: React.ReactNode;
+  /** The card's own controls on the right of its toolbar (lane RD: the
+      Suggestions switch and its key; a phone's room type). */
+  tools?: React.ReactNode;
+  /** Each night's occupancy, drawn under its date as a capsule (lane RD). */
+  occupancy?: Map<string, number | null>;
 }) {
   const { from, today, onMove } = nav;
   return (
@@ -271,12 +296,14 @@ function GridShell({ dates, nav, children, corner }: {
         {from !== today && (
           <Button variant="ghost" size="sm" onClick={() => onMove(today)}>Today</Button>
         )}
+        {tools && <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:ml-0 max-sm:w-full">{tools}</div>}
       </div>
-      <div className="overflow-x-auto scrollbar-quiet">
+      <div className="overflow-x-auto scrollbar-quiet overscroll-x-contain max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-pl-24">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr>
-              <th className={cn(LABEL, "bg-white border-b h-[50px] text-xs font-semibold uppercase tracking-[0.025em] text-grey-500 whitespace-normal leading-4")}>
+              <th className={cn(LABEL, "bg-white border-b text-xs font-medium text-grey-500 whitespace-normal leading-4",
+                occupancy ? "h-[76px]" : "h-[50px]")}>
                 {corner}
               </th>
               {dates.map((d) => {
@@ -286,15 +313,32 @@ function GridShell({ dates, nav, children, corner }: {
                   <th
                     key={d}
                     className={cn(
-                      "border-b border-r border-grey-200 border-r-grey-100 last:border-r-0 h-[50px] px-2 text-center min-w-18",
+                      "border-b border-r border-grey-200 border-r-grey-100 last:border-r-0 px-2 text-center min-w-18",
+                      "max-sm:min-w-[calc((100vw-96px)/3.25)] max-sm:snap-start",
+                      occupancy ? "h-[76px]" : "h-[50px]",
                       weekend && "bg-grey-50",
                       isToday && "bg-ink-900",
                     )}
                   >
-                    <span className={cn("block text-xs font-semibold uppercase tracking-[0.025em]",
-                      isToday ? "text-white/70" : "text-grey-500")}>{dow}</span>
+                    {/* Sentence case (the owner's 4 December rule), and under the
+                        date how full the night is: why its price moves. */}
+                    <span className={cn("block text-xs font-medium",
+                      isToday ? "text-white/72" : "text-grey-500")}>{dow}</span>
                     <span className={cn("block text-md font-semibold tabular",
                       isToday ? "text-white" : "text-ink-900")}>{day}</span>
+                    {occupancy && (() => {
+                      const o = occupancy.get(d) ?? null;
+                      return (
+                        <span className="mt-1 grid justify-items-center gap-1">
+                          <span className={cn("block w-full max-w-12 h-1 rounded-full overflow-hidden", isToday ? "bg-white/12" : "bg-grey-100")}>
+                            <span className="block h-full rounded-full bg-brand-orange" style={{ width: `${Math.min(o ?? 0, 100)}%` }} />
+                          </span>
+                          <span className={cn("block text-xs leading-4 tabular", isToday ? "text-white/72" : "text-grey-500")}>
+                            {o === null ? "-" : percent(o, 0)}
+                          </span>
+                        </span>
+                      );
+                    })()}
                   </th>
                 );
               })}
@@ -639,16 +683,60 @@ function SetupDialog({ hotelId, pricing, onClose, onDone }: {
   );
 }
 
-/* ── The calendar: each type's base, and each day's performance ───── */
+/* ── The calendar: each type's base, its suggestion, and each day's run ──
+   SUGGESTIONS INSIDE THE CALENDAR (lane RD, the owner's yes of 11 December).
+   Each night: the price, under it the suggestion with its arrow (orange only
+   at 5% or more off the price, grey under that; the Suggestions switch hides
+   the line), then the rooms left. Under the room types, Rivals' lowest. A
+   room type's floor and ceiling sit in its row header, edited from a pencil.
+   A night tapped opens a popover (a bottom sheet on a phone): now, the
+   suggestion, rivals, the reason, the price filled in and Approve. Nights
+   dragged across (or shift-clicked) in one room type get one outline and a
+   bar: Approve these N, or Set one price - one call, all or nothing.
+   Approving changes only Fidato's Rates; nothing goes to the booking sites.
+   Every figure is the server's; a missing one is a dash, never a nought. */
 
-function BaseGrid({ hotelId, dates, nav, pricing, left, days, mayEdit, onDone }: {
+const PHONE = "(max-width: 639px)";
+function usePhone(): boolean {
+  return useSyncExternalStore(
+    (on) => { const m = window.matchMedia?.(PHONE); m?.addEventListener("change", on); return () => m?.removeEventListener("change", on); },
+    () => window.matchMedia?.(PHONE).matches ?? false,
+    () => false,
+  );
+}
+
+/** How far a suggestion is from the price now, as a fraction; null with none. */
+const gapOf = (s: SuggestedNight | undefined) =>
+  !s || s.suggested === null || s.current === null || s.current === 0 || s.suggested === s.current
+    ? null : (s.suggested - s.current) / s.current;
+/** The suggestion is orange only at 5% or more off (the owner's yes, 11 December). */
+const LOUD = 0.05;
+const arrow = (gap: number) => (gap > 0 ? "↑" : "↓");
+
+interface Sel { typeId: string; from: string; to: string }
+
+function BaseGrid({ hotelId, dates, nav, pricing, left, days, mayEdit, onDone, suggestions, nearby }: {
   hotelId: string; dates: string[]; nav: Nav; pricing: Pricing;
   /** The Rooms left tab's own read: what is left of each type on each day (5.2). */
   left: InventoryCell[];
   days: RateDay[]; mayEdit: boolean; onDone: () => void;
+  /** The revenue service's suggestions, through its front door; undefined while unread or refused. */
+  suggestions: Suggestions | undefined;
+  /** Rivals' lowest per night (market-rates' front door). */
+  nearby: CheckedNight[];
 }) {
+  const qc = useQueryClient();
+  const phone = usePhone();
   const [editing, setEditing] = useState<
     { roomTypeId: string; roomType: string; date: string; price: number | null } | null>(null);
+  const [showSug, setShowSug] = useState(true);
+  const [open, setOpen] = useState<{ typeId: string; date: string } | null>(null);
+  const [sel, setSel] = useState<Sel | null>(null);
+  const [anchor, setAnchor] = useState<{ typeId: string; date: string } | null>(null);
+  /* The night tapped last, where a shift-click's run starts. */
+  const lastTap = useRef<{ typeId: string; date: string } | null>(null);
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
+  const [phoneType, setPhoneType] = useState<string>("");
   const plan = "EP";            // the base: one guest, room only (D27-188)
 
   const at = useMemo(() => {
@@ -658,6 +746,10 @@ function BaseGrid({ hotelId, dates, nav, pricing, left, days, mayEdit, onDone }:
   }, [pricing.cells, plan]);
   const leftAt = useMemo(() => new Map(left.map((c) => [`${c.roomTypeId}/${c.date}`, c.available])), [left]);
   const dayAt = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
+  const sugAt = useMemo(() => new Map((suggestions?.nights ?? []).map((n) => [`${n.roomTypeId}/${n.date}`, n])), [suggestions]);
+  const boundsOf = useMemo(() => new Map((suggestions?.roomTypes ?? []).map((t) => [t.id, t])), [suggestions]);
+  const rivalOn = useMemo(() => new Map(nearby.map((n) => [n.date, nearbySummary(n)?.lowest ?? null])), [nearby]);
+  const occupancy = useMemo(() => new Map(days.map((d) => [d.date, d.occupancy])), [days]);
 
   if (pricing.roomTypes.length === 0) {
     return <EmptyState title="No room types" description="Add room types and the calendar fills in." />;
@@ -667,39 +759,128 @@ function BaseGrid({ hotelId, dates, nav, pricing, left, days, mayEdit, onDone }:
   /* An Independent type (no difference from the master, D27-258 Q2) types its own base too. */
   const editable = (id: string) => mayEdit && (!pricing.basis || pricing.basis.roomTypeId === id
     || pricing.roomTypes.find((t) => t.id === id)?.difference === null);
+  /* Approve is the owner's, an Admin's or the GM's (the server's mayApprove),
+     on a type with its own rate and a floor and ceiling. */
+  const approvable = (id: string) => {
+    const b = boundsOf.get(id);
+    return Boolean(suggestions?.mayApprove && b && !b.follows && b.floor !== null && b.ceiling !== null);
+  };
+  const sugOn = showSug && Boolean(suggestions);
   const MORE: { label: string; show: (d: RateDay) => string }[] = [
     { label: "ADR", show: (d) => (d.adr === null ? "-" : money(d.adr)) },
     { label: "Revenue", show: (d) => money(d.revenue) },
   ];
+  const phoneTypeId = phoneType || pricing.roomTypes[0]!.id;
+  const inSel = (typeId: string, d: string) => Boolean(sel && sel.typeId === typeId && d >= sel.from && d <= sel.to);
+  const refreshAll = () => { void qc.invalidateQueries({ queryKey: ["revenue-suggestions", hotelId] }); onDone(); };
+
+  /* Arrow keys move across the nights and the room types; Enter opens. */
+  const move = (e: React.KeyboardEvent, r: number, c: number) => {
+    const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
+    if (!step) return;
+    const next = document.querySelector<HTMLElement>(`[data-cell="${r + step[0]!},${c + step[1]!}"]`);
+    if (next) { e.preventDefault(); next.focus(); }
+  };
+
+  const openType = open ? pricing.roomTypes.find((t) => t.id === open.typeId) : undefined;
+  const panel = open && openType ? (
+    <NightPanel
+      hotelId={hotelId} roomType={openType.name} date={open.date}
+      price={at.get(`${open.typeId}/${open.date}`)?.price ?? null}
+      night={sugAt.get(`${open.typeId}/${open.date}`)}
+      bounds={boundsOf.get(open.typeId)}
+      rival={rivalOn.get(open.date) ?? null}
+      mayApprove={approvable(open.typeId)}
+      onApproved={() => { setOpen(null); refreshAll(); }}
+      onSetPrice={editable(open.typeId) ? () => {
+        const cell = at.get(`${open.typeId}/${open.date}`);
+        const older = cell?.source === "rack" || (cell?.covers ?? 1) > 1;
+        setEditing({ roomTypeId: open.typeId, roomType: openType.name, date: open.date,
+          price: older || cell?.source === "derived" ? null : cell?.price ?? null });
+        setOpen(null);
+      } : undefined}
+    />
+  ) : null;
+
+  const tools = (
+    <>
+      {/* A phone shows one room type at a time (3.25 nights in view). */}
+      {phone && pricing.roomTypes.length > 1 && (
+        <Segmented<string> value={phoneTypeId} onChange={setPhoneType} className="flex w-full [&>button]:flex-1"
+          options={pricing.roomTypes.map((t) => ({ value: t.id, label: t.name }))} />
+      )}
+      {suggestions && (
+        <>
+          <label className="inline-flex items-center gap-2.5 text-sm font-medium text-ink-900 cursor-pointer select-none">
+            <Switch checked={showSug} onCheckedChange={setShowSug} />
+            Suggestions
+          </label>
+          {showSug && (
+            <span className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs leading-4 text-grey-600">
+              <span><b className="font-semibold text-brand-orange-700">↑ ↓</b> suggested, 5% or more off</span>
+              <span><b className="font-semibold text-grey-500">↑ ↓</b> under 5%</span>
+            </span>
+          )}
+        </>
+      )}
+    </>
+  );
 
   return (
     <>
-      <GridShell dates={dates} nav={nav} corner="Base, one guest, room only">
-        {/* Every room type always open, with all its rows (D27-237 5.1). */}
-        {pricing.roomTypes.map((t) => (
-          <tbody key={t.id} aria-label={t.name}>
-            <tr className="bg-grey-50">
-              <th className={cn(LABEL, "bg-grey-50 border-b h-11 text-sm font-semibold text-ink-900")}>
-                {t.name}
+      <GridShell dates={dates} nav={nav} corner="Base, one guest, room only" tools={tools} occupancy={occupancy}>
+        {pricing.roomTypes.map((t, ri) => {
+          const b = boundsOf.get(t.id);
+          const isOpen = unfolded.has(t.id);
+          return (
+          <tbody key={t.id} aria-label={t.name} className={cn(phone && t.id !== phoneTypeId && "hidden")}>
+            <tr>
+              <th className={cn(LABEL, "bg-white border-b h-16 align-middle")}>
+                {/* Desktop: the name and floor to ceiling (common region). A
+                    phone: the three lines' names, as the cells read. */}
+                <span className="max-sm:hidden flex flex-col gap-0.5">
+                  <span className="text-sm font-semibold text-ink-900">{t.name}</span>
+                  {b && !b.follows && (
+                    <Bounds hotelId={hotelId} type={t.name} id={t.id} floor={b.floor} ceiling={b.ceiling}
+                      may={Boolean(suggestions?.mayApprove)} onSaved={refreshAll} />
+                  )}
+                </span>
+                <span className={cn("sm:hidden grid text-xs leading-4 font-normal text-grey-500", sugOn ? "grid-rows-[20px_16px_16px]" : "grid-rows-[20px_16px]")}>
+                  <span className="leading-5">Price</span>
+                  {sugOn ? <span>Suggested</span> : null}
+                  <span>Left</span>
+                </span>
               </th>
-              {dates.map((d) => {
+              {dates.map((d, ci) => {
                 const cell = at.get(`${t.id}/${d}`);
                 const rooms = leftAt.get(`${t.id}/${d}`);
                 const older = cell?.source === "rack" || (cell?.covers ?? 1) > 1;
                 const derived = cell?.source === "derived";
-                /* Two levelled lines, as the Calendar's type row: the base,
-                   and under it the rooms left that day (5.2). */
+                const s = sugAt.get(`${t.id}/${d}`);
+                const gap = gapOf(s);
+                const picked = inSel(t.id, d);
+                const first = picked && d === sel!.from;
+                const last = picked && d === sel!.to;
+                /* Three levelled lines: the base, the suggestion, the rooms
+                   left (5.2). The suggestion's line is kept empty, not
+                   dropped, so every price in a row shares its baseline. */
                 const content = (
-                  <span className="grid grid-rows-[20px_16px] place-content-center">
+                  <span className={cn("grid place-content-center", sugOn ? "grid-rows-[20px_16px_16px]" : "grid-rows-[20px_16px]")}>
                     {cell?.price === null || cell?.price === undefined ? (
-                      <span className="text-sm text-grey-500">-</span>
+                      <span className="text-sm leading-5 text-grey-500">-</span>
                     ) : (
                       <span className={cn(
-                        "text-sm tabular",
+                        "text-sm leading-5 tabular",
                         older ? "text-grey-500 italic"
                           : derived ? "text-grey-600" : "text-ink-900 font-semibold",
                       )}>
                         {money(cell.price)}
+                      </span>
+                    )}
+                    {sugOn && (
+                      <span className={cn("text-xs leading-4 tabular whitespace-nowrap",
+                        gap === null ? "" : Math.abs(gap) >= LOUD ? "text-brand-orange-700 font-semibold" : "text-grey-500 font-medium")}>
+                        {gap === null ? "" : `${arrow(gap)} ${number(s!.suggested!)}`}
                       </span>
                     )}
                     <span className={cn("text-xs leading-4 tabular",
@@ -711,54 +892,116 @@ function BaseGrid({ hotelId, dates, nav, pricing, left, days, mayEdit, onDone }:
                 const title = older
                   ? `A price set before, covering ${cell?.covers ?? 2} guests`
                   : derived ? `From ${pricing.basis?.roomType ?? "the base room type"}` : undefined;
+                const isOpenCell = open?.typeId === t.id && open.date === d;
                 return (
                   <td key={d} className={cn("border-b border-r border-grey-200 border-r-grey-100 last:border-r-0 p-0 text-center",
-                    d === nav.today && "bg-ink-900/[0.035]")}>
-                    {editable(t.id) ? (
-                      <button
-                        type="button"
-                        onClick={() => setEditing({
-                          roomTypeId: t.id, roomType: t.name, date: d,
-                          price: older || derived ? null : cell?.price ?? null,
-                        })}
-                        title={title}
-                        className="w-full h-11 px-1 cursor-pointer transition-colors duration-150 hover:bg-grey-100"
-                        aria-label={`${t.name} on ${d}`}
-                      >
-                        {content}
-                      </button>
+                    dayWash(d, nav.today))}>
+                    {editable(t.id) || approvable(t.id) ? (
+                      <Popover open={!phone && isOpenCell} onOpenChange={(o) => setOpen(o ? { typeId: t.id, date: d } : null)}>
+                        <PopoverTrigger asChild>
+                          <button
+                            type="button"
+                            data-cell={`${ri},${ci}`}
+                            onKeyDown={(e) => { move(e, ri, ci); if (e.key === "Escape") setSel(null); }}
+                            onPointerDown={(e) => {
+                              if (e.pointerType === "mouse" && e.button === 0 && approvable(t.id) && !e.shiftKey) setAnchor({ typeId: t.id, date: d });
+                            }}
+                            onPointerEnter={(e) => {
+                              if (e.buttons !== 1 || !anchor || anchor.typeId !== t.id || anchor.date === d) return;
+                              setOpen(null);
+                              setSel({ typeId: t.id, from: anchor.date < d ? anchor.date : d, to: anchor.date < d ? d : anchor.date });
+                            }}
+                            onPointerUp={() => setAnchor(null)}
+                            onClick={(e) => {
+                              /* Shift-click: the nights from the last one tapped to this one. */
+                              if (e.shiftKey && approvable(t.id)) {
+                                e.preventDefault();
+                                const from = sel?.typeId === t.id ? sel.from : lastTap.current?.typeId === t.id ? lastTap.current.date : d;
+                                setOpen(null);
+                                setSel({ typeId: t.id, from: from < d ? from : d, to: from < d ? d : from });
+                                return;
+                              }
+                              lastTap.current = { typeId: t.id, date: d };
+                              if (sel && !picked) setSel(null);
+                              if (picked) e.preventDefault();
+                            }}
+                            title={title}
+                            className={cn(
+                              "w-full h-16 px-1 cursor-pointer transition-colors duration-150 select-none",
+                              "hover:bg-grey-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-orange",
+                              isOpenCell && "ring-2 ring-inset ring-ink-900 rounded-sm",
+                              picked && "bg-ink-900/[0.04]",
+                              picked && "shadow-[inset_0_2px_0_var(--color-ink-900),inset_0_-2px_0_var(--color-ink-900)]",
+                              first && "shadow-[inset_2px_0_0_var(--color-ink-900),inset_0_2px_0_var(--color-ink-900),inset_0_-2px_0_var(--color-ink-900)] rounded-l-sm",
+                              last && "shadow-[inset_-2px_0_0_var(--color-ink-900),inset_0_2px_0_var(--color-ink-900),inset_0_-2px_0_var(--color-ink-900)] rounded-r-sm",
+                              first && last && "shadow-[inset_0_0_0_2px_var(--color-ink-900)] rounded-sm",
+                            )}
+                            aria-label={`${t.name} on ${d}`}
+                            aria-pressed={picked || undefined}
+                          >
+                            {content}
+                          </button>
+                        </PopoverTrigger>
+                        {!phone && isOpenCell && (
+                          <PopoverContent sideOffset={8} className="w-[300px] rounded-lg px-4 pt-3.5 pb-4">
+                            {panel}
+                          </PopoverContent>
+                        )}
+                      </Popover>
                     ) : (
-                      <div className="h-11 px-1 grid place-items-center" title={title}>{content}</div>
+                      <div className="h-16 px-1 grid place-items-center" title={title}>{content}</div>
                     )}
                   </td>
                 );
               })}
             </tr>
-            <BreakupRows hotelId={hotelId} roomTypeId={t.id} sleeps={t.maxOccupancy} dates={dates} today={nav.today} />
+            {/* The add-ons' break-up (D27-237), folded behind a chevron per
+                room type, closed by default (lane RD, the owner's yes). */}
+            <tr>
+              <th className={cn(LABEL, "bg-white border-b p-0")}>
+                <button type="button" aria-expanded={isOpen}
+                  aria-label={`${t.name}: add-ons`}
+                  onClick={() => setUnfolded((s) => { const n = new Set(s); if (n.has(t.id)) n.delete(t.id); else n.add(t.id); return n; })}
+                  className="w-full h-9 pointer-coarse:h-11 px-3.5 max-sm:px-2.5 flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-grey-600 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-orange">
+                  {isOpen ? <ChevronDown className="size-3.5" aria-hidden /> : <ChevronRight className="size-3.5" aria-hidden />}
+                  Add-ons
+                </button>
+              </th>
+              <td colSpan={dates.length} className="border-b border-grey-200" />
+            </tr>
+            {isOpen && <BreakupRows hotelId={hotelId} roomTypeId={t.id} sleeps={t.maxOccupancy} dates={dates} today={nav.today} />}
           </tbody>
-        ))}
-        {/* How each day sold, as the Calendar's footer: the figure, a 4px
-            capsule of occupancy, and its percentage under it. */}
+          );
+        })}
+        {/* Rivals' lowest: one quiet reference row under the room types. */}
+        {nearby.length > 0 && (
+          <tbody aria-label="Rivals' lowest">
+            <tr>
+              <th className={cn(LABEL, "bg-white border-b h-11 text-sm font-medium text-grey-600")}>
+                <span className="max-sm:hidden">Rivals' lowest</span><span className="sm:hidden text-xs">Rivals</span>
+              </th>
+              {dates.map((d) => {
+                const r = rivalOn.get(d) ?? null;
+                return (
+                  <td key={d} className={cn("border-b border-r border-grey-100 last:border-r-0 px-1 text-center text-sm tabular",
+                    r === null ? "text-grey-500" : "text-grey-600", dayWash(d, nav.today))}>
+                    {r === null ? "-" : number(r)}
+                  </td>
+                );
+              })}
+            </tr>
+          </tbody>
+        )}
+        {/* How each day sold. Its occupancy is under each date now. */}
         <tbody aria-label="How the day sold">
           <tr className="border-t border-grey-300">
-            <th className={cn(LABEL, "bg-white border-b h-[58px]")}>
-              <span className="block text-sm font-semibold text-ink-900">Paying rooms sold</span>
-              <span className="block text-xs text-grey-600">Occupancy</span>
-            </th>
+            <th className={cn(LABEL, "bg-white border-b h-10 text-sm font-semibold text-ink-900")}>Paying rooms sold</th>
             {dates.map((d) => {
               const day = dayAt.get(d);
               return (
-                <td key={d} className={cn("border-b border-r border-grey-100 last:border-r-0 px-2.5", dayWash(d, nav.today))}>
-                  <div className="grid grid-rows-[20px_4px_16px] content-center justify-items-center gap-1">
-                    <span className="text-sm font-semibold text-ink-900 tabular">{day ? day.paidSold : "-"}</span>
-                    <span className="w-full h-1 rounded-full bg-grey-100 overflow-hidden">
-                      <span className="block h-full bg-brand-orange rounded-full"
-                        style={{ width: `${Math.min(day?.occupancy ?? 0, 100)}%` }} />
-                    </span>
-                    <span className="text-xs leading-4 text-grey-500 tabular">
-                      {day?.occupancy === null || day?.occupancy === undefined ? "-" : percent(day.occupancy, 0)}
-                    </span>
-                  </div>
+                <td key={d} className={cn("border-b border-r border-grey-100 last:border-r-0 px-1 text-center text-sm font-semibold text-ink-900 tabular",
+                  dayWash(d, nav.today))}>
+                  {day ? day.paidSold : "-"}
                 </td>
               );
             })}
@@ -780,9 +1023,24 @@ function BaseGrid({ hotelId, dates, nav, pricing, left, days, mayEdit, onDone }:
         </tbody>
       </GridShell>
 
+      {sel && !phone && (
+        <SelectionBar hotelId={hotelId} sel={sel}
+          roomType={pricing.roomTypes.find((t) => t.id === sel.typeId)?.name ?? ""}
+          nights={dates.filter((d) => d >= sel.from && d <= sel.to).map((d) => sugAt.get(`${sel.typeId}/${d}`))}
+          onClose={() => setSel(null)} onApproved={() => { setSel(null); refreshAll(); }} />
+      )}
+
+      {phone && (
+        <BottomSheet open={Boolean(open)} onOpenChange={(o) => { if (!o) setOpen(null); }}
+          title={open && openType ? `${openType.name}, ${nightName(open.date)}` : ""}>
+          {panel}
+        </BottomSheet>
+      )}
+
       {mayEdit && (
         <p className="-mt-2 text-sm text-grey-600">
           Tap any price to change it, for that day or through a later day.
+          {suggestions ? " Approving a suggestion changes only Fidato's Rates; nothing is sent to the booking sites." : ""}
         </p>
       )}
       <div className="-mt-2 flex flex-wrap gap-x-6 gap-y-2 text-xs text-grey-600">
@@ -805,7 +1063,172 @@ function BaseGrid({ hotelId, dates, nav, pricing, left, days, mayEdit, onDone }:
   );
 }
 
-/* ── A room type's break-up (D27-206, always open since D27-237) ─────
+/** "Sat 12 Dec": the night as the popover's title says it. */
+const nightName = (d: string) => {
+  const { dow, day } = dayLabel(d);
+  return `${dow} ${day} ${new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" })}`;
+};
+
+/* Floor to ceiling in the row header, edited from a pencil popover; saved
+   through the revenue service's own floor and ceiling call. */
+function Bounds({ hotelId, type, id, floor, ceiling, may, onSaved }: {
+  hotelId: string; type: string; id: string; floor: number | null; ceiling: number | null; may: boolean; onSaved: () => void;
+}) {
+  const [opened, setOpened] = useState(false);
+  const [f, setF] = useState(floor === null ? "" : String(floor));
+  const [c, setC] = useState(ceiling === null ? "" : String(ceiling));
+  const save = useMutation({
+    mutationFn: () => setBounds(hotelId, id, f === "" ? null : Number(f), c === "" ? null : Number(c)),
+    onSuccess: () => { toast.success("Floor and ceiling saved"); setOpened(false); onSaved(); },
+    onError: (e) => toast.error("Not saved", e instanceof Error ? e.message : String(e)),
+  });
+  const words = floor === null || ceiling === null ? "Floor and ceiling" : `${money(floor)} to ${money(ceiling)}`;
+  if (!may) return <span className="text-xs leading-4 text-grey-500 tabular">{floor === null ? "" : words}</span>;
+  return (
+    <Popover open={opened} onOpenChange={(o) => { setOpened(o); if (o) { setF(floor === null ? "" : String(floor)); setC(ceiling === null ? "" : String(ceiling)); } }}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={`${type}: floor and ceiling`}
+          className="inline-flex items-center gap-1 text-xs leading-4 text-grey-500 tabular hover:text-ink-900 pointer-coarse:min-h-11 focus-visible:outline-2 focus-visible:outline-brand-orange rounded-xs">
+          {words}<Pencil className="size-3" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent sideOffset={8} className="w-[260px] rounded-lg p-4">
+        <p className="text-sm font-semibold text-ink-900 mb-3">{type}: floor and ceiling</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Floor (₹)">
+            {(p) => <Input {...fieldProps(p)} numeric type="number" min={1} value={f} onChange={(e) => setF(e.target.value)} />}
+          </Field>
+          <Field label="Ceiling (₹)">
+            {(p) => <Input {...fieldProps(p)} numeric type="number" min={1} value={c} onChange={(e) => setC(e.target.value)} />}
+          </Field>
+        </div>
+        <div className="mt-3 flex justify-end">
+          <Button size="sm" variant="primary" loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/* One night, opened: now, the suggestion and how far off, rivals' lowest, the
+   reason in one line, the price filled in and Approve. */
+function NightPanel({ hotelId, roomType, date, price, night, bounds, rival, mayApprove, onApproved, onSetPrice }: {
+  hotelId: string; roomType: string; date: string; price: number | null;
+  night: SuggestedNight | undefined; bounds: Suggestions["roomTypes"][number] | undefined;
+  rival: number | null; mayApprove: boolean; onApproved: () => void; onSetPrice: (() => void) | undefined;
+}) {
+  const gap = gapOf(night);
+  const [typed, setTyped] = useState(night?.suggested == null ? "" : String(night.suggested));
+  const approve = useMutation({
+    mutationFn: () => approveRate(hotelId, night!.roomTypeId, date, Number(typed), night!.current!),
+    onSuccess: (r) => { toast.success(`${dateShort(date)}: ${money(r.from)} to ${money(r.to)}`, "Approved. The rate on Rates has changed."); onApproved(); },
+    onError: (e) => toast.error("Not approved", e instanceof Error ? e.message : String(e)),
+  });
+  const now = night?.current ?? price;
+  const why = night?.line ?? night?.why ?? null;
+  const rows: Array<[string, React.ReactNode, boolean]> = [
+    ["Now", now === null ? "-" : money(now), false],
+    ["Suggested", night?.suggested == null ? "-"
+      : `${money(night.suggested)}${gap === null ? "" : ` ${arrow(gap)} ${Math.round(Math.abs(gap) * 100)}%`}`,
+      gap !== null && Math.abs(gap) >= LOUD],
+    ["Rivals' lowest", rival === null ? "-" : money(rival), false],
+  ];
+  return (
+    <div>
+      <p className="max-sm:hidden text-md font-semibold text-ink-900 mb-1.5">{roomType}, {nightName(date)}</p>
+      <dl>
+        {rows.map(([k, v, loud]) => (
+          <div key={k} className="flex justify-between gap-3 py-1.5 border-t border-grey-100 text-sm leading-5">
+            <dt className="text-grey-500 whitespace-nowrap">{k}</dt>
+            <dd className={cn("tabular whitespace-nowrap", v === "-" ? "text-grey-500" : loud ? "text-brand-orange-700 font-semibold" : "font-medium text-grey-700")}>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {why && <p className="pt-2 border-t border-grey-100 text-sm leading-5 text-grey-600">{why}</p>}
+      {night?.offer && <p className="mt-1 text-xs leading-4 text-grey-500">{night.offer}</p>}
+      {mayApprove && night?.suggested != null && night.current !== null && (
+        <div className="mt-3 flex gap-2">
+          <Input numeric type="number" aria-label={`Rate for ${dateShort(date)}`} className="flex-1"
+            value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <Button variant="primary" loading={approve.isPending}
+            disabled={typed === "" || Number(typed) === night.current}
+            onClick={() => approve.mutate()}>Approve</Button>
+        </div>
+      )}
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <p className="text-xs leading-4 text-grey-500 tabular">
+          {bounds && !bounds.follows && bounds.floor !== null && bounds.ceiling !== null
+            ? `Floor ${money(bounds.floor)}, ceiling ${money(bounds.ceiling)}` : ""}
+        </p>
+        {onSetPrice && <Button size="sm" variant="ghost" className="-mr-3" onClick={onSetPrice}>Set prices</Button>}
+      </div>
+    </div>
+  );
+}
+
+/* The dark bar under selected nights: Approve these N (each night its own
+   suggestion) or Set one price (one typed price for them all). One call,
+   all or nothing; the server refuses the whole run in words. */
+function SelectionBar({ hotelId, sel, roomType, nights, onClose, onApproved }: {
+  hotelId: string; sel: Sel; roomType: string;
+  nights: Array<SuggestedNight | undefined>; onClose: () => void; onApproved: () => void;
+}) {
+  const [one, setOne] = useState<string | null>(null);
+  const priced = nights.filter((n): n is SuggestedNight => Boolean(n && n.current !== null));
+  const suggested = priced.filter((n) => n.suggested !== null && n.suggested !== n.current);
+  const range = (xs: number[]) => {
+    if (xs.length === 0) return "-";
+    const lo = Math.min(...xs), hi = Math.max(...xs);
+    return lo === hi ? money(lo) : `${money(lo)} to ${money(hi)}`;
+  };
+  const go = useMutation({
+    mutationFn: (list: { night: string; rate: number; seen: number }[]) => approveNights(hotelId, sel.typeId, list),
+    onSuccess: (r) => { toast.success(`${roomType}: ${r.approved.length} ${r.approved.length === 1 ? "night" : "nights"} approved`, "The rates on Rates have changed."); onApproved(); },
+    onError: (e) => toast.error("Not approved", e instanceof Error ? e.message : String(e)),
+  });
+  const n = nights.length;
+  const month = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" });
+  const span = sel.from === sel.to ? nightName(sel.from)
+    : month(sel.from) === month(sel.to) ? `${dayLabel(sel.from).day} to ${dayLabel(sel.to).day} ${month(sel.to)}`
+      : `${dayLabel(sel.from).day} ${month(sel.from)} to ${dayLabel(sel.to).day} ${month(sel.to)}`;
+  return (
+    <div className="sticky bottom-4 z-20 -mt-2 flex justify-center pointer-events-none">
+      <div role="region" aria-label="Selected nights"
+        className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg bg-ink-900 text-white pl-4 pr-2 py-2 shadow-overlay">
+        <span className="flex flex-col mr-2">
+          <b className="text-sm leading-5 font-semibold whitespace-nowrap">{roomType}, {span}</b>
+          <small className="text-xs leading-4 text-white/72 tabular whitespace-nowrap">
+            {n} {n === 1 ? "night" : "nights"} at {range(priced.map((x) => x.current!))} now, suggested {range(suggested.map((x) => x.suggested!))}
+          </small>
+        </span>
+        {one === null ? (
+          <>
+            <Button variant="primary" disabled={suggested.length === 0} loading={go.isPending}
+              onClick={() => go.mutate(suggested.map((x) => ({ night: x.date, rate: x.suggested!, seen: x.current! })))}>
+              {`Approve these ${suggested.length}`}
+            </Button>
+            <Button variant="ghost" className="text-white ring-1 ring-inset ring-white/30 hover:bg-white/10" onClick={() => setOne("")}>Set one price</Button>
+          </>
+        ) : (
+          <>
+            <Input numeric type="number" min={1} aria-label="One price for these nights" className="w-28 text-ink-900"
+              value={one} onChange={(e) => setOne(e.target.value)} />
+            <Button variant="primary" disabled={one === "" || priced.length === 0} loading={go.isPending}
+              onClick={() => go.mutate(priced.map((x) => ({ night: x.date, rate: Number(one), seen: x.current! })))}>
+              Approve
+            </Button>
+          </>
+        )}
+        <button type="button" aria-label="Clear the selection" onClick={onClose}
+          className="grid place-items-center size-9 pointer-coarse:size-11 rounded-md text-white/72 hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand-orange">
+          <X className="size-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ── A room type's break-up (D27-206; folded behind a chevron since lane RD) ─────
    What the room really sells for on each day: for two guests on room only
    and on each meal plan, and what a further guest adds. EVERY FIGURE IS
    THE SERVER'S - app.tariff_for's, through GET /pricing?breakup= - so an

@@ -11,6 +11,20 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · Rates: suggestions inside the calendar (lane RD)
+
+The owner's yes of 11 December. `pages/Rates.tsx` BaseGrid shows each night's
+suggestion under its price (orange at 5% or more off, a Suggestions switch),
+Rivals' lowest, floor and ceiling in the row header, a night's popover (phone:
+bottom sheet) with Approve, nights selected with Approve these N / Set one
+price, the add-on rows folded behind "Add-ons", occupancy under each date, the
+header in sentence case. Every read and write is the revenue and market-rates
+services' own, through their front doors. Tests: `rateSuggestions.test.tsx`
+(new, 5) and `freeTick.test.tsx` (the add-ons now opened first). The full entry
+is in `src/modules/revenue-management/CHANGELOG.md`.
+
+---
+
 ## 2026-12-03 · Rates and Cancellation terms in Settings (lane R30)
 
 **Shipped:** Rates (Rates and tax → Rates) and Cancellation terms (Property) are Settings pages (`rooms.settings.ts`, `replaces`); their old addresses send whoever has Settings there (`ToConsole`) and stay for the Hotel Manager, Revenue Manager, reception and the Accountant, who read prices without Settings. The screens are unchanged.

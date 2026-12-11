@@ -33,25 +33,28 @@ const pick = (nth, index) => ({ eval: `(() => {
 export const SHOTS = [
   /* ── Rates: the calendar ──────────────────────────────────────────── */
   {
-    id: "A15-01", title: "Rates: each room type's base and its break-up", as: "Owner",
+    /* Lane RD (11 Dec): suggestions inside the calendar. Taken on a copy's
+       database with a floor and ceiling on Superior and made-up nearby prices. */
+    id: "A15-01", title: "Rates: each night's price, its suggestion and rooms left", as: "Owner",
     path: "/h/5EL/rates", steps: [{ clickIf: "text:Got it" }, READY, DRAWN, { wait: 800 }],
     marks: [
-      { n: 1, at: "text:Prices", side: "bottom" },
-      { n: 2, at: "text:Set prices", side: "bottom" },
-      { n: 3, at: "label:Next two weeks", side: "bottom" },
-      { n: 4, at: "text:FRI 9", side: "bottom" },
-      { n: 5, at: "label:Superior on 2026-10-10", side: "right" },
-      { n: 6, at: "text:CP · 2 guests", side: "right" },
+      { n: 1, at: "text:Suggestions", side: "bottom" },
+      { n: 2, at: "label:Superior: floor and ceiling", side: "bottom" },
+      { n: 3, at: "label:Superior on 2026-12-12", side: "bottom" },
+      { n: 4, at: "label:Superior: add-ons", side: "right" },
+      { n: 5, at: "text:Rivals' lowest", side: "right" },
+      { n: 6, at: "label:Next two weeks", side: "bottom" },
     ],
   },
   {
     id: "A15-02", title: "Rates: how the day sold, and the key", as: "Owner",
-    path: "/h/5EL/rates", steps: [READY, DRAWN, { scroll: "text:Paying rooms sold" }, { wait: 400 }],
+    path: "/h/5EL/rates", steps: [READY, DRAWN, { click: "label:Superior: add-ons" }, { wait: 1500 }, DRAWN,
+      { scroll: "text:Paying rooms sold" }, { wait: 400 }],
     marks: [
-      { n: 1, at: "text:+ per extra adult", side: "right" },
+      { n: 1, at: "text:AI · 2 guests", side: "right" },
       { n: 2, at: "text:Paying rooms sold", side: "left" },
       { n: 3, at: "text:ADR", side: "left" },
-      { n: 4, at: "text:Revenue", side: "left" },
+      { n: 4, at: 'css:tbody[aria-label="How the day sold"] tr:last-child th', side: "left" },
       { n: 5, at: "text:4,000 a base", side: "bottom" },
       { n: 6, at: "text:4,000 a price set before (covers 2)", side: "bottom" },
     ],
@@ -59,15 +62,42 @@ export const SHOTS = [
   {
     id: "A15-03", title: "A tapped price: the base for that day, or through a later day", as: "Owner",
     path: "/h/5EL/rates",
-    steps: [READY, { wait: 2000 }, { click: "label:Deluxe on 2026-10-12" }, { waitFor: "text:Set base" },
+    steps: [READY, { wait: 2000 }, { click: "label:Deluxe on 2026-12-12" },
+      { click: "css:[data-radix-popper-content-wrapper] button" }, { waitFor: "text:Set base" },
       { type: ["css:[role=dialog] input[type=number]", "3500"] }],
     marks: [
       { n: 1, at: "text:Deluxe · base", side: "left" },
       { n: 2, at: "text:Base per night", side: "left" },
       { n: 3, at: "text:Free", side: "left" },
       { n: 4, at: "text:Through", side: "left" },
-      { n: 5, at: "text:12 Oct 2026 only.", side: "left" },
+      { n: 5, at: "text:12 Dec 2026 only.", side: "left" },
       { n: 6, at: "text:Set base", side: "bottom" },
+    ],
+  },
+  /* Lane RD (11 Dec): a night opened, and nights selected. Nothing is approved. */
+  {
+    id: "A15-21", title: "A night opened: now, the suggestion, rivals, Approve", as: "Owner",
+    path: "/h/5EL/rates", steps: [READY, DRAWN, { click: "label:Superior on 2026-12-12" }, { waitFor: "text:Approve" }, { wait: 600 }],
+    marks: [
+      { n: 1, at: "text:Suggested", nth: 0, side: "left" },
+      { n: 2, at: "text:Rivals' lowest", nth: 1, side: "left" },
+      { n: 3, at: "css:[data-radix-popper-content-wrapper] p.border-t", side: "left" },
+      { n: 4, at: "label:Rate for 12 Dec 2026", side: "left" },
+      { n: 5, at: "css:[data-radix-popper-content-wrapper] button[data-variant=primary]", side: "right" },
+    ],
+  },
+  {
+    id: "A15-22", title: "Nights selected: Approve these N, or Set one price", as: "Owner",
+    path: "/h/5EL/rates",
+    steps: [READY, DRAWN, { eval: `(() => {
+      document.querySelector('[aria-label="Superior on 2026-12-15"]').click();
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      document.querySelector('[aria-label="Superior on 2026-12-20"]').dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+    })()` }, { waitFor: "label:Selected nights" }, { wait: 600 }],
+    marks: [
+      { n: 1, at: "label:Superior on 2026-12-15", side: "top" },
+      { n: 2, at: "text:Approve these 6", side: "bottom" },
+      { n: 3, at: "text:Set one price", side: "bottom" },
     ],
   },
   {
@@ -154,7 +184,7 @@ export const SHOTS = [
       { n: 3, at: "text:A week ago", side: "top" },
       { n: 4, at: "text:What to consider", side: "right" },
       { n: 5, at: "text:Consider a lower rate", side: "right" },
-      { n: 6, at: "text:Nearby: -", side: "right" },
+      { n: 6, at: "text:Nearby: lowest", side: "right" },
     ],
   },
   {

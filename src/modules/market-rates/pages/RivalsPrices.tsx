@@ -10,6 +10,7 @@ import {
   setRivalsSwitch, type AreaHotel, type ChosenRival, type RivalInput, type RivalNight, type RivalsSetup,
 } from "../data";
 import { NIGHTS, RivalWeek } from "./RivalWeek";
+import { NearbyHotelsThatCount } from "@/modules/revenue-management";
 import { AreaStep, FindFiveDialog, HotelSearch, SetUpDialog, describeHotel } from "./TripAdvisor";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -251,6 +252,10 @@ function Sources({ hotel }: { hotel: string }) {
           )}
         </Card>
       )}
+      {/* Which nearby hotels the suggestions count (moved here from the
+          Revenue outlook, lane RD, 11 December): the revenue service's own
+          setting, read and saved through its front door. */}
+      <NearbyHotelsThatCount code={hotel} />
       {placing && <SetUpDialog hotel={hotel} onClose={() => setPlacing(false)} />}
     </>
   );

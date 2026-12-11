@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { CalendarClock, History, TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { addDays, dateShort, money, percent } from "@/lib/format";
@@ -12,7 +12,7 @@ import {
   getOutlook, getPace, getPickup, WINDOW_NIGHTS,
 } from "@/modules/revenue-management/data/outlook";
 import { getNearby, nearbySummary, type CheckedNight } from "@/modules/market-rates";
-import { SuggestedRates } from "@/modules/revenue-management/pages/SuggestedRates";
+import { ApprovedRates } from "@/modules/revenue-management/pages/SuggestedRates";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
 import {
   aheadBy, softestFirst, suggest, temperOf, type DateAhead,
@@ -29,7 +29,8 @@ import {
    suggested rate: that night's rate for that room type changes, and
    nothing else does. Never by itself, never to the channel manager -
    `neverWritesARate.test.ts` reads both of this service's folders and
-   refuses every other write (`SuggestedRates.tsx`).
+   refuses every other write. Since lane RD (11 December) the suggestions
+   and Approve are on the Rates calendar; this page links there.
 
    EVERY FIGURE IS THE REPORTS SERVICE'S. Available, sold and occupancy
    come through `@/modules/reports` - the same derivation the Manager
@@ -210,7 +211,20 @@ export default function OutlookPage() {
           </CardBody>
         </Card>
 
-        <SuggestedRates code={code} soft={soft.map((d) => d.date)} />
+        {/* The suggested rates are on the Rates calendar (lane RD, the owner's
+            yes of 11 December); what was approved stays here. */}
+        <Card className="col-span-12">
+          <CardBody className="sm:px-[18px] sm:py-4 flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-md font-semibold tracking-normal text-ink-900">Suggested rates</h2>
+              <Link to={`/h/${code}/rates`}
+                className="text-sm font-medium text-ink-900 underline decoration-grey-300 underline-offset-4 hover:decoration-ink-900">
+                Suggested rates are on Rates
+              </Link>
+            </div>
+            <ApprovedRates code={code} />
+          </CardBody>
+        </Card>
 
         {/* Which dates are soft: a level tile each, orange because each is
             a night to act on. With none soft, the ninety nights stay the
