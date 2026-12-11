@@ -973,7 +973,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>The marks</td><td>The status, and the guest's marks such as VIP.</td></tr>
       <tr><td>The one main button</td><td><span class="ui">Check in</span> for a guest still to arrive (not on the Upcoming list); <span class="ui">Settle and check out</span> for a guest in the house (it opens the Bill tab).</td></tr>
       <tr><td><span class="ui">More options</span></td><td>The rarer acts: <span class="ui">Change dates or guests</span>, <span class="ui">View voucher</span>, <span class="ui">The voucher we sent</span> (the very PDF that went to the guest, kept), <span class="ui">Move to another room</span>, <span class="ui">Exchange with another guest</span>, <span class="ui">What this booking includes</span>, <span class="ui">Change rate</span> (owner, Admin and GM), and at the end, in red, <span class="ui">Cancel this booking</span> and <span class="ui">Void this booking</span>. An option you cannot use says why, for example <span class="msg">“This stay is over.”</span> Chapter A2 covers each one.</td></tr>
-      <tr><td><span class="ui">Stay</span> tab</td><td><b>Stay</b>: Arrival, Departure, Nights, Room (or <span class="msg">“Deluxe · no room yet”</span>), Guests; a day use also has <b>Hours</b>, for example <span class="msg">“Booked 11:00–17:00 · stayed 5 h 40 min”</span>, or <span class="msg">“· in since 11:05”</span> while the guest is in, and <span class="msg">“Booked -”</span> for one booked without hours. <b>Rate</b>: Rate plan, Per night, Rack rate. <b>Booked through</b>: Source, Business source, Segment, Sold by. For whoever records IDs, <b>Adults in the room</b>: everybody on the stay, and how many are recorded (A3.3).</td></tr>
+      <tr><td><span class="ui">Stay</span> tab</td><td><b>Stay</b>: Arrival, Departure, Nights, Room (or <span class="msg">“Deluxe · no room yet”</span>), Guests; a day use also has <b>Hours</b>, for example <span class="msg">“Booked 11:00–17:00 · stayed 5 h 40 min”</span>, or <span class="msg">“· in since 11:05”</span> while the guest is in, and <span class="msg">“Booked -”</span> for one booked without hours. <b>Rate</b>: Rate plan, Per night (or <b>Each night</b>, every night with its price and the nights already charged, when the nights cost different amounts), Rack rate. <b>Booked through</b>: Source, Business source, Segment, Sold by. For whoever records IDs, <b>Adults in the room</b>: everybody on the stay, and how many are recorded (A3.3).</td></tr>
       <tr><td><span class="ui">Bill</span> tab</td><td>The guest's bill (chapter A4).</td></tr>
       <tr><td>The foot</td><td>Always in view: <span class="ui">Charged</span>, <span class="ui">Paid</span> and the <span class="ui">Balance</span>. The last one reads <span class="ui">Due</span> while tonight's room charge is still to be added, with that charge and its GST counted in; <span class="ui">In advance</span> when the guest has paid ahead; <span class="ui">Overpaid</span> after they leave with credit.</td></tr>
     </tbody>
@@ -1518,7 +1518,7 @@ figure.shot.phone img { max-width: 72mm; }
     <h4>Watch out</h4>
     <ul>
       <li><b>No price, no total.</b> If Rates has no price for this party, the line says <span class="msg">“No price for …”</span> and the total stays a dash: <span class="msg">“Set it on Rates, or type a rate on the line.”</span> The system never guesses a price.</li>
-      <li><b>The first night's price is kept for every night.</b> If the calendar's price changes later in the stay, the line says so: <span class="msg">“The first night's price is kept for every night; the calendar differs later.”</span></li>
+      <li><b>Each night keeps its own price.</b> With no rate typed, every night takes the Rates calendar's price for that night, and the booking keeps it: a Saturday that costs more is charged more. When the nights differ, the line lists them: <span class="msg">“Each night at its own price: 11 Dec 2026 ₹3,699.00 · 12 Dec 2026 ₹4,499.00 · 13 Dec 2026 ₹3,699.00”</span>, and the total adds them up. A night with no price on Rates stops the booking and names the night: <span class="msg">“Deluxe has no price for the room on 13 December 2026. Set it on Rates, or enter a rate for this booking.”</span> A rate typed on the line is kept for every night.</li>
       <li>The booking source cannot be filled in later. Ask how the guest found you before you save.</li>
       <li><b>A GSTIN is checked.</b> It is 15 characters, and its last character is a check on the other fourteen. A mistyped one is refused: <span class="msg">“That GSTIN is not right - a character is mistyped. Check it against the company's GST certificate.”</span> Copy it from the certificate, not from memory.</li>
       <li>The company typed here is not added to the Companies list, and it does not bill the company: that is <span class="ui">Bill to company</span> on the Payment row (A2.3). When a booking has both, the invoice goes to the company billed.</li>
@@ -1946,7 +1946,7 @@ figure.shot.phone img { max-width: 72mm; }
   <ol class="steps">
     <li>More options, <span class="ui">Change dates or guests</span>. The window is called <span class="msg">“Amend A2 Test Sharma”</span> and says the stay as it is.</li>
     <li>Change <span class="ui">Arrival</span>, <span class="ui">Departure</span>, <span class="ui">Adults</span> or <span class="ui">Children</span>. Once the guest has arrived, only the owner, an Admin or the GM can change the arrival: <span class="msg">“They have arrived: no later than today, and never a closed day.”</span> Reception reads <span class="msg">“They have already arrived. The GM may change it.”</span> and has <span class="ui">Ask the GM to change the arrival date</span> under the fields.</li>
-    <li>Read the line under them: <span class="msg">“2 → 3 nights · ₹11,097 of room charges at ₹3,699 a night”</span>.</li>
+    <li>Read the line under them: <span class="msg">“2 → 3 nights”</span>.</li>
     <li>Tap <span class="ui">Save</span>. The message says <span class="msg">“Stay amended”</span> and the change: <span class="msg">“A2 Test Sharma: 2 nights becomes 3.”</span></li>
   </ol>
 
@@ -1956,7 +1956,7 @@ figure.shot.phone img { max-width: 72mm; }
     <ol class="callouts">
       <li>Arrival</li>
       <li>Departure</li>
-      <li>The change, said in words: the nights, and the room charges at the rate agreed</li>
+      <li>The change, said in words: the nights before and after</li>
       <li>Save</li>
     </ol>
   </figure>
@@ -1969,7 +1969,9 @@ figure.shot.phone img { max-width: 72mm; }
 
   <ul>
     <li>The room held for the booking moves with it. If the room is taken for a night being added, nothing changes at all, and the message says which.</li>
-    <li>Added nights are charged at the rate already agreed. Changing the rate is separate (Change rate, or the bill).</li>
+    <li><b>Each night keeps its own price.</b> A night added takes the Rates calendar's price for that night; a booking made at one rate (a typed rate, or one made before night-by-night prices) keeps that one rate for it. A night with no price on Rates stops the change and names the night.</li>
+    <li><b>A guest added during the stay</b> (an adult or a child) adds the extra-adult or extra-child price to the nights still to come, each at that night's add-on on Rates. Reception may do it; no GM is needed. Taking the guest off takes it off the nights still to come. A night already charged never changes. The stay panel's <span class="ui">Each night</span> shows every night's price.</li>
+    <li>Changing the rate is separate: Change rate sets one rate for every night of the stay.</li>
     <li>A night already charged cannot be dropped here: correct it on the bill first (A4). A stay is at most 90 nights.</li>
   </ul>
 
