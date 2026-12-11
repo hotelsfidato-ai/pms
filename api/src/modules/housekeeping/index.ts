@@ -4,6 +4,7 @@ import { housekeeping } from "./housekeeping.ts";
 import { repairs } from "./repairs.ts";
 import { minibar } from "./minibar.ts";
 import { checklists } from "./checklists.ts";
+import { amenities } from "./amenities.ts";
 
 /* The front door of the housekeeping service on the server — the only file
    the core or another service may import (src/test/boundaries.test.ts).
@@ -16,4 +17,6 @@ export const mounts: readonly Mount[] = [
   ["/api/hotels", repairs],
   ["/api/hotels", minibar],
   ["/api/hotels", checklists],
+  /* Room amenities given on a stay (release 44, migration 326). */
+  ["/api/hotels", amenities],
 ];

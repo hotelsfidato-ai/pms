@@ -44,6 +44,8 @@ export function entryDetail(e: BookEntry): string {
     case "return": return e.supplier ?? "-";
     case "transfer": return `${e.store ?? "-"} to ${e.toStore ?? "-"}`;
     case "ask": return `${e.toStore ?? e.department ?? "-"} asks ${e.store ?? "-"}`;
+    case "prep": return `${e.store ?? "-"} into ${e.toStore ?? "-"}`;
+    case "amenity": return `${e.store ?? "-"} to room ${e.room ?? "-"}`;
     default: return [e.store, e.outlet ?? e.department].filter(Boolean).join(" to ");
   }
 }
@@ -95,8 +97,11 @@ export default function StoreBookPage() {
               <MenuItem onSelect={() => navigate(`/h/${code}/stores/note/issue`)}>Issue note</MenuItem>
               <MenuItem onSelect={() => navigate(`/h/${code}/stores/note/transfer`)}>Move note</MenuItem>
               <MenuItem onSelect={() => navigate(`/h/${code}/stores/note/waste`)}>Waste note</MenuItem>
+              <MenuItem onSelect={() => navigate(`/h/${code}/stores/note/prep`)}>Preparation</MenuItem>
             </Menu>
           )}
+        </>}
+        exports={<>
           <ExportButtons screen="store" rows={q.data ? entries : undefined} columns={exportColumns} facts={facts} />
           <Button variant="secondary" size="sm" onClick={csv} disabled={!mayExport || entries.length === 0}>
             <Download className="size-4" />CSV

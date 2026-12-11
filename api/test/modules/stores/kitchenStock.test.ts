@@ -215,7 +215,7 @@ describe("the kitchen's stock and recipes (D27-373, D27-374)", () => {
     expect(names, "a dish with no recipe is listed").toContain(`${TAG} Dal`);
     expect(names).not.toContain(`${TAG} Paneer Tikka`);
     const owner = (name: string) => got.owners.find((o) => o.name === name)!;
-    expect(owner(`${TAG} Paneer Tikka (Full)`).lines).toEqual([{ stockItemId: item["Paneer"], name: `${TAG} Paneer`, unit: "kg", quantity: 0.1 }]);
+    expect(owner(`${TAG} Paneer Tikka (Full)`).lines).toEqual([{ stockItemId: item["Paneer"], name: `${TAG} Paneer`, unit: "kg", quantity: 0.1, parcelOnly: false }]);
     expect(owner(`${TAG} Paneer Tikka (Half)`).lines, "none: nothing extra").toEqual([]);
     expect(owner(`${TAG} Onions`).kind).toBe("side");
     expect(owner(`987. ${TAG} Kebab`).kind).toBe("addon");

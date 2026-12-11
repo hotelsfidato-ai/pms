@@ -25,7 +25,8 @@ export interface KitchenSheet {
   wasted: { item: string; unit: string; quantity: number; note: string | null; reference: string | null }[];
 }
 
-export interface RecipeLine { stockItemId: string; name: string; unit: string; quantity: number }
+/** parcelOnly (327): taken only when the bill is a parcel or a delivery - a box, a lid. */
+export interface RecipeLine { stockItemId: string; name: string; unit: string; quantity: number; parcelOnly: boolean }
 
 export interface RecipeOwner {
   kind: "dish" | "size" | "side" | "addon";
@@ -68,5 +69,5 @@ export const getRecipes = (hotelId: string) => api<Recipes>(`/api/hotels/${hotel
 
 export const saveRecipe = (
   hotelId: string, owner: Pick<RecipeOwner, "itemId" | "variationId" | "addonId" | "numberedAddonId">,
-  lines: { stockItemId: string; quantity: number }[],
+  lines: { stockItemId: string; quantity: number; parcelOnly: boolean }[],
 ) => send(`/api/hotels/${hotelId}/kitchen-stock/recipes`, "PUT", { ...owner, lines });

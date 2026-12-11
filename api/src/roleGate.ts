@@ -821,6 +821,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`PATCH ${H}/minibar/items/:id`]: MINIBAR_LIST,
   [`POST ${H}/minibar/records`]: own("housekeeping/minibar.ts: MINIBAR_RECORDERS"),
   [`POST ${H}/minibar/records/:id/decide`]: MINIBAR_DECIDE,
+  [`POST ${H}/room-amenities`]: own("housekeeping/amenities.ts: AMENITY_GIVERS"),
   /* guest services: in-stay requests - the desk and the team that receives each (D27-181) */
   [`POST ${H}/requests`]: own("guest-services/requests.ts: teamsFor"),
   [`PATCH ${H}/requests/:id`]: own("guest-services/requests.ts: teamsFor"),
@@ -1232,6 +1233,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/checklists`]: see("inventory", "the housekeeping checklists"),
   [`GET ${H}/housekeeping/checklist-runs`]: see("inventory", "a room's checklists"),
   [`GET ${H}/minibar`]: see(["reservation", "invoice"], "the minibar"),
+  [`GET ${H}/room-amenities`]: own("housekeeping/amenities.ts: AMENITY_GIVERS"),
   [`GET ${H}/requests`]: own("guest-services/requests.ts: teamsFor"),
   [`GET ${H}/wake-up-calls`]: own("guest-services/wakeAndLost.ts: DESK"),
   [`GET ${H}/lost-property`]: own("guest-services/wakeAndLost.ts: LOST_LOGGERS"),

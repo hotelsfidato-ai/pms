@@ -8,6 +8,31 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-11 · Room amenities given on a stay (release 44, lane STORE2, migration 326)
+
+**Asked for:** the master's decision 1 (the owner, 11 December: "build all based on your recommendations"): room
+amenities given per room on a stay, from a housekeeping store, with a report by room, item and date; never charged
+unless a priced minibar item (the Minibar unchanged).
+**Shipped:** `api/src/modules/housekeeping/amenities.ts`: `POST /room-amenities` { room, storeId, lines, note } makes
+one store document of kind `amenity` (AM-2627-0001) through the Store's door (`newDocument`, `asDocument`,
+`issueFromStore`): each line an issue, department "Room amenities", on the stay checked in to the room. `GET
+/room-amenities?from=&to=` gives the stores (a housekeeping one first), what each holds, the rooms and the report
+(each line with the booking's reference and its cost at the running average of the moment). Both `own` in
+roleGate.ts, `AMENITY_GIVERS`: the owner, an administrator, the GM, the hotel manager, housekeeping, the Inventory
+Manager. A refusal after a write is thrown, so nothing is half given. Screen **Room amenities**
+(`/h/:code/room-amenities`, `pages/RoomAmenities.tsx`): Give to a room, From-To, the lines and a total per item.
+Menu entry in no working menu (as the Minibar): Find a screen; `navigation.test.ts` lists it in the Housekeeping
+module. Manual A6.12, "Room amenities", picture A6-36a.
+**Decided under D27-396:** a room with no stay checked in is refused ("Amenities are given on a stay"); two stays in
+one room: the first to arrive takes the document. The address is `/room-amenities`, because `/amenities` is the
+hotel's amenities list. The report shows the booking, not the guest's name.
+**Proved:** `api/test/modules/stores/store2.test.ts` "room amenities given on a stay": reception refused 403, an empty
+room refused, a line beyond the store refused with nothing written, no folio posting, the report, undone from the
+Store. Seen on screen as Housekeeping at 1280 and 375 wide.
+**Left open:** the stay's own screen (front-desk) does not list its amenities yet.
+
+---
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** Work orders, Minibar, Checklists: the main action, then PDF and Excel. Work orders' Open | Closed counts through `Segmented`'s `count`. Housekeeping board: the Online pill, then PDF and Excel. The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

@@ -734,3 +734,59 @@ begin
   perform test.ok('store askers', 'a test hotel copies the setting',
     exists (select 1 from app.test_hotel_classes() c where c.table_name = 'store_askers' and c.class = 'setup'));
 end $$;
+
+
+-- =============================================================================
+-- ROOM AMENITIES AND PREPARATIONS (326) AND PARCEL-ONLY RECIPE LINES (327)
+-- =============================================================================
+-- An amenity issue names its room (and its stay); a preparation its made item,
+-- its yield and the store it goes into; both are numbered beside 319's six. A
+-- recipe line is taken always unless marked parcel only, and 251's trigger
+-- reads the mark. The server's side is api/test/modules/stores/store2.test.ts.
+-- =============================================================================
+do $$
+declare h uuid; store uuid; sauce uuid; who uuid; rt uuid; room uuid;
+begin
+  h := app.provision_property_unchecked('R4P', 'Store Two Test', 'Nowhere');
+  select id into store from locations where hotel_id = h and name = 'Main store';
+  insert into stock_items (hotel_id, name, unit) values (h, 'Sauce', 'kg') returning id into sauce;
+  select id into who from staff where is_group_admin limit 1;
+  select id into rt from room_types where hotel_id = h order by code limit 1;
+  insert into rooms (hotel_id, room_type_id, number) values (h, rt, '9101') returning id into room;
+
+  perform test.ok('amenities and preparations', 'numbered AM and PR, by financial year',
+    app.next_stock_document_no(h, 'amenity', '2026-12-11') = 'AM-2627-0001'
+    and app.next_stock_document_no(h, 'prep', '2026-12-11') = 'PR-2627-0001');
+  perform test.raises('amenities and preparations', 'an amenity issue names its room',
+    format($q$insert into stock_documents (hotel_id, kind, number, business_date, store_id, created_by)
+              values (%L, 'amenity', 'AM-X-1', '2026-12-11', %L, %L)$q$, h, store, who), '23514');
+  perform test.raises('amenities and preparations', 'only an amenity issue names a room',
+    format($q$insert into stock_documents (hotel_id, kind, number, business_date, store_id, room_id, created_by)
+              values (%L, 'issue', 'IS-X-1', '2026-12-11', %L, %L, %L)$q$, h, store, room, who), '23514');
+  insert into stock_documents (hotel_id, kind, number, business_date, store_id, room_id, created_by)
+  values (h, 'amenity', 'AM-X-2', '2026-12-11', store, room, who);
+  perform test.ok('amenities and preparations', 'an amenity issue with its room is kept',
+    exists (select 1 from stock_documents where hotel_id = h and number = 'AM-X-2'));
+  perform test.raises('amenities and preparations', 'a preparation names what it made and how many',
+    format($q$insert into stock_documents (hotel_id, kind, number, business_date, store_id, to_store_id, made_item_id, created_by)
+              values (%L, 'prep', 'PR-X-1', '2026-12-11', %L, %L, %L, %L)$q$, h, store, store, sauce, who), '23514');
+  perform test.raises('amenities and preparations', 'a preparation makes more than nothing',
+    format($q$insert into stock_documents (hotel_id, kind, number, business_date, store_id, to_store_id, made_item_id, made_quantity, created_by)
+              values (%L, 'prep', 'PR-X-2', '2026-12-11', %L, %L, %L, 0, %L)$q$, h, store, store, sauce, who), '23514');
+  perform test.raises('amenities and preparations', 'a preparation says which store it goes into',
+    format($q$insert into stock_documents (hotel_id, kind, number, business_date, store_id, made_item_id, made_quantity, created_by)
+              values (%L, 'prep', 'PR-X-3', '2026-12-11', %L, %L, 3, %L)$q$, h, store, sauce, who), '23514');
+  insert into stock_documents (hotel_id, kind, number, business_date, store_id, to_store_id, made_item_id, made_quantity, created_by)
+  values (h, 'prep', 'PR-X-4', '2026-12-11', store, store, sauce, 3, who);
+  perform test.ok('amenities and preparations', 'a preparation into the store it came from is kept',
+    exists (select 1 from stock_documents where hotel_id = h and number = 'PR-X-4'));
+  perform test.ok('amenities and preparations', 'the owner''s reset lets the stay go before the documents',
+    (select confdeltype from pg_constraint where conname = 'stock_documents_stay_fk') = 'n');
+
+  perform test.ok('parcel-only recipe lines', 'a line is taken always unless marked',
+    (select column_default from information_schema.columns
+      where table_name = 'recipe_lines' and column_name = 'parcel_only') = 'false');
+  perform test.ok('parcel-only recipe lines', 'the KOT''s trigger reads the mark, for a parcel or a delivery',
+    position($q$not r.parcel_only or exists (select 1 from pos_orders po where po.id = new.order_id and po.order_type in ('takeaway', 'delivery'))$q$
+             in pg_get_functiondef('app.pos_line_takes_from_kitchen()'::regprocedure)) > 0);
+end $$;

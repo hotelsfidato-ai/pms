@@ -10,11 +10,11 @@ import { api, ApiError } from "@/lib/api";
    ══════════════════════════════════════════════════════════════════ */
 
 export type Result<T = unknown> = ({ ok: true } & T) | { ok: false; reason: string };
-export type DocKind = "bill" | "issue" | "transfer" | "waste" | "return" | "ask";
+export type DocKind = "bill" | "issue" | "transfer" | "waste" | "return" | "ask" | "amenity" | "prep";
 
 export const DOC_TITLE: Record<DocKind, string> = {
   bill: "Supplier bill", issue: "Issue note", transfer: "Move note", waste: "Waste note",
-  return: "Return to supplier", ask: "Ask",
+  return: "Return to supplier", ask: "Ask", amenity: "Room amenities", prep: "Preparation",
 };
 
 async function send<T>(path: string, method: string, body?: unknown): Promise<Result<T>> {
@@ -35,8 +35,10 @@ async function send<T>(path: string, method: string, body?: unknown): Promise<Re
 export interface LineIn { itemId: string; quantity: number }
 
 export const saveNote = (hotel: string, input: {
-  kind: "issue" | "transfer" | "waste"; storeId: string; toStoreId?: string; outletId?: string | null;
+  kind: "issue" | "transfer" | "waste" | "prep"; storeId: string; toStoreId?: string; outletId?: string | null;
   department?: string | null; note?: string | null; askId?: string | null; lines: LineIn[];
+  /** A preparation (326): what it made, and how many. */
+  madeItemId?: string; madeQuantity?: number;
 }) => send<{ id: string; number: string }>(`/api/hotels/${hotel}/stores/notes`, "POST", input);
 
 export const undoDocument = (hotel: string, kind: DocKind, id: string, reason: string) =>
@@ -65,6 +67,10 @@ export interface StoreDocument {
   gstClaimable: boolean | null; creditNoteNo: string | null; creditNoteDate: string | null; note: string | null;
   cancelled: { at: string; by: string | null; reason: string } | null;
   hasPhoto: boolean; hotelName: string; hotelGstin: string | null;
+  /** Room amenities (326): the room and the stay's booking reference. */
+  room: string | null; stayReference: string | null;
+  /** A preparation (326): what it made, how many, and its cost per unit (null: an input had no cost). */
+  madeItem: string | null; madeUnit: string | null; madeQuantity: number | null; madeUnitCost: number | null;
   lines: DocLine[];
   /** A note's lines: a move's two halves as one. */
   moves: { item: string; unit: string; quantity: number; from: string; to: string | null }[];
@@ -125,16 +131,18 @@ export const saveReturn = (hotel: string, billId: string, input: {
 
 export type Cell = { qty: number; value: number | null };
 export const REGISTER_COLUMNS = [
-  ["received", "Received"], ["movedIn", "Moved in"], ["correctedUp", "Counted more"],
-  ["issued", "Issued"], ["movedOut", "Moved out"], ["wasted", "Wasted"], ["returned", "Returned"],
+  ["received", "Received"], ["movedIn", "Moved in"], ["made", "Made"], ["correctedUp", "Counted more"],
+  ["issued", "Issued"], ["usedToMake", "Used to make"], ["movedOut", "Moved out"], ["wasted", "Wasted"], ["returned", "Returned"],
   ["correctedDown", "Counted less"],
 ] as const;
 export type RegisterColumn = (typeof REGISTER_COLUMNS)[number][0];
 export type RegisterRow = { id: string; name: string; unit: string; category: string | null; opening: Cell; closing: Cell }
   & Record<RegisterColumn, Cell>;
 
-const period = (from: string, to: string, store?: string | null) =>
-  `from=${from}&to=${to}${store ? `&store=${store}` : ""}`;
+/** What a register is valued at (release 44): the running average, or the last purchase cost. */
+export type Basis = "average" | "last";
+const period = (from: string, to: string, store?: string | null, basis: Basis = "average") =>
+  `from=${from}&to=${to}${store ? `&store=${store}` : ""}${basis === "last" ? "&value=last" : ""}`;
 
 /** The register's reads throw their reason, so the screen shows it. */
 async function read<T>(path: string): Promise<T> {
@@ -142,21 +150,21 @@ async function read<T>(path: string): Promise<T> {
   if (!out.ok) throw new Error(out.reason);
   return out;
 }
-export const getRegister = (hotel: string, from: string, to: string, store: string | null) =>
-  read<{ items: RegisterRow[] }>(`/api/hotels/${hotel}/stores/register?${period(from, to, store)}`);
+export const getRegister = (hotel: string, from: string, to: string, store: string | null, basis: Basis = "average") =>
+  read<{ items: RegisterRow[] }>(`/api/hotels/${hotel}/stores/register?${period(from, to, store, basis)}`);
 
 export interface LedgerRow {
   id: string; day: string; kind: string; store: string | null; doc: string | null; who: string | null; at: string | null;
   quantity: number | null; value: number | null; balance: number; balanceValue: number | null;
 }
-export const getLedger = (hotel: string, item: string, from: string, to: string, store: string | null) =>
+export const getLedger = (hotel: string, item: string, from: string, to: string, store: string | null, basis: Basis = "average") =>
   read<{ item: { id: string; name: string; unit: string }; rows: LedgerRow[] }>(
-    `/api/hotels/${hotel}/stores/items/${item}/ledger?${period(from, to, store)}`);
+    `/api/hotels/${hotel}/stores/items/${item}/ledger?${period(from, to, store, basis)}`);
 
 export interface BookEntry {
   type: "document" | "movement"; id: string; kind: string; number: string | null; day: string; at: string;
   who: string | null; store: string | null; toStore?: string | null; supplier?: string | null; billNo?: string | null;
-  department?: string | null; outlet?: string | null; lines?: number; item?: string; unit?: string; quantity?: number;
+  department?: string | null; outlet?: string | null; room?: string | null; lines?: number; item?: string; unit?: string; quantity?: number;
   value: number | null; total?: number | null; cancelled?: boolean;
 }
 export const getDayBook = (hotel: string, from: string, to: string) =>

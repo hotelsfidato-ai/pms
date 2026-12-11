@@ -533,3 +533,26 @@ export const tickChecklist = (
 export const listChecklistRuns = (hotelId: string, room?: string) =>
   api<{ runs: ChecklistRun[] }>(
     `/api/hotels/${hotelId}/housekeeping/checklist-runs${room ? `?room=${encodeURIComponent(room)}` : ""}`);
+
+/* ── Room amenities given on a stay (release 44, migration 326) ──────
+   Issued free from a store to a room, on the stay checked in there; never
+   charged (a priced minibar item is the Minibar's). The report: each line
+   given in a From-To, by day, room and item, at what it cost then (null:
+   the item has no cost, a dash). */
+export interface AmenityLine {
+  documentId: string; number: string; day: string; room: string; reference: string | null;
+  item: string; unit: string; quantity: number; value: number | null; who: string | null;
+}
+export interface RoomAmenities {
+  from: string; to: string;
+  stores: { id: string; name: string }[];
+  held: { itemId: string; name: string; unit: string; storeId: string; held: number }[];
+  rooms: { number: string; occupied: boolean }[];
+  given: AmenityLine[];
+}
+/** Throws on failure (a refusal's reason is the error's message). */
+export const getRoomAmenities = (hotelId: string, from?: string, to?: string) =>
+  api<RoomAmenities>(`/api/hotels/${hotelId}/room-amenities${from && to ? `?from=${from}&to=${to}` : ""}`);
+export const giveRoomAmenities = (hotelId: string, input: {
+  room: string; storeId: string; note: string | null; lines: { itemId: string; quantity: number }[];
+}) => careCall<{ id: string; number: string }>(`/api/hotels/${hotelId}/room-amenities`, "POST", input);

@@ -49,10 +49,8 @@ export default function StoreAsksPage() {
       <PageHeader title="Asks"
         breadcrumbs={[{ label: "Store", to: `/h/${code}/stores` }, { label: "Asks" }]}
         description="What the kitchen and housekeeping have asked the store for, and what is still to issue."
-        actions={<>
-          <Button variant="secondary" size="sm" onClick={() => setAll(!all)}>{all ? "Pending only" : "Show issued and closed"}</Button>
-          {q.data?.mayAsk && <Button variant="primary" onClick={() => setAsking(true)}><Plus className="size-4" />Ask the store</Button>}
-        </>}
+        actions={<Button variant="secondary" size="sm" onClick={() => setAll(!all)}>{all ? "Pending only" : "Show issued and closed"}</Button>}
+        primary={q.data?.mayAsk && <Button variant="primary" onClick={() => setAsking(true)}><Plus className="size-4" />Ask the store</Button>}
       />
       <div className="space-y-5">
         {q.data === undefined ? (
