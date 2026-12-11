@@ -182,13 +182,16 @@ begin
     execute format($p$create policy hotel_isolation on %I for all
       using ( hotel_id in (select app.auth_hotel_ids()) )
       with check ( hotel_id in (select app.auth_hotel_ids()) )$p$, t);
-    execute format('revoke delete on %I from pms_app', t);
+    -- The schema's default grants hand the application everything: take it all back,
+    -- then give only what the lines below name.
+    execute format('revoke all on %I from pms_app', t);
   end loop;
 end $$;
 
 grant select, insert, update on outside_laundries, outside_laundry_rates, laundry_sent_notes to pms_app;
 grant select, insert on laundry_sent_lines, laundry_bills, laundry_bill_lines, laundry_back_lines to pms_app;
-grant select, insert, update on laundry_back_notes to pms_app;
+grant select, insert on laundry_back_notes to pms_app;
+grant update (bill_id) on laundry_back_notes to pms_app;
 
 do $$
 declare t text;
