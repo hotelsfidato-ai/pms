@@ -197,7 +197,7 @@ describe("D27-119: a dish the kitchen has comes off only for a manager, with a r
 
     const docket = (await (await call(owner, "GET", `/till/orders/${o.id}/kot/${kotNo}`)).json()) as {
       struck: { name: string; reason: string }[] };
-    expect(docket.struck).toEqual([{ name: "Paneer Tikka", qty: 1, reason: "RCFIX dropped at the pass" }]);
+    expect(docket.struck).toEqual([{ id: expect.any(String), name: "Paneer Tikka", qty: 1, reason: "RCFIX dropped at the pass" }]);
 
     const day = (await (await call(owner, "GET", `/till/day-end?outlet=${OUTLET}`)).json()) as {
       struck: { reason: string; value: number }[] };
