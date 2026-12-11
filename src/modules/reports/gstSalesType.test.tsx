@@ -23,6 +23,8 @@ beforeEach(() => {
   vi.spyOn(apiModule, "api").mockImplementation(async () => ({
     from: "2026-08-01", to: "2026-08-25",
     rows: [row("INV/1", "27AAPFU0939F1ZV", "B2B"), row("INV/2", null, "B2C"), row("CN/1", "27AAPFU0939F1ZV", "B2B", "INV/1")],
+    /* REP-21: the restaurant's bills paid at the outlet. */
+    restaurant: [{ ...row("R-17", null, "B2C"), recipient: null, sac: "996331", taxable: 200, cgst: 5, sgst: 5, total: 210 }],
   }) as never);
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -36,6 +38,18 @@ describe("the GST sales register", () => {
     );
     await screen.findByText("INV/2");
     expect(screen.getByRole("columnheader", { name: "Type" })).toBeTruthy();
-    expect([...document.querySelectorAll("[data-gst-type]")].map((c) => c.textContent)).toEqual(["B2B", "B2C", "B2B"]);
+    expect([...document.querySelectorAll("[data-gst-type]")].map((c) => c.textContent)).toEqual(["B2B", "B2C", "B2B", "B2C"]);
+  });
+
+  it("lists the restaurant's bills under their own heading, with their own total inside the grand total (REP-21)", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter><GstSalesPage /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByText("R-17");
+    expect(screen.getByText("Restaurant bills paid at the outlet")).toBeTruthy();
+    expect(document.querySelector("[data-restaurant-total]")!.textContent).toContain("Restaurant bills · 1");
+    expect(screen.getByText(/Total · 4 documents/)).toBeTruthy();
   });
 });
