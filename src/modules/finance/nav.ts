@@ -1,4 +1,4 @@
-import { Receipt, FileText, Wallet, Building2, PiggyBank, ReceiptIndianRupee } from "lucide-react";
+import { Receipt, FileText, Wallet, Building2, PiggyBank, ReceiptIndianRupee, CreditCard } from "lucide-react";
 import type { ServiceNavEntry } from "@/components/app/navigation";
 import { can } from "@/lib/permissions";
 
@@ -32,6 +32,12 @@ export const nav: ServiceNavEntry[] = [
     label: "Cash deposits", to: "/h/:code/cash-deposits", icon: PiggyBank, resource: "payment",
     canSee: (role) => ["owner", "admin", "gm", "finance", "read_only"].includes(role),
     keywords: ["bank deposit", "deposit slip", "cash to bank"] },
+  /* Release 44 FIN2 (330): each day's card money per machine against the
+     bank's credit - the same people as Cash deposits (finance/cardMachines.ts). */
+  { section: "finance", order: 46,
+    label: "Card reconciliation", to: "/h/:code/card-reconciliation", icon: CreditCard, resource: "payment",
+    canSee: (role) => ["owner", "admin", "gm", "finance", "read_only"].includes(role),
+    keywords: ["card machine", "card settlement", "bank credit", "MDR", "commission", "EDC"] },
   { section: "cashiering", order: 50,
     label: "Company accounts", to: "/h/:code/city-ledger", icon: Building2, resource: "invoice",
     /* Money owed (D27-145): the server asks `invoice` view of it, so the

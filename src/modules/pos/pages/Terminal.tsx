@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CardMachineField } from "@/modules/finance";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, Link } from "react-router";
 import {
@@ -117,6 +118,8 @@ export default function TerminalPage() {
   const [tip, setTip] = useState("");
   /* The card's approval or the UPI reference (317), sent with Card or UPI. */
   const [reference, setReference] = useState("");
+  /* The card machine (330), sent with Card. */
+  const [machine, setMachine] = useState("");
   /* THE BILL, ON A PHONE. Side by side needs about 1024px: below that a
      300px panel left roughly 75px for the menu, dish names cut off
      mid-word and no price visible at all. Two views, one at a time —
@@ -361,7 +364,7 @@ export default function TerminalPage() {
     setBusy(true);
     const res = await settleOrder(hotelId, orderId, method,
       method === "room" ? room : undefined, folioId, cashId,
-      method === "room" || method === "function" ? null : Number(tip) || null, reference);
+      method === "room" || method === "function" ? null : Number(tip) || null, reference, machine || undefined);
     setBusy(false);
 
     if (!res.ok) {
@@ -376,7 +379,7 @@ export default function TerminalPage() {
           : undefined);
     /* The paid bill stays on screen, to print for the guest (UXO-01): its
        Print the bill and Next order are below. */
-    setSettling(false); setRoom(""); setCashId({}); setTip(""); setReference("");
+    setSettling(false); setRoom(""); setCashId({}); setTip(""); setReference(""); setMachine("");
     applyOrder(res.order);
     return res;
   };
@@ -1266,6 +1269,8 @@ export default function TerminalPage() {
                         onChange={(e) => setReference(e.target.value)} placeholder="UTR or approval no."
                         className={cn(FIELD, "h-12 px-3 text-base tabular pointer-coarse:text-[16px]")} />
                     </div>
+                    {/* WHICH CARD MACHINE (330): for Card below. */}
+                    <CardMachineField hotelId={hotelId} forCard value={machine} onChange={setMachine} className="h-12" />
                     <div className="grid grid-cols-3 gap-2">
                       {METHODS.map((m) => (
                         <button

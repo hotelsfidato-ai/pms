@@ -243,6 +243,7 @@ folios.get("/:code/stays/:id/postings", async (c) => {
       source: string | null;
       receipt_id: string | null;
       advance_receipt: string | null;
+      moved: boolean;
     }>(
       `select fp.id::text, fp.folio_id::text, f.bill_to, co.name as company,
               fp.business_date::text, fp.category, fp.description,
@@ -276,7 +277,10 @@ folios.get("/:code/stays/:id/postings", async (c) => {
                 where ar.posting_id = fp.id
                    or (pay.receipt_id is not null
                        and ar.posting_id = (select min(p2.posting_id) from payments p2 where p2.receipt_id = pay.receipt_id))
-                limit 1) as advance_receipt
+                limit 1) as advance_receipt,
+              -- Billed to the company instead already (btc.ts, to-company): nothing more to move.
+              exists (select 1 from folio_postings x
+                       where x.source_type = 'to_company' and x.source_id = pay.id) as moved
          from folio_postings fp
          join folios f on f.id = fp.folio_id
          left join companies co on co.id = f.company_id
@@ -319,6 +323,7 @@ folios.get("/:code/stays/:id/postings", async (c) => {
       source: p.source,
       ...(p.receipt_id ? { receiptId: p.receipt_id } : {}),
       ...(p.advance_receipt ? { advanceReceipt: p.advance_receipt } : {}),
+      ...(p.moved ? { moved: true } : {}),
     }));
   });
 

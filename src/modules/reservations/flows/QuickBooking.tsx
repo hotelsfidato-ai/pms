@@ -14,7 +14,9 @@ import {
 import { listAllRooms, getModules, type BtcType } from "@/data/repositories";
 import { getInventory } from "@/modules/inventory";
 import { listBookingSources, ReturningGuest, deskGuestId, EditGuestFlow } from "@/modules/guests";
-import { settle, MoreWays, waysPayload, waysProblem, waysTotal, waysWords, type WayLine } from "@/modules/finance";
+import {
+  settle, MoreWays, waysPayload, waysProblem, waysTotal, waysWords, type WayLine, CardMachineField, cardMachinePayload,
+} from "@/modules/finance";
 import { assignRoom, getStay } from "@/modules/front-desk";
 import { createBooking } from "@/modules/reservations/data/groups";
 import { LIST_KEEPERS } from "@/modules/reservations/data/booking";
@@ -152,6 +154,8 @@ export function QuickBooking({ hotelId, start, onClose }: {
   const [advance, setAdvance] = useState("");
   const [advanceBy, setAdvanceBy] = useState(rules?.defaultPaymentMethod ?? "Cash");
   const [moreWays, setMoreWays] = useState<WayLine[]>([]);
+  /* Which card machine took a card advance (330, release 44 FIN2). */
+  const [machine, setMachine] = useState("");
   const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set());
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -298,7 +302,7 @@ export function QuickBooking({ hotelId, start, onClose }: {
     let paid: Done["paid"];
     if (advanceAmount !== null && made?.id) {
       const p = await settle(hotelId, made.id, {
-        ...waysPayload(ways), businessDate: today, heldAsCredit: true,
+        ...waysPayload(ways), businessDate: today, heldAsCredit: true, ...cardMachinePayload(machine),
       }, crypto.randomUUID());
       paid = p.ok ? { amount: advanceAmount, total, ...(moreWays.length ? { ways: waysWords(ways) } : {}) }
         : { failed: p.reason ?? "Not taken." };
@@ -517,6 +521,8 @@ export function QuickBooking({ hotelId, start, onClose }: {
               </div>
               <MoreWays ways={payingWays(rules, false)} first={{ method: advanceBy, amount: advance }}
                 more={moreWays} onChange={setMoreWays} fieldClass={box} target={payKind === "full" ? total : null} />
+              <CardMachineField hotelId={hotelId} methods={ways.map((w) => w.method)} value={machine}
+                onChange={setMachine} className={box} />
             </>}
 
             <div className="flex items-baseline justify-between border-t border-grey-200 pt-3">

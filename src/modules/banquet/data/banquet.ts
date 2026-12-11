@@ -381,7 +381,7 @@ export async function reopenBanquetEvent(hotelCode: string, id: string, reason: 
     `pressKey` per press, kept until it lands: a repeat takes it once. */
 export async function payBanquetEvent(
   hotelCode: string, id: string,
-  input: { method: string; amount: number; pan?: string; form97?: boolean; heldAsCredit?: boolean },
+  input: { method: string; amount: number; pan?: string; form97?: boolean; heldAsCredit?: boolean; cardMachineId?: string },
   pressKey: string,
 ): Promise<Result> {
   return call(`/api/hotels/${hotelCode}/banquet/events/${id}/payments`, "POST", input,

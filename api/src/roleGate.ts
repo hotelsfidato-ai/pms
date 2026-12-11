@@ -421,6 +421,13 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`PATCH ${H}/petty-cash-rules`]: MONEY_SETTING,
   /* Release 42, FIN-2: the desk's discount at check-out - the cap and the reasons. */
   [`PUT ${H}/discount-rules`]: MONEY_SETTING,
+  /* Release 44, FIN2 (330): the card machines and the switch making one compulsory. */
+  [`POST ${H}/card-machines`]: MONEY_SETTING,
+  [`PATCH ${H}/card-machines/:id`]: MONEY_SETTING,
+  [`DELETE ${H}/card-machines/:id`]: MONEY_SETTING,
+  [`PATCH ${H}/card-machine-rules`]: MONEY_SETTING,
+  /* The bank's credit, typed: the owner, an administrator, the GM, the accountant. */
+  [`PUT ${H}/card-reconciliation`]: own("finance/cardMachines.ts: owner, admin, GM, accountant"),
   /* A discount at check-out: whoever adds to a bill, up to the cap; above it the GM approves. */
   [`POST ${H}/stays/:id/discount`]: CHARGE,
   /* FIN-3: a company's opening bills - the four of D27-125; the Companies
@@ -1132,6 +1139,9 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/my-shift`]: grant("reservation", "create", "Opening My shift"),
   /* D27-191: the owner, an administrator, the GM, the accountant and the Viewer. */
   [`GET ${H}/cash-deposits`]: own("finance/deposits.ts: owner, admin, GM, accountant, viewer"),
+  /* 330: the card reconciliation, as Cash deposits; the machines, whoever takes a card. */
+  [`GET ${H}/card-reconciliation`]: own("finance/cardMachines.ts: owner, admin, GM, accountant, viewer"),
+  [`GET ${H}/card-machines`]: see(["payment", "invoice", "setting"], "the card machines", ["pos", "bar"]),
   /* What companies paid: whoever reads Company accounts (D27-145, `invoice`). */
   [`GET ${H}/company-payments`]: see("invoice", "what companies paid"),
   [`GET ${H}/btc`]: see("invoice", "the bills sent to companies"),

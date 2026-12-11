@@ -37,6 +37,7 @@ import {
 import {
   settle,
   MoreWays, waysPayload, waysProblem, waysTotal, waysWords, type WayLine,
+  CardMachineField, cardMachinePayload,
 } from "@/modules/finance";
 import { getAllotment, listCompanyRecords } from "@/modules/contracts";
 import {
@@ -193,6 +194,8 @@ export default function BookingPage() {
      UPI ₹500). The hotel's default bill-to starts it (192, D27-260 Q1). */
   const [payKind, setPayKind] = useState<PayKind>(rules?.defaultBillTo === "company" ? "company" : "advance");
   const [moreWays, setMoreWays] = useState<WayLine[]>([]);
+  /* Which card machine took a card advance (330, release 44 FIN2). */
+  const [machine, setMachine] = useState("");
   const [earlyReason, setEarlyReason] = useState("");
   const [waiveEarly, setWaiveEarly] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -679,7 +682,7 @@ export default function BookingPage() {
     let advanceTaken: Booked["advance"];
     if (advanceAmount !== null && lead?.id) {
       const p = await settle(hotelId, lead.id, {
-        ...waysPayload(ways), businessDate: today, heldAsCredit: true,
+        ...waysPayload(ways), businessDate: today, heldAsCredit: true, ...cardMachinePayload(machine),
       }, crypto.randomUUID());
       advanceTaken = p.ok
         ? { amount: advanceAmount, total, ...(moreWays.length ? { ways: waysWords(ways) } : {}) }
@@ -1145,6 +1148,8 @@ export default function BookingPage() {
                 <MoreWays ways={payingWays(rules, false)} first={{ method: advanceBy, amount: advance }}
                   more={moreWays} onChange={setMoreWays} fieldClass="h-12 text-base"
                   target={payKind === "full" ? total : null} />
+                <CardMachineField hotelId={hotelId} methods={ways.map((w) => w.method)} value={machine}
+                  onChange={setMachine} className="h-12 text-base" />
               </>}
               </>}
             </CardBody>

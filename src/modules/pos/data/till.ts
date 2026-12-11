@@ -1087,10 +1087,13 @@ export function settleOrder(
   tip?: number | null,
   /** The card's approval or the UPI reference (317); compulsory for UPI where the hotel says so. */
   reference?: string,
+  /** The card machine a card payment was taken on (330); compulsory where the hotel says so. */
+  cardMachineId?: string,
 ): Promise<TillResult> {
   return write(`/api/hotels/${hotelId}/till/orders/${orderId}/settle`,
     { method, room, folioId, ...cashId, ...(tip ? { tip } : {}),
-      ...((method === "card" || method === "upi") && reference?.trim() ? { reference: reference.trim() } : {}) });
+      ...((method === "card" || method === "upi") && reference?.trim() ? { reference: reference.trim() } : {}),
+      ...(method === "card" && cardMachineId ? { cardMachineId } : {}) });
 }
 
 /* ── The owner's restaurant allowance (D27-355, D27-365, D27-366) ── */
@@ -1147,6 +1150,8 @@ export interface TenderInput {
   /** Card last four, a UPI reference. Never validated — the shape differs
       per method and a wrong format must not stop a guest leaving. */
   reference?: string;
+  /** The card machine, on a card payment (330). */
+  cardMachineId?: string;
 }
 
 /**
