@@ -6,7 +6,8 @@ import {
   Page, PageHeader, Card, Skeleton, EmptyState, ErrorState, Field, fieldProps, Input,
   ReadFailed, readProblem,
 } from "@/components/ui";
-import { getPending, getReport, rupees } from "@/modules/laundry/data/outside";
+import { ExportButtons, type ExportColumn } from "@/modules/reports";
+import { getPending, getReport, rupees, type ReportRow } from "@/modules/laundry/data/outside";
 
 /* ══════════════════════════════════════════════════════════════════
    PENDING, AND THE REPORT
@@ -16,6 +17,14 @@ import { getPending, getReport, rupees } from "@/modules/laundry/data/outside";
    billed over any From-To - each counted on its own date (the note's, the
    receipt's, the bill's). A cancelled note is left out. Paise, whole.
    ══════════════════════════════════════════════════════════════════ */
+
+/* The report as a file (release 44): what the table shows; nothing billed is a dash. */
+const REPORT_COLUMNS: ExportColumn<ReportRow>[] = [
+  { label: "Laundry", value: (r) => r.laundry }, { label: "Item", value: (r) => r.itemName },
+  { label: "Sent", value: (r) => r.sent, kind: "count" }, { label: "Came back", value: (r) => r.back, kind: "count" },
+  { label: "Billed", value: (r) => r.billedQty, kind: "count" },
+  { label: "Amount billed", value: (r) => (r.billedQty === 0 ? null : r.billedPaise / 100), kind: "money" },
+];
 
 const TH = "px-3 h-10 text-2xs font-semibold uppercase tracking-wide text-grey-500 whitespace-nowrap";
 
@@ -86,6 +95,8 @@ export default function OutsidePendingPage() {
         <div className="flex flex-wrap items-end gap-3">
           <Field label="From">{(p) => <Input {...fieldProps(p)} type="date" value={f} onChange={(e) => setFrom(e.target.value)} />}</Field>
           <Field label="To">{(p) => <Input {...fieldProps(p)} type="date" value={t} onChange={(e) => setTo(e.target.value)} />}</Field>
+          <ExportButtons screen="laundry-outside-report" rows={f <= t ? rq.data?.rows : undefined} columns={REPORT_COLUMNS}
+            facts={[["From", f], ["To", t]]} />
         </div>
       </div>
       {f > t ? (

@@ -20,6 +20,7 @@ import { SPA_READ_ROLES } from "../src/modules/spa/spa.ts";
 import { EQUIPMENT_GRANTS } from "../src/modules/equipment/grants.ts";
 import { ADMIN_READ_ROLES } from "../src/modules/admin/grants.ts";
 import { AMENITY_GIVERS } from "../src/modules/housekeeping/amenities.ts";
+import { LINEN_ROLES } from "../src/modules/laundry/outside.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    A LIST SCREEN AS A FILE (D27-383 item 1) - listFiles.ts
@@ -132,6 +133,7 @@ describe("which screens, and who", () => {
     same("audit-log", ADMIN_READ_ROLES.audit_log);
     same("activity", ADMIN_READ_ROLES.audit_log);
     same("room-amenities", AMENITY_GIVERS);
+    same("laundry-outside-report", LINEN_ROLES);
   });
 
   it("asks of money and guests exactly the reports' downloaders", () => {
@@ -237,6 +239,16 @@ describe("the refusals", () => {
     /* Housekeeping holds no `export` on `stock`: the Store's own right no longer decides. */
     expect((await post(uid.housekeeping, "room-amenities.xlsx", shown)).status).toBe(200);
     expect((await post(uid.gm, "room-amenities.pdf", shown)).status).toBe(200);
+  });
+
+  it("gives the outside laundry's report to the laundry's people and refuses reception (release 44)", async () => {
+    const desk = await post(uid.front_desk, "laundry-outside-report.xlsx", shown);
+    expect(desk.status).toBe(403);
+    expect(((await desk.json()) as { error: string }).error).toBe(
+      "The outside laundry report is for the owner, an administrator, the general manager, "
+      + "the hotel manager or housekeeping. Ask one of them.");
+    expect((await post(uid.housekeeping, "laundry-outside-report.pdf", shown)).status).toBe(200);
+    expect((await post(uid.gm, "laundry-outside-report.xlsx", shown)).status).toBe(200);
   });
 
   it("gives an open new list to whoever opens it", async () => {

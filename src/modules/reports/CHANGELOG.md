@@ -11,6 +11,23 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · Release 44, lane REP3: preparations are not purchases; room amenities and the outside laundry as files
+
+**Asked for:** the master, release 44 lane REP3 (follow-ups of lanes STORE2 and LAUNDRY).
+
+**Shipped:**
+- **Input tax credit** (`builders/gst.ts`) and **Supplier spend** (`builders/stock.ts`) leave out a receipt whose store document is a preparation (`kind = 'prep'`, migration 326). It was made in the hotel, bought from nobody; it showed as a delivery from "Not named" and was counted among the deliveries that recorded no GST.
+- **`room-amenities`** list export (`listExports.ts`, `listFiles.ts` OWN_READERS): read by housekeeping's AMENITY_GIVERS (owner, admin, GM, hotel manager, housekeeping, Inventory Manager). Room amenities (`housekeeping/pages/RoomAmenities.tsx`) now asks it instead of the Store's `export` on `stock`, so housekeeping, who gives them, can take the file.
+- **`laundry-outside-report`** list export, read by the laundry's LINEN_ROLES (owner, admin, GM, hotel manager, housekeeping); PDF and Excel buttons beside the From-To of "Sent, back and billed" (`laundry/pages/outside/OutsidePending.tsx`), the rows as the table shows them, nothing billed a dash.
+
+**Decided under D27-396:**
+- Neither new export asks the reports' download right (`holds`), though each carries rupees (the amenities' cost, the laundry's bill): the rule given was "whoever reads the screen", and both screens already show those figures to exactly those people.
+- The laundry file carries the rows, not the Total line: every list export sends its rows only.
+
+**Proved:** `api/test/modules/reports/preparationsNotPurchases.test.ts` (a property of its own, RPP: a delivery with GST and a preparation the same day; both reports show the delivery alone); `api/test/listFiles.test.ts` (each list held equal to its route's, reception refused in words, housekeeping given both).
+
+**Left open:** nothing of this lane.
+
 ## 2026-12-11 · Release 44, lane GST: restaurant bills in the GST sales register (REP-21), Item sales in depth
 
 **Asked for:** the owner, 11 December, "build all based on your recommendations" (`.local/r44/QUEUE.md`, GST 1 and 2; item sales from pan-old-soft `screens-02-restaurant.md` gap 2, HotelMate's item summary).

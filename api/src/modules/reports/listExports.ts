@@ -118,6 +118,9 @@ export const LIST_SCREENS = {
   "kitchen-stock": { title: "Kitchen stock", read: `${H}/kitchen-stock/sheet` },
   "purchasing": { title: "Purchasing", read: `${H}/purchasing`, right: { action: "export", resource: "purchasing" } },
   "laundry-dockets": { title: "Laundry dockets", read: `${H}/laundry/dockets`, right: { action: "export", resource: "laundry" } },
+  /* Linen at an outside laundry (release 44, migration 325): sent, back and
+     billed over a From-To, for whoever reads the laundry's own screens. */
+  "laundry-outside-report": { title: "Outside laundry report", read: `${H}/laundry/outside/report` },
   /* Prices, as a dish's and a room's. */
   "laundry-prices": { title: "Laundry price list", read: `${H}/laundry/price-list` },
   "spa-diary": { title: "Spa diary", read: `${H}/spa`, right: { action: "export", resource: "spa" } },
