@@ -166,10 +166,10 @@ begin
   perform set_config('app.user_id', elsewhere::text, true);
   set local role pms_app;
   select count(*) into n from laundry_sent_notes where hotel_id = h;
-  perform test.ok('outside laundry', 'another property cannot read the notes', n = 0, n || ' visible');
-  select count(*) into n from outside_laundry_rates where hotel_id = h;
-  perform test.ok('outside laundry', 'another property cannot read the rates', n = 0, n || ' visible');
+  select count(*) into amt from outside_laundry_rates where hotel_id = h;
   reset role;
+  perform test.ok('outside laundry', 'another property cannot read the notes', n = 0, n || ' visible');
+  perform test.ok('outside laundry', 'another property cannot read the rates', amt = 0, amt || ' visible');
 
   perform set_config('app.user_id', clerk::text, true);
   failed := false;

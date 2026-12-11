@@ -66,6 +66,11 @@ beforeAll(async () => {
 afterAll(async () => {
   const db = await admin();
   await db.query("select set_config('app.user_id', $1, false)", [ownerId]);
+  /* Children first: the store's items are referenced by the notes (no cascade on purpose). */
+  for (const t of ["laundry_bill_lines", "laundry_back_lines", "laundry_back_notes", "laundry_bills",
+                   "laundry_sent_lines", "laundry_sent_notes", "outside_laundry_rates", "outside_laundries"]) {
+    await db.query(`delete from ${t} where hotel_id = $1`, [hotelId]);
+  }
   await db.query("alter table hotels disable trigger hotels_no_delete");
   await db.query("delete from hotels where id = $1", [hotelId]);
   await db.query("alter table hotels enable trigger hotels_no_delete");

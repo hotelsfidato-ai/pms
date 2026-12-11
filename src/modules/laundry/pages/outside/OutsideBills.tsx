@@ -58,7 +58,7 @@ function BillCard({ bill }: { bill: Bill }) {
         <p className="text-md font-semibold text-ink-900">{bill.laundry} · bill {bill.billNumber}</p>
         <p className="text-sm text-grey-500">{dateShort(bill.billDate)} · receipts {bill.receipts.map((r) => r.number).join(", ")}</p>
       </div>
-      <table className="w-full text-sm mt-3">
+      <div className="overflow-x-auto scrollbar-quiet"><table className="w-full min-w-[34rem] text-sm mt-3">
         <thead>
           <tr className="text-2xs font-semibold uppercase tracking-wide text-grey-500">
             <th className="py-2 text-left">Item</th><th className="py-2 text-right">Billed</th>
@@ -88,7 +88,7 @@ function BillCard({ bill }: { bill: Bill }) {
             <td className="py-1 text-right tabular">{bill.expectedPaise === null ? "not known" : rupees(bill.expectedPaise)}</td>
           </tr>
         </tfoot>
-      </table>
+      </table></div>
       {bill.differences.length === 0 ? (
         <p className="text-sm text-brand-green-700 mt-3">The bill matches what came back, at the agreed rates.</p>
       ) : (
