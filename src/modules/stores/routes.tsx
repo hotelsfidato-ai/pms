@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { Route } from "react-router";
 import { PropertyScope } from "@/components/app/PropertyScope";
 import { RequireAccess } from "@/components/app/RequireAccess";
@@ -6,6 +7,21 @@ import StoreDaysPage from "@/modules/stores/pages/StoreDays";
 import InventoryPage from "@/modules/stores/pages/Inventory";
 import BarStockPage from "@/modules/stores/pages/BarStock";
 import KitchenStockPage from "@/modules/stores/pages/KitchenStock";
+import StoreBookPage from "@/modules/stores/pages/StoreBook";
+import StoreNotePage from "@/modules/stores/pages/StoreNote";
+import SupplierBillPage from "@/modules/stores/pages/SupplierBill";
+import StoreDocumentPage from "@/modules/stores/pages/StoreDocument";
+import StoreAsksPage from "@/modules/stores/pages/StoreAsks";
+import ReorderPage from "@/modules/stores/pages/Reorder";
+import StockRegisterPage from "@/modules/stores/pages/StockRegister";
+
+/* The store's paperwork (release 43): under the Store's own address, its
+   menu entry and its guard. */
+const PAPERWORK: [string, ReactElement][] = [
+  ["book", <StoreBookPage />], ["note/:kind", <StoreNotePage />], ["bill", <SupplierBillPage />],
+  ["doc/:id", <StoreDocumentPage />], ["asks", <StoreAsksPage />], ["reorder", <ReorderPage />],
+  ["register", <StockRegisterPage />],
+];
 
 /* The store's screen address. Mounted by App.tsx inside the signed-in
    shell. */
@@ -32,6 +48,10 @@ export const routes = (
         </RequireAccess>
       }
     />
+    {PAPERWORK.map(([path, page]) => (
+      <Route key={path} path={`/h/:code/stores/${path}`}
+        element={<RequireAccess path="/h/:code/stores" resource="stock"><PropertyScope />{page}</RequireAccess>} />
+    ))}
     {/* Inventory: the bar's stock, the restaurant's to come (D27-354). */}
     <Route
       path="/h/:code/inventory"

@@ -246,11 +246,17 @@ export default function PurchasingPage() {
           : tab === "dues"
           ? "What we owe suppliers: the bills taken on credit and not yet paid."
           : "Ask for what is needed, get it approved, order it, and receive it into a store."}
-        actions={tab === "hotel" && data?.me.maySetRequesters && (
-          <Button asChild variant="secondary" leadingIcon={<ShieldCheck />}>
-            <Link to={`/h/${code}/purchasing/who-may-ask`}>Who may ask</Link>
+        actions={tab === "hotel" && (<>
+          {/* Supplier bills and returns, bill by bill, with GST (release 43). */}
+          <Button asChild variant="secondary">
+            <Link to={`/h/${code}/purchasing/register`}>Purchase register</Link>
           </Button>
-        )}
+          {data?.me.maySetRequesters && (
+            <Button asChild variant="secondary" leadingIcon={<ShieldCheck />}>
+              <Link to={`/h/${code}/purchasing/who-may-ask`}>Who may ask</Link>
+            </Button>
+          )}
+        </>)}
         primary={tab === "bar" ? mayRecordBar && (
           <Button variant="primary" leadingIcon={<GlassWater />} onClick={() => setRecordingBar(true)}>
             Record a bar bill

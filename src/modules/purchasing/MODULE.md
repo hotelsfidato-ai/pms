@@ -147,3 +147,14 @@ them at merge. Listed here so none of them is lost.
   purchasing still decides on the order too. A web test opens it since 26
   September (`purchasing.test.tsx`, `DEFECTS.md` PUR-2); its purchase link is
   wrong (PUR-3, open).
+
+## The supplier bill as one document (release 43, migration 319)
+
+`api/src/modules/purchasing/supplierBills.ts`: `POST /purchasing/bills` (the Store's `mayDeliverInto` per store),
+`POST /purchasing/bills/:id/return`, `POST /purchasing/documents/:id/undo` (the Store's `edit` roles),
+`GET /purchasing/register` and `GET /purchasing/bill-form` (VIEW_ROLES). A bill is a `stock_documents` row (kind
+`bill`); its lines are the Store's receipts through the door (`receiveIntoStore`, `asDocument`); a credit bill is a
+`supplier_bills` row with `stock_document_id`. A return (kind `return`) is the Store's `return` per line and a
+`supplier_credit_notes` row. The screen that records a bill is the Store's (`/h/:code/stores/bill`); the
+**Purchase register** is this service's (`/h/:code/purchasing/register`). Decisions and CA notes: `CHANGELOG.md`.
+

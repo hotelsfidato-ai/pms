@@ -176,6 +176,14 @@ and both stay. A list can be imported from a file.
     `mayReadStockReports` from `@/modules/reports` (the reports lane, 2 Oct;
     the copy in `lib/reports.ts` went); pinned by `storeDays.test.tsx`.
 
+- **The store's paperwork** (release 43, migrations 319-320; `CHANGELOG.md` 2026-12-11): a **Paperwork** menu beside
+  Shelf and Days opens the **Day book** (`/stores/book`), a **Supplier bill** (`/stores/bill`, Purchasing's routes),
+  an **Issue / Move / Waste note** (`/stores/note/:kind`, `?ask=` issues an ask), any document on paper with Print,
+  Undo, Return and Issue (`/stores/doc/:id`), **Asks** and who may ask (`/stores/asks`), the **Reorder sheet**
+  (`/stores/reorder`) and the **Stock register** with an item's ledger (`/stores/register`, `?item=`). All under
+  the Store's address and guard. The many-line editor is `components/DocumentLines.tsx`, here until the owner
+  moves it to the kit. Set levels asks "Fill up to" per store (297's `par_level`).
+
 ---
 
 ## Server endpoints — 12
@@ -232,6 +240,24 @@ POST   /:code/stores/import                   create   items from a file; a row 
                                                        an existing item needs edit, or is rejected;
                                                        "Warn below" is the Main store's level, and
                                                        needs edit too
+```
+
+**The store's documents** (release 43; `documents.ts`, migrations 319, 320). A document's movements carry its
+`document_id`, set by a trigger from the transaction's `app.stock_document` (`asDocument`); a movement that is a
+line of a document is refused by the single undo above.
+
+```
+GET    /:code/stores/documents/:id            view, or may ask   one document: its lines, moves, returns, notes
+POST   /:code/stores/notes                    create   an issue, move or waste note, many lines; askId issues an ask
+POST   /:code/stores/documents/:id/undo       edit     a note, whole, with a reason (STO-11's check)
+GET    /:code/stores/asks[?all=1]             view, or may ask   asks, each line asked, issued, pending
+POST   /:code/stores/asks                     app.may_ask_store (320)   an ask, from a store or a department
+POST   /:code/stores/asks/:id/close           edit, or who asked   closed with a reason
+GET    /:code/stores/askers                   view     who may ask, per role
+PUT    /:code/stores/askers/:role             owner, admin
+GET    /:code/stores/register?from&to&store   view     the stock register, running average values
+GET    /:code/stores/items/:id/ledger?from&to&store  view   one item's movements and balance
+GET    /:code/stores/day-book?from&to         view     every document and single movement, and the totals
 ```
 
 **The kitchen's stock** (D27-373, D27-374; `kitchenSheet.ts`, migration 251).
