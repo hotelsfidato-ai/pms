@@ -96,6 +96,23 @@ async function headingFor(client: Client, orderId: string, status: string) {
   return rows.length > 0 ? "duplicate" as const : "bill" as const;
 }
 
+/** A paid bill printed again says why (328): a reason from the hotel's list
+    (its outlet's `reprint_reasons`). The checked reason, or the refusal that
+    carries the list for the screen to offer. Asked BEFORE any write. */
+async function reprintReason(client: Client, orderId: string, raw: unknown) {
+  const { rows: [o] } = await client.query<{ reasons: string[] }>(
+    `select ou.reprint_reasons as reasons from pos_orders o join pos_outlets ou on ou.id = o.outlet_id
+      where o.id = $1`, [orderId]);
+  const reasons = o?.reasons ?? [];
+  const typed = typeof raw === "string" ? raw.trim() : "";
+  if (reasons.includes(typed)) return { reason: typed };
+  return {
+    ...refuse(typed ? `"${typed.slice(0, 40)}" is not on the list of reasons. Pick one.`
+      : "This bill is paid: a print now is a DUPLICATE. Why is it printed again?"),
+    reasons,
+  };
+}
+
 export function registerKotSection(till: App, hotelFor: HotelFor): void {
   /* The KOT's design (D27-368). */
   registerKotDesign(till, hotelFor);
@@ -647,6 +664,7 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
      bill printer the screen opens the bill as it always did (the owner);
      with one offline, it offers Print here. */
   till.post("/:code/till/orders/:id/bill-print", async (c) => {
+    const input = await c.req.json<{ reason?: unknown }>().catch(() => ({} as { reason?: unknown }));
     const result = await withSession(c.get("subject"), async (client, session) => {
       const hotelId = await hotelFor(client, c.req.param("code"));
       if (!hotelId) return null;
@@ -660,6 +678,13 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
           `update pos_orders set printed_at = coalesce(printed_at, now()) where id = $1`, [orderId]);
       }
       const heading = await headingFor(client, orderId, order[0].status);
+      /* A duplicate says why (328); only a paid bill is one, so nothing above was written. */
+      let reason: string | null = null;
+      if (heading === "duplicate") {
+        const why = await reprintReason(client, orderId, input.reason);
+        if ("ok" in why) return why;
+        reason = why.reason;
+      }
 
       const { rows: printer } = await client.query<{ id: string; name: string; online: boolean }>(
         `select id::text, name, coalesce(seen_at > now() - interval '${ONLINE}', false) as online
@@ -668,9 +693,9 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
       if (!printer[0]) return { ok: true as const, heading, sentTo: null };
 
       const { rows: job } = await client.query<{ id: string }>(
-        `insert into pos_bill_prints (hotel_id, order_id, heading, station_id, asked_by)
-         values ($1, $2, $3, $4, $5) returning id::text`,
-        [hotelId, orderId, heading, printer[0].id, session.staffId]);
+        `insert into pos_bill_prints (hotel_id, order_id, heading, station_id, asked_by, reason)
+         values ($1, $2, $3, $4, $5, $6) returning id::text`,
+        [hotelId, orderId, heading, printer[0].id, session.staffId, reason]);
       return {
         ok: true as const, heading, jobId: job[0]!.id,
         sentTo: { name: printer[0].name, online: printer[0].online },
@@ -684,6 +709,7 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
      waiting at the bill printer is taken off its list (the owner: "unless
      Print here was used") and this print is that one. */
   till.post("/:code/till/orders/:id/bill-print/here", async (c) => {
+    const input = await c.req.json<{ reason?: unknown }>().catch(() => ({} as { reason?: unknown }));
     const result = await withSession(c.get("subject"), async (client, session) => {
       const hotelId = await hotelFor(client, c.req.param("code"));
       if (!hotelId) return null;
@@ -706,14 +732,68 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
           `update pos_orders set printed_at = coalesce(printed_at, now()) where id = $1`, [orderId]);
       }
       const heading = await headingFor(client, orderId, order[0].status);
+      let reason: string | null = null;
+      if (heading === "duplicate") {
+        const why = await reprintReason(client, orderId, input.reason);
+        if ("ok" in why) return why;
+        reason = why.reason;
+      }
       await client.query(
-        `insert into pos_bill_prints (hotel_id, order_id, heading, asked_by, printed_at, printed_here)
-         values ($1, $2, $3, $4, now(), true)`,
-        [hotelId, orderId, heading, session.staffId]);
+        `insert into pos_bill_prints (hotel_id, order_id, heading, asked_by, printed_at, printed_here, reason)
+         values ($1, $2, $3, $4, now(), true, $5)`,
+        [hotelId, orderId, heading, session.staffId, reason]);
       return { ok: true as const, heading };
     });
     if (!result) return c.json({ error: "No such property." }, 404);
     return c.json(result, result.ok ? 200 : 409);
+  });
+
+  /* ── The Duplicate prints report (328) ────────────────────────────────
+     Every paid bill printed again, by the day it was printed (the hotel's
+     clock): which bill, its total, who, when, where and why. Read only. */
+  till.get("/:code/till/reprints", async (c) => {
+    const from = c.req.query("from") ?? "";
+    const to = c.req.query("to") ?? "";
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    if (!day.test(from) || !day.test(to)) return c.json(refuse("Pick the dates: From and To."), 409);
+    if (from > to) return c.json(refuse("The first date is after the last."), 409);
+    const body = await withSession(c.get("subject"), async (client) => {
+      const hotelId = await hotelFor(client, c.req.param("code"));
+      if (!hotelId) return null;
+      const { rows } = await client.query<{
+        id: string; order_id: string; order_no: string; business_date: string; outlet: string;
+        table_ref: string | null; amount: string; printed_on: string; printed_at: string;
+        by: string | null; reason: string | null; station: string | null;
+      }>(
+        `select b.id::text, o.id::text as order_id, o.order_no,
+                to_char(o.business_date, 'YYYY-MM-DD') as business_date, ou.name as outlet, o.table_ref,
+                (select payable from app.pos_order_total(o.id))::text as amount,
+                to_char(b.asked_at at time zone h.timezone, 'YYYY-MM-DD') as printed_on,
+                to_char(b.asked_at at time zone h.timezone, 'HH24:MI') as printed_at,
+                -- A colleague's name through app.hotel_people (149), as the reports read it.
+                coalesce(s.full_name, hp.full_name) as by, b.reason, st.name as station
+           from pos_bill_prints b
+           join pos_orders o on o.id = b.order_id
+           join pos_outlets ou on ou.id = o.outlet_id
+           join hotels h on h.id = b.hotel_id
+           left join staff s on s.id = b.asked_by
+           left join app.hotel_people($1) hp on hp.id = b.asked_by
+           left join pos_kot_stations st on st.id = b.station_id
+          where b.hotel_id = $1 and b.heading = 'duplicate'
+            and (b.asked_at at time zone h.timezone)::date between $2::date and $3::date
+          order by b.asked_at, b.id`,
+        [hotelId, from, to]);
+      return {
+        reprints: rows.map((r) => ({
+          id: r.id, orderId: r.order_id, orderNo: r.order_no, businessDate: r.business_date,
+          outlet: r.outlet, table: r.table_ref, amount: Number(r.amount),
+          printedOn: r.printed_on, printedAt: r.printed_at, by: r.by,
+          /* Null on a duplicate printed before 328: a dash, never a made-up reason. */
+          reason: r.reason, where: r.station,
+        })),
+      };
+    });
+    return body ? c.json(body) : c.json({ error: "No such property." }, 404);
   });
 
   /* The bill printer's claim before the paper: the first asker prints. */

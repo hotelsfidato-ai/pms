@@ -528,6 +528,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/till/menu/items/:id/prep`]: MENU,
   /* A dish's MRP, for valuing NC bills in the stock (D27-373): the menu's. */
   [`POST ${H}/till/menu/items/:id/mrp`]: MENU,
+  [`POST ${H}/till/menu/items/:id/delivery-price`]: MENU,  // 329
   [`POST ${H}/till/menu/categories/:id/prep`]: MENU,
   /* A section's tax heading on the Menu screen (D22-4): the menu's, as the
      import that also sets it. The tax card's own picker stays GST. */
@@ -623,6 +624,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/till/setup/service-charge`]: TILL_SETUP,  // 264
   [`POST ${H}/till/setup/payment-reference`]: TILL_SETUP,  // 317
   [`POST ${H}/till/setup/reasons`]: TILL_SETUP,  // 278, UXO-09
+  [`POST ${H}/till/setup/reprint-reasons`]: TILL_SETUP,  // 328
+  [`POST ${H}/till/setup/price-list`]: TILL_SETUP,  // 329
   [`POST ${H}/till/setup/sections`]: TILL_SETUP,
   [`PATCH ${H}/till/setup/sections/:id`]: TILL_SETUP,
   [`POST ${H}/till/setup/sections/:id/off`]: TILL_SETUP,
@@ -1247,6 +1250,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/till/orders/:id`]: TILL_READ,
   /* An earlier day's bill, to print again (20 Oct). */
   [`GET ${H}/till/bills`]: TILL_READ,
+  [`GET ${H}/till/reprints`]: TILL_READ,  // 328, the Duplicate prints report
   /* Each dish's cost and margin (D27-383 item 9): the owner, an administrator
      or the GM - `approve` on a booking is exactly those three; costs are not
      the kitchen's (D27-141). */

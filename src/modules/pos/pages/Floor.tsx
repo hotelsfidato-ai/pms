@@ -22,6 +22,7 @@ import { NewParcel } from "@/modules/pos/components/NewParcel";
 import { useBillPrint } from "@/modules/pos/flows/printBill";
 import { ReadFailed, ReadStale } from "@/components/ui";
 import { KotStatus } from "@/modules/pos/components/KotStation";
+import { UnsettledBills } from "@/modules/pos/components/UnsettledBills";
 
 /* ══════════════════════════════════════════════════════════════════
    THE FLOOR
@@ -554,6 +555,19 @@ export default function FloorPage() {
         ))
       )}
 
+      {/* Every open bill, ticked and settled together (release 44). A joined
+          table's bill is its host table's, counted there. */}
+      <UnsettledBills
+        hotelId={hotelId}
+        onDone={refresh}
+        bills={[
+          ...parcels.map((p) => ({ orderId: p.orderId, orderNo: p.orderNo, label: `Parcel · ${p.name}`, payable: p.payable })),
+          ...sections.flatMap((s) => s.tables)
+            .filter((t) => t.orderId && t.payable !== null && !finished(t.state) && t.state !== "joined" && t.state !== "blank")
+            .map((t) => ({ orderId: t.orderId!, orderNo: t.orderNo, label: t.label, payable: t.payable! })),
+        ]}
+      />
+
       {bill.dialog}
 
       {billFor && (
@@ -569,6 +583,9 @@ export default function FloorPage() {
           outlet="REST"
           tableId={pad.table.id}
           tableLabel={pad.table.label}
+          /* The area's price list (329); a parcel takes the outlet's. */
+          priceList={sections.find((s) => s.tables.some((t) => t.id === pad.table.id))?.priceList
+            ?? outlet?.priceList ?? "standard"}
           {...(pad.orderId ? { orderId: pad.orderId } : {})}
           open
           onOpenChange={(o) => { if (!o) setPad(null); }}

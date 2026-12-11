@@ -14,7 +14,7 @@ import { DishProfitTab } from "@/modules/pos/components/DishProfitTab";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 import { getModules } from "@/data/repositories";
-import { getMenu, addCategory, addItem, toggleItem, deleteItems,takeItemOff, putItemBack, takeAddonOff, putAddonBack, importAddons, setItemPrepMinutes, setItemMrp, setCategoryPrepMinutes, setItemCourse, setCategoryCourse, setCategoryTaxKind, setCategoryLiquorBill, type SectionHeading, listPromotions, addPromotion, amendPromotion, saveVariations, listAddonGroups, addAddonGroup, editAddonGroup, setGroupDishes, addAddonOption, editAddonOption, removeAddonOption, type OffFor, type Promotion, type MenuCategory, type MenuItem, type VariationKind, type Addon, type AddonGroupSetup } from "@/modules/pos/data/till";
+import { getMenu, addCategory, addItem, toggleItem, deleteItems,takeItemOff, putItemBack, takeAddonOff, putAddonBack, importAddons, setItemPrepMinutes, setItemMrp, setItemDeliveryPrice, homeDeliveryInUse, setCategoryPrepMinutes, setItemCourse, setCategoryCourse, setCategoryTaxKind, setCategoryLiquorBill, type SectionHeading, listPromotions, addPromotion, amendPromotion, saveVariations, listAddonGroups, addAddonGroup, editAddonGroup, setGroupDishes, addAddonOption, editAddonOption, removeAddonOption, type OffFor, type Promotion, type MenuCategory, type MenuItem, type VariationKind, type Addon, type AddonGroupSetup } from "@/modules/pos/data/till";
 import { ReadFailed, ReadStale } from "@/components/ui";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
 import { ImportDialog } from "@/components/flows/ImportDialog";
@@ -90,6 +90,17 @@ export default function MenuPage() {
     enabled: Boolean(hotelId),
   });
   const servesAlcohol = modules.data?.["alcohol"] === true;
+  /* Whether an area or the outlet rings the Home delivery list (329): only
+     then does each dish show its delivery price. Under the menu's key, so a
+     change refreshes it with the menu. */
+  const lists = useQuery({
+    queryKey: ["till-menu", hotelId, "home-delivery"],
+    queryFn: () => homeDeliveryInUse(hotelId),
+    enabled: Boolean(hotelId),
+    /* Restaurant setup changes it: asked each time the Menu opens. */
+    staleTime: 0,
+  });
+  const homeDelivery = lists.data === true;
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["till-menu"] });
@@ -294,6 +305,7 @@ export default function MenuPage() {
               category={cat}
               hotelId={hotelId}
               servesAlcohol={servesAlcohol}
+              homeDelivery={homeDelivery}
               dishesByGroup={dishesByGroup}
               onChanged={refresh}
               ticked={ticked}
@@ -834,10 +846,12 @@ function OffControl({
   );
 }
 
-function CategoryCard({ category, hotelId, servesAlcohol, dishesByGroup, onChanged, ticked, onTick }: {
+function CategoryCard({ category, hotelId, servesAlcohol, homeDelivery, dishesByGroup, onChanged, ticked, onTick }: {
   category: MenuCategory; hotelId: string;
   /** Whether the Alcohol heading may be chosen (D21-90). */
   servesAlcohol: boolean;
+  /** Whether a Home delivery list is rung anywhere (329): its price is shown. */
+  homeDelivery: boolean;
   /** Add-on group → every dish on the menu that offers it. */
   dishesByGroup: Map<string, string[]>;
   onChanged: () => void;
@@ -1011,6 +1025,17 @@ function CategoryCard({ category, hotelId, servesAlcohol, dishesByGroup, onChang
                 <MrpControl mrp={item.mrp} label={`MRP of ${item.name}`}
                             onSet={async (mrp) => {
                               const res = await setItemMrp(hotelId, item.id, mrp);
+                              if (!res.ok) return void toast.error("Not changed", res.reason ?? "Refused.");
+                              onChanged();
+                            }} />
+              )}
+              {/* Its Home delivery price (329); a dish sold by variation carries
+                  it on its first-type choices. Empty: none - that list refuses it. */}
+              {homeDelivery && item.variations.length === 0 && (
+                <MrpControl mrp={item.deliveryPrice} label={`Home delivery price of ${item.name}`} word="Delivery"
+                            title="Home delivery price: what the Home delivery list rings. Empty is none - refused there, never zero."
+                            onSet={async (price) => {
+                              const res = await setItemDeliveryPrice(hotelId, item.id, price);
                               if (!res.ok) return void toast.error("Not changed", res.reason ?? "Refused.");
                               onChanged();
                             }} />
@@ -1189,7 +1214,7 @@ function CategoryCard({ category, hotelId, servesAlcohol, dishesByGroup, onChang
       </CardBody>
 
       {varying && (
-        <VariationsDialog hotelId={hotelId} item={varying}
+        <VariationsDialog hotelId={hotelId} item={varying} homeDelivery={homeDelivery}
                           onClose={() => setVarying(null)} onSaved={onChanged} />
       )}
     </Card>
@@ -1289,13 +1314,13 @@ const KINDS: { kind: VariationKind; label: string; names: string[] }[] = [
   { kind: "quantity", label: "Quantity", names: ["Half", "Full"] },
   { kind: "option", label: "Option", names: [] },
 ];
-type ChoiceRow = { id?: string; label: string; price: string; free: boolean; mrp: string };
+type ChoiceRow = { id?: string; label: string; price: string; free: boolean; mrp: string; delivery: string };
 type TypeRow = { kind: VariationKind | null; heading: string; choices: ChoiceRow[] };
-const blankChoice = (): ChoiceRow => ({ label: "", price: "", free: false, mrp: "" });
+const blankChoice = (): ChoiceRow => ({ label: "", price: "", free: false, mrp: "", delivery: "" });
 const priced = (c: { price: string; free: boolean }) => c.free || c.price.trim() !== "";
 
-function VariationsDialog({ hotelId, item, onClose, onSaved }: {
-  hotelId: string; item: MenuItem; onClose: () => void; onSaved: () => void;
+function VariationsDialog({ hotelId, item, homeDelivery, onClose, onSaved }: {
+  hotelId: string; item: MenuItem; homeDelivery: boolean; onClose: () => void; onSaved: () => void;
 }) {
   /* A carried-over dish's type is not picked yet: kind null, and Save
      waits until it is (D27-195, C). A ₹0 choice was ticked Free. */
@@ -1304,7 +1329,8 @@ function VariationsDialog({ hotelId, item, onClose, onSaved }: {
     heading: t.choices[0]!.heading ?? "",
     choices: t.choices.map((v) => ({ id: v.id, label: v.label,
       price: v.price === 0 ? "" : String(v.price), free: v.price === 0,
-      mrp: v.mrp == null ? "" : String(v.mrp) })),
+      mrp: v.mrp == null ? "" : String(v.mrp),
+      delivery: v.deliveryPrice == null ? "" : String(v.deliveryPrice) })),
   })));
   /* The first type went, so the next one's figures are no longer
      additions: cleared, to be typed again as the dish's price. */
@@ -1335,7 +1361,7 @@ function VariationsDialog({ hotelId, item, onClose, onSaved }: {
   const removeType = (i: number) => {
     if (i === 0 && types.length > 1) setMoved(true);
     setTypes((ts) => ts.filter((_, j) => j !== i).map((t, j) => (i === 0 && j === 0
-      ? { ...t, choices: t.choices.map((c) => ({ ...c, price: "", free: false, mrp: "" })) } : t)));
+      ? { ...t, choices: t.choices.map((c) => ({ ...c, price: "", free: false, mrp: "", delivery: "" })) } : t)));
   };
 
   const ready = types.length > 0
@@ -1351,7 +1377,8 @@ function VariationsDialog({ hotelId, item, onClose, onSaved }: {
         ...(t.kind === "option" ? { heading: t.heading.trim() } : {}),
         choices: t.choices.map((c) => ({
           ...(c.id ? { id: c.id } : {}), label: c.label.trim(), price: c.price, free: c.free,
-          ...(i === 0 ? { mrp: c.mrp } : {}) })),
+          /* The delivery price always goes, so a hidden one is kept (329). */
+          ...(i === 0 ? { mrp: c.mrp, delivery: c.delivery } : {}) })),
       })),
       ...(types.length === 0 ? { dishPrice, dishFree } : {}),
     });
@@ -1423,6 +1450,7 @@ function VariationsDialog({ hotelId, item, onClose, onSaved }: {
                   <span className="flex-1 min-w-32">Choice</span>
                   <span className="w-24">{i === 0 ? "Price" : "Adds"}</span>
                   {i === 0 && <span className="w-24">MRP</span>}
+                  {i === 0 && homeDelivery && <span className="w-24">Delivery</span>}
                   <span className="w-28" />
                 </div>
                 {t.choices.map((c, k) => (
@@ -1439,6 +1467,12 @@ function VariationsDialog({ hotelId, item, onClose, onSaved }: {
                       <Input aria-label={`MRP of type 1, choice ${k + 1}`} value={c.mrp}
                              inputMode="decimal" className="w-24 tabular" placeholder="-"
                              onChange={(e) => changeChoice(i, k, { mrp: e.target.value })} />
+                    )}
+                    {/* The Home delivery price (329): empty is none, refused on that list. */}
+                    {i === 0 && homeDelivery && (
+                      <Input aria-label={`Home delivery price of type 1, choice ${k + 1}`} value={c.delivery}
+                             inputMode="decimal" className="w-24 tabular" placeholder="-"
+                             onChange={(e) => changeChoice(i, k, { delivery: e.target.value })} />
                     )}
                     <Checkbox label="Free" checked={c.free}
                               onCheckedChange={(free) => changeChoice(i, k, { free })} />
@@ -2016,10 +2050,14 @@ function CourseControl({ course, own, label, onSet }: {
    NONE: a dash, never a zero, and never the price filled in. The same
    gesture as PrepControl: tap, type, Enter; an empty field clears.
    ══════════════════════════════════════════════════════════════════ */
-function MrpControl({ mrp, label, onSet }: {
+function MrpControl({ mrp, label, onSet, word = "MRP",
+  title = "MRP: what a bill given free (NC) values this dish at in the stock. Never a sale." }: {
   mrp: number | null | undefined;
   label: string;
   onSet: (mrp: number | null) => Promise<void>;
+  /** The same control for the Home delivery price (329). */
+  word?: string;
+  title?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -2029,7 +2067,7 @@ function MrpControl({ mrp, label, onSet }: {
     const text = draft.replace(/[,₹\s]/g, "");
     const next = text === "" ? null : Number(text);
     if (next !== null && (!Number.isFinite(next) || next <= 0)) {
-      toast.error("That is not an MRP", "A figure above 0, or leave it empty for none.");
+      toast.error(`That is not a ${word === "MRP" ? "MRP" : "price"}`, "A figure above 0, or leave it empty for none.");
       return;
     }
     setBusy(true);
@@ -2052,7 +2090,7 @@ function MrpControl({ mrp, label, onSet }: {
           if (e.key === "Enter") void commit();
           if (e.key === "Escape") setEditing(false);
         }}
-        placeholder="MRP"
+        placeholder={word}
         className="w-24 h-11 px-2 rounded-md border border-brand-orange text-base tabular shrink-0"
       />
     );
@@ -2071,9 +2109,9 @@ function MrpControl({ mrp, label, onSet }: {
         "bg-white border-grey-300 hover:border-grey-400 hover:bg-grey-50",
         mrp == null ? "text-grey-500" : "text-ink-900",
       )}
-      title="MRP: what a bill given free (NC) values this dish at in the stock. Never a sale."
+      title={title}
     >
-      MRP {mrp == null ? "-" : moneyPrecise(mrp)}
+      {word} {mrp == null ? "-" : moneyPrecise(mrp)}
     </button>
   );
 }
