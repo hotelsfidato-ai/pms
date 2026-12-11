@@ -22,6 +22,14 @@
 // the driver's paper, the slip centred on it): a KOT or a restaurant bill goes
 // to the receipt printer as ESC/POS - a picture of the slip at the printer's own
 // dots, then a cut (escpos.js) - so it is exactly as long as it is.
+//
+// 1.4.0 (release 42, pan-old-soft P1: "the owner's main complaint"): after each
+// slip the app asks the printer for its status (ESC/POS DLE EOT 1, 2, 4) and
+// answers the page `confirmed: true` only when the printer says it is well.
+// Paper out, cover open, offline, or no answer from a printer that has answered
+// before: not printed, taken out of Windows' queue, and the PMS keeps the KOT
+// waiting and tries it again. The Windows-driver way cannot ask: `confirmed:
+// false`, which the PMS shows as "sent, not confirmed".
 // =============================================================================
 const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, nativeImage, powerSaveBlocker, shell } = require("electron");
 const { autoUpdater } = require("electron-updater");
@@ -186,16 +194,35 @@ async function printDirect(event, paperMm) {
   if (!image) return null;                                     // no slip found: the old way
   const { width, height } = image.getSize();
   const bytes = escpos.raster(image.toBitmap(), width, height);
-  if (!bytes) return { ok: false, reason: "The slip came out blank." };
+  if (!bytes) return { ok: false, reason: "The slip came out blank.", confirmed: false };
   if (PDF_DIR) {
     const t = Date.now();
     fs.writeFileSync(path.join(PDF_DIR, `slip-${t}.png`), image.toPNG());
     fs.writeFileSync(path.join(PDF_DIR, `slip-${t}.bin`), bytes);
-    return { ok: true, reason: null };
+    return { ok: true, reason: null, confirmed: true };
   }
-  const why = await escpos.sendRaw(await receiptPrinter(event.sender), bytes);
-  if (why) failed(why);
-  return { ok: !why, reason: why };
+  const printer = await receiptPrinter(event.sender);
+  const sent = await escpos.sendRaw(printer, bytes, true);
+  if (sent.error) { failed(sent.error); return { ok: false, reason: sent.error, confirmed: false }; }
+  return judge(printer, sent);
+}
+
+/* PRINTED, OR NOT (1.4.0): the printer's own answer after the slip. Wrong in
+   any way - paper, cover, offline, an error - and the slip is taken out of
+   Windows' queue and said not printed; the server keeps it and it is tried
+   again. NO ANSWER is not printed only from a printer that has answered
+   before: one that never has (a driver that hides it) would otherwise print
+   the same KOT again and again. Its slips are "sent, not confirmed", which
+   the PMS says on the screen. */
+async function judge(printer, sent) {
+  const status = escpos.readStatus(sent.answer);
+  const answered = readSettings().answered || {};
+  if (status.ok !== null && !answered[printer]) writeSettings({ answered: { ...answered, [printer]: true } });
+  if (status.ok === true) return { ok: true, reason: null, confirmed: true };
+  if (status.ok === null && !answered[printer]) return { ok: true, reason: null, confirmed: false };
+  await escpos.cancelJob(printer, sent.job);
+  failed(status.reason, "It prints again by itself once the printer is ready.");
+  return { ok: false, reason: status.reason, confirmed: false };
 }
 
 /* THE PRINT: straight to the receipt printer as ESC/POS (1.3.0), unless
@@ -212,7 +239,7 @@ async function printSlip(event, input) {
     } catch (error) {
       const why = String((error && error.message) || error);
       failed(why);
-      return { ok: false, reason: why };
+      return { ok: false, reason: why, confirmed: false };
     }
   }
   const heightMm = Math.max(90, Math.min(3000, Math.round(Number(input && input.heightMm) || 90)));
@@ -221,8 +248,8 @@ async function printSlip(event, input) {
       printBackground: true, margins: { marginType: "none" }, pageSize: { width: widthMm / 25.4, height: heightMm / 25.4 },
     }).then((pdf) => {
       fs.writeFileSync(path.join(PDF_DIR, `slip-${Date.now()}.pdf`), pdf);
-      return { ok: true, reason: null };
-    }, (error) => ({ ok: false, reason: String(error) }));
+      return { ok: true, reason: null, confirmed: false };
+    }, (error) => ({ ok: false, reason: String(error), confirmed: false }));
   }
   return new Promise((resolve) => {
     event.sender.print({
@@ -232,7 +259,8 @@ async function printSlip(event, input) {
     }, (ok, reason) => {
       const why = ok ? null : String(reason || "The printer did not take it.");
       if (why) failed(why);
-      resolve({ ok, reason: why });
+      /* Through Windows' driver the app cannot ask the printer: sent, not confirmed. */
+      resolve({ ok, reason: why, confirmed: false });
     });
   });
 }

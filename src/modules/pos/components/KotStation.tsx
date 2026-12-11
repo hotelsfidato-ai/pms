@@ -11,8 +11,8 @@ import { dateTime, timeOnly } from "@/lib/format";
 import { Button, toast } from "@/components/ui";
 import {
   getKotSetup, pollKotStation, claimKot, getDocket, claimBill, getOrder,
-  askKotReprint, claimKotReprint,
-  type KotKind, type KotSlipRef, type OrderLine,
+  askKotReprint, claimKotReprint, reportKot, reportKotReprint,
+  type KotKind, type KotSlipRef, type OrderLine, type PrintOutcome,
 } from "@/modules/pos/data/till";
 import { DocketSlip } from "@/modules/pos/components/DocketSlip";
 import { BillPaper } from "@/modules/pos/components/BillSlip";
@@ -99,7 +99,7 @@ export function useSlipPrinter(hotelId: string) {
   /* A KOT prints at its design's width (D27-368); a bill stays on 80 mm. */
   const print = async (paper: ReactNode, widthMm: 58 | 80 = 80) => {
     flushSync(() => setSlip(paper));
-    try { await printRoll(document.querySelector<HTMLElement>("body > .kot-print"), minMm, widthMm); } finally { setSlip(null); }
+    try { return await printRoll(document.querySelector<HTMLElement>("body > .kot-print"), minMm, widthMm); } finally { setSlip(null); }
   };
   const design = setup.data?.design;
   const node = slip && createPortal(
@@ -133,7 +133,20 @@ function StationPrinter({ hotelId }: { hotelId: string }) {
   /* One at a time - new KOTs, then reprints, then bills, oldest first: the
      paper's content, the claim, the paper, then ask again. Anything else -
      a claim another tab won, a failure - waits for the next ask rather
-     than asking at once. */
+     than asking at once.
+
+     CONFIRMED, NOT ASSUMED (317): after the paper the server is told what
+     became of a KOT, a reprint or a STOP slip - printed (the printer said
+     so), sent (a printer that cannot say), or failed with the printer's
+     reason. A failed one stays on this computer's list and is tried again
+     at the next ask; Tables, the Till and the Terminal say it in words. */
+  const outcomeOf = async (paper: () => Promise<{ confirmed: boolean }>): Promise<PrintOutcome> => {
+    try {
+      return { outcome: (await paper()).confirmed ? "printed" : "sent" };
+    } catch (error) {
+      return { outcome: "failed", reason: error instanceof Error ? error.message : String(error) };
+    }
+  };
   useEffect(() => {
     if ((!slip && !again && !bill) || busy.current) return;
     busy.current = true;
@@ -142,14 +155,22 @@ function StationPrinter({ hotelId }: { hotelId: string }) {
         if (slip) {
           const d = await getDocket(hotelId, slip.orderId, slip.kotNo, slip.kindId);
           if (d && await claimKot(hotelId, slip.orderId, slip.kotNo, slip.kindId, kotDevice())) {
-            await print(<DocketSlip d={d} design={design} />, design?.widthMm);
+            const said = await outcomeOf(() => print(<DocketSlip d={d} design={design} />, design?.widthMm));
+            await reportKot(hotelId, slip.orderId, slip.kotNo, slip.kindId, kotDevice(), said);
             void qc.invalidateQueries({ queryKey: queueKey(hotelId) });
+            void qc.invalidateQueries({ queryKey: kotSetupKey(hotelId) });
           }
         } else if (again) {
           const d = await getDocket(hotelId, again.orderId, again.kotNo, again.kindId);
           if (d && await claimKotReprint(hotelId, again.id, kotDevice())) {
-            await print(<DocketSlip d={{ ...d, reprint: true }} design={design} />, design?.widthMm);
+            /* A STOP slip (317): the KOT's head, and only the dish struck. */
+            const paper = again.stopLineId
+              ? { ...d, stop: true, lines: [], struck: (d.struck ?? []).filter((s) => s.id === again.stopLineId) }
+              : { ...d, reprint: true };
+            const said = await outcomeOf(() => print(<DocketSlip d={paper} design={design} />, design?.widthMm));
+            await reportKotReprint(hotelId, again.id, kotDevice(), said);
             void qc.invalidateQueries({ queryKey: queueKey(hotelId) });
+            void qc.invalidateQueries({ queryKey: kotSetupKey(hotelId) });
           }
         } else if (bill) {
           const o = await getOrder(hotelId, bill.orderId);
@@ -183,7 +204,24 @@ export function statusOf(k: KotKind): { text: string; printing: boolean } {
   if (!k.station) {
     return { text: `No computer prints ${k.name} KOTs - they are not printing`, printing: false };
   }
-  if (k.station.online) return { text: `${k.name} KOTs: ${k.station.name} - online`, printing: true };
+  /* 317: the printer said no, or did not answer - in words, not only a
+     notice on the kitchen's computer. */
+  if (k.notPrinted) {
+    const n = k.notPrinted === 1 ? "1 slip" : `${k.notPrinted} slips`;
+    return {
+      text: `Not printed at ${k.station.name}: ${n} (${k.name}). ${k.notPrintedWhy ?? "The printer did not answer."} `
+        + "They print by themselves once the printer is ready.",
+      printing: false,
+    };
+  }
+  if (k.station.online) {
+    return {
+      text: k.unconfirmed
+        ? `${k.name} KOTs: ${k.station.name} - online. Sent, not confirmed: this printer cannot say it printed`
+        : `${k.name} KOTs: ${k.station.name} - online`,
+      printing: true,
+    };
+  }
   return {
     text: `${k.name} KOTs wait: ${k.station.name} not seen since ${since(k.station.seenAt)}`,
     printing: false,
@@ -320,7 +358,8 @@ export function Reprints({ hotelId }: { hotelId: string }) {
             <li key={`${r.orderId}:${r.kotNo}:${r.kindId}`} className="flex items-center gap-3 py-1.5">
               <span className="flex-1 min-w-0 text-sm tabular">
                 {r.kind} KOT {r.kotNo}{r.table ? ` · ${r.table}` : ""} · {since(r.sentAt)}
-                {r.printedAt ? "" : " · not printed"}
+                {r.outcome === "failed" ? " · not printed" : r.outcome === "sent" ? " · sent, not confirmed"
+                  : r.printedAt ? "" : " · not printed"}
               </span>
               <Button variant="secondary" size="md" onClick={() => void reprint(r)}>
                 Reprint

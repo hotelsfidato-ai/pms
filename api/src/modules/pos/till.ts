@@ -20,7 +20,7 @@ import {
 import { extrasFor, insertExtras, type ExtraInput } from "./extras.ts";
 /* The KOT section of Restaurant setup (D27-292): kinds, computers, routing,
    the bill printer. Registered below, behind the module gate. */
-import { registerKotSection, deviceOf } from "./kotSection.ts";
+import { registerKotSection, deviceOf, printOutcome, PRINT_AGAIN } from "./kotSection.ts";
 import { registerTenderChanges, tenderChanges } from "./tenderChanges.ts";
 import { registerPosRequests } from "./posRequests.ts";
 import { registerOwnerAllowance, allowancePlan, setDiscount, maySettleAllowance, SETTLE_REFUSED,
@@ -2332,85 +2332,9 @@ till.get("/:code/till/orders", async (c) => {
    Viewer - keeps the Till's own question, one day (`date`) or a number (`no`).
    A bill charged to a room shows, and is found by, the stay's guest and room. */
 const BILLS_CAP = 500;
-export const BILL_HISTORY_ROLES: readonly string[] = ["owner", "admin", "gm", "hotel_manager", "finance", "front_desk"];
-const BILL_MODES = ["cash", "card", "upi", "room", "function", "allowance", "split"];
-const isoDay = (v: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
-/** A typed fragment for `ilike`, its own % and _ taken literally. */
-const likePart = (v: string) => v.replace(/[\\%_]/g, (m) => "\\" + m);
-
-till.get("/:code/till/bills", async (c) => {
-  const q = (k: string) => (c.req.query(k) ?? "").trim();
-  const day = q("date");
-  const from = day || q("from");
-  const to = day || q("to");
-  const no = q("no");
-  const table = q("table");
-  const guest = q("guest");
-  const mode = q("mode").toLowerCase();
-  const waiter = q("waiter");
-  const outlet = q("outlet").toUpperCase();
-  /* `limit` may only ask for FEWER than the cap (a test, a small look). */
-  const cap = Math.min(BILLS_CAP, Math.max(1, Math.floor(Number(q("limit"))) || BILLS_CAP));
-  if (!from && !to && !no && !table && !guest) {
-    return c.json(refuse("Pick a day, or type the bill's number."), 409);
-  }
-  for (const d of [from, to]) {
-    if (d && !isoDay(d)) return c.json(refuse("Dates are written 2026-10-27."), 409);
-  }
-  if (from && to && from > to) return c.json(refuse("The first date is after the last."), 409);
-  if (no.length > 40 || table.length > 40 || guest.length > 60) {
-    return c.json(refuse("That is too long to search for."), 409);
-  }
-  if (mode && !BILL_MODES.includes(mode)) return c.json(refuse("Not a way of paying."), 409);
-  if (waiter && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(waiter)) {
-    return c.json(refuse("Not a waiter."), 409);
-  }
-  /* A phone is found however it was typed: 98765 43210 finds 9876543210. */
-  const digits = /^[\d\s+()-]+$/.test(guest) ? guest.replace(/\D/g, "") : "";
-  const wide = Boolean((!day && (q("from") || q("to"))) || table || guest || mode || waiter || outlet);
-  const body = await withSession(c.get("subject"), async (client) => {
-    const hotelId = await hotelFor(client, c.req.param("code"));
-    if (!hotelId) return null;
-    if (wide) {
-      const { rows: [may] } = await client.query<{ ok: boolean }>(
-        `select app.is_group_admin() or exists (
-                  select 1 from staff_hotels sh
-                   where sh.staff_id = app.current_user_id() and sh.hotel_id = $1
-                     and sh.role = any($2::text[])) as ok`,
-        [hotelId, BILL_HISTORY_ROLES]);
-      if (!may!.ok) {
-        return { forbidden: "Bill history is for the managers, the Accountant and Reception. "
-          + "On the Till, look up one day's bills or a bill's number." };
-      }
-    }
-    const { rows } = await client.query<{
-      id: string; order_no: string; outlet: string; table_ref: string | null;
-      status: string; business_date: string; gross: string; payable: string; net: string;
-      payment_method: string | null; modes: string[]; opened_at: string; lines: string;
-      waiter: string | null; customer_name: string | null; customer_phone: string | null;
-      settled_at: string | null; stay_guest: string | null; stay_room: string | null;
-      service_charge: string; tip: string | null; tip_method: string | null;
-    }>(
-      `select o.id::text, o.order_no, ou.code as outlet, o.table_ref,
-              /* The voluntary service charge and the tip (260). */
-              app.pos_order_service_charge(o.id)::text as service_charge, o.tip::text, o.tip_method,
-              o.status, to_char(o.business_date,'YYYY-MM-DD') as business_date,
-              (select gross from app.pos_order_total(o.id))::text as gross,
-              (select payable from app.pos_order_total(o.id))::text as payable,
-              (select net from app.pos_order_total(o.id))::text as net,
-              o.payment_method,
-              array(select distinct t.method from pos_order_tenders t
-                     where t.order_id = o.id order by t.method)::text[] as modes,
-              app.hotel_clock(o.hotel_id, o.opened_at, 'HH24:MI') as opened_at,
-              (select count(*) from pos_order_lines l
-                where l.order_id = o.id and not l.voided)::text as lines,
-              coalesce(sw.full_name, so.full_name) as waiter,
-              o.customer_name, o.customer_phone,
-              /* When it was paid - or given NC (D27-372). */
-              app.hotel_clock(o.hotel_id, coalesce(o.settled_at, o.nc_at), 'HH24:MI') as settled_at,
-              st.guest as stay_guest, st.room as stay_room
-         from pos_orders o
+/* The bills Bill history matches, one string for its page and its totals
+   (317's register): $1 hotel, $2-$3 dates, $4-$10 filters, $11-$12 times. */
+const MATCHED = `         from pos_orders o
          join pos_outlets ou on ou.id = o.outlet_id
          /* LEFT joins: a name staff's row security hides prints as a dash. */
          left join staff sw on sw.id = o.waiter_id
@@ -2438,10 +2362,121 @@ till.get("/:code/till/bills", async (c) => {
                or exists (select 1 from pos_order_tenders t where t.order_id = o.id and t.method = $8))
           and ($9::uuid is null or coalesce(o.waiter_id, o.opened_by) = $9::uuid)
           and ($10 = '' or ou.code = $10)
+          and ($11 = '' or app.hotel_clock(o.hotel_id, coalesce(o.settled_at, o.nc_at), 'YYYY-MM-DD HH24:MI')
+                           >= $2::text || ' ' || $11)
+          and ($12 = '' or app.hotel_clock(o.hotel_id, coalesce(o.settled_at, o.nc_at), 'YYYY-MM-DD HH24:MI')
+                           <= $3::text || ' ' || $12)`;
+export const BILL_HISTORY_ROLES: readonly string[] = ["owner", "admin", "gm", "hotel_manager", "finance", "front_desk"];
+const BILL_MODES = ["cash", "card", "upi", "room", "function", "allowance", "split"];
+const isoDay = (v: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
+/** A typed fragment for `ilike`, its own % and _ taken literally. */
+const likePart = (v: string) => v.replace(/[\\%_]/g, (m) => "\\" + m);
+
+till.get("/:code/till/bills", async (c) => {
+  const q = (k: string) => (c.req.query(k) ?? "").trim();
+  const day = q("date");
+  const from = day || q("from");
+  const to = day || q("to");
+  const no = q("no");
+  const table = q("table");
+  const guest = q("guest");
+  const mode = q("mode").toLowerCase();
+  const waiter = q("waiter");
+  const outlet = q("outlet").toUpperCase();
+  /* `limit` may only ask for FEWER than the cap (a test, a small look). */
+  const cap = Math.min(BILLS_CAP, Math.max(1, Math.floor(Number(q("limit"))) || BILLS_CAP));
+  /* PAGED, NOT CAPPED (release 42, P1 item 10): `offset` reads the next page;
+     the cap is a page's size now, never the end of the list. */
+  const offset = Math.max(0, Math.floor(Number(q("offset"))) || 0);
+  /* A time on From and To (HH:MM, the hotel's clock): the moment the bill was
+     settled, from From's day and time to To's. */
+  const fromTime = q("fromTime");
+  const toTime = q("toTime");
+  for (const t of [fromTime, toTime]) {
+    if (t && !/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) return c.json(refuse("Times are written 18:30."), 409);
+  }
+  if ((fromTime && !from) || (toTime && !to)) return c.json(refuse("A time needs its date."), 409);
+  if (!from && !to && !no && !table && !guest) {
+    return c.json(refuse("Pick a day, or type the bill's number."), 409);
+  }
+  for (const d of [from, to]) {
+    if (d && !isoDay(d)) return c.json(refuse("Dates are written 2026-10-27."), 409);
+  }
+  if (from && to && from > to) return c.json(refuse("The first date is after the last."), 409);
+  if (no.length > 40 || table.length > 40 || guest.length > 60) {
+    return c.json(refuse("That is too long to search for."), 409);
+  }
+  if (mode && !BILL_MODES.includes(mode)) return c.json(refuse("Not a way of paying."), 409);
+  if (waiter && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(waiter)) {
+    return c.json(refuse("Not a waiter."), 409);
+  }
+  /* A phone is found however it was typed: 98765 43210 finds 9876543210. */
+  const digits = /^[\d\s+()-]+$/.test(guest) ? guest.replace(/\D/g, "") : "";
+  const wide = Boolean((!day && (q("from") || q("to"))) || table || guest || mode || waiter || outlet
+    || fromTime || toTime || offset);
+  const body = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    if (wide) {
+      const { rows: [may] } = await client.query<{ ok: boolean }>(
+        `select app.is_group_admin() or exists (
+                  select 1 from staff_hotels sh
+                   where sh.staff_id = app.current_user_id() and sh.hotel_id = $1
+                     and sh.role = any($2::text[])) as ok`,
+        [hotelId, BILL_HISTORY_ROLES]);
+      if (!may!.ok) {
+        return { forbidden: "Bill history is for the managers, the Accountant and Reception. "
+          + "On the Till, look up one day's bills or a bill's number." };
+      }
+    }
+    const { rows } = await client.query<{
+      id: string; order_no: string; outlet: string; table_ref: string | null;
+      status: string; business_date: string; gross: string; payable: string; net: string;
+      payment_method: string | null; modes: string[]; opened_at: string; lines: string;
+      waiter: string | null; customer_name: string | null; customer_phone: string | null;
+      settled_at: string | null; stay_guest: string | null; stay_room: string | null;
+      service_charge: string; tip: string | null; tip_method: string | null;
+      refs: string[]; matched: number;
+    }>(
+      `select o.id::text, o.order_no, ou.code as outlet, o.table_ref,
+              /* The voluntary service charge and the tip (260). */
+              app.pos_order_service_charge(o.id)::text as service_charge, o.tip::text, o.tip_method,
+              o.status, to_char(o.business_date,'YYYY-MM-DD') as business_date,
+              (select gross from app.pos_order_total(o.id))::text as gross,
+              (select payable from app.pos_order_total(o.id))::text as payable,
+              (select net from app.pos_order_total(o.id))::text as net,
+              o.payment_method,
+              array(select distinct t.method from pos_order_tenders t
+                     where t.order_id = o.id order by t.method)::text[] as modes,
+              app.hotel_clock(o.hotel_id, o.opened_at, 'HH24:MI') as opened_at,
+              (select count(*) from pos_order_lines l
+                where l.order_id = o.id and not l.voided)::text as lines,
+              coalesce(sw.full_name, so.full_name) as waiter,
+              o.customer_name, o.customer_phone,
+              /* When it was paid - or given NC (D27-372). */
+              app.hotel_clock(o.hotel_id, coalesce(o.settled_at, o.nc_at), 'HH24:MI') as settled_at,
+              st.guest as stay_guest, st.room as stay_room,
+              /* The references typed at the settle (317): "UPI 4521…". */
+              array(select t.method || ' ' || t.reference from pos_order_tenders t
+                     where t.order_id = o.id and t.reference is not null order by t.id)::text[] as refs,
+              count(*) over ()::int as matched
+${MATCHED}
         order by o.business_date desc, o.opened_at desc
-        limit $11`,
+        limit $13 offset $14`,
       [hotelId, from || null, to || null, likePart(no), likePart(table), likePart(guest), digits,
-       mode, waiter || null, outlet, cap + 1],
+       mode, waiter || null, outlet, fromTime, toTime, cap + 1, offset],
+    );
+    /* THE SETTLEMENT REGISTER (P1 item 10): a total per way of payment over
+       EVERY bill matched, not the page. Paid bills only: a void gave the money
+       back, an NC took none. */
+    const { rows: totals } = await client.query<{ method: string; bills: number; amount: string }>(
+      `select t.method, count(distinct t.order_id)::int as bills, sum(t.amount)::text as amount
+         from pos_order_tenders t
+        where t.order_id in (select o.id ${MATCHED} and o.status = 'settled')
+        group by t.method order by sum(t.amount) desc`,
+      [hotelId, from || null, to || null, likePart(no), likePart(table), likePart(guest), digits,
+       mode, waiter || null, outlet, fromTime, toTime],
     );
     const { rows: outlets } = await client.query<{ code: string; name: string }>(
       "select code, name from pos_outlets where hotel_id = $1 order by code", [hotelId]);
@@ -2457,9 +2492,14 @@ till.get("/:code/till/bills", async (c) => {
         settledAt: r.settled_at, stayGuest: r.stay_guest, room: r.stay_room,
         serviceCharge: Number(r.service_charge),
         tip: r.tip === null ? null : Number(r.tip), tipMethod: r.tip_method,
+        references: r.refs,
       })),
       capped: rows.length > cap,
       cap,
+      /* 317: where this page starts, how many matched in all, and the register. */
+      offset,
+      matched: rows[0]?.matched ?? (offset > 0 ? null : 0),
+      totals: totals.map((t) => ({ method: t.method, bills: t.bills, amount: Number(t.amount) })),
       outlets,
     };
   });
@@ -5209,6 +5249,8 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
   };
   type SettleBody = {
     method?: string; room?: string; folioId?: string; tenders?: Tender[];
+    /* 317: the card's approval or the UPI reference, paid one way. */
+    reference?: string;
     /* D27-366: method "allowance" - how the part above the free amount is paid. */
     rest?: { method?: string; tendered?: number; reference?: string };
     /* D25-40: asked when more than ₹1,00,000 of the bill is cash. */
@@ -5491,8 +5533,22 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
       ? []
       : tenders ?? [{
           method: method === "split" ? "cash" : method,
-          amount: payable, tendered: null, reference: null,
+          amount: payable, tendered: null,
+          /* A card's approval or a UPI reference, typed at the settle (317). */
+          reference: method === "card" || method === "upi" ? input.reference?.trim().slice(0, 60) || null : null,
         }];
+
+    /* A REFERENCE MAY BE COMPULSORY (317): the hotel's switch, off unless
+       it is turned on. The restaurant takes no bank transfer; UPI it is. */
+    if (rows.some((t) => t.method === "upi" && !t.reference)) {
+      const { rows: [h] } = await client.query<{ required: boolean }>(
+        "select payment_reference_required as required from hotels where id = $1", [hotelId]);
+      if (h?.required) {
+        await undo();
+        return refuse("Type the UPI payment's reference (the UTR or transaction id on the guest's app) "
+          + "before settling. This hotel asks for it on every UPI payment.");
+      }
+    }
 
     /* D25-40: cash on one bill - refused at ₹2,00,000, and a PAN, Form 97 or
        a guest from abroad above ₹1,00,000. Asked before anything is written. */
@@ -6783,9 +6839,9 @@ till.get("/:code/till/orders/:id/kot/:no", async (c) => {
     /* What came off this docket after it was sent, and why (D27-119): a
        reprint tells the kitchen to stop, with the manager's reason. */
     const { rows: struck } = await client.query<{
-      name: string; qty: string; reason: string | null;
+      id: string; name: string; qty: string; reason: string | null;
     }>(
-      `select case when extra_kind is null then name else '+ ' || name end as name,
+      `select id::text, case when extra_kind is null then name else '+ ' || name end as name,
               qty::text, void_reason as reason from pos_order_lines
         where order_id = $1 and kot_no = $2 and voided and was_sent_when_voided
           and (parent_line_id is null or extra_kind is not null)
@@ -6833,7 +6889,8 @@ till.get("/:code/till/orders/:id/kot/:no", async (c) => {
           } : {}),
         };
       }),
-      struck: struck.map((r) => ({ name: r.name, qty: Number(r.qty), reason: r.reason })),
+      /* Each with its line, so a STOP slip (317) prints only the one struck. */
+      struck: struck.map((r) => ({ id: r.id, name: r.name, qty: Number(r.qty), reason: r.reason })),
     };
   });
 
@@ -6848,12 +6905,22 @@ till.get("/:code/till/orders/:id/kot/:no", async (c) => {
    that kind may claim it. The rest of the KOT section - kinds, computers,
    routing, the station's ask, the bill printer - is kotSection.ts.
    ══════════════════════════════════════════════════════════════════ */
+/* CONFIRMED, NOT ASSUMED (317, release 42): the claim says `confirms` from
+   a page that reports back, and the same route then takes the `outcome` -
+   printed (the printer said so), sent (a printer that cannot say) or failed
+   (with its reason). A failed slip, or a claim unanswered for two minutes, is
+   claimed again: the station tries it again. A page from before 317 sends no
+   `confirms`: its claim is "sent", as it always was, and never asked again. */
 till.post("/:code/till/orders/:id/kot/:no/printed", async (c) => {
-  const input = await c.req.json().catch(() => ({})) as { device?: unknown; kind?: unknown };
+  const input = await c.req.json().catch(() => ({})) as {
+    device?: unknown; kind?: unknown; confirms?: unknown; outcome?: unknown; reason?: unknown;
+  };
   const kotNo = Number(c.req.param("no"));
   if (!Number.isInteger(kotNo)) return c.json(refuse("No such docket."), 409);
   const kindId = typeof input.kind === "string" ? input.kind : null;
   if (!kindId) return c.json(refuse("Which KOT?"), 409);
+  const outcome = printOutcome(input.outcome, input.reason);
+  if (outcome && "refused" in outcome) return c.json(refuse(outcome.refused), 409);
 
   const result = await withSession(c.get("subject"), async (client) => {
     const hotelId = await hotelFor(client, c.req.param("code"));
@@ -6869,11 +6936,21 @@ till.post("/:code/till/orders/:id/kot/:no/printed", async (c) => {
       [c.req.param("id"), hotelId, deviceOf(input.device), kindId, kotNo]);
     if (!rows[0]) return refuse("No such docket.");
     if (!rows[0].station) return refuse("This computer does not print that KOT.");
+    if (outcome) {
+      /* What became of it: only a claim still printing takes an answer. */
+      const { rowCount } = await client.query(
+        `update pos_kot_prints set outcome = $4, reason = $5
+          where order_id = $1 and kot_no = $2 and kind_id = $3::uuid and outcome = 'claimed'`,
+        [c.req.param("id"), kotNo, kindId, outcome.outcome, outcome.reason]);
+      return { ok: true as const, claimed: rowCount === 1 };
+    }
     /* The claim: the first asker prints, a second tab is told no. */
     const { rowCount } = await client.query(
-      `insert into pos_kot_prints (hotel_id, order_id, kot_no, kind_id) values ($1, $2, $3, $4::uuid)
-       on conflict do nothing`,
-      [hotelId, c.req.param("id"), kotNo, kindId]);
+      `insert into pos_kot_prints (hotel_id, order_id, kot_no, kind_id, outcome) values ($1, $2, $3, $4::uuid, $5)
+       on conflict on constraint pos_kot_prints_slip_key do update
+         set outcome = excluded.outcome, reason = null, printed_at = now()
+       where ${PRINT_AGAIN("pos_kot_prints")}`,
+      [hotelId, c.req.param("id"), kotNo, kindId, input.confirms === true ? "claimed" : "sent"]);
     return { ok: true as const, claimed: rowCount === 1 };
   });
 
@@ -7169,7 +7246,12 @@ till.get("/:code/till/setup", async (c) => {
       [hotelId],
     );
 
+    /* 317: the hotel's switch for a payment's reference, off by default. */
+    const { rows: [ref] } = await client.query<{ required: boolean }>(
+      "select payment_reference_required as required from hotels where id = $1", [hotelId]);
+
     return {
+      paymentReferenceRequired: ref?.required ?? false,
       restaurant: restaurant ? { name: restaurant.name, packingCharge: restaurant.packing_charge === null
         ? null : Number(restaurant.packing_charge),
         /* 264: the voluntary service charge, %; null is none (the default). */
@@ -7277,6 +7359,21 @@ till.post("/:code/till/setup/service-charge", async (c) => {
   });
   if (!result) return c.json({ error: "No such property." }, 404);
   return c.json(result, result.ok ? 200 : 409);
+});
+
+/* A REFERENCE IS COMPULSORY FOR UPI AND BANK (317, release 42): the hotel's
+   switch, off by default so nothing changes until a hotel turns it on. */
+till.post("/:code/till/setup/payment-reference", async (c) => {
+  const input = await c.req.json<{ required?: unknown }>().catch(() => ({} as { required?: unknown }));
+  if (typeof input.required !== "boolean") return c.json(refuse("On or off?"), 409);
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    await client.query("update hotels set payment_reference_required = $2 where id = $1", [hotelId, input.required]);
+    return { ok: true as const };
+  });
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result);
 });
 
 till.post("/:code/till/setup/sections", async (c) => {

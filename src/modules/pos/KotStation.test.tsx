@@ -402,3 +402,102 @@ describe("the bill page says what it is, and Print here writes it down first", (
     expect(screen.getByText("Bill · duplicate"), "the paper says what the server said").toBeTruthy();
   });
 });
+
+/* ══════════════════════════════════════════════════════════════════
+   RELEASE 42 (migration 317): CONFIRMED, NOT ASSUMED; THE STOP SLIP
+
+   The station claims with `confirms`, prints, then tells the server what
+   became of the slip: printed only when Fidato Printer 1.4.0 says the
+   printer confirmed it; sent from the browser's print or an older app;
+   failed, with the printer's reason, when it did not print. A STOP slip
+   prints the KOT's head and only the dish struck. The POS says a slip not
+   printed in words, per kind.
+   ══════════════════════════════════════════════════════════════════ */
+describe("a printing computer says what became of each slip (317)", () => {
+  const STRUCK_DOCKET: Docket = {
+    ...DOCKET, kind: { id: "k-kitchen", name: "Kitchen" },
+    lines: [{ id: "l-1", parentId: null, name: "Kingfisher 650", qty: 2, note: null, isAddon: false }],
+    struck: [{ id: "l-9", name: "Paneer Tikka", qty: 1, reason: "Guest changed mind" },
+             { id: "l-8", name: "Dal Tadka", qty: 1, reason: "Earlier strike" }],
+  };
+  const station = (opts: { due?: boolean; stop?: boolean }) => {
+    let asks = 0;
+    const calls = server({
+      [`GET ${BASE}/kot-setup`]: () => setupOf({ me: "st-1" }),
+      [`POST ${BASE}/kot-stations/poll`]: () => {
+        const first = asks++ === 0;
+        return {
+          station: { id: "st-1", name: "Kitchen PC", kinds: [{ id: "k-kitchen", name: "Kitchen" }], printsBills: false },
+          recent: [], bills: [],
+          due: first && opts.due ? [{ orderId: "o-3", kotNo: 3, kindId: "k-kitchen", kind: "Kitchen", table: "AC4", sentAt: "", printedAt: null }] : [],
+          reprints: first && opts.stop
+            ? [{ id: "r-2", orderId: "o-3", kotNo: 3, kindId: "k-kitchen", kind: "Kitchen", table: "AC4", stopLineId: "l-9" }] : [],
+        };
+      },
+      [`GET ${BASE}/orders/o-3/kot/3`]: () => STRUCK_DOCKET,
+      [`POST ${BASE}/orders/o-3/kot/3/printed`]: () => ({ ok: true, claimed: true }),
+      [`POST ${BASE}/kot-reprints/r-2/printed`]: () => ({ ok: true, claimed: true }),
+    });
+    show(<KotStationPrinter hotelId={HOTEL} />);
+    return calls;
+  };
+  const reports = (calls: Call[], key: string) =>
+    calls.filter((c) => c.key === key).map((c) => c.body as Record<string, unknown>);
+  afterEach(() => { delete window.fidatoPrinter; });
+
+  it("the browser's own print cannot say: claimed with confirms, reported sent", async () => {
+    vi.spyOn(window, "print").mockImplementation(() => {});
+    const calls = station({ due: true });
+    const key = `POST ${BASE}/orders/o-3/kot/3/printed`;
+    await vi.waitFor(() => expect(reports(calls, key)).toHaveLength(2));
+    expect(reports(calls, key)[0]).toMatchObject({ kind: "k-kitchen", confirms: true });
+    expect(reports(calls, key)[1]).toMatchObject({ kind: "k-kitchen", outcome: "sent" });
+  });
+
+  it("Fidato Printer 1.4.0 confirmed: printed; not printed: failed, with the printer's reason", async () => {
+    window.fidatoPrinter = { print: vi.fn(async () => ({ ok: true, reason: null, confirmed: true })) };
+    const key = `POST ${BASE}/orders/o-3/kot/3/printed`;
+    let calls = station({ due: true });
+    await vi.waitFor(() => expect(reports(calls, key)[1]).toMatchObject({ outcome: "printed" }));
+
+    document.body.innerHTML = "";
+    window.fidatoPrinter = { print: vi.fn(async () => ({ ok: false, reason: "The printer is out of paper.", confirmed: false })) };
+    calls = station({ due: true });
+    await vi.waitFor(() => expect(reports(calls, key)[1])
+      .toEqual({ device: expect.any(String), kind: "k-kitchen", outcome: "failed", reason: "The printer is out of paper." }));
+  });
+
+  it("a STOP slip: the KOT's head, STOP - TAKEN OFF, only the dish struck, and confirmed", async () => {
+    const onPaper: string[] = [];
+    vi.spyOn(window, "print").mockImplementation(() => {
+      onPaper.push(document.querySelector(".kot-print")?.textContent ?? "");
+    });
+    const calls = station({ stop: true });
+    await vi.waitFor(() => expect(onPaper).toHaveLength(1));
+    expect(onPaper[0]).toContain("KITCHEN KOT 3");
+    expect(onPaper[0]).toContain("STOP - TAKEN OFF");
+    expect(onPaper[0]).toContain("Paneer Tikka");
+    expect(onPaper[0]).toContain("Guest changed mind");
+    expect(onPaper[0], "not the dishes still on").not.toContain("Kingfisher 650");
+    expect(onPaper[0], "not an earlier strike").not.toContain("Dal Tadka");
+    expect(onPaper[0]).not.toContain("REPRINT");
+    await vi.waitFor(() => expect(reports(calls, `POST ${BASE}/kot-reprints/r-2/printed`)[1])
+      .toMatchObject({ outcome: "sent" }));
+  });
+});
+
+describe("the POS says a slip not printed in words (317)", () => {
+  it("not printed at the station, with why; and sent, not confirmed", async () => {
+    server({ [`GET ${BASE}/kot-setup`]: () => setupOf({ kinds: [
+      kind({ station: { ...ME, name: "Kitchen PC", mine: false }, notPrinted: 2, notPrintedWhy: "The printer is out of paper." }),
+      kind({ id: "k-bar", name: "Bar", role: "bar", station: { ...ME, name: "Bar PC", mine: false }, unconfirmed: true }),
+    ] }) });
+    show(<KotStatus hotelId={HOTEL} />);
+    const red = await screen.findByText(/Not printed at Kitchen PC/);
+    expect(red.textContent).toBe("Not printed at Kitchen PC: 2 slips (Kitchen). The printer is out of paper. "
+      + "They print by themselves once the printer is ready.");
+    expect(red.closest("[data-kot-status]")?.getAttribute("data-kot-status")).toBe("not-printing");
+    expect(screen.getByText(/Bar KOTs/).textContent)
+      .toBe("Bar KOTs: Bar PC - online. Sent, not confirmed: this printer cannot say it printed");
+  });
+});

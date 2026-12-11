@@ -540,23 +540,36 @@ export interface BillHistoryRow extends OrderSummary {
   serviceCharge?: number;
   tip?: number | null;
   tipMethod?: string | null;
+  /** The references typed at the settle (317): "upi 4521…". */
+  references?: string[];
 }
 export interface BillHistoryAsk {
   from?: string; to?: string; no?: string; table?: string; guest?: string;
   mode?: string; waiter?: string; outlet?: string;
+  /** 317: HH:MM on the hotel's clock, with From's and To's dates. */
+  fromTime?: string; toTime?: string;
 }
 export interface BillHistory {
   bills: BillHistoryRow[];
-  /** True when more matched than the server sends: `cap` is what it sent. */
+  /** True when more matched after this page: `cap` is a page's size. */
   capped: boolean;
   cap: number;
+  /** 317: where this page starts, how many matched in all (null past the end). */
+  offset?: number;
+  matched?: number | null;
+  /** 317, the settlement register: per way of payment, over every bill matched. */
+  totals?: { method: string; bills: number; amount: number }[];
   outlets: { code: string; name: string }[];
 }
 
 /** Bill history (D27-370): the same route as the Till's earlier bill, over a range of dates and narrowed by what was typed. */
-export function listBillHistory(hotelId: string, ask: BillHistoryAsk): Promise<BillHistory> {
+export function listBillHistory(
+  hotelId: string, ask: BillHistoryAsk, page: { offset?: number; limit?: number } = {},
+): Promise<BillHistory> {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(ask)) if (v?.trim()) q.set(k, v.trim());
+  if (page.offset) q.set("offset", String(page.offset));
+  if (page.limit) q.set("limit", String(page.limit));
   return api<BillHistory>(`/api/hotels/${hotelId}/till/bills?${q}`);
 }
 
@@ -1057,9 +1070,12 @@ export function settleOrder(
   room?: string, folioId?: string, cashId: CashId = {},
   /** A tip for the staff, taken the same way (260); cash, card or UPI only. */
   tip?: number | null,
+  /** The card's approval or the UPI reference (317); compulsory for UPI where the hotel says so. */
+  reference?: string,
 ): Promise<TillResult> {
   return write(`/api/hotels/${hotelId}/till/orders/${orderId}/settle`,
-    { method, room, folioId, ...cashId, ...(tip ? { tip } : {}) });
+    { method, room, folioId, ...cashId, ...(tip ? { tip } : {}),
+      ...((method === "card" || method === "upi") && reference?.trim() ? { reference: reference.trim() } : {}) });
 }
 
 /* ── The owner's restaurant allowance (D27-355, D27-365, D27-366) ── */
@@ -1094,7 +1110,7 @@ export async function getAllowancePlan(hotelId: string, orderId: string): Promis
 }
 /** Settled to the owner's allowance: the server works out the free part; `rest` pays the part above it. */
 export function settleToAllowance(
-  hotelId: string, orderId: string, rest: { method: "cash" | "card" | "upi"; tendered?: number }, cashId: CashId = {},
+  hotelId: string, orderId: string, rest: { method: "cash" | "card" | "upi"; tendered?: number; reference?: string }, cashId: CashId = {},
 ): Promise<TillResult> {
   return write(`/api/hotels/${hotelId}/till/orders/${orderId}/settle`, { method: "allowance", rest, ...cashId });
 }
@@ -1599,6 +1615,8 @@ export interface TillSetup {
   sections: { id: string; name: string; tables: SetupTable[] }[];
   /** People with the Waiter role here. */
   waiters: number;
+  /** 317: a UPI payment refused without its reference; false, the default. */
+  paymentReferenceRequired?: boolean;
 }
 
 export async function getTillSetup(hotelId: string): Promise<TillSetup> {
@@ -1619,6 +1637,11 @@ export function setPackingCharge(hotelId: string, amount: number | null): Done {
 
 /** The voluntary service charge's rate (260); null for none. Never on a
     bill by itself: the cashier ticks it, per bill, with the guest's yes. */
+/** The hotel's switch (317): a UPI or bank payment refused without its reference. */
+export function setPaymentReferenceRequired(hotelId: string, required: boolean): Done {
+  return simplePost(setupPath(hotelId, "payment-reference"), { required });
+}
+
 export function setServiceChargeRate(hotelId: string, percent: number | null): Done {
   return simplePost(setupPath(hotelId, "service-charge"), { percent });
 }
@@ -1843,6 +1866,8 @@ export interface Docket {
   kind?: { id: string; name: string } | null;
   /** Printed again from the list: the paper says REPRINT (D27-292). */
   reprint?: boolean;
+  /** A STOP slip (317): only the dish struck, under STOP - TAKEN OFF. */
+  stop?: boolean;
   orderNo: string;
   table: string | null;
   orderType: string;
@@ -1874,7 +1899,7 @@ export interface Docket {
     for?: { name: string; kotNo: number | null };
   }[];
   /** Taken off this docket after it was sent, and why (D27-119). */
-  struck?: { name: string; qty: number; reason: string | null }[];
+  struck?: { id?: string; name: string; qty: number; reason: string | null }[];
 }
 
 export async function getDocket(
@@ -1905,6 +1930,11 @@ export interface KotKind {
   /** Sections with a dish on sale that print on it: the red line shows only
       for a kind something prints to (the owner). */
   sections: number;
+  /** 317: today's slips at its station that did not print, and the latest why. */
+  notPrinted?: number;
+  notPrintedWhy?: string | null;
+  /** 317: its printer takes slips without saying they printed. */
+  unconfirmed?: boolean;
 }
 
 export interface KotSetup {
@@ -1989,6 +2019,8 @@ export interface KotSlipRef {
   table: string | null;
   sentAt: string;
   printedAt: string | null;
+  /** 317: printed, sent (not confirmed), failed or claimed; absent before. */
+  outcome?: string | null;
 }
 
 export interface BillJob {
@@ -2006,6 +2038,8 @@ export interface KotReprintJob {
   kindId: string;
   kind: string;
   table: string | null;
+  /** A STOP slip (317): the struck line. Null or absent: a reprint. */
+  stopLineId?: string | null;
 }
 
 /** The station's ask: it is also its "last seen". `due` oldest first. */
@@ -2023,14 +2057,28 @@ export async function pollKotStation(
 }
 
 /** The claim before the paper: true means print it; false, another tab
-    has, or this computer no longer prints that kind. */
+    has, or this computer no longer prints that kind. `confirms` (317): this
+    page says afterwards what became of it (`reportKot`). */
 export async function claimKot(
   hotelId: string, orderId: string, kotNo: number, kindId: string, device: string,
 ): Promise<boolean> {
   const res = await plainPost<{ ok: true; claimed: boolean }>(
-    `/api/hotels/${hotelId}/till/orders/${orderId}/kot/${kotNo}/printed`, { device, kind: kindId });
+    `/api/hotels/${hotelId}/till/orders/${orderId}/kot/${kotNo}/printed`, { device, kind: kindId, confirms: true });
   return res.ok && res.claimed;
 }
+
+/** What became of a claimed slip (317): printed (the printer said so), sent
+    (a printer that cannot say), or failed, with why - then it is tried again. */
+export type PrintOutcome =
+  | { outcome: "printed" | "sent" } | { outcome: "failed"; reason: string };
+
+export const reportKot = (
+  hotelId: string, orderId: string, kotNo: number, kindId: string, device: string, said: PrintOutcome,
+) => plainPost<{ ok: true; claimed: boolean }>(
+  `/api/hotels/${hotelId}/till/orders/${orderId}/kot/${kotNo}/printed`, { device, kind: kindId, ...said });
+
+export const reportKotReprint = (hotelId: string, id: string, device: string, said: PrintOutcome) =>
+  plainPost<{ ok: true; claimed: boolean }>(`/api/hotels/${hotelId}/till/kot-reprints/${id}/printed`, { device, ...said });
 
 /** Reprint a KOT's slip at the computer that prints its kind (the owner's
     D27-329 (2)): it waits there and prints marked REPRINT - never on this
@@ -2042,7 +2090,7 @@ export const askKotReprint = (hotelId: string, orderId: string, kotNo: number, k
 /** The station's claim of a reprint before the paper. */
 export async function claimKotReprint(hotelId: string, id: string, device: string): Promise<boolean> {
   const res = await plainPost<{ ok: true; claimed: boolean }>(
-    `/api/hotels/${hotelId}/till/kot-reprints/${id}/printed`, { device });
+    `/api/hotels/${hotelId}/till/kot-reprints/${id}/printed`, { device, confirms: true });
   return res.ok && res.claimed;
 }
 

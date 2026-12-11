@@ -8,7 +8,7 @@ import { toCsv, downloadCsv, reportFilename } from "@/lib/csv";
 import { useSession } from "@/lib/session";
 import {
   Page, PageHeader, Card, CardBody, Button, Field, fieldProps, Input, NativeSelect, DataTable,
-  StatusPill, Dialog, DialogContent, Skeleton, ReadFailed, toast, type Column,
+  StatusPill, Dialog, DialogContent, Skeleton, ReadFailed, type Column,
 } from "@/components/ui";
 import { BillPaper } from "@/modules/pos/components/BillSlip";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
@@ -28,10 +28,17 @@ import {
    Tap one to see the whole bill and print it again (BILL · DUPLICATE, the
    Till's own reprint); the list on screen downloads as a file Excel opens.
 
-   It asks the Till's earlier-bills route, which answers for both. At most
-   `cap` bills come back and the screen says so when more matched, so a
-   short list is never mistaken for the whole of a long range.
+   It asks the Till's earlier-bills route, which answers for both.
+
+   RELEASE 42 (pan-old-soft P1 item 10, HotelMate's most-run report): no
+   500-row end - a page of 100 at a time, Previous and Next, and how many
+   matched in all; From and To may carry a time (when the bill was settled);
+   and the SETTLEMENT REGISTER - a total per way of payment over every bill
+   matched, not the page - with each payment's reference (317). The files
+   carry every bill matched: past one page they are gathered first.
    ══════════════════════════════════════════════════════════════════ */
+
+const PAGE = 100;
 
 const MODE_WORD: Record<string, string> = {
   cash: "Cash", card: "Card", upi: "UPI", room: "To a room", function: "To a function",
@@ -40,6 +47,9 @@ const MODE_WORD: Record<string, string> = {
 /** Who the bill was for: the stay's guest on a bill charged to a room, else the name taken at the till. */
 const guestOf = (r: BillHistoryRow) => r.stayGuest ?? r.guest;
 const modesWords = (r: BillHistoryRow) => (r.modes.length ? r.modes.map((m) => MODE_WORD[m] ?? m).join(", ") : "-");
+/** The references typed at the settle (317), "UPI 4521…; Card 0099". */
+const refsWords = (r: BillHistoryRow) =>
+  (r.references ?? []).map((x) => x.replace(/^(\w+) /, (_, m: string) => `${MODE_WORD[m] ?? m} `)).join("; ");
 
 const STATE: Record<string, { words: string; tone: "success" | "danger" | "neutral" }> = {
   settled: { words: "Paid", tone: "success" },
@@ -51,10 +61,12 @@ type Draft = Required<BillHistoryAsk>;
 
 /* The filters as words, for the file (D27-383 item 1). */
 const FILTER_WORDS: Array<[keyof Draft, string]> = [
-  ["from", "From"], ["to", "To"], ["no", "Bill"], ["table", "Table"], ["guest", "Guest"],
+  ["from", "From"], ["fromTime", "From time"], ["to", "To"], ["toTime", "To time"], ["no", "Bill"], ["table", "Table"], ["guest", "Guest"],
   ["mode", "Paid by"], ["waiter", "Waiter"], ["outlet", "Outlet"],
 ];
-const EMPTY: Draft = { from: "", to: "", no: "", table: "", guest: "", mode: "", waiter: "", outlet: "" };
+const EMPTY: Draft = {
+  from: "", fromTime: "", to: "", toTime: "", no: "", table: "", guest: "", mode: "", waiter: "", outlet: "",
+};
 
 export default function BillHistoryPage() {
   const { code = "" } = useParams();
@@ -76,11 +88,27 @@ export default function BillHistoryPage() {
     }
   }, [today, applied]);
 
+  /* Where the page starts; a new search goes back to the first. */
+  const [offset, setOffset] = useState(0);
+  const [wantAll, setWantAll] = useState(false);
   const history = useQuery({
-    queryKey: ["bill-history", code, applied],
-    queryFn: () => listBillHistory(code, applied!),
+    queryKey: ["bill-history", code, applied, offset],
+    queryFn: () => listBillHistory(code, applied!, { offset, limit: PAGE }),
     enabled: applied !== null,
     placeholderData: (previous) => previous,
+  });
+  /* Every bill matched, for the files: gathered 500 at a time, only when asked. */
+  const all = useQuery({
+    queryKey: ["bill-history-all", code, applied],
+    queryFn: async () => {
+      const out: BillHistoryRow[] = [];
+      for (let from = 0; ; from += 500) {
+        const page = await listBillHistory(code, applied!, { offset: from, limit: 500 });
+        out.push(...page.bills);
+        if (!page.capped) return out;
+      }
+    },
+    enabled: applied !== null && wantAll,
   });
   const waiters = useQuery({ queryKey: ["till-waiters", code], queryFn: () => listWaiters(code) });
 
@@ -90,11 +118,17 @@ export default function BillHistoryPage() {
       return setProblem("Pick the dates, or type a bill number, a table or a guest.");
     }
     if (draft.from && draft.to && draft.from > draft.to) return setProblem("The first date is after the last.");
+    if ((draft.fromTime && !draft.from) || (draft.toTime && !draft.to)) return setProblem("A time needs its date.");
     setProblem("");
     setApplied(draft);
+    setOffset(0);
+    setWantAll(false);
   };
 
   const bills = history.data?.bills ?? [];
+  /* The files' rows: this page when it is everything, else every bill matched once gathered. */
+  const onePage = Boolean(history.data && offset === 0 && !history.data.capped);
+  const fileRows = onePage ? history.data?.bills : all.data;
   const outletName = (c: string) => history.data?.outlets.find((o) => o.code === c)?.name ?? c;
 
   const download = () => {
@@ -103,20 +137,17 @@ export default function BillHistoryPage() {
        blank is not a zero. The bill's own date, 2026-10-27, sorts there. */
     /* The voluntary service charge is inside Total; the tip is not (260). */
     const csv = toCsv(
-      ["Bill", "Date", "Settled at", "Outlet", "Table", "Guest", "Room", "Phone", "Waiter", "Paid by", "Total",
+      ["Bill", "Date", "Settled at", "Outlet", "Table", "Guest", "Room", "Phone", "Waiter", "Paid by", "Reference", "Total",
        "Service charge", "Tip", "NC value", "State"],
-      bills.map((b) => [
+      (fileRows ?? []).map((b) => [
         b.orderNo, b.businessDate, b.settledAt ?? "", outletName(b.outlet), b.table ?? "", guestOf(b) ?? "",
-        b.room ?? "", b.phone ?? "", b.waiter ?? "", b.modes.map((m) => MODE_WORD[m] ?? m).join(", "),
+        b.room ?? "", b.phone ?? "", b.waiter ?? "", b.modes.map((m) => MODE_WORD[m] ?? m).join(", "), refsWords(b),
         b.status === "no_charge" ? "" : b.payable.toFixed(2),
         b.serviceCharge ? b.serviceCharge.toFixed(2) : "", b.tip ? b.tip.toFixed(2) : "",
         b.status === "no_charge" ? b.net.toFixed(2) : "", STATE[b.status]?.words ?? b.status,
       ]),
     );
     downloadCsv(reportFilename(code, "bill history", `${applied?.from || "start"} to ${applied?.to || "end"}`), csv);
-    if (history.data?.capped) {
-      toast.warning("Only the first " + history.data.cap + " bills", "More matched. Narrow the dates for the rest.");
-    }
   };
 
   /* The CSV's columns, as a real Excel and a PDF (D27-383 item 1). An NC
@@ -127,6 +158,7 @@ export default function BillHistoryPage() {
     { label: "Table", value: (b) => b.table }, { label: "Guest", value: (b) => guestOf(b) },
     { label: "Room", value: (b) => b.room }, { label: "Phone", value: (b) => b.phone },
     { label: "Waiter", value: (b) => b.waiter }, { label: "Paid by", value: (b) => modesWords(b) },
+    { label: "Reference", value: (b) => refsWords(b) || null },
     { label: "Total", value: (b) => (b.status === "no_charge" ? null : b.payable), kind: "money" },
     { label: "Service charge", value: (b) => b.serviceCharge || null, kind: "money" },
     { label: "Tip", value: (b) => b.tip || null, kind: "money" },
@@ -148,7 +180,12 @@ export default function BillHistoryPage() {
       ) : "-",
     },
     { key: "waiter", header: "Waiter", hideBelow: "md", cell: (b) => b.waiter ?? "-" },
-    { key: "mode", header: "Paid by", cell: (b) => modesWords(b) },
+    {
+      key: "mode", header: "Paid by",
+      cell: (b) => <span>{modesWords(b)}
+        {/* The reference typed at the settle (317). */}
+        {refsWords(b) && <span className="block text-2xs text-grey-500 tabular">{refsWords(b)}</span>}</span>,
+    },
     {
       /* A voided bill keeps its number and its total, struck (D27-324); a
          bill given free says NC with its value, never a sale (D27-394). */
@@ -171,13 +208,16 @@ export default function BillHistoryPage() {
         title="Bill history"
         description="Every paid, voided and NC bill of any dates. Open one to see it and print it again."
         actions={<>
-          <ExportButtons screen="bill-history" rows={history.data?.bills} columns={exportColumns}
-            facts={[
-              ...FILTER_WORDS.map(([k, label]): [string, string] => [label, k === "outlet" && applied?.outlet ? outletName(applied.outlet) : applied?.[k] ?? ""]),
-              ["Note", history.data?.capped ? `Only the first ${history.data.cap} bills: more matched` : ""],
-            ]} />
+          {/* Past one page, the files wait for every bill matched (317). */}
+          {!onePage && history.data && !all.data && (
+            <Button variant="secondary" size="sm" loading={all.isFetching} onClick={() => setWantAll(true)}>
+              Get all {history.data.matched ?? ""} bills for the files
+            </Button>
+          )}
+          <ExportButtons screen="bill-history" rows={fileRows} columns={exportColumns}
+            facts={FILTER_WORDS.map(([k, label]): [string, string] => [label, k === "outlet" && applied?.outlet ? outletName(applied.outlet) : applied?.[k] ?? ""])} />
           {/* A CSV, and named so: it was "Download to Excel" (D27-383 item 1). */}
-          <Button variant="secondary" size="sm" onClick={download} disabled={bills.length === 0}>
+          <Button variant="secondary" size="sm" onClick={download} disabled={!fileRows?.length}>
             <Download className="size-4" />
             CSV
           </Button>
@@ -192,9 +232,17 @@ export default function BillHistoryPage() {
                 {(f) => <Input {...fieldProps(f)} type="date" value={draft.from} max={today || undefined}
                   onChange={(e) => set("from")(e.target.value)} />}
               </Field>
+              <Field label="From time" hint="When it was settled; blank, the whole day">
+                {(f) => <Input {...fieldProps(f)} type="time" value={draft.fromTime}
+                  onChange={(e) => set("fromTime")(e.target.value)} />}
+              </Field>
               <Field label="To">
                 {(f) => <Input {...fieldProps(f)} type="date" value={draft.to} max={today || undefined}
                   onChange={(e) => set("to")(e.target.value)} />}
+              </Field>
+              <Field label="To time">
+                {(f) => <Input {...fieldProps(f)} type="time" value={draft.toTime}
+                  onChange={(e) => set("toTime")(e.target.value)} />}
               </Field>
               <Field label="Bill number">
                 {(f) => <Input {...fieldProps(f)} value={draft.no} maxLength={40} placeholder="R-0012"
@@ -242,12 +290,46 @@ export default function BillHistoryPage() {
         </CardBody>
       </Card>
 
+      {/* THE SETTLEMENT REGISTER (317): a total per way of payment over every
+          paid bill matched - not only this page. */}
+      {history.data?.totals && history.data.totals.length > 0 && (
+        <Card className="mb-4">
+          <CardBody>
+            <p className="text-sm font-medium text-ink-900 mb-2">Settlement register: paid bills, by way of payment</p>
+            <ul className="divide-y divide-grey-100 border-y border-grey-100" data-bill-totals>
+              {history.data.totals.map((t) => (
+                <li key={t.method} className="flex items-center gap-3 py-1.5 text-sm">
+                  <span className="flex-1">{MODE_WORD[t.method] ?? t.method}</span>
+                  <span className="text-grey-600 tabular">{t.bills} bill{t.bills === 1 ? "" : "s"}</span>
+                  <span className="w-32 text-right tabular font-medium">{moneyPrecise(t.amount)}</span>
+                </li>
+              ))}
+              <li className="flex items-center gap-3 py-1.5 text-sm font-medium">
+                <span className="flex-1">Total taken</span>
+                <span className="w-32 text-right tabular">{moneyPrecise(history.data.totals.reduce((a, t) => a + t.amount, 0))}</span>
+              </li>
+            </ul>
+          </CardBody>
+        </Card>
+      )}
+
       {history.data && (
-        <p className="text-sm text-grey-600 mb-2" data-bill-count>
-          {history.data.capped
-            ? `Showing the first ${history.data.cap} bills. More matched: narrow the dates or add a filter to see the rest.`
-            : `${bills.length} bill${bills.length === 1 ? "" : "s"}.`}
-        </p>
+        <div className="flex items-center gap-3 mb-2 flex-wrap">
+          <p className="text-sm text-grey-600 flex-1" data-bill-count>
+            {bills.length === 0
+              ? "No bills."
+              /* The page's own start: while the next page loads, the last one still shows. */
+              : `Bills ${(history.data.offset ?? offset) + 1} to ${(history.data.offset ?? offset) + bills.length}${history.data.matched != null ? ` of ${history.data.matched}` : ""}.`}
+          </p>
+          {(offset > 0 || history.data.capped) && (
+            <span className="inline-flex gap-2">
+              <Button variant="secondary" size="sm" disabled={offset === 0 || history.isFetching}
+                onClick={() => setOffset(Math.max(0, offset - PAGE))}>Previous</Button>
+              <Button variant="secondary" size="sm" disabled={!history.data.capped || history.isFetching}
+                onClick={() => setOffset(offset + PAGE)}>Next</Button>
+            </span>
+          )}
+        </div>
       )}
 
       <DataTable

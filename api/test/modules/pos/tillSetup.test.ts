@@ -88,7 +88,8 @@ afterAll(async () => {
 
 describe("a property with no restaurant", () => {
   it("has none, no sections and one waiter", async () => {
-    expect(await setup()).toEqual({ restaurant: null, sections: [], waiters: 1 });
+    /* 317: the payment reference switch, off by default. */
+    expect(await setup()).toEqual({ restaurant: null, sections: [], waiters: 1, paymentReferenceRequired: false });
   });
 
   it("refuses a section before the restaurant has a name, and writes nothing", async () => {

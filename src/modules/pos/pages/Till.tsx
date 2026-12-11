@@ -661,9 +661,12 @@ function AllowanceDialog({ order, hotelId, onClose, onDone }: {
     queryFn: () => getAllowancePlan(hotelId, order.id),
   });
   const p = plan.data;
+  /* The card's approval or the UPI reference for the part paid (317). */
+  const [reference, setReference] = useState("");
   const pay = async (method: "cash" | "card" | "upi") => {
     setBusy(true);
-    const res = await settleToAllowance(hotelId, order.id, { method });
+    const res = await settleToAllowance(hotelId, order.id,
+      { method, ...(method !== "cash" && reference.trim() ? { reference: reference.trim() } : {}) });
     setBusy(false);
     if (!res.ok) return toast.error("Not settled", res.reason);
     toast.success("On the owner's allowance", allowanceWords(res.order.tenders) ?? money(res.order.payable));
@@ -689,6 +692,12 @@ function AllowanceDialog({ order, hotelId, onClose, onDone }: {
                   </li>
                 )}
               </ul>
+              {p.rest > 0 && (
+                <Field label="Card or UPI reference">
+                  {(f) => <Input {...fieldProps(f)} value={reference} maxLength={60} placeholder="UTR or approval no."
+                    onChange={(e) => setReference(e.target.value)} />}
+                </Field>
+              )}
               {p.rest > 0 ? (
                 <div className="grid grid-cols-3 gap-2">
                   {(["cash", "card", "upi"] as const).map((m) => (
@@ -1028,6 +1037,17 @@ export function SplitPanel({
             placeholder="Amount"
             className="flex-1 tabular"
           />
+          {/* Its reference (317): the card's approval, the UPI transaction id. */}
+          {r.method !== "cash" && (
+            <Input
+              value={r.reference ?? ""}
+              maxLength={60}
+              aria-label={`Reference for the ${r.method === "upi" ? "UPI" : "card"} payment`}
+              onChange={(e) => set(i, { reference: e.target.value })}
+              placeholder="Reference"
+              className="flex-1 tabular"
+            />
+          )}
           {rows.length > 1 && (
             <button
               type="button"
@@ -1198,6 +1218,8 @@ export function OrderPanel({
   const [room, setRoom] = useState("");
   /* A tip for the staff, taken with a cash, card or UPI payment (260). */
   const [tip, setTip] = useState("");
+  /* The card's approval or the UPI reference (317), sent with Card or UPI. */
+  const [reference, setReference] = useState("");
   const [discounting, setDiscounting] = useState(false);
   /* The owner's allowance: offered once it is set (D27-366). */
   const [onAllowance, setOnAllowance] = useState(false);
@@ -1224,7 +1246,7 @@ export function OrderPanel({
     setBusy(true);
     const res = await settleOrder(hotelId, order.id, method,
       method === "room" ? room : undefined, folioId, cashId,
-      method === "room" || method === "function" ? null : Number(tip) || null);
+      method === "room" || method === "function" ? null : Number(tip) || null, reference);
     setBusy(false);
 
     if (!res.ok) {
@@ -1234,6 +1256,7 @@ export function OrderPanel({
       return res;
     }
     setTip("");
+    setReference("");
     toast.success(
       "Settled",
       res.guest ? `${money(order.gross)} to ${res.guest}`
@@ -1778,6 +1801,15 @@ export function OrderPanel({
                 onChange={(e) => setTip(e.target.value)} placeholder="₹ none"
                 className="w-28 h-11 px-3 rounded-md border border-grey-300 text-base tabular pointer-coarse:text-[16px] disabled:bg-grey-50" />
               <span className="text-xs text-grey-500">with cash, card or UPI below</span>
+            </div>
+            {/* THE PAYMENT'S REFERENCE (317): asked for card and UPI - the
+                card's approval, the UPI transaction id. The hotel may make it
+                compulsory for UPI (Restaurant setup); the server says so. */}
+            <div className="flex items-center gap-2">
+              <label htmlFor="till-reference" className="text-sm text-grey-600 shrink-0">Card or UPI reference</label>
+              <input id="till-reference" value={reference} maxLength={60} disabled={onFunction}
+                onChange={(e) => setReference(e.target.value)} placeholder="UTR or approval no."
+                className="flex-1 min-w-0 h-11 px-3 rounded-md border border-grey-300 text-base tabular pointer-coarse:text-[16px] disabled:bg-grey-50" />
             </div>
             <div className="grid grid-cols-3 gap-2">
               {METHODS.filter((m) => m.key !== "room").map((m) => (

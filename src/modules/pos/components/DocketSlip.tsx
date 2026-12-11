@@ -58,6 +58,14 @@ export function DocketSlip({ d, design = KOT_TODAY }: { d: Docket; design?: KotD
       {d.reprint && (
         <p className="text-center font-bold tracking-wide mt-0.5">REPRINT</p>
       )}
+      {/* A STOP SLIP (317): a dish the kitchen has, struck - printed by
+          itself at the kind's station, as big as the number. */}
+      {d.stop && (
+        <p className="mt-1 border-2 border-ink-900 py-1 text-center font-bold tracking-wide"
+           style={{ fontSize: NUMBER_PX[design.numberSize] }} data-kot-stop>
+          STOP - TAKEN OFF
+        </p>
+      )}
       {/* WHERE IT IS FOR (the owner, 16 November): the outlet and the table's
           section, big - Restaurant and Bar number their tables alike, and
           "Table No: 4" alone sent the kitchen to the wrong one. No design
@@ -100,12 +108,14 @@ export function DocketSlip({ d, design = KOT_TODAY }: { d: Docket; design?: KotD
       {/* A border, not a row of dashes. Forty dashes is right at one
           font size and wraps to two lines at another, and the docket
           has to survive whatever the thermal printer decides. */}
+      {!d.stop && <>
       <div className="my-2 border-t border-dashed border-ink-900" />
 
       <div className="flex font-bold">
         <span className="flex-1">Item</span>
         <span className="w-10 text-right">Qty.</span>
       </div>
+      </>}
 
       <ul className="mt-1.5">
         {/* Each dish with what hangs under it. An add-on line whose dish
@@ -176,7 +186,7 @@ export function DocketSlip({ d, design = KOT_TODAY }: { d: Docket; design?: KotD
       {(d.struck ?? []).length > 0 && (
         <>
           <div className="my-2 border-t border-dashed border-ink-900" />
-          <p className="font-bold">STOP - TAKEN OFF</p>
+          {!d.stop && <p className="font-bold">STOP - TAKEN OFF</p>}
           <ul className="mt-1">
             {d.struck!.map((s, i) => (
               <li key={i} className="mb-1.5">

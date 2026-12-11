@@ -47,6 +47,30 @@ export const ONLINE = "90 seconds";
 export const deviceOf = (raw: unknown): string | null =>
   typeof raw === "string" && /^[\w-]{8,64}$/.test(raw) ? raw : null;
 
+/** A claim unanswered this long - the computer went off mid-print - is due again (317). */
+export const UNANSWERED = "2 minutes";
+
+/** When a claimed slip may be claimed again (317): it failed, or its claim
+    went unanswered. `t` is the table, inside an upsert's `where`. */
+export const PRINT_AGAIN = (t: string) =>
+  `(${t}.outcome = 'failed' or (${t}.outcome = 'claimed' and ${t}.printed_at < now() - interval '${UNANSWERED}'))`;
+
+/** A slip done with (317): printed, or sent to a printer that cannot say. A
+    claim still printing counts too, until it goes unanswered. `p` is the alias. */
+export const PRINT_DONE = (p: string) =>
+  `(${p}.outcome in ('printed', 'sent') or (${p}.outcome = 'claimed' and ${p}.printed_at >= now() - interval '${UNANSWERED}'))`;
+
+/** The station's report of a slip (317): printed, sent (not confirmed), or
+    failed with its reason. Absent: this is the claim, not the report. */
+export function printOutcome(raw: unknown, why: unknown):
+  | null | { refused: string } | { outcome: "printed" | "sent" | "failed"; reason: string | null } {
+  if (raw === undefined || raw === null) return null;
+  if (raw !== "printed" && raw !== "sent" && raw !== "failed") return { refused: "Printed, sent or failed?" };
+  const reason = typeof why === "string" ? why.trim().slice(0, 300) : "";
+  if (raw === "failed") return { outcome: raw, reason: reason || "The printer did not answer." };
+  return { outcome: raw, reason: null };
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LONGEST_KIND = 30;
 const LONGEST_STATION = 60;
@@ -121,6 +145,28 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
           order by sort, created_at`,
         [hotelId]);
 
+      /* WHAT DID NOT PRINT (317): per kind, today's slips that failed or went
+         unanswered - KOTs, reprints and STOP slips - with the latest reason;
+         and whether its printer can say it printed at all ("sent", not
+         confirmed). Tables, the Till and the Terminal say it in words. */
+      const bd = await businessDateFor(client, hotelId);
+      const { rows: outcomes } = await client.query<{
+        kind_id: string; failed: number; reason: string | null; last: string | null;
+      }>(
+        `select x.kind_id::text, count(*) filter (where not ${PRINT_DONE("x")})::int as failed,
+                (array_agg(x.reason order by x.at desc) filter (where x.outcome = 'failed'))[1] as reason,
+                (array_agg(x.outcome order by x.at desc) filter (where x.outcome in ('printed', 'sent')))[1] as last
+           from (select p.kind_id, p.outcome, p.reason, p.printed_at, p.printed_at as at
+                   from pos_kot_prints p join pos_orders o on o.id = p.order_id
+                  where p.hotel_id = $1 and o.business_date = $2::date and p.kind_id is not null
+                 union all
+                 select r.kind_id, r.outcome, r.reason, r.printed_at, coalesce(r.printed_at, r.asked_at)
+                   from pos_kot_reprints r
+                  where r.hotel_id = $1 and r.asked_at > now() - interval '1 day' and r.outcome is not null) x
+          group by x.kind_id`,
+        [hotelId, bd]);
+      const outcomeOf = new Map(outcomes.map((o) => [o.kind_id, o]));
+
       const byId = new Map(stations.map((s) => [s.id, s]));
       const station = (id: string | null) => {
         const s = id ? byId.get(id) : undefined;
@@ -137,6 +183,11 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
           /* Sections with a dish on sale that print here: the red line shows
              only for a kind something prints to (the owner). */
           sections: sections.filter((s) => s.kind === k.id && s.selling).length,
+          /* 317: slips not printed today, and why; and whether its printer
+             only takes the slip without saying it printed. */
+          notPrinted: outcomeOf.get(k.id)?.failed ?? 0,
+          notPrintedWhy: outcomeOf.get(k.id)?.reason ?? null,
+          unconfirmed: outcomeOf.get(k.id)?.last === "sent",
         })),
         stations: stations.map((s) => ({
           id: s.id, name: s.name, mine: s.mine, online: s.online, seenAt: s.seen_at,
@@ -418,7 +469,13 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
                o.table_ref, min(l.kot_sent_at)::text as sent_at,
                (select max(p.printed_at)::text from pos_kot_prints p
                  where p.order_id = l.order_id and p.kot_no = l.kot_no
-                   and (p.kind_id = k.id or p.kind_id is null)) as printed_at
+                   and (p.kind_id = k.id or p.kind_id is null)
+                   and p.outcome in ('printed', 'sent')) as printed_at,
+               /* What became of it (317): printed, sent, failed, claimed. */
+               (select p.outcome from pos_kot_prints p
+                 where p.order_id = l.order_id and p.kot_no = l.kot_no
+                   and (p.kind_id = k.id or p.kind_id is null)
+                 order by p.printed_at desc limit 1) as outcome
           from pos_order_lines l
           join pos_orders o on o.id = l.order_id
           join pos_kot_kinds k on k.id = coalesce(l.kot_kind_id, app.pos_line_kot_kind(l.id))
@@ -426,7 +483,7 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
            and not l.packing`;
       type Row = {
         order_id: string; kot_no: number; kind_id: string; kind_name: string;
-        table_ref: string | null; sent_at: string; printed_at: string | null;
+        table_ref: string | null; sent_at: string; printed_at: string | null; outcome: string | null;
       };
       const { rows: due } = await client.query<Row>(
         `${slips}
@@ -434,7 +491,8 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
            and l.kot_sent_at >= k.station_since
            and not exists (select 1 from pos_kot_prints p
                             where p.order_id = l.order_id and p.kot_no = l.kot_no
-                              and (p.kind_id = k.id or p.kind_id is null))
+                              and (p.kind_id = k.id or p.kind_id is null)
+                              and ${PRINT_DONE("p")})
          group by l.order_id, l.kot_no, k.id, k.name, o.table_ref
          order by min(l.kot_sent_at), l.kot_no`,
         [hotelId, station.id, bd]);
@@ -464,21 +522,24 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
          (the owner's D27-330 (6)); its waiting new KOTs start afresh (D27-161). */
       const { rows: reprints } = await client.query<{
         id: string; order_id: string; kot_no: number; kind_id: string; kind_name: string;
-        table_ref: string | null;
+        table_ref: string | null; stop_line_id: string | null;
       }>(
         `select r.id::text, r.order_id::text, r.kot_no, k.id::text as kind_id, k.name as kind_name,
-                o.table_ref
+                o.table_ref, r.stop_line_id::text
            from pos_kot_reprints r
            join pos_kot_kinds k on k.id = r.kind_id
            join pos_orders o on o.id = r.order_id
           where r.hotel_id = $1 and k.station_id = $2 and k.is_active
-            and r.printed_at is null
+            /* Waiting, failed (printed_at null again), or claimed and never
+               answered (317). */
+            and (r.printed_at is null
+                 or (r.outcome = 'claimed' and r.printed_at < now() - interval '${UNANSWERED}'))
           order by r.asked_at`,
         [hotelId, station.id]);
 
       const shape = (r: Row) => ({
         orderId: r.order_id, kotNo: r.kot_no, kindId: r.kind_id, kind: r.kind_name,
-        table: r.table_ref, sentAt: r.sent_at, printedAt: r.printed_at,
+        table: r.table_ref, sentAt: r.sent_at, printedAt: r.printed_at, outcome: r.outcome,
       });
       return {
         station: { id: station.id, name: station.name, kinds, printsBills: station.prints_bills },
@@ -488,6 +549,8 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
         reprints: reprints.map((r) => ({
           id: r.id, orderId: r.order_id, kotNo: r.kot_no, kindId: r.kind_id, kind: r.kind_name,
           table: r.table_ref,
+          /* A STOP slip (317): the struck line it is about. */
+          stopLineId: r.stop_line_id,
         })),
       };
     });
@@ -544,19 +607,34 @@ export function registerKotSection(till: App, hotelFor: HotelFor): void {
 
   /* The station's claim of a reprint before the paper: the first asker
      prints, and only the computer that prints its kind. */
+  /* Since 317 a reprint or STOP slip is confirmed as a KOT is: `confirms` on
+     the claim, then the `outcome`. A failed one waits again (printed_at null). */
   till.post("/:code/till/kot-reprints/:id/printed", async (c) => {
-    const input = await c.req.json().catch(() => ({})) as { device?: unknown };
+    const input = await c.req.json().catch(() => ({})) as {
+      device?: unknown; confirms?: unknown; outcome?: unknown; reason?: unknown;
+    };
     if (!/^\d+$/.test(c.req.param("id"))) return c.json(refuse("No such reprint."), 409);
+    const outcome = printOutcome(input.outcome, input.reason);
+    if (outcome && "refused" in outcome) return c.json(refuse(outcome.refused), 409);
     const result = await withSession(c.get("subject"), async (client) => {
       const hotelId = await hotelFor(client, c.req.param("code"));
       if (!hotelId) return null;
-      const { rowCount } = await client.query(
-        `update pos_kot_reprints r set printed_at = now()
-          where r.id = $2 and r.hotel_id = $1 and r.printed_at is null
-            and r.kind_id in (select k.id from pos_kot_kinds k
+      const mine = `r.kind_id in (select k.id from pos_kot_kinds k
                                 join pos_kot_stations s on s.id = k.station_id
-                               where k.hotel_id = $1 and k.is_active and s.device = $3 and s.is_active)`,
-        [hotelId, c.req.param("id"), deviceOf(input.device)]);
+                               where k.hotel_id = $1 and k.is_active and s.device = $3 and s.is_active)`;
+      const { rowCount } = outcome ? await client.query(
+        `update pos_kot_reprints r
+            set outcome = $4, reason = $5,
+                printed_at = case when $4 = 'failed' then null else r.printed_at end
+          where r.id = $2 and r.hotel_id = $1 and r.outcome = 'claimed' and ${mine}`,
+        [hotelId, c.req.param("id"), deviceOf(input.device), outcome.outcome, outcome.reason])
+        : await client.query(
+        `update pos_kot_reprints r set printed_at = now(), outcome = $4, reason = null
+          where r.id = $2 and r.hotel_id = $1
+            and (r.printed_at is null
+                 or (r.outcome = 'claimed' and r.printed_at < now() - interval '${UNANSWERED}'))
+            and ${mine}`,
+        [hotelId, c.req.param("id"), deviceOf(input.device), input.confirms === true ? "claimed" : "sent"]);
       return { ok: true as const, claimed: rowCount === 1 };
     });
     if (!result) return c.json({ error: "No such property." }, 404);
