@@ -239,7 +239,7 @@ export function AmendStayFlow({
             <p className="text-sm text-grey-600 leading-relaxed">
               The room hold moves with the booking. If it is taken for the
               nights being added, nothing changes at all and you will be told
-              which. Each night keeps its own price (D17-82): nights added take
+              which. Each night keeps its own price: nights added take
               the Rates calendar's price, or the one rate the booking was made
               at. A guest added or taken off adds or takes off the extra-person
               price on the nights still to come; nights already charged never

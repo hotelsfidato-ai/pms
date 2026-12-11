@@ -197,7 +197,7 @@ export function useQuotes({ hotelId, from, to, dayUse, lines, contractOf = "", d
       taxPerNight: p.nightly === null || taxRate === null || taxRate === undefined
         ? null : taxOn(p.nightly, taxRate),
       taxNights: !nightTaxes ? null : nightTaxes.some((x) => x === null) ? null
-        : nightTaxes.reduce((a, x) => a + paise(x!), 0) / 100,
+        : nightTaxes.reduce<number>((sum, x) => sum + paise(x ?? 0), 0) / 100,
     };
   });
 

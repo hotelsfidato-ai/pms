@@ -8,6 +8,20 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-11 · A guest added mid-stay, and each night's price on the stay panel (lane STAY, release 42, migration 313)
+
+**Asked for:** P1 for Hill Top (lane STAY item 2): adding an adult or a child to a checked-in stay adds the extra-adult or extra-child add-on to the REMAINING nights, by the desk, no GM; removing takes it off the remaining nights; past nights never change; each night's line shows it.
+**Shipped:**
+- `amendBooking` (PATCH `/stays/:id`) asks night-audit's `planNightPrices` BEFORE `app.amend_stay` writes, and keeps the result after it (`keepNightPrices`): every night no room line pays for yet gains or loses the calendar's add-on for the new party on that night (tariff_for new minus old, contract's under a contract), on top of its kept price, so the room's discount stays; new nights take their price (reservations' entry). A night with no add-on price refuses, naming it: "No price for the extra child on 27 August 2026. Set it on Rates first, or ask the GM to change the rate." Nothing written on a refusal.
+- `GET /stays/:id/nights` (roleGate: STAYS): each night, its price before GST, whether it is charged.
+- Stay panel: "Per night" while every night is the same; else "Each night", two columns wide, "Sat 12 Dec ₹4,499", "charged" beside a night already charged. Change dates or guests: the "₹11,097 of room charges at ₹3,699 a night" line went (wrong once nights differ); the note says how nights are priced.
+- Decided under D27-396: the add-on is the calendar's list price, before GST and not discounted (the discount was on the room); the same rule applies to a booking still to arrive (all its nights are "remaining").
+**Proved:** api `eachNight.test.ts` (Reception adds an adult: 26th charged ₹2,000 unchanged, 27th ₹2,500, 28th ₹3,500; a child with no price refused; the adult taken off after the 27th was charged: 28th back to ₹3,000, the audit posts 2,000 / 2,500 / 3,000). Opened as Reception (r42stay): Priya Kulkarni, checked in to 301, 3 adults saved; Each night read Fri 11 Dec ₹3,699 charged, Sat 12 Dec ₹5,099, Sun 13 Dec ₹4,299.
+**Left open:** the panel's foot "Due" and the Bill tab's "Charges to come" are finance's and still use one rate x nights (showed ₹11,651.85 for that stay).
+**Commits:** branch r42/stay.
+
+---
+
 ## 2026-12-08 · A group room with no guest's name is named at check-in (lane GB, D8-3, migration 308)
 
 **Asked for:** the owner's D8-3: the real name and ID before an unnamed group room checks in. Full entry: reservations' CHANGELOG of today.

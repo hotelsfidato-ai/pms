@@ -8,6 +8,20 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-11 · Each night at its own price (lane STAY, release 42, D17-82, migration 313)
+
+**Asked for:** P1 for Hill Top Panhala (`.local/r42/P1-LANES.md`, lane STAY item 1): a booking takes the Rates calendar's price for EACH night and keeps it night by night; the audit charges each night its own; changing dates prices only the new nights; the booking and the bill show the price night by night; existing bookings keep their single rate; the GM's Change rate still works; a night with no price refuses the booking, naming it.
+**Shipped:**
+- Migration `313_each_night_its_price.sql`: `reservation_nights` (one row per night, `price_before_tax` not null, >= 0; RLS, audit trigger, a test hotel's trading data, in the full reset), `app.night_rate(reservation, night)` (the kept price, else `agreed_rate`), and a trigger: a change of `agreed_rate` (Change rate, a move with a rate) drops the kept nights, so every night is that one rate.
+- `book.ts makeBooking`: a line priced from the calendar or a contract asks every night (`tariff_for` / `contract_price` over the nights in one query); the GST-inclusive split and the discount are applied to each night by the same steps; the rows are written after the reservation; `agreed_rate` = the arrival night's. A night with no price: "Deluxe has no price for the room on 13 December 2026. Set it on Rates, or enter a rate for this booking." A typed rate, a day use, a gift and an import with no rate are one figure, no rows. The company credit-limit check sums the nights.
+- New booking and Quick booking (`flows/bookingPrice.ts`): each night's price, its GST by its own slab, the summary and each line's total adding them; "Each night at its own price: 11 Dec 2026 ₹3,699.00 · 12 Dec 2026 ₹4,499.00 · …" replaces "The first night's price is kept for every night"; an unpriced night is named on the line.
+- Decided under D27-396: a booking on one rate (typed, or from before 313) keeps that one rate for nights added, because the rate was agreed; nights added to a stay priced night by night take the calendar's price (its contract's) with the booking's discount, before GST (whether the original line was "Rate includes GST" is not kept); Change rate keeps meaning "every night of the stay" (it names them all), because that is what the GM's tool has always done.
+**Proved:** api `test/modules/reservations/eachNight.test.ts` 10/10 (calendar nights kept, refusal naming 29 August, check-in's first night, audit nights 2 and 3 at their own prices, dates added, a booking from before, Change rate); `db/tests/modules/reservations.sql` the 313 block (8 assertions) passing on r42stay; web `eachNightPrice.test.ts` 3/3 and the reservations and front-desk folders. New booking opened (r42stay, 5EL, 11-14 Dec with a Saturday at ₹4,499): the line lists the three nights, the summary ₹11,897.00 + ₹594.85.
+**Left open:** finance's "Charges to come" on the Bill tab and the stay panel's Due, and refunds' nights to come (`refunds.ts`), still multiply the agreed rate by the nights; reports' booked-nights forecast (`reports/figures.ts`) likewise. Each is one read of `app.night_rate`; not touched here (FIN's and REP's files).
+**Commits:** branch r42/stay.
+
+---
+
 ## 2026-12-08 · Big group bookings on one group page (lane GB, D8-2, D8-3, migration 308)
 
 **Asked for:** the owner's D8-2 and D8-3: a per-hotel "Group bookings" switch, off until turned on; with it, New booking's "Group booking" (group name, organiser name and phone, rooms by type, dates, who pays); the rooms hold the calendar with no guest names or room numbers; an unnamed room reads "Guest 3 · Sharma Wedding", its contact the organiser's phone, and needs its real name and ID before it checks in; ONE group page names the rooms, gives room numbers, checks several in, checks out all, settles the host's bill.

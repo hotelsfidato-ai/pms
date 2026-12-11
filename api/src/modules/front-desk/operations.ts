@@ -213,7 +213,7 @@ interface CheckInBody {
     "none"; the booking is billed to a company; its room is on the group's
     bill (the host pays); it came from a booking site and is prepaid there;
     it is complimentary or has no agreed rate. ASKED: the first night's - or
-    every night's - agreed rate with its GST, as check-in and the night audit
+    every night's - price (each its own, 313) with its GST, as check-in and the night audit
     post it (no GST rule for rooms: the rate alone, as nothing posts its tax
     yet, D27-205). PAID: payments less refunds on the stay's own bill, where
     New booking's advance lands. `arrival` is the day the stay starts if it
@@ -229,10 +229,14 @@ async function advanceOwed(
              or (r.route_room_to_group and r.group_id is not null)
              or r.is_complimentary
              or (coalesce(bs.kind, r.source) = 'ota' and coalesce($4::boolean, r.prepaid_on_site))) as exempt,
-            ((case when h.advance_before_check_in = 'whole_stay'
-                   then greatest(r.check_out - $3::date, 1) else 1 end)
-             * (r.agreed_rate + coalesce(round(r.agreed_rate
-                 * app.gst_rate_or_null(h.id, 'room', r.agreed_rate) / 100.0, 2), 0)))::text as asked,
+            /* Each night at its own kept price (D17-82, 313) and its GST. */
+            (select sum(n.rate + coalesce(round(n.rate
+                      * app.gst_rate_or_null(h.id, 'room', n.rate) / 100.0, 2), 0))
+               from generate_series($3::date,
+                      case when h.advance_before_check_in = 'whole_stay'
+                           then greatest(r.check_out - 1, $3::date) else $3::date end,
+                      interval '1 day') d
+              cross join lateral (select app.night_rate(r.id, d::date) as rate) n)::text as asked,
             coalesce((select -sum(fp.amount)
                         from folio_postings fp join folios f on f.id = fp.folio_id
                        where f.reservation_id = r.id and fp.category in ('payment', 'refund')
