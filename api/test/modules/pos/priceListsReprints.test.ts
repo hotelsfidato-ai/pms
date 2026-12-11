@@ -156,6 +156,9 @@ describe("a Home delivery price (329)", () => {
     expect((await ring(order, dish["Biryani"]!, half!.id)).status).toBe(200);
     expect(await reason(await ring(order, dish["Biryani"]!, full!.id))).toContain(`${TAG} Biryani (Full) has no Home delivery price`);
     expect(await rung(order), "nothing at zero, nothing at the menu price").toEqual(["Thali 350.00", "Biryani (Half) 210.00"]);
+    /* The bill says which list it rings, so the Till and the Terminal show those prices. */
+    const read = (await (await call(owner, "GET", `/till/orders/${order}`)).json()) as { priceList?: string };
+    expect(read.priceList).toBe("home_delivery");
   });
 
   it("a bill on no table rings the outlet's list", async () => {

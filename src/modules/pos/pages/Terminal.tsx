@@ -29,7 +29,7 @@ import { KotStatus, KotsSent } from "@/modules/pos/components/KotStation";
 import { DishDialog } from "@/modules/pos/flows/DishDialog";
 import { CustomiseDialog } from "@/modules/pos/flows/CustomiseDialog";
 import { useBillPrint } from "@/modules/pos/flows/printBill";
-import { addonBreakdown } from "@/modules/pos/lib/pricing";
+import { addonBreakdown, onPriceList } from "@/modules/pos/lib/pricing";
 import { oneLinePerDish } from "@/modules/pos/lib/oneLinePerDish";
 import { useAddPulse } from "@/modules/pos/lib/addPulse";
 import { GuestOrders, useGuestOrderAlert } from "@/modules/pos/components/GuestOrders";
@@ -135,7 +135,6 @@ export default function TerminalPage() {
   /* A sixteen-item demo menu fits on a screen. A real card does not, and
      scrolling for "Jeera Rice" while a table waits is how a waiter ends
      up writing on paper instead: search, and the pad's section chips. */
-  const dishes = useMenuFilter(menu.data ?? [], { large: true });
   /* The numbered Add-ons (D27-289) for Customise. */
   const numbered = useQuery(numberedAddonsQuery(hotelId));
   /* To the bill printer, or here when none is chosen (D27-292). */
@@ -150,6 +149,8 @@ export default function TerminalPage() {
     queryFn: () => (orderId ? getOrder(hotelId, orderId) : null),
     enabled: !!orderId,
   });
+  /* The bill's price list (329): a Home delivery bill shows its delivery prices. */
+  const dishes = useMenuFilter(onPriceList(menu.data ?? [], current.data?.priceList), { large: true });
   const rooms = useQuery({
     queryKey: ["till-rooms", hotelId],
     queryFn: () => listChargeableRooms(hotelId),

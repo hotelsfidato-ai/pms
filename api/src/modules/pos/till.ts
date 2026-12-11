@@ -1956,6 +1956,7 @@ export async function readOrder(client: Client, orderId: string) {
     promotion_code: string | null; is_coupon: boolean | null;
     upi: { id: string; payee: string } | null;
     auto_round: boolean; reasons: string[] | null; reprint_reasons: string[] | null;
+    price_list: string | null;
   }>(
     /* The hotel's details travel WITH the order, the way the invoice
        carries its own. A bill printed today should still read the same
@@ -2015,7 +2016,11 @@ export async function readOrder(client: Client, orderId: string) {
             (select r.reasons from pos_outlets r
               where r.hotel_id = o.hotel_id and r.code = 'REST') as reasons,
             /* Why a paid bill is printed again (328): its outlet's list. */
-            (select r.reprint_reasons from pos_outlets r where r.id = o.outlet_id) as reprint_reasons
+            (select r.reprint_reasons from pos_outlets r where r.id = o.outlet_id) as reprint_reasons,
+            /* Which price list this bill rings (329): its table's area, else its outlet's -
+               the same rule the line insert uses, so the Till and Terminal show that price. */
+            coalesce((select s.price_list from pos_tables t join pos_sections s on s.id = t.section_id
+                       where t.id = o.table_id), ou.price_list) as price_list
        from pos_orders o
        join pos_outlets ou on ou.id = o.outlet_id
        join hotels h on h.id = o.hotel_id
@@ -2194,6 +2199,7 @@ export async function readOrder(client: Client, orderId: string) {
     reasons: h.reasons ?? [],
     /* Why a paid bill is printed again, picked at every duplicate (328). */
     reprintReasons: h.reprint_reasons ?? [],
+    priceList: h.price_list ?? "standard",
     /* What was sent to the GM about it, and the answer (D27-363). */
     requests: (await client.query<{ id: string; kind: string; line_id: string | null; summary: string; status: string;
       decision_note: string | null; by: string | null }>(

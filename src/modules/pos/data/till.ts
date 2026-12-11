@@ -342,6 +342,8 @@ export interface Order {
   reasons?: string[];
   /** Why a paid bill is printed again, picked at every duplicate (328). */
   reprintReasons?: string[];
+  /** Which price list the bill rings (329): its table's area, else its outlet's. */
+  priceList?: PriceList;
   /** What was sent to the GM about this bill, and the answer (D27-363). */
   requests?: PosRequest[];
   /** Its payment mode changed before the night audit (D27-363). */

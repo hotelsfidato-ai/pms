@@ -10,7 +10,7 @@ import { useTableShift } from "@/modules/pos/components/TableShift";
 import { DishDialog } from "@/modules/pos/flows/DishDialog";
 import { CustomiseDialog } from "@/modules/pos/flows/CustomiseDialog";
 import { useBillPrint } from "@/modules/pos/flows/printBill";
-import { addonBreakdown } from "@/modules/pos/lib/pricing";
+import { addonBreakdown, onPriceList } from "@/modules/pos/lib/pricing";
 import { oneLinePerDish } from "@/modules/pos/lib/oneLinePerDish";
 import { FunctionPicker } from "@/modules/pos/components/FunctionPicker";
 import { OrderHeaderPanel } from "@/modules/pos/flows/OrderHeaderPanel";
@@ -94,7 +94,6 @@ export default function TillPage() {
     queryFn: () => listOrders(hotelId),
   });
   const menu = useQuery(tillMenuQuery(hotelId));
-  const dishes = useMenuFilter(menu.data ?? []);
   /* The numbered Add-ons (D27-289) for Customise. */
   const numbered = useQuery(numberedAddonsQuery(hotelId));
   const [customising, setCustomising] = useState<OrderLine | null>(null);
@@ -103,6 +102,8 @@ export default function TillPage() {
     queryFn: () => (openId ? getOrder(hotelId, openId) : null),
     enabled: !!openId,
   });
+  /* The bill's price list (329): a Home delivery bill shows its delivery prices. */
+  const dishes = useMenuFilter(onPriceList(menu.data ?? [], current.data?.priceList));
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["till-orders"] });
