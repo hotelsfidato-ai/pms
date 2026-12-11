@@ -450,7 +450,7 @@ export async function managerReport(
 type Money3 = { today: number; ptd: number; ytd: number };
 
 /* The restaurant's settled bills, day by day and outlet by outlet: the one read
-   behind the Manager report's POS sections and Business Activity (release 42).
+   behind the Manager report's POS sections and Business activity (release 42).
    Each row also says its order's kind (dine_in, takeaway, room_service,
    delivery) and a tender who took it; the Manager report adds across both. */
 export async function posRows(client: Client, hotelId: string, from: string, to: string) {

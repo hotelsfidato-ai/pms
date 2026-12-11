@@ -11,12 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
-## 2026-12-11 · Release 42, lane REP: Business Activity, and a chosen day on the one-day reports
+## 2026-12-11 · Release 42, lane REP: Business activity, and a chosen day on the one-day reports
 
 **Asked for:** the owner, 11 December, "start building the P1 items" (pan-old-soft builds 9 and 11; `.local/r42/P1-LANES.md`, lane REP items 1 and 2).
 
 **Shipped:**
-- **Business Activity** (`/reports/business-activity`, `pages/BusinessActivity.tsx`; server `builders/businessActivity.ts`, key `business-activity`). Three tabs over any From and To, a column per day or per month and a Total: Business (Rooms, Other charges (front office), each outlet's Dine-in, Parcel and Room service with its total, Total business without tax), Settlement (Front office by way, Restaurant by way, Money taken by way across both), Collection (Money taken by the person who took it, way by way). Read rule: `setting` view (owner, Admin, GM) on the screen's read (roleGate `BUSINESS_ACTIVITY`) and on its files (reportFiles `SETTING_REPORTS`). New params `by` and `per` on the report question (api and web `document.ts`, `documents.ts` readQuery, `DocumentReport` fileQuery, `reportFiles.ts`).
+- **Business activity** (`/reports/business-activity`, `pages/BusinessActivity.tsx`; server `builders/businessActivity.ts`, key `business-activity`). Three tabs over any From and To, a column per day or per month and a Total: Business (Rooms, Other charges (front office), each outlet's Dine-in, Parcel and Room service with its total, Total business without tax), Settlement (Front office by way, Restaurant by way, Money taken by way across both), Collection (Money taken by the person who took it, way by way). Read rule: `setting` view (owner, Admin, GM) on the screen's read (roleGate `BUSINESS_ACTIVITY`) and on its files (reportFiles `SETTING_REPORTS`). New params `by` and `per` on the report question (api and web `document.ts`, `documents.ts` readQuery, `DocumentReport` fileQuery, `reportFiles.ts`).
 - `builders/manager.ts`: its POS read lifted into `posRows(client, hotel, from, to)`, each row also carrying the order's kind and a tender's taker. The Manager report adds across both, so its figures are unchanged (reports.test.ts and managerPastDay.test.ts pass as before). `EXTRA_KINDS`, `PAY_METHODS`, `POS_METHODS` exported.
 - **Night audit report**: an As on day up to the business date, as the Manager report has.
 - **Guest ledger, GST sales register, Cashier shift, Form III register**: a From and a To (`usePeriod` in `Compliance.tsx`), up to the business date, each opening where it did; a From after the To is refused in words and asks nothing. Their PDF and Excel carry the days chosen.

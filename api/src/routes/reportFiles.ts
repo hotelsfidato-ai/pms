@@ -51,7 +51,7 @@ const DUES_REPORTS: readonly string[] = ["supplier-dues", "tds", "supplier-state
    holds `approve` on `invoice` - the owner, an administrator, the GM, the accountant. */
 const CASH_REPORTS: readonly string[] = ["cash-reconciliation"];
 
-/* Business Activity (release 42): the screen asks `setting` view (roleGate
+/* Business activity (release 42): the screen asks `setting` view (roleGate
    BUSINESS_ACTIVITY) - the owner, an Admin, the GM - so does the file. */
 const SETTING_REPORTS: readonly string[] = ["business-activity"];
 
@@ -144,7 +144,7 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
           ? "Downloading the store's reports is for the owner, an administrator, the general manager, "
             + "the Inventory Manager or the accountant. Ask one of them."
           : SETTING_REPORTS.includes(key)
-          ? "Business Activity is for the owner, an administrator or the general manager. Ask one of them."
+          ? "Business activity is for the owner, an administrator or the general manager. Ask one of them."
           : COMMISSION_REPORTS.includes(key)
           ? "Downloading the commission owed is for the owner, an administrator, the general manager, "
             + "the revenue manager or the accountant. Ask one of them."

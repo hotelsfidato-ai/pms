@@ -462,9 +462,9 @@ export const SHOTS = [
       { n: 3, at: "text:Every item sold, by outlet and category", side: "left" },
     ],
   },
-  /* Business Activity (release 42): the Settlement tab, month by month from August. */
+  /* Business activity (release 42): the Settlement tab, month by month from August. */
   {
-    id: "A11-43", title: "Business Activity: settlement by way of payment", as: "General Manager", size: "wall",
+    id: "A11-43", title: "Business activity: settlement by way of payment", as: "General Manager", size: "wall",
     path: "/reports/business-activity", steps: [LOADED("Business, by outlet"),
       { click: "text:Settlement" }, { click: "text:Month-wise" },
       /* A date box takes no typed text here: its value is set as React reads it. */

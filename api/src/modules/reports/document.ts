@@ -190,7 +190,7 @@ export interface ReportParams {
   supplier?: string;
   /** Statement of account: the account as the City ledger names it (D27-383). */
   account?: string;
-  /** Business Activity (release 42): its tab, and a column per day or per month. */
+  /** Business activity (release 42): its tab, and a column per day or per month. */
   by?: "business" | "settlement" | "collection";
   per?: "day" | "month";
 }

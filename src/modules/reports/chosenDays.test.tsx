@@ -14,7 +14,7 @@ import BusinessActivityPage from "@/modules/reports/pages/BusinessActivity";
    A CHOSEN DAY, NOT ONLY TODAY (release 42, lane REP, builds 9 and 11)
 
    The Night audit report for any day up to the business date; the Guest
-   ledger, GST sales and Cashier shift over a From and To; Business Activity
+   ledger, GST sales and Cashier shift over a From and To; Business activity
    over a From and To, by tab and by day or month. Each asks the server for
    exactly the days chosen.
    ══════════════════════════════════════════════════════════════════ */
@@ -72,7 +72,7 @@ describe("the reports' chosen days", () => {
     expect(asked.some((u) => u.includes("to=2026-02-01"))).toBe(false);
   });
 
-  it("Business Activity: its tab, its days and day or month", async () => {
+  it("Business activity: its tab, its days and day or month", async () => {
     show(<BusinessActivityPage />);
     await wasAsked("/reports/business-activity?", "by=business", "per=day", `asOn=${BUSINESS_DATE}`);
     fireEvent.click(screen.getByRole("tab", { name: "Settlement" }));

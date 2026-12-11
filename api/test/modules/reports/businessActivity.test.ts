@@ -45,7 +45,7 @@ beforeAll(async () => {
   try {
     owner = (await db.query("select id::text from staff where email = 'owner@fidato.in'")).rows[0].id;
     manager = (await db.query(
-      `insert into staff (email, full_name) values ($1, 'Business Activity Manager')
+      `insert into staff (email, full_name) values ($1, 'Business activity Manager')
        on conflict (email) do update set is_active = true returning id::text`, [MANAGER_EMAIL])).rows[0].id;
     await db.query(
       `insert into staff_hotels (staff_id, hotel_id, role) select $1, id, 'hotel_manager' from hotels where code = '5EL'
@@ -63,14 +63,14 @@ afterAll(async () => {
   await closePool();
 });
 
-describe("Business Activity", () => {
+describe("Business activity", () => {
   it("is the Manager report's figures: Total is its PTD, the day's column its Today", async () => {
     const from = `${businessDate.slice(0, 7)}-01`;
     const mr = await get(`/reports/manager?asOn=${businessDate}`);
     const q = `from=${from}&asOn=${businessDate}`;
 
     const biz = await get(`/reports/business-activity?${q}&by=business&per=day`);
-    expect(biz.title).toBe("Business Activity - Business");
+    expect(biz.title).toBe("Business activity - Business");
     for (const [ours, theirs] of [["Rooms", "Room Revenue"], ["Other charges (front office)", "Extra Revenue"]] as const) {
       expect(cell(biz, "business", ours, "total"), ours).toBe(cell(mr, "revenue-summary", theirs, "ptd"));
       expect(cell(biz, "business", ours, businessDate), ours).toBe(cell(mr, "revenue-summary", theirs, "today"));
@@ -107,7 +107,7 @@ describe("Business Activity", () => {
   it("refuses a malformed tab in words", async () => {
     const res = await call(`/reports/business-activity?by=everything`);
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toBe("Business Activity is by business, settlement or collection.");
+    expect(((await res.json()) as { error: string }).error).toBe("Business activity is by business, settlement or collection.");
   });
 
   it("is refused to the hotel manager, on the screen and as a file", async () => {

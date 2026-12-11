@@ -938,7 +938,7 @@ const STORE_REPORTS = grant("stock", "export", "Reading the store's reports", ["
    Inventory Manager, who records the bill but does not pay it. */
 const SUPPLIER_DUES = grant("invoice", "approve", "Reading what is owed to suppliers");
 const CASH_RECONCILIATION = grant("invoice", "approve", "Reading the cash reconciliation", ["read_only"]);
-/* Business Activity (release 42, pan-old-soft build 9): the owner, an Admin and
+/* Business activity (release 42, pan-old-soft build 9): the owner, an Admin and
    the GM - the roles holding the console's `setting`, as Scheduled reports. */
 const BUSINESS_ACTIVITY = see("setting", "the business activity");
 const PRICES = see("rate", "prices");

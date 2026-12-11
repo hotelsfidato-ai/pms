@@ -250,7 +250,7 @@ export async function businessActivity(
 
   return {
     report: "business-activity",
-    title: `Business Activity - ${TAB_TITLE[tab]}`,
+    title: `Business activity - ${TAB_TITLE[tab]}`,
     property: heading(property),
     orientation: "landscape",
     facts: [

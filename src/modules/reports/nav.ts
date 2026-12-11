@@ -52,7 +52,7 @@ export const nav: ServiceNavEntry[] = [
   /* Business, settlement and collection over any days (release 42, build 9): the
      owner, an Admin and the GM - who hold `setting`, as the server asks (roleGate). */
   { section: "reports-front-office", order: 32,
-    label: "Business Activity", to: "/reports/business-activity", icon: BarChart3, resource: "report",
+    label: "Business activity", to: "/reports/business-activity", icon: BarChart3, resource: "report",
     canSee: (role) => can(role, "view", "setting"),
     keywords: ["business summary", "settlement", "collection", "day wise", "month wise", "hotelmate"] },
   /* The printed night audit, the owner's decision of 17 September: in

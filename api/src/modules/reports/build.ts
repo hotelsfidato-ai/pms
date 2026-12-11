@@ -141,7 +141,7 @@ export const ABOUT: Readonly<Record<ReportKey, { title: string; span: Span; pick
   "input-tax-credit": { title: "Input tax credit", span: "month" },
   "gst-advances": { title: "GST on advances", span: "month" },
   "day-use": { title: "Day use", span: "window" },
-  "business-activity": { title: "Business Activity", span: "window" },
+  "business-activity": { title: "Business activity", span: "window" },
 };
 
 /** The first and last day a report's question covers, as its builder above reads it. */

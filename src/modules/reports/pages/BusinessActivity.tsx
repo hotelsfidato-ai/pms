@@ -31,7 +31,7 @@ export default function BusinessActivityPage() {
   return (
     <DocumentReport
       report="business-activity"
-      title="Business Activity"
+      title="Business activity"
       period={ok ? `${dateShort(from)} to ${dateShort(to)}` : "Choose the days"}
       query={ok ? { from, asOn: to, by, per } : undefined}
       what="the business activity"
