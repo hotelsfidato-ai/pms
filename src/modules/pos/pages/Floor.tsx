@@ -304,7 +304,7 @@ export default function FloorPage() {
                     className={cn("flex-1 flex flex-col items-start text-left w-full",
                       closed ? "cursor-not-allowed" : "cursor-pointer press-tile")}>
                     <span className="tabular text-xs font-medium text-grey-600">{p.minutes} min</span>
-                    <span className="text-xl font-semibold text-ink-900 tracking-[-0.02em] break-words">{p.name}</span>
+                    <span className="text-xl font-semibold text-ink-900 break-words">{p.name}</span>
                     <span className="mt-auto w-full flex items-center justify-between gap-2">
                       <span className="tabular text-md font-semibold text-ink-900">{money(p.payable)}</span>
                       {!closed && <ChevronRight className="size-4 shrink-0 text-grey-400" aria-hidden />}
@@ -398,7 +398,7 @@ export default function FloorPage() {
                        until that bill is settled; then the table is free.
                        It takes nothing itself; the eye opens that bill. */
                     <>
-                      <span className="text-xl font-medium text-grey-700 tabular tracking-[-0.02em]">
+                      <span className="text-xl font-medium text-grey-700 tabular">
                         {t.label}
                       </span>
                       <span className="text-sm font-medium text-grey-700">
@@ -427,7 +427,7 @@ export default function FloorPage() {
                       )}
                     >
                       {/* Free, as on Rooms: the name in grey-700 at 500. */}
-                      <span className="text-xl font-medium text-grey-700 tabular tracking-[-0.02em]">
+                      <span className="text-xl font-medium text-grey-700 tabular">
                         {t.label}
                       </span>
                       {/* The last line ends in the arrow while the tile opens
@@ -471,7 +471,7 @@ export default function FloorPage() {
                         <span className="tabular text-xs font-medium text-grey-600">
                           {t.minutes} min
                         </span>
-                        <span className="text-xl font-semibold text-ink-900 tabular tracking-[-0.02em]">
+                        <span className="text-xl font-semibold text-ink-900 tabular">
                           {t.label}
                         </span>
                         <span className="mt-auto w-full flex items-center justify-between gap-2">

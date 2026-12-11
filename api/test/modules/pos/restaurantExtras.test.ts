@@ -409,6 +409,10 @@ describe("profit per dish", () => {
     await sql("insert into recipe_lines (hotel_id, item_id, stock_item_id, quantity) values ($1, $2, $3, 0.2)", [hotel, costed, paneer]);
     await sql("insert into recipe_lines (hotel_id, item_id, stock_item_id, quantity) values ($1, $2, $3, 0.1)", [hotel, unpriced, paneer]);
     await sql("insert into recipe_lines (hotel_id, item_id, stock_item_id, quantity) values ($1, $2, $3, 0.01)", [hotel, unpriced, saffron]);
+    /* A box, only when the dish goes as a parcel (327). */
+    const box = await stock("Box", 5);
+    await sql("insert into recipe_lines (hotel_id, item_id, stock_item_id, quantity, parcel_only) values ($1, $2, $3, 1, true)",
+      [hotel, costed, box]);
   });
 
   type Profit = {
@@ -439,5 +443,21 @@ describe("profit per dish", () => {
     expect(p.sold.find((s) => s.itemId === costed)).toMatchObject({ qty: 2, sales: 600, cost: 40, margin: 560 });
     expect(p.sold.find((s) => s.itemId === bare)).toMatchObject({ qty: 1, sales: 300, cost: null, margin: null });
     expect(p.totals.uncostedSales).toBeGreaterThanOrEqual(300);
+  });
+
+  /* 327's parcel-only line (a box): a cost of a parcel or a delivery only. */
+  it("counts a parcel-only line only on parcel and delivery sales", async () => {
+    for (const [name, type] of [["parcel", "takeaway"], ["delivery", "delivery"]] as const) {
+      const b = await bill(`profit ${name}`, [costed]);
+      expect((await call(who.owner, "PATCH", `/till/orders/${b.id}`,
+        { orderType: type, ...(type === "delivery" ? { customerPhone: "9876543210" } : {}) })).status).toBe(200);
+      expect((await post(who.waiter, `/till/orders/${b.id}/settle`, { method: "card" })).status).toBe(200);
+    }
+    const p = (await (await read(who.owner)).json()) as Profit & { sold: { name: string }[] };
+    expect(p.dishes.find((d) => d.itemId === costed), "the menu's cost is the dish at a table").toMatchObject({ cost: 20 });
+    const rows = p.sold.filter((s) => s.itemId === costed);
+    expect(rows.find((s) => !s.name.endsWith("(parcel)")), "dine-in takes no box").toMatchObject({ qty: 2, cost: 40 });
+    expect(rows.find((s) => s.name.endsWith("(parcel)")), "a parcel and a delivery take one each")
+      .toMatchObject({ qty: 2, sales: 600, cost: 50, margin: 550 });
   });
 });

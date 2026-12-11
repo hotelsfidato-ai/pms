@@ -118,7 +118,8 @@ describe("setting it up", () => {
     expect(rows).toEqual([
       { code: "REST", name: "Sattva Restaurant", api_key_hash: null, staff_id: gm }]);
     expect((await setup()).restaurant).toEqual({ name: "Sattva Restaurant", packingCharge: null, serviceChargePct: null,
-      reasons: [] });  // 278: none until the GM types them
+      reasons: [],  // 278: none until the GM types them
+      reprintReasons: ["Guest asked", "Printer jam", "Lost copy"], priceList: "standard" });  // 328, 329
   });
 
   it("adds a section, refuses a second of the same name, and shows it while it is empty", async () => {

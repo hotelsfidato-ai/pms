@@ -79,7 +79,7 @@ export function DishProfitTab({ hotelId }: { hotelId: string }) {
               {t.uncostedSales > 0 && <span className="text-grey-600"> {moneyPrecise(t.uncostedSales)} was sold of dishes with no cost.</span>}
             </p>
           )}
-          <DataTable columns={soldColumns} rows={q.data?.sold ?? []} rowKey={(s) => `${s.itemId}:${s.variationId ?? ""}`}
+          <DataTable columns={soldColumns} rows={q.data?.sold ?? []} rowKey={(s) => `${s.itemId}:${s.variationId ?? ""}:${s.name}`}
                      loading={q.isLoading} error={q.isError ? q.error : undefined} onRetry={() => void q.refetch()}
                      empty={<EmptyState compact title="Nothing sold on these days" />} />
         </CardBody>

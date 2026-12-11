@@ -22,6 +22,8 @@ import { closePool } from "../../../src/db.ts";
 const SUPER =
   process.env["SUPER_DATABASE_URL"] ?? "postgres://postgres:pw@127.0.0.1:55432/fidato";
 const TAG = "PL44";
+const OUTLET = "PL44-R";
+let outletId = "";
 let owner = "";
 let waiter = "";
 let categoryId = "";
@@ -44,9 +46,9 @@ const call = (who: string, method: string, path: string, body?: unknown) =>
   });
 const reason = async (res: Response) => ((await res.json()) as { reason: string }).reason;
 
-async function openOn(table?: string): Promise<string> {
+async function openOn(table?: string, outlet = "REST"): Promise<string> {
   const res = await call(owner, "POST", "/till/orders",
-    table ? { outlet: "REST", tableId: table } : { outlet: "REST", parcel: { name: `${TAG} parcel` } });
+    table ? { outlet, tableId: table } : { outlet, parcel: { name: `${TAG} parcel` } });
   expect(res.status, await res.clone().text()).toBe(200);
   const id = ((await res.json()) as { id: string }).id;
   orders.push(id);
@@ -79,6 +81,9 @@ beforeAll(async () => {
     { label: "Half", price: "180", delivery: "210" }, { label: "Full", price: "320" }] }] });
   expect(v.status, await v.clone().text()).toBe(200);
 
+  outletId = (await sql<{ id: string }>(
+    `insert into pos_outlets (hotel_id, code, name, category, staff_id)
+     select id, '${OUTLET}', '${TAG} Outlet', 'food', $1 from hotels where code = '5EL' returning id::text`, [owner]))[0]!.id;
   expect((await call(owner, "POST", "/till/setup/sections", { name: `${TAG} Delivery` })).status).toBe(200);
   sectionId = (await sql<{ id: string }>("select id::text from pos_sections where name = $1", [`${TAG} Delivery`]))[0]!.id;
   const t = await call(owner, "POST", `/till/setup/sections/${sectionId}/tables`, { prefix: TAG, from: "1", to: "3", seats: "" });
@@ -92,20 +97,22 @@ afterAll(async () => {
   try {
     await db.query("delete from pos_bill_prints where order_id = any($1::uuid[])", [orders]);
     await db.query("alter table pos_order_lines disable trigger pos_order_lines_frozen");
+    await db.query("alter table pos_order_tenders disable trigger pos_order_tenders_no_delete_settled");
     try {
       await db.query("delete from pos_order_lines where order_id = any($1::uuid[])", [orders]);
+      await db.query("delete from pos_order_tenders where order_id = any($1::uuid[])", [orders]);
     } finally {
+      await db.query("alter table pos_order_tenders enable trigger pos_order_tenders_no_delete_settled");
       await db.query("alter table pos_order_lines enable trigger pos_order_lines_frozen");
     }
-    await db.query("delete from pos_order_tenders where order_id = any($1::uuid[])", [orders]);
     await db.query("delete from pos_orders where id = any($1::uuid[])", [orders]);
+    await db.query("delete from pos_outlets where id = $1", [outletId]);
     await db.query("delete from pos_tables where section_id = $1", [sectionId]);
     await db.query("delete from pos_sections where id = $1", [sectionId]);
     await db.query("delete from pos_item_variations where item_id = any($1::uuid[])", [Object.values(dish)]);
     await db.query("delete from pos_menu_items where category_id = $1", [categoryId]);
     await db.query("delete from pos_menu_categories where id = $1", [categoryId]);
-    await db.query(`update pos_outlets set price_list = 'standard',
-                      reprint_reasons = '{"Guest asked","Printer jam","Lost copy"}'
+    await db.query(`update pos_outlets set reprint_reasons = '{"Guest asked","Printer jam","Lost copy"}'
                      where hotel_id = (select id from hotels where code = '5EL')`);
     await db.query("delete from staff_hotels where staff_id = $1", [waiter]);
   } finally { await db.end(); }
@@ -152,9 +159,17 @@ describe("a Home delivery price (329)", () => {
   });
 
   it("a bill on no table rings the outlet's list", async () => {
-    const parcel = await openOn();
-    expect((await ring(parcel, dish["Thali"]!)).status).toBe(200);
+    /* The route sets the restaurant's; put back at once, as other files ring
+       parcels at 5EL's restaurant meanwhile. */
+    expect((await call(waiter, "POST", "/till/setup/price-list", { list: "home_delivery" })).status).toBe(403);
+    expect(await reason(await call(owner, "POST", "/till/setup/price-list", { list: "cheap" }))).toBe("Standard or Home delivery?");
     expect((await call(owner, "POST", "/till/setup/price-list", { list: "home_delivery" })).status).toBe(200);
+    expect((await call(owner, "POST", "/till/setup/price-list", { list: "standard" })).status).toBe(200);
+
+    /* The ringing, on an outlet of this test's own. */
+    const parcel = await openOn(undefined, OUTLET);
+    expect((await ring(parcel, dish["Thali"]!)).status).toBe(200);
+    await sql("update pos_outlets set price_list = 'home_delivery' where id = $1", [outletId]);
     const half = (await sql<{ id: string }>(
       "select id::text from pos_item_variations where item_id = $1 and label = 'Half'", [dish["Biryani"]]))[0]!.id;
     expect((await ring(parcel, dish["Biryani"]!, half)).status).toBe(200);
@@ -168,7 +183,7 @@ describe("a Home delivery price (329)", () => {
       categories: { id: string; items: { name: string; price: number; deliveryPrice: number | null;
         variations: { label: string; deliveryPrice: number | null }[] }[] }[];
     };
-    expect(menu.homeDelivery).toBe(true);
+    expect(menu.homeDelivery, "the test's section rings Home delivery").toBe(true);
     const mine = menu.categories.find((c) => c.id === categoryId)!.items;
     expect(mine.map((i) => [i.name.replace(`${TAG} `, ""), i.price, i.deliveryPrice])).toEqual(
       expect.arrayContaining([["Thali", 300, 350], ["Lassi", 300, null]]));
@@ -185,6 +200,8 @@ describe("why a paid bill is printed again (328)", () => {
     expect((await set(["Guest asked", "Printer jam", "Lost copy", "Audit"])).status).toBe(200);
     const setup = (await (await call(owner, "GET", "/till/setup")).json()) as { restaurant: { reprintReasons: string[] } };
     expect(setup.restaurant.reprintReasons).toEqual(["Guest asked", "Printer jam", "Lost copy", "Audit"]);
+    /* Put back at once: kotSection.test.ts reads the three. */
+    expect((await set(["Guest asked", "Printer jam", "Lost copy"])).status).toBe(200);
   });
 
   it("the Duplicate prints report lists each, with who and why; a bill's first print is not one", async () => {
@@ -196,8 +213,8 @@ describe("why a paid bill is printed again (328)", () => {
     expect(((await (await here()).json()) as { heading: string }).heading).toBe("bill");
     const bare = await here();
     expect(bare.status, "a duplicate printed here says why too").toBe(409);
-    expect(((await bare.json()) as { reasons: string[] }).reasons).toContain("Audit");
-    expect(((await (await here("Audit")).json()) as { heading: string }).heading).toBe("duplicate");
+    expect(((await bare.json()) as { reasons: string[] }).reasons).toContain("Lost copy");
+    expect(((await (await here("Lost copy")).json()) as { heading: string }).heading).toBe("duplicate");
 
     const [today] = await sql<{ d: string }>(
       "select to_char(now() at time zone timezone, 'YYYY-MM-DD') as d from hotels where code = '5EL'");
@@ -205,7 +222,7 @@ describe("why a paid bill is printed again (328)", () => {
     expect(res.status).toBe(200);
     const mine = ((await res.json()) as { reprints: { orderId: string; reason: string; by: string; amount: number; where: string | null }[] })
       .reprints.filter((r) => r.orderId === order);
-    expect(mine.map((r) => [r.reason, r.where])).toEqual([["Audit", null]]);
+    expect(mine.map((r) => [r.reason, r.where])).toEqual([["Lost copy", null]]);
     expect(mine[0]!.by).toBeTruthy();
     expect(mine[0]!.amount).toBeGreaterThan(0);
     expect(await reason(await call(owner, "GET", "/till/reprints?from=2026-12-10&to=2026-12-01")))
