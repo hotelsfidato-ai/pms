@@ -10,6 +10,9 @@ import { companyPayments } from "./companyPayments.ts";
 import { btc } from "./btc.ts";
 import { money } from "./money.ts";
 import { refunds } from "./refunds.ts";
+import { receipts } from "./receipts.ts";
+import { deskDiscount } from "./deskDiscount.ts";
+import { openingBills } from "./openingBills.ts";
 
 /* The front door of the finance service on the server — the only file
    the core or another service may import (src/test/boundaries.test.ts).
@@ -30,7 +33,14 @@ export const mounts: readonly Mount[] = [
   ["/api/hotels", money],
   /* D27-315 B: money given back on a guest's own bill. */
   ["/api/hotels", refunds],
+  /* Release 42, lane FIN: the advance receipt, the desk's discount at
+     check-out, and companies' opening bills (migrations 315, 316). */
+  ["/api/hotels", receipts],
+  ["/api/hotels", deskDiscount],
+  ["/api/hotels", openingBills],
 ];
+/* The GM decides a discount the desk asked for (routes/approvals.ts). */
+export { performBillDiscount, rejectBillDiscount } from "./deskDiscount.ts";
 
 /* ⚠ THE DOOR A CHARGE REACHES A ROOM BILL THROUGH — opened 18 September
    for the laundry and the spa, which both owe D18-7: a charge goes

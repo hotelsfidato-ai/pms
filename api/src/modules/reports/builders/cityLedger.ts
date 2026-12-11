@@ -36,7 +36,7 @@ const cityLedgerMoves = (hotel: string, to: string) =>
               coalesce(fc.id, rc.id)                                                  as company_id,
               fp.business_date,
               -fp.amount                                                              as amount,
-              fp.created_at as at, fp.folio_id, r.reference, g.full_name as guest, fp.id as bill
+              fp.created_at as at, fp.folio_id, r.reference, g.full_name as guest, fp.id::text as bill
          from folio_postings fp
          join payments p on p.posting_id = fp.id and p.method = 'city_ledger'
          join folios f on f.id = fp.folio_id
@@ -61,12 +61,23 @@ const cityLedgerMoves = (hotel: string, to: string) =>
          left join booking_sources bs on bs.id = cp.booking_source_id
         where cp.hotel_id = ${hotel} and cp.received_on <= ${to}
      ),
+     /* A COMPANY'S OPENING BILLS (316, release 42 FIN-3): what it owed before
+        Fidato, a debit on the old bill's date; standing ones only. Not revenue
+        or tax: kept out of the ledger, counted only here. */
+     opening as (
+       select co.name as account, co.id as company_id, o.bill_date as business_date, o.amount,
+              o.recorded_at as at, o.reference, o.id::text as bill
+         from company_opening_bills o join companies co on co.id = o.company_id
+        where o.hotel_id = ${hotel} and o.reverses_id is null and o.bill_date <= ${to}
+          and not exists (select 1 from company_opening_bills x where x.reverses_id = o.id)
+     ),
      /* BT-2 (312): the TDS a company kept back on a bill settles that much of
         it, on its payment's date, while the payment stands. Not money. */
      tds as (
        select coalesce(co.name, bs.name) as account, cp.company_id,
               cp.received_on as business_date, a.tds_amount as amount,
-              a.recorded_at as at, a.tds_section, a.posting_id
+              a.recorded_at as at, a.tds_section,
+              coalesce(a.posting_id::text, a.opening_bill_id::text) as bill
          from company_payment_bills a
          join company_payments cp on cp.id = a.payment_id
          left join companies co on co.id = cp.company_id
@@ -82,13 +93,17 @@ const cityLedgerMoves = (hotel: string, to: string) =>
               bill
          from transfers
        union all
+       select account, company_id, business_date, amount, 0,
+              at, 'opening', null, reference, null, null, null, bill
+         from opening
+       union all
        select account, company_id, business_date, 0, amount,
               at, case when reversal then 'reversal' else 'payment' end, null, reference, null, method, note,
-              null::bigint
+              null::text
          from paid
        union all
        select account, company_id, business_date, 0, amount,
-              at, 'tds', null, null, null, null, tds_section, posting_id
+              at, 'tds', null, null, null, null, tds_section, bill
          from tds
      )`;
 
@@ -170,7 +185,7 @@ export async function cityLedgerReport(
       empty: "No company or booking site owed or paid anything in this period.",
     }],
     footnotes: [
-      "Debit is the bills transferred to the account (settled \"Bill to company\") in the period.",
+      "Debit is the bills transferred to the account (settled \"Bill to company\") in the period, and a company's opening bills from before Fidato on their old dates.",
       "Credit is what the account paid, recorded on Company accounts, by the date it reached the hotel.",
       "TDS is what the account deducted from its bills as tax at source, typed by accounts on BTC: it settles the bill but is not money received.",
       "Opening Balance is everything sent less everything paid and deducted before the period; Closing Balance is Opening + Debit - Credit - TDS.",
@@ -214,7 +229,7 @@ export async function duesByAge(client: Client, property: Property, asOn: string
   );
   /* BT-1 (312): what payments and TDS put on each bill, by the date. */
   const { rows: onBills } = await client.query<{ bill: string; applied: string }>(
-    `select a.posting_id::text as bill, sum(a.amount + coalesce(a.tds_amount, 0))::text as applied
+    `select coalesce(a.posting_id::text, a.opening_bill_id::text) as bill, sum(a.amount + coalesce(a.tds_amount, 0))::text as applied
        from company_payment_bills a join company_payments cp on cp.id = a.payment_id
       where a.hotel_id = $1 and cp.received_on <= $2::date
         and not exists (select 1 from company_payments r where r.reverses_id = cp.id)
@@ -240,7 +255,7 @@ export async function duesByAge(client: Client, property: Property, asOn: string
     if (r.credit_days !== null) a.creditDays = r.credit_days;
     /* A bill keeps what was paid on it; the rest of the account's
        payments (not matched to a bill) go to its oldest bills. */
-    const on = r.move === "bill" ? applied.get(r.bill ?? "") ?? 0 : 0;
+    const on = r.move === "bill" || r.move === "opening" ? applied.get(r.bill ?? "") ?? 0 : 0;
     if (Number(r.debit)) bills.get(key)!.push({ age: r.age, left: round2(Number(r.debit) - on) });
     a.ahead = round2(a.ahead + Number(r.credit) - on);
   }
@@ -349,14 +364,15 @@ export async function companyStatement(
     const how = r.method ? COMPANY_PAYMENT_METHODS[r.method] ?? r.method : null;
     lines.push(row({
       on: r.day,
-      what: r.kind === "bill" ? `Bill sent${r.reference ? `: ${r.reference}` : ""}`
+      what: r.kind === "opening" ? `Opening bill from before Fidato: ${r.reference ?? "-"}`
+        : r.kind === "bill" ? `Bill sent${r.reference ? `: ${r.reference}` : ""}`
         : r.kind === "reversal" ? "Payment reversed"
         : r.kind === "tds" ? `TDS deducted${r.note ? `, ${r.note}` : ""}` : "Payment received",
-      detail: r.kind === "tds" ? null : r.kind === "bill"
+      detail: r.kind === "tds" || r.kind === "opening" ? null : r.kind === "bill"
         ? [r.guest, r.invoice ? `invoice ${r.invoice}` : "no tax invoice yet"].filter(Boolean).join(", ")
         : [how, r.reference, r.note].filter(Boolean).join(", ") || null,
-      debit: r.kind === "bill" ? debit : null,
-      credit: r.kind === "bill" ? null : credit,
+      debit: r.kind === "bill" || r.kind === "opening" ? debit : null,
+      credit: r.kind === "bill" || r.kind === "opening" ? null : credit,
       balance,
     }));
   }

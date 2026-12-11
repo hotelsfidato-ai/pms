@@ -164,20 +164,39 @@ export async function roomNightsDue(
     goes to its group's bill (the company pays it), a complimentary or day-use
     room, or a stay not booked or in house. The Bill tab counts nothing. */
 export async function nightsToCome(client: Client, hotelId: string, stayId: string): Promise<number> {
-  const { rows } = await client.query<{ n: number }>(
-    `select count(*)::int as n
+  return (await nightsToComePriced(client, hotelId, stayId)).length;
+}
+
+/** THE SAME NIGHTS, EACH AT ITS OWN PRICE (release 42, lane FIN; 313): the
+    night's kept price (`app.night_rate`) and its GST by the slab on that
+    price, a night rounded as the audit rounds it. `tax` is null where no GST
+    rule prices the night. The Bill tab's charges to come, the stay panel's
+    Due and refunds read these, never one rate times the count. */
+export async function nightsToComePriced(
+  client: Client, hotelId: string, stayId: string,
+): Promise<{ date: string; rate: number | null; pct: number | null; tax: number | null }[]> {
+  const { rows } = await client.query<{ date: string; rate: string | null; pct: string | null; tax: string | null }>(
+    `select night::date::text as date, n.rate::text as rate,
+            app.gst_rate_or_null(r.hotel_id, 'room', n.rate)::text as pct,
+            round(n.rate * app.gst_rate_or_null(r.hotel_id, 'room', n.rate) / 100.0, 2)::text as tax
        from reservations r
       cross join generate_series(greatest(r.check_in, app.business_date(r.hotel_id)),
                                  r.check_out - 1, interval '1 day') as night
+      cross join lateral (select app.night_rate(r.id, night::date) as rate) n
       where r.hotel_id = $1 and r.id = $2
         and r.status in ('confirmed', 'checked_in')
         and not r.is_complimentary and not r.is_day_use
         and not exists (select 1 from folios m
                          where m.id = app.folio_for_room_charge(r.id) and m.group_id is not null)
-        and not ${CHARGED("night::date")}`,
+        and not ${CHARGED("night::date")}
+      order by night`,
     [hotelId, stayId],
   );
-  return rows[0]?.n ?? 0;
+  return rows.map((r) => ({
+    /* No price (a booking brought in with none): a null, never ₹0. */
+    date: r.date, rate: r.rate === null ? null : Number(r.rate),
+    pct: r.pct === null ? null : Number(r.pct), tax: r.tax === null ? null : Number(r.tax),
+  }));
 }
 
 /** A guest checking out before the booked departure (the owner's D27-315, Part A). */

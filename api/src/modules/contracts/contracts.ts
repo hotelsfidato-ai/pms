@@ -72,7 +72,7 @@ const COMPANY_COLUMNS = `
 const COMPANY = `select ${COMPANY_COLUMNS} from companies co`;
 
 /** The whole record as it will be saved, or the sentence refusing it. */
-function companyProblem(c: CompanyFields): string | null {
+export function companyProblem(c: CompanyFields): string | null {
   if (!c.name) return "A company has a name.";
   if (c.name.length > 120) return "A company's name is at most 120 characters.";
   if (!(KINDS as readonly string[]).includes(c.kind)) return "A company is a corporate account or a travel agent.";
@@ -94,7 +94,7 @@ function companyProblem(c: CompanyFields): string | null {
   return null;
 }
 
-function companyFrom(input: Partial<Record<keyof CompanyFields, unknown>>, was?: CompanyFields): CompanyFields {
+export function companyFrom(input: Partial<Record<keyof CompanyFields, unknown>>, was?: CompanyFields): CompanyFields {
   const pick = <K extends keyof CompanyFields>(k: K, read: (v: unknown) => CompanyFields[K]) =>
     input[k] === undefined && was ? was[k] : read(input[k]);
   const c: CompanyFields = {

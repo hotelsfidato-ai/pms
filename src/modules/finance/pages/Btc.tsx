@@ -16,6 +16,7 @@ import { ExportButtons, type ExportColumn } from "@/modules/reports";
 import {
   getBtc, recordBtcPayment, matchBtcPayment, type BtcBill, type BtcUnmatched, type BtcView, type BtcLine,
 } from "@/modules/finance/data/btc";
+import { OpeningBillButton, TakeBackOpeningBill, useMayOpenBills } from "@/modules/finance/flows/OpeningBills";
 
 /* ══════════════════════════════════════════════════════════════════
    BTC - BILLS SENT TO A COMPANY (the owner, 8-10 December: BT-1, BT-2)
@@ -36,11 +37,22 @@ const keyOf = (a: { companyId: string | null; bookingSourceId: string | null }) 
   a.companyId ? `c:${a.companyId}` : a.bookingSourceId ? `s:${a.bookingSourceId}` : "";
 
 const amount = (v: number) => <span className="tabular">{moneyPrecise(v)}</span>;
-const COLUMNS: Column<BtcBill>[] = [
+const columns = (hotelId: string, mayTakeBack: boolean): Column<BtcBill>[] => [
   { key: "date", header: "Sent", width: "w-[110px]", cell: (b) => <span className="tabular whitespace-nowrap">{dateShort(b.date)}</span> },
   {
     key: "guest", header: "Guest",
-    cell: (b) => (
+    cell: (b) => b.opening ? (
+      /* An opening bill: from the old system, no guest or invoice here. */
+      <div className="min-w-0" data-btc-opening>
+        <p className="truncate">Opening bill {b.reference ?? "-"}</p>
+        <p className="text-2xs text-grey-500">
+          from before Fidato
+          {mayTakeBack && b.received + b.tds === 0 && (
+            <> · <TakeBackOpeningBill hotelId={hotelId} bill={{ id: b.id, reference: b.reference, date: b.date, amount: b.amount }} /></>
+          )}
+        </p>
+      </div>
+    ) : (
       <div className="min-w-0">
         <p className="truncate">{b.guest ?? "-"}</p>
         <p className="text-2xs text-grey-500 tabular">
@@ -67,7 +79,7 @@ const COLUMNS: Column<BtcBill>[] = [
 
 const EXPORT: ExportColumn<BtcBill>[] = [
   { label: "Sent", value: (b) => b.date, kind: "date" },
-  { label: "Guest", value: (b) => b.guest },
+  { label: "Guest", value: (b) => (b.opening ? `Opening bill ${b.reference ?? "-"}` : b.guest) },
   { label: "Room", value: (b) => b.room },
   { label: "Company", value: (b) => b.account },
   { label: "Invoice", value: (b) => b.invoice },
@@ -90,6 +102,8 @@ export default function BtcPage() {
   const [values, setValues] = useState<Record<string, string>>({ account: "all", state: "all" });
   const [paying, setPaying] = useState<{ match: BtcUnmatched | null } | null>(null);
   const mayRecord = can(role, "create", "payment");
+  const mayOpen = useMayOpenBills();
+  const COLUMNS = useMemo(() => columns(hotelId, mayOpen), [hotelId, mayOpen]);
 
   const bills = q.data?.bills;
   const accounts = useMemo(() => [...new Set((bills ?? []).map((b) => b.account))].sort(), [bills]);
@@ -119,10 +133,15 @@ export default function BtcPage() {
         title="BTC bills"
         description="Every bill sent to a company, what it has paid on each and what is left."
         badge={q.data ? <span className="text-base font-medium tabular" data-btc-left>{moneyPrecise(left)} left</span> : undefined}
-        primary={mayRecord && q.data && (
-          <Button variant="primary" onClick={() => setPaying({ match: null })}>
-            <Plus className="size-4" /> Record payment
-          </Button>
+        primary={(mayRecord || mayOpen) && q.data && (
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <OpeningBillButton hotelId={hotelId} />
+            {mayRecord && (
+              <Button variant="primary" onClick={() => setPaying({ match: null })}>
+                <Plus className="size-4" /> Record payment
+              </Button>
+            )}
+          </span>
         )}
         exports={
           <span className="inline-flex flex-wrap items-center gap-2">
@@ -156,7 +175,7 @@ export default function BtcPage() {
           onClearFilters={() => { setSearch(""); setValues({ account: "all", state: "all" }); }}
           empty={
             <EmptyState compact icon={<Building2 />} title="No bill sent to a company"
-              description={"A bill settled \"Bill to company\" is listed here until the company has paid it."} />
+              description={"A bill settled \"Bill to company\", or a company's opening bill from before Fidato, is listed here until the company has paid it."} />
           }
         />
       </Card>
@@ -284,7 +303,8 @@ function PayDialog({ hotelId, view, match, onClose, onDone }: {
                   <li key={b.id} className="space-y-2" data-btc-pay-bill={b.id}>
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <p className="text-sm text-ink-900">
-                        {dateShort(b.date)} · {b.guest ?? "-"}{b.room ? `, room ${b.room}` : ""}{b.invoice ? ` · ${b.invoice}` : ""}
+                        {dateShort(b.date)} · {b.opening ? `Opening bill ${b.reference ?? "-"}`
+                          : `${b.guest ?? "-"}${b.room ? `, room ${b.room}` : ""}${b.invoice ? ` · ${b.invoice}` : ""}`}
                       </p>
                       <p className="text-sm tabular text-grey-600">{moneyPrecise(b.left)} left</p>
                     </div>

@@ -26,6 +26,8 @@ export type BillLine = Posting & {
   source?: string | null;
   /** A payment taken in several ways at one press: its lines share it (280). */
   receiptId?: string;
+  /** Its advance receipt's number (release 42, FIN-1): printed from the line. */
+  advanceReceipt?: string;
 };
 
 export async function getFolioPostings(hotelId: string, stayId: string): Promise<BillLine[]> {
@@ -206,6 +208,8 @@ export interface SettleInput {
   /** A GM's allow over the company's credit limit, with why (D27-305: a
       group's master bill sent to the city ledger). */
   overLimitReason?: string;
+  /** The UPI, card or bank reference (release 42, FIN-1). */
+  reference?: string;
 }
 
 /** SETTLE A GROUP'S MASTER BILL (the owner's D27-305 (10)): the stay's own
@@ -238,9 +242,10 @@ export async function settle(
   input: SettleInput,
   /** One per press of Take payment, kept until it lands. */
   idempotencyKey?: string,
-): Promise<OperationResult> {
+): Promise<OperationResult<Taken>> {
+  let taken: { data?: Taken } | undefined;
   try {
-    await api(`/api/hotels/${hotelId}/stays/${stayId}/payments`, {
+    taken = await api<{ data?: Taken }>(`/api/hotels/${hotelId}/stays/${stayId}/payments`, {
       method: "POST",
       body: JSON.stringify(input),
       ...(idempotencyKey ? { headers: { "idempotency-key": idempotencyKey } } : {}),
@@ -251,6 +256,11 @@ export async function settle(
   }
   /* Taken. It read the whole bill again here, for a line nobody used; when
      that read failed the payment stood and the dialog never closed, the
-     amount still in it (speed finding 7). The panel reads the bill itself. */
-  return { ok: true };
+     amount still in it (speed finding 7). The panel reads the bill itself.
+     The payment's line and its advance receipt's number (release 42, FIN-1). */
+  return taken?.data ? { ok: true, data: taken.data } : { ok: true };
 }
+
+/** A payment taken: its first line, and its advance receipt's number (none
+    for "Bill to company" or after check-out). */
+export interface Taken { id: string; receipt: string | null }

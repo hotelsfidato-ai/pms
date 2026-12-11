@@ -13,6 +13,7 @@ import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 import { getCompanyPayments } from "@/modules/finance/data/companyPayments";
 import { RecordCompanyPayment, PaymentsReceived } from "@/modules/finance/flows/CompanyPayments";
+import { OpeningBillButton, useMayOpenBills } from "@/modules/finance/flows/OpeningBills";
 import { listPayments, paymentsByMethod, type PaymentRow } from "@/modules/finance/data/billing";
 import { BUSINESS_DATE, PTD_FROM } from "@/data/repositories";
 import { getReport, ExportButtons, type ExportColumn } from "@/modules/reports";
@@ -243,6 +244,7 @@ export function PropertyCityLedgerPage() {
   const owed = rows.reduce((t, r) => t + r.closing, 0);
   /* The desk or accounts records (D27-239); the four of D27-125 reverse. */
   const mayRecord = can(role, "create", "payment");
+  const mayOpen = useMayOpenBills();
 
   return (
     <Page>
@@ -250,10 +252,16 @@ export function PropertyCityLedgerPage() {
         title="Company accounts"
         description={`What each company or booking site owes and paid, ${dateLong(PTD_FROM)} to ${dateLong(BUSINESS_DATE)}.`}
         badge={data ? <StatusPill tone={owed > 0 ? "warning" : "success"}>{money(owed)} owed</StatusPill> : undefined}
-        primary={mayRecord && paid.data && (
-          <Button variant="primary" onClick={() => setRecording(true)}>
-            <Plus className="size-4" /> Record payment
-          </Button>
+        primary={(mayRecord || mayOpen) && paid.data && (
+          <span className="inline-flex flex-wrap items-center gap-2">
+            {/* Release 42, FIN-3: a company's unpaid bills from before Fidato. */}
+            <OpeningBillButton hotelId={hotelId} />
+            {mayRecord && (
+              <Button variant="primary" onClick={() => setRecording(true)}>
+                <Plus className="size-4" /> Record payment
+              </Button>
+            )}
+          </span>
         )}
         exports={<ExportButtons screen="company-accounts" rows={data ? rows : undefined} columns={LEDGER_EXPORT}
           facts={[["Period", `${dateLong(PTD_FROM)} to ${dateLong(BUSINESS_DATE)}`]]} />}

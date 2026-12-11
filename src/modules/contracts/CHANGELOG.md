@@ -11,6 +11,11 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · companyFrom and companyProblem through the front door (release 42, lane FIN)
+
+**Shipped:** `contracts.ts` exports `companyFrom` and `companyProblem`, and `index.ts` re-exports them with `CompanyFields`, so finance's Companies import makes a company through the same reading and checks as the screen (no second copy). No behaviour changed.
+**Commits:** branch r42/fin.
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** Contracts and a company's contracts: Add company / Add contract in the `primary` slot, then PDF and Excel. The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

@@ -67,7 +67,7 @@ const BILLS = `
          (-fp.amount)::text as amount,
          coalesce((select sum(a.amount) from company_payment_bills a where a.posting_id = fp.id and ${LIVE_LINE}), 0)::text as received,
          coalesce((select sum(a.tds_amount) from company_payment_bills a where a.posting_id = fp.id and ${LIVE_LINE}), 0)::text as tds,
-         ($2::date - fp.business_date) as age
+         ($2::date - fp.business_date) as age, false as opening
     from folio_postings fp
     join payments p on p.posting_id = fp.id and p.method = 'city_ledger'
     join folios f on f.id = fp.folio_id
@@ -80,10 +80,24 @@ const BILLS = `
      and fp.reverses_id is null
      and not exists (select 1 from folio_postings x where x.reverses_id = fp.id)`;
 
+/* A COMPANY'S OPENING BILLS (release 42, FIN-3; migration 316): its unpaid
+   bills from before Fidato, listed and paid like the bills above. Their id is
+   the opening bill's (a uuid), a transfer's is its line's (digits). */
+const OPENING = `
+  select o.id::text, o.bill_date::text as date, null::text as guest, null::text as room, o.reference,
+         co.name as account, co.id::text as company_id, null::text as source_id, null::text as invoice,
+         o.amount::text as amount,
+         coalesce((select sum(a.amount) from company_payment_bills a where a.opening_bill_id = o.id and ${LIVE_LINE}), 0)::text as received,
+         coalesce((select sum(a.tds_amount) from company_payment_bills a where a.opening_bill_id = o.id and ${LIVE_LINE}), 0)::text as tds,
+         ($2::date - o.bill_date) as age, true as opening
+    from company_opening_bills o join companies co on co.id = o.company_id
+   where o.hotel_id = $1 and o.reverses_id is null
+     and not exists (select 1 from company_opening_bills x where x.reverses_id = o.id)`;
+
 type BillRow = {
   id: string; date: string; guest: string | null; room: string | null; reference: string | null;
   account: string | null; company_id: string | null; source_id: string | null; invoice: string | null;
-  amount: string; received: string; tds: string; age: number;
+  amount: string; received: string; tds: string; age: number; opening: boolean;
 };
 
 btc.get("/:code/btc", async (c) => {
@@ -92,13 +106,13 @@ btc.get("/:code/btc", async (c) => {
     if (!hotelId) return null;
     const businessDate = await businessDateFor(client, hotelId);
     const { rows: bills } = await client.query<BillRow>(
-      `${BILLS} order by fp.business_date, fp.id`, [hotelId, businessDate]);
+      `select * from (${BILLS} union all ${OPENING}) b order by b.date, b.opening desc, b.id`, [hotelId, businessDate]);
 
     const { rows: lines } = await client.query<{
       posting_id: string; payment_id: string; received_on: string; method: string; reference: string | null;
       amount: string; tds_section: string | null; tds_amount: string | null;
     }>(
-      `select a.posting_id::text, a.payment_id::text, cp.received_on::text, cp.method, cp.reference,
+      `select coalesce(a.posting_id::text, a.opening_bill_id::text) as posting_id, a.payment_id::text, cp.received_on::text, cp.method, cp.reference,
               a.amount::text, a.tds_section, a.tds_amount::text
          from company_payment_bills a join company_payments cp on cp.id = a.payment_id
         where a.hotel_id = $1 and ${LIVE_LINE}
@@ -127,7 +141,7 @@ btc.get("/:code/btc", async (c) => {
       bills: bills.map((b) => {
         const left = (paise(Number(b.amount)) - paise(Number(b.received)) - paise(Number(b.tds))) / 100;
         return {
-          id: b.id, date: b.date, guest: b.guest, room: b.room, reference: b.reference,
+          id: b.id, opening: b.opening, date: b.date, guest: b.guest, room: b.room, reference: b.reference,
           account: b.account ?? "-", companyId: b.company_id, bookingSourceId: b.source_id, invoice: b.invoice,
           amount: Number(b.amount), received: Number(b.received), tds: Number(b.tds), left, age: b.age,
           state: left <= 0 ? "paid" : Number(b.received) + Number(b.tds) > 0 ? "part" : "open",
@@ -157,7 +171,7 @@ function linesOf(raw: unknown): Line[] | string {
   if (!Array.isArray(raw) || raw.length === 0) return "Choose the bills this payment is for.";
   const out: Line[] = [];
   for (const x of raw as { id?: unknown; amount?: unknown; tdsSection?: unknown; tdsAmount?: unknown }[]) {
-    if (typeof x?.id !== "string" || !/^\d+$/.test(x.id)) return "That bill is not on record.";
+    if (typeof x?.id !== "string" || !(/^\d+$/.test(x.id) || UUID.test(x.id))) return "That bill is not on record.";
     if (out.some((l) => l.id === x.id)) return "Each bill once: put its amounts on one line.";
     const amount = x.amount ?? 0;
     if (!isPaise(amount)) return "An amount is in rupees and paise, not below zero.";
@@ -182,8 +196,10 @@ async function billsProblem(
   client: Client, hotelId: string, lines: Line[],
   account: { companyId: string | null; bookingSourceId: string | null },
 ): Promise<string | null> {
+  const ids = (uuid: boolean) => lines.filter((l) => UUID.test(l.id) === uuid).map((l) => l.id);
   const { rows } = await client.query<BillRow>(
-    `${BILLS} and fp.id = any($3::bigint[])`, [hotelId, "1970-01-01", lines.map((l) => l.id)]);
+    `${BILLS} and fp.id = any($3::bigint[]) union all ${OPENING} and o.id = any($4::uuid[])`,
+    [hotelId, "1970-01-01", ids(false), ids(true)]);
   for (const l of lines) {
     const b = rows.find((r) => r.id === l.id);
     if (!b) return "That bill is not on record: it was reversed, or it is not a bill sent to a company.";
@@ -202,9 +218,11 @@ async function billsProblem(
 async function writeLines(client: Client, hotelId: string, paymentId: string, lines: Line[]) {
   for (const l of lines) {
     await client.query(
-      `insert into company_payment_bills (hotel_id, payment_id, posting_id, amount, tds_section, tds_amount, recorded_by)
-       values ($1, $2::uuid, $3::bigint, $4, $5, $6, app.current_user_id())`,
-      [hotelId, paymentId, l.id, l.amount.toFixed(2), l.tds?.section ?? null, l.tds ? l.tds.amount.toFixed(2) : null]);
+      `insert into company_payment_bills
+         (hotel_id, payment_id, posting_id, opening_bill_id, amount, tds_section, tds_amount, recorded_by)
+       values ($1, $2::uuid, $3::bigint, $4::uuid, $5, $6, $7, app.current_user_id())`,
+      [hotelId, paymentId, UUID.test(l.id) ? null : l.id, UUID.test(l.id) ? l.id : null,
+       l.amount.toFixed(2), l.tds?.section ?? null, l.tds ? l.tds.amount.toFixed(2) : null]);
   }
 }
 

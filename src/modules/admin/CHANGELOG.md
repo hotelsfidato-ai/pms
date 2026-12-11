@@ -11,6 +11,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · Import data: the Companies template (release 42, lane FIN item 3)
+
+**Shipped:** Settings › Import data has a `Companies` line: `COMPANIES_SPEC` in `api/src/importFiles.ts` (Company*, GSTIN, Address, City, Contact person, Phone, Credit allowed, Credit limit, Old bill no., Bill date, Amount - one row per opening bill), the template `docs/templates/companies-template.xlsx` (`npm run templates`; the other six unchanged and not re-saved), `ImportKind` "companies" → finance's `POST /companies/import` (core `src/data/repositories/importReport.ts`, two lines). `importTemplates.test.ts` checks the new heading. The import itself is finance's (`openingBills.ts`); see finance's CHANGELOG.
+**Commits:** branch r42/fin.
+
+---
+
 ## 2026-12-11 · Release 42, lane REP: Change my password (pan-old-soft build 12)
 
 **Asked for:** `.local/r42/P1-LANES.md`, lane REP item 3: the account menu's "Change my password", Firebase's own change asking for the current password first; at least 8 characters and not the old one; nothing for a Google sign-in.

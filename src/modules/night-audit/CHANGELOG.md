@@ -8,6 +8,13 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-11 · nightsToComePriced: the nights to come, each at its own price (release 42, lane FIN)
+
+**Shipped (by lane FIN, the coordinator's ask):** `roomNight.ts` `nightsToComePriced(client, hotel, stay)` - `nightsToCome`'s own rule, each night with `app.night_rate` (313) and its GST by the slab (null without a rule; a null price stays null). `nightsToCome` is now its length: one rule, not two. Exported through the door for finance (the bill's charges to come, refunds).
+**Commits:** branch r42/fin.
+
+---
+
 ## 2026-12-11 · Each night charged its own kept price (lane STAY, release 42, D17-82, migration 313)
 
 **Asked for:** the night audit charges each night its own kept price.

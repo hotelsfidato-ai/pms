@@ -72,6 +72,10 @@ export interface StayBill {
       audit's own rule on the server (FIN-24, 1 October): not a night on the
       group's master, not a night somebody reversed. The desk's bill only. */
   nightsToCome?: number;
+  /** THE SAME NIGHTS, EACH AT ITS OWN PRICE (313; release 42, FIN): the
+      night's kept price before GST and its GST by the slab (null: no GST
+      rule for it). The desk's bill only. */
+  toCome?: { date: string; rate: number | null; pct: number | null; tax: number | null }[];
   /** Who the bill is addressed to, by the tax invoice's own rule: the company
       and its GSTIN for a company guest (the owner, 2 December). The desk's
       bill only; absent, the guest's name. */

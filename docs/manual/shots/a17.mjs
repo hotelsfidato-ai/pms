@@ -852,4 +852,14 @@ export const SHOTS = [
       { n: 4, at: "text:Add 9 rooms", side: "top" },
     ],
   },
+  /* Release 42, lane FIN: the desk's discount at check-out, its cap and reasons. */
+  {
+    id: "A17-66", title: "Discount at check-out: the desk's cap and the reasons", as: "General Manager",
+    path: "/settings/money/checkout-discount", steps: [{ waitFor: "css:[data-checkout-discount-settings]", ms: 45000 }, { wait: 800 }],
+    marks: [
+      { n: 1, at: "text:The desk gives up to", side: "left" },
+      { n: 2, at: "text:Reasons", side: "left" },
+      { n: 3, at: "text:Save", side: "top" },
+    ],
+  },
 ];

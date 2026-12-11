@@ -168,6 +168,16 @@ A SLIP is the lines written together: same `recorded_by`, `recorded_at` (one tra
 | POST | `/:code/stays/:id/refunds` | gives it back: `{folioId?, method, amount, reference, reason}`. 403 for anyone but the four; 409 with the reason otherwise. A positive `refund` line dated today plus its `refunds` row; cash opens the giver's drawer and comes out of it. Idempotency key honoured |
 | GET | `/:code/stays/:id/refunds/:postingId` | the plain refund receipt's facts (`pages/RefundReceipt.tsx`) |
 
+**Release 42, lane FIN (11 December; migrations 315, 316)**
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/:code/stays/:id/receipts/:postingId` | the advance receipt a payment line belongs to (`receipts.ts`); 404 when it has none. The number is given by `app.issue_advance_receipt` in the stay payment route, answered as `data.receipt` |
+| GET · POST | `/:code/stays/:id/discount` | the desk's discount at check-out (`deskDiscount.ts`): the cap, the reasons, what was given and waits; `{percent, reason, note?}` given up to the hotel's cap, above it a `stay_request` approval (subject `bill_discounts`) the GM's yes performs (`performBillDiscount`) |
+| GET · PUT | `/:code/discount-rules` | the cap and the reasons (Settings › Revenue › Discount at check-out); PUT the owner, Admin, GM |
+| POST | `/:code/opening-bills`, `/:code/opening-bills/:id/take-back` | a company's unpaid bill from before Fidato (`openingBills.ts`); owner, Admin, GM, accountant. Listed and paid on BTC bills |
+| POST | `/:code/companies/import` | Settings › Import data › Companies: companies and their opening bills, checked then saved; owner, Admin, GM |
+
 **`api/src/modules/finance/billing.ts`** (finance's part of the old `api/src/routes/billing.ts`)
 
 | Method | Path | What it does |
@@ -237,6 +247,9 @@ migrations that made or changed them:
 | `payment_methods` | each hotel's ways of paying (191): the word on the bill, what it is in the books (payments' 8 kinds), On/Off, order. Seeded with the five the screens offered, for new hotels too; triggers keep the default On and carry it through a rename. The payment door (`takeFolioPayment`) takes only one that is On and keeps the word in `payments.method_label` | "money settings" (191), with `inclusions.is_transport` (a pickup or drop), `room_promotions.amount` and `reservations.discount_amount` (₹ off each night) |
 | `cashier_float_claims` | which drawer took up the float a close kept (D27-200): the primary key is the close, so a float is carried into one drawer, once | "cash opens by itself" (165: `app.cashier_float_waiting`; also `app.pos_opening_cash` for the till, and `app.pos_expected_cash` reading it). **A close that kept a float with nobody named - made before D27-201 - is never carried: it stays unclaimed** |
 | `cash_deposits`, `cash_deposit_notes` | cash banked per business day, and why a day's deposits differ (D27-190) | "the cash deposits log" (163: append-only - insert and read, the verification stamp once; `app.cash_to_deposit`, also over `pos_day_ends.kept_cash`) |
+| `advance_receipts`, `advance_receipt_series` | the advance receipt (R42 FIN-1): one per payment of money on a booking or a stay before check-out, `ADV/5EL/2026-27/0001` | 315 (`app.issue_advance_receipt`) |
+| `bill_discounts` | the desk's discount at check-out (R42 FIN-2): given, or asked of the GM and decided once; its lines are `discount` postings with source `bill_discount`. The cap and reasons are `hotels.desk_discount_cap`, `hotels.discount_reasons` | 315 |
+| `company_opening_bills` | a company's unpaid bills from before Fidato (R42 FIN-3): an opening balance, never revenue or tax; paid through `company_payment_bills.opening_bill_id` | 316 (also 312's guard and `app.company_owes` redefined) |
 | `tax_rules` | GST as rules, one set for the desk and the till — and VAT on alcohol (kind `alcohol`) | created `067_tax_rules.sql` (`app.gst_rate`; the tax kind on outlets and menu categories); `119_the_spa.sql` (`spa`); "alcohol, a switch per property, and the VAT it is taxed under" (126 in this branch: `alcohol` as a kind and a menu heading, `folio_postings.tax_scheme` and `pos_order_lines.tax_scheme` gst/vat, a reversal takes its original's scheme, `app.pos_order_by_tax`, `app.stay_bill`'s `vat` rows) |
 
 Others post into it directly in SQL: front desk (a folio at check-in and

@@ -21,7 +21,8 @@ import { switchesModules } from "@/modules/admin/moduleSwitchRoles";
    checked first (nothing saved, every wrong row listed with its line),
    then saved. Each route asks its own question about who may: the Store's
    for items and opening stock, Places and suppliers' for suppliers, the
-   menu's for the menu.
+   menu's for the menu, and for companies with their opening bills (release
+   42) the owner, an administrator or the GM - finance's route.
 
    Guests and bookings are the old-system importer's (Bring in old data):
    its column matching, its keep/merge/skip and its Undo. Past stays stay
@@ -45,6 +46,8 @@ const KINDS: Kind[] = [
     says: "What is on each shelf on the day you start: one delivery each, marked Opening stock, at its cost where you know it." },
   { kind: "menu", what: "menu items", title: "Menu",
     says: "Sections, dishes, variations and prices, the tax heading, the kitchen station and the course." },
+  { kind: "companies", what: "companies and their opening bills", title: "Companies",
+    says: "Name, GSTIN, address, contact, credit allowed and its limit, and each unpaid bill from before Fidato: its old number, date and amount. A company already on the list is kept as it is; its bills are added." },
   { kind: "guests", title: "Guests",
     says: "The old system's guest list. Someone already on file waits for your choice: keep, merge or skip." },
   { kind: "bookings", title: "Bookings and past stays",

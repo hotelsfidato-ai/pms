@@ -109,7 +109,7 @@ describe("the templates", () => {
   it("every kind downloads as an .xlsx: headings, one example row, an Instructions sheet", async () => {
     const want: Record<string, string> = {
       items: "Item*", "opening-stock": "Quantity*", suppliers: "Name*", menu: "Kitchen station",
-      guests: "Guest name*", bookings: "Amount",
+      guests: "Guest name*", bookings: "Amount", companies: "Old bill no.",
     };
     for (const [kind, heading] of Object.entries(want)) {
       const res = await at(people["desk"]!, "GET", `/import-templates/${kind}`);

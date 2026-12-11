@@ -18,7 +18,7 @@ export { correctClosedCharge } from "./nightAudit.ts";
    the check-in's first night (front desk) and the printed bill's "to be
    posted tonight" (finance). */
 export {
-  roomNightsDue, postRoomNight, roomNightWords, nightsToCome,
+  roomNightsDue, postRoomNight, roomNightWords, nightsToCome, nightsToComePriced,
   planNightPrices, keepNightPrices, stayNights,
 } from "./roomNight.ts";
 /* An early leaver's new departure, by the same rule (D27-315, front desk). */

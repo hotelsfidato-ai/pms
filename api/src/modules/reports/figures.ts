@@ -138,7 +138,8 @@ export const NIGHTS = `
      stay_nights as (
        select r.id as reservation_id, d::date as night,
               r.is_complimentary as comp, r.adults, r.children,
-              r.agreed_rate
+              /* Each night's own kept price (313), else the one agreed rate. */
+              app.night_rate(r.id, d::date) as agreed_rate
          from reservations r,
               generate_series(greatest(r.check_in, $2::date),
                               least(r.check_out - 1, $3::date),

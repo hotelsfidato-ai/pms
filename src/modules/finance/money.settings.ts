@@ -1,4 +1,4 @@
-import { BadgePercent, Car, CreditCard, HandCoins, ReceiptText, Wallet } from "lucide-react";
+import { BadgePercent, Car, CreditCard, HandCoins, Percent, ReceiptText, Wallet } from "lucide-react";
 import type { SettingsPage } from "@/components/app/settingsConsole";
 
 /* Money in the settings console (the owner's D27-259, migration 191). */
@@ -13,6 +13,10 @@ export const settingsPages: SettingsPage[] = [
   { group: "money", slug: "discounts", section: "revenue-setup", label: "Room discounts", icon: BadgePercent, order: 30,
     keywords: ["discounts", "promotions", "rupees off"],
     load: () => import("./pages/money/Discounts") },
+  /* Release 42, FIN-2: the desk's discount at check-out - its cap and reasons. */
+  { group: "money", slug: "checkout-discount", section: "revenue-setup", label: "Discount at check-out", icon: Percent, order: 35,
+    keywords: ["discount reasons", "cap", "check-out bill", "lodging discount"],
+    load: () => import("./pages/money/CheckoutDiscount") },
   { group: "money", slug: "commission", section: "accounts-setup", label: "Commission", icon: HandCoins, order: 40,
     keywords: ["agent", "booking source", "OTA"],
     load: () => import("./pages/money/Commission") },

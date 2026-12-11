@@ -3,6 +3,7 @@ import type { PoolClient as Client } from "pg";
 import { withSession } from "../auth.ts";
 import { performPosRequest, rejectPosRequest } from "../modules/pos/index.ts";
 import { performStayRequest, rejectStayRequest } from "../modules/front-desk/index.ts";
+import { performBillDiscount, rejectBillDiscount } from "../modules/finance/index.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    APPROVALS
@@ -274,6 +275,15 @@ approvals.post("/:code/approvals/:id/:decision", async (c) => {
         if (!done.ok) return done;
       } else {
         await rejectStayRequest(client, session, row.subject_id, note!);
+      }
+    }
+    /* The desk's discount above the hotel's cap (release 42, FIN-2), the same way. */
+    if (row.kind === "stay_request" && row.subject_table === "bill_discounts") {
+      if (decision === "approved") {
+        const done = await performBillDiscount(client, session, hotelId, row.subject_id);
+        if (!done.ok) return done;
+      } else {
+        await rejectBillDiscount(client, session, row.subject_id, note!);
       }
     }
 
