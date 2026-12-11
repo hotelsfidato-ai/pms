@@ -8,13 +8,14 @@ import { toCsv, downloadCsv, reportFilename } from "@/lib/csv";
 import { useSession } from "@/lib/session";
 import {
   Page, PageHeader, Card, CardBody, Button, Field, fieldProps, Input, NativeSelect, DataTable,
-  StatusPill, Dialog, DialogContent, Skeleton, ReadFailed, type Column,
+  StatusPill, Dialog, DialogContent, Skeleton, ReadFailed, Checkbox, toast, type Column,
 } from "@/components/ui";
 import { BillPaper } from "@/modules/pos/components/BillSlip";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
 import { useBillPrint } from "@/modules/pos/flows/printBill";
 import {
-  listBillHistory, listWaiters, getOrder, nextBillHeading, type BillHistoryAsk, type BillHistoryRow,
+  listBillHistory, listWaiters, getOrder, nextBillHeading, listReprints, type BillHistoryAsk, type BillHistoryRow,
+  type Reprint,
 } from "@/modules/pos/data/till";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -36,6 +37,13 @@ import {
    and the SETTLEMENT REGISTER - a total per way of payment over every bill
    matched, not the page - with each payment's reference (317). The files
    carry every bill matched: past one page they are gathered first.
+
+   RELEASE 44 (HotelMate's Print Selected Bills, pan-old-soft gap 4): tick
+   bills - or every one on the page - and print them together; each paid one
+   prints as BILL · DUPLICATE with the reason picked once from the hotel's
+   list (328). The DUPLICATE PRINTS report under the bills: every paid bill
+   printed again on the From-To days - which, its total, who, when, where,
+   why - downloadable like the rest.
    ══════════════════════════════════════════════════════════════════ */
 
 const PAGE = 100;
@@ -111,6 +119,16 @@ export default function BillHistoryPage() {
     enabled: applied !== null && wantAll,
   });
   const waiters = useQuery({ queryKey: ["till-waiters", code], queryFn: () => listWaiters(code) });
+  /* Ticked bills, printed together (release 44); a new search starts afresh. */
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  useEffect(() => setTicked(new Set()), [applied, offset]);
+  const batch = useBillPrint(code);
+  /* The hotel's reasons travel on each bill (328); the first ticked one asks. */
+  const printTicked = async () => {
+    const first = await getOrder(code, [...ticked][0]!).catch(() => null);
+    if (!first?.reprintReasons?.length) return void toast.error("Not printed", "The connection is down. Try again when it is back.");
+    batch.printMany([...ticked], first.reprintReasons, () => void history.refetch());
+  };
 
   const search = (e: FormEvent) => {
     e.preventDefault();
@@ -166,7 +184,26 @@ export default function BillHistoryPage() {
     { label: "State", value: (b) => STATE[b.status]?.words ?? b.status },
   ];
 
+  const pageIds = (history.data?.bills ?? []).map((b) => b.id);
+  const allTicked = pageIds.length > 0 && pageIds.every((id) => ticked.has(id));
+  const tick = (ids: string[], on: boolean) => setTicked((t) => {
+    const next = new Set(t);
+    for (const id of ids) { if (on) next.add(id); else next.delete(id); }
+    return next;
+  });
   const columns: Column<BillHistoryRow>[] = [
+    {
+      /* The tick is its own tap: it never opens the bill. */
+      key: "tick",
+      header: <Checkbox aria-label="Tick every bill on this page" checked={allTicked}
+                        onCheckedChange={(on) => tick(pageIds, on)} />,
+      cell: (b) => (
+        <span onClick={(e) => e.stopPropagation()}>
+          <Checkbox aria-label={`Tick bill ${b.orderNo}`} checked={ticked.has(b.id)}
+                    onCheckedChange={(on) => tick([b.id], on)} />
+        </span>
+      ),
+    },
     { key: "no", header: "Bill", cell: (b) => <span className="font-medium tabular">{b.orderNo}</span> },
     { key: "when", header: "Date and time settled", cell: (b) => <span className="tabular">{dateShort(b.businessDate)} · {b.settledAt ?? "-"}</span> },
     { key: "outlet", header: "Outlet", hideBelow: "lg", cell: (b) => outletName(b.outlet) },
@@ -321,6 +358,12 @@ export default function BillHistoryPage() {
               /* The page's own start: while the next page loads, the last one still shows. */
               : `Bills ${(history.data.offset ?? offset) + 1} to ${(history.data.offset ?? offset) + bills.length}${history.data.matched != null ? ` of ${history.data.matched}` : ""}.`}
           </p>
+          {ticked.size > 0 && (
+            <Button size="sm" onClick={() => void printTicked()} data-print-ticked>
+              <Printer className="size-4" />
+              Print {ticked.size} bill{ticked.size === 1 ? "" : "s"}
+            </Button>
+          )}
           {(offset > 0 || history.data.capped) && (
             <span className="inline-flex gap-2">
               <Button variant="secondary" size="sm" disabled={offset === 0 || history.isFetching}
@@ -344,8 +387,64 @@ export default function BillHistoryPage() {
         onClearFilters={() => { setDraft(EMPTY); setProblem(""); }}
       />
 
+      {applied?.from && applied.to && (
+        <DuplicatePrints hotelId={code} from={applied.from} to={applied.to} onOpen={setOpened} />
+      )}
+
       <OpenedBill hotelId={code} id={opened} onClose={() => setOpened(null)} />
+      {batch.dialog}
     </Page>
+  );
+}
+
+/* THE DUPLICATE PRINTS REPORT (328): every paid bill printed again on the
+   From-To days, by when it was printed. A duplicate from before 328 has no
+   reason: a dash, never a made-up one. */
+function DuplicatePrints({ hotelId, from, to, onOpen }: {
+  hotelId: string; from: string; to: string; onOpen: (orderId: string) => void;
+}) {
+  const q = useQuery({
+    queryKey: ["bill-reprints", hotelId, from, to],
+    queryFn: () => listReprints(hotelId, from, to),
+  });
+  const columns: Column<Reprint>[] = [
+    { key: "no", header: "Bill", cell: (r) => <span className="font-medium tabular">{r.orderNo}</span> },
+    { key: "when", header: "Printed again", cell: (r) => <span className="tabular">{dateShort(r.printedOn)} · {r.printedAt}</span> },
+    { key: "table", header: "Table", hideBelow: "md", cell: (r) => r.table ?? "-" },
+    { key: "amount", header: "Total", numeric: true, cell: (r) => moneyPrecise(r.amount) },
+    { key: "by", header: "By", cell: (r) => r.by ?? "-" },
+    { key: "reason", header: "Why", cell: (r) => r.reason ?? "-" },
+    { key: "where", header: "Where", hideBelow: "lg", cell: (r) => r.where ?? "On a device" },
+  ];
+  /* A file Excel opens, as the bills' CSV (the reports' Excel and PDF are the
+     reports lane's registry, not touched here). A blank is not a zero. */
+  const download = () => downloadCsv(reportFilename(hotelId, "duplicate prints", `${from} to ${to}`), toCsv(
+    ["Bill", "Bill date", "Printed on", "At", "Outlet", "Table", "Total", "By", "Why", "Where"],
+    (q.data ?? []).map((r) => [r.orderNo, r.businessDate, r.printedOn, r.printedAt, r.outlet, r.table ?? "",
+      r.amount.toFixed(2), r.by ?? "", r.reason ?? "", r.where ?? "On a device"])));
+  return (
+    <section className="mt-8" data-duplicate-prints>
+      <div className="flex items-center gap-3 mb-2 flex-wrap">
+        <h2 className="text-md font-semibold text-ink-900 flex-1">
+          Duplicate prints, {dateShort(from)}{from === to ? "" : ` to ${dateShort(to)}`}
+        </h2>
+        <Button variant="secondary" size="sm" onClick={download} disabled={!q.data?.length}
+                aria-label="Duplicate prints as CSV">
+          <Download className="size-4" />
+          CSV
+        </Button>
+      </div>
+      <DataTable
+        columns={columns}
+        rows={q.data ?? []}
+        rowKey={(r) => r.id}
+        loading={q.isLoading}
+        error={q.isError ? q.error : undefined}
+        onRetry={() => void q.refetch()}
+        onRowClick={(r) => onOpen(r.orderId)}
+        empty="No paid bill was printed again on these days."
+      />
+    </section>
   );
 }
 

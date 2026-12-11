@@ -148,3 +148,25 @@ export function addonBreakdown(kept: {
       a.price === 0 ? "Free" : `+${n(a.price * a.qty)}`}`),
   ].join(" · ");
 }
+
+/** THE MENU ON A PRICE LIST (329): on Home delivery, each dish's - or its
+    first-type choice's - delivery price stands in for its price, as the
+    server rings it (`addOneLine`); a dish or choice with none cannot be
+    picked (`isActive` false) - never offered at zero, nor at its other
+    price. The standard list is the menu as it is. */
+export function onPriceList<C extends { items: MenuItem[] }>(categories: C[], list: string | undefined): C[] {
+  if (list !== "home_delivery") return categories;
+  return categories.map((c) => ({
+    ...c,
+    items: c.items.map((item) => {
+      if (item.variations.length === 0) {
+        return item.deliveryPrice == null ? { ...item, isActive: false } : { ...item, price: item.deliveryPrice };
+      }
+      const variations = item.variations
+        .filter((v) => (v.typeNo ?? 1) > 1 || v.deliveryPrice != null)
+        .map((v) => ((v.typeNo ?? 1) > 1 ? v : { ...v, price: v.deliveryPrice! }));
+      const firstLeft = variations.some((v) => (v.typeNo ?? 1) === 1);
+      return { ...item, variations, ...(firstLeft ? {} : { isActive: false }) };
+    }),
+  }));
+}

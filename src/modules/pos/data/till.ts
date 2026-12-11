@@ -25,6 +25,9 @@ export interface MenuItem {
       (D27-351, D27-373), typed by the GM. Null - or absent on a menu cached
       before it - is none typed: a dash, never 0 and never the price. */
   mrp?: number | null;
+  /** Its Home delivery price (329), rung where the area or outlet picks that
+      list. Null or absent: none - that list refuses it, never rings 0. */
+  deliveryPrice?: number | null;
   /** Per ITEM, not per outlet: 5% on food, 18% on packaged water. The
       rate the till RINGS it at - its own, else its section's - as the
       server resolves it. Null is "none set": a dash, never 0% (POS-15). */
@@ -70,6 +73,8 @@ export interface MenuVariation {
   price: number;
   /** Type 1 only: its MRP, as the dish's (D27-373). Null is a dash. */
   mrp?: number | null;
+  /** Type 1 only: its Home delivery price (329). Null: none. */
+  deliveryPrice?: number | null;
   /* Its type. Absent on a menu cached before 30 September: read as type 1
      with no kind, which is what every choice was then. */
   typeNo?: number;
@@ -335,6 +340,8 @@ export interface Order {
   /** The restaurant's ready-made reasons for a void, NC and Close unpaid
       (278, UXO-09), offered as one tap; [] or absent: none. */
   reasons?: string[];
+  /** Why a paid bill is printed again, picked at every duplicate (328). */
+  reprintReasons?: string[];
   /** What was sent to the GM about this bill, and the answer (D27-363). */
   requests?: PosRequest[];
   /** Its payment mode changed before the night audit (D27-363). */
@@ -499,6 +506,14 @@ export async function getMenu(hotelId: string): Promise<MenuCategory[]> {
     `/api/hotels/${hotelId}/till/menu`,
   );
   return body.categories;
+}
+
+/** Whether an area or the outlet rings the Home delivery list (329): the Menu
+    shows each dish's delivery price only then. */
+export async function homeDeliveryInUse(hotelId: string): Promise<boolean> {
+  if (!hotelId) return false;
+  const body = await api<{ homeDelivery?: boolean }>(`/api/hotels/${hotelId}/till/menu`);
+  return body.homeDelivery === true;
 }
 
 export async function listOrders(
@@ -1427,8 +1442,8 @@ export interface VariationSet {
   types: {
     kind: VariationKind;
     heading?: string;
-    /** mrp: the first type's only, as typed - empty is none (D27-373). */
-    choices: { id?: string; label: string; price: string; free: boolean; mrp?: string }[];
+    /** mrp and delivery: the first type's only, as typed - empty is none (D27-373, 329). */
+    choices: { id?: string; label: string; price: string; free: boolean; mrp?: string; delivery?: string }[];
   }[];
   /** Needed when every type is removed: the dish is one price again. */
   dishPrice?: string;
@@ -1443,6 +1458,11 @@ export function saveVariations(hotelId: string, itemId: string, set: VariationSe
 /** A dish's MRP (D27-373): null clears it to a dash. */
 export function setItemMrp(hotelId: string, itemId: string, mrp: number | null): Done {
   return simplePost(menuPath(hotelId, `items/${itemId}/mrp`), { mrp });
+}
+
+/** A dish's Home delivery price (329): null clears it - none, refused on that list. */
+export function setItemDeliveryPrice(hotelId: string, itemId: string, price: number | null): Done {
+  return simplePost(menuPath(hotelId, `items/${itemId}/delivery-price`), { price });
 }
 
 /** Every group the hotel has, with the dishes that offer it — including
@@ -1555,12 +1575,19 @@ export interface FloorTable {
 export interface FloorSection {
   id: string;
   name: string;
+  /** Which price its tables ring (329). Absent on an older server: standard. */
+  priceList?: PriceList;
   tables: FloorTable[];
 }
+
+/** The price lists (329): the dish's price, or its Home delivery price. */
+export type PriceList = "standard" | "home_delivery";
 
 export interface Floor {
   outlet: {
     code: string; name: string;
+    /** What a bill on no table (a parcel) rings (329). */
+    priceList?: PriceList;
     /** When it reopens. Null when it is open. */
     closedUntil: string | null;
     /** Why, if anybody said. Null is ordinary and shows nothing —
@@ -1610,9 +1637,13 @@ export interface TillSetup {
     serviceChargePct?: number | null;
     /** The ready-made reasons (278, UXO-09); [] none, the default. */
     reasons?: string[];
+    /** Why a paid bill is printed again (328); never empty. */
+    reprintReasons?: string[];
+    /** What a bill on no table rings (329). */
+    priceList?: PriceList;
   } | null;
   /** Every section switched on, an empty one included. */
-  sections: { id: string; name: string; tables: SetupTable[] }[];
+  sections: { id: string; name: string; priceList?: PriceList; tables: SetupTable[] }[];
   /** People with the Waiter role here. */
   waiters: number;
   /** 317: a UPI payment refused without its reference; false, the default. */
@@ -1649,6 +1680,21 @@ export function setServiceChargeRate(hotelId: string, percent: number | null): D
 /** The restaurant's ready-made reasons (278, UXO-09): the GM's words, in order. */
 export function setRestaurantReasons(hotelId: string, reasons: string[]): Done {
   return simplePost(setupPath(hotelId, "reasons"), { reasons });
+}
+
+/** Why a paid bill is printed again (328): the hotel's list, never empty. */
+export function setReprintReasons(hotelId: string, reasons: string[]): Done {
+  return simplePost(setupPath(hotelId, "reprint-reasons"), { reasons });
+}
+
+/** What a bill on no table rings - a parcel, a delivery (329). */
+export function setOutletPriceList(hotelId: string, list: PriceList): Done {
+  return simplePost(setupPath(hotelId, "price-list"), { list });
+}
+
+/** Which price an area's tables ring (329). */
+export function setSectionPriceList(hotelId: string, id: string, priceList: PriceList): Done {
+  return simplePost(setupPath(hotelId, `sections/${id}`), { priceList }, "PATCH");
 }
 
 /* ── Profit per dish (D27-383 item 9) ──────────────────────────────── */
@@ -2112,17 +2158,43 @@ export const nextBillHeading = (o: Pick<Order, "status" | "billsPrinted">): Bill
 
 /** Print bill (D27-292): asked of the bill printer. `sentTo` null - none is
     chosen - and the screen opens the bill as it always did. */
-export const askBillPrint = (hotelId: string, orderId: string) =>
-  plainPost<{
+export const askBillPrint = (hotelId: string, orderId: string, reason?: string) =>
+  reasonPost<{
     ok: true; heading: BillHeading; jobId?: string;
     sentTo: { name: string; online: boolean } | null;
-  }>(`/api/hotels/${hotelId}/till/orders/${orderId}/bill-print`, {});
+  }>(`/api/hotels/${hotelId}/till/orders/${orderId}/bill-print`, reason);
 
 /** Printed on this device - the bill page's Print here. A bill waiting at
     the bill printer comes off its list, and this is that print. */
-export const printBillHere = (hotelId: string, orderId: string) =>
-  plainPost<{ ok: true; heading: BillHeading }>(
-    `/api/hotels/${hotelId}/till/orders/${orderId}/bill-print/here`, {});
+export const printBillHere = (hotelId: string, orderId: string, reason?: string) =>
+  reasonPost<{ ok: true; heading: BillHeading }>(
+    `/api/hotels/${hotelId}/till/orders/${orderId}/bill-print/here`, reason);
+
+/** A print that may be a DUPLICATE (328): refused without a reason from the
+    hotel's list, and the refusal carries the list (`reasons`) to pick from. */
+async function reasonPost<T>(path: string, reason?: string): Promise<T | { ok: false; reason: string; reasons?: string[] }> {
+  try {
+    return await api<T>(path, { method: "POST", body: JSON.stringify(reason ? { reason } : {}) });
+  } catch (error) {
+    if (error instanceof ApiError) {
+      const p = error.body as { reason?: string; reasons?: string[] } | undefined;
+      return { ok: false, reason: p?.reason ?? error.message, ...(p?.reasons ? { reasons: p.reasons } : {}) };
+    }
+    throw error;
+  }
+}
+
+/** The Duplicate prints report (328): every paid bill printed again, by the day printed. */
+export interface Reprint {
+  id: string; orderId: string; orderNo: string; businessDate: string; outlet: string;
+  table: string | null; amount: number; printedOn: string; printedAt: string;
+  by: string | null; reason: string | null;
+  /** The bill printer it went to; null: printed on a device. */
+  where: string | null;
+}
+export const listReprints = (hotelId: string, from: string, to: string) =>
+  api<{ reprints: Reprint[] }>(`/api/hotels/${hotelId}/till/reprints?from=${from}&to=${to}`)
+    .then((b) => b.reprints);
 
 /** The bill printer's claim before the paper. */
 export async function claimBill(hotelId: string, jobId: string, device: string): Promise<boolean> {

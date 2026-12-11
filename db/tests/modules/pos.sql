@@ -1466,3 +1466,67 @@ begin
   select count(*) into n from pos_outlets where code = 'CONFIRM';
   perform test.ok('pos confirmed', 'the fixtures do not outlive the test', n = 0, n || ' left behind');
 end $$;
+
+-- =============================================================================
+-- A DUPLICATE SAYS WHY; A HOME DELIVERY PRICE (release 44, 328 and 329)
+-- =============================================================================
+-- Every outlet starts with the three reprint reasons and its list is never
+-- empty; a reason rides only on a duplicate. A Home delivery price is above
+-- zero or none - never 0 - and only on a dish or a first-type choice; a list
+-- is standard or home_delivery, standard by default. Uses AGR; its fixtures go.
+-- =============================================================================
+do $$
+declare
+  a uuid; v_staff uuid; v_outlet uuid; v_order uuid; bd date; v_cat uuid; v_item uuid; n int;
+begin
+  select id into a from hotels where code = 'AGR';
+  select id into v_staff from staff where email = 'agra@fidato.in';
+  bd := app.business_date(a);
+
+  insert into pos_outlets (hotel_id, code, name, category, staff_id)
+  values (a, 'R44POS', 'R44 Test', 'food', v_staff) returning id into v_outlet;
+  perform test.ok('pos r44', 'an outlet starts with the three reprint reasons',
+    (select reprint_reasons from pos_outlets where id = v_outlet) = '{"Guest asked","Printer jam","Lost copy"}');
+  perform test.ok('pos r44', 'and rings the menu price',
+    (select price_list from pos_outlets where id = v_outlet) = 'standard');
+  perform test.raises('pos r44', 'a list of reprint reasons is never empty',
+    format($q$update pos_outlets set reprint_reasons = '{}' where id = %L$q$, v_outlet), '23514');
+  perform test.raises('pos r44', 'a price list it does not know is refused',
+    format($q$update pos_outlets set price_list = 'cheap' where id = %L$q$, v_outlet), '23514');
+
+  insert into pos_orders (hotel_id, outlet_id, order_no, business_date, opened_by)
+  values (a, v_outlet, app.pos_next_order_no(a, bd), bd, v_staff) returning id into v_order;
+  perform test.raises('pos r44', 'a reason only on a duplicate',
+    format($q$insert into pos_bill_prints (hotel_id, order_id, heading, asked_by, printed_here, reason)
+              values (%L, %L, 'bill', %L, true, 'Printer jam')$q$, a, v_order, v_staff), '23514');
+  perform test.raises('pos r44', 'a blank reason is no reason',
+    format($q$insert into pos_bill_prints (hotel_id, order_id, heading, asked_by, printed_here, reason)
+              values (%L, %L, 'duplicate', %L, true, '  ')$q$, a, v_order, v_staff), '23514');
+  perform test.allows('pos r44', 'a duplicate with its reason',
+    format($q$insert into pos_bill_prints (hotel_id, order_id, heading, asked_by, printed_here, reason)
+              values (%L, %L, 'duplicate', %L, true, 'Lost copy')$q$, a, v_order, v_staff));
+
+  insert into pos_menu_categories (hotel_id, name) values (a, 'R44 Section') returning id into v_cat;
+  insert into pos_menu_items (hotel_id, category_id, name, price, tax_rate)
+  values (a, v_cat, 'R44 Dish', 300, 5) returning id into v_item;
+  perform test.ok('pos r44', 'a dish has no Home delivery price until one is typed',
+    (select delivery_price from pos_menu_items where id = v_item) is null);
+  perform test.raises('pos r44', 'a Home delivery price of 0 is refused',
+    format($q$update pos_menu_items set delivery_price = 0 where id = %L$q$, v_item), '23514');
+  perform test.raises('pos r44', 'a later type carries no Home delivery price',
+    format($q$insert into pos_item_variations (hotel_id, item_id, type_no, label, price, kind, delivery_price)
+              values (%L, %L, 2, 'Cheese', 80, 'option', 90)$q$, a, v_item), '23514');
+  perform test.allows('pos r44', 'a first-type choice carries one',
+    format($q$insert into pos_item_variations (hotel_id, item_id, type_no, label, price, kind, delivery_price)
+              values (%L, %L, 1, 'Half', 180, 'size', 210)$q$, a, v_item));
+
+  -- ---------- and the fixtures go ------------------------------------------------
+  delete from pos_bill_prints where order_id = v_order;
+  delete from pos_orders where id = v_order;
+  delete from pos_outlets where id = v_outlet;
+  delete from pos_item_variations where item_id = v_item;
+  delete from pos_menu_items where id = v_item;
+  delete from pos_menu_categories where id = v_cat;
+  select count(*) into n from pos_outlets where code = 'R44POS';
+  perform test.ok('pos r44', 'the fixtures do not outlive the test', n = 0, n || ' left behind');
+end $$;

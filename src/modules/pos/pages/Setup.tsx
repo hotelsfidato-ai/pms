@@ -13,9 +13,9 @@ import {
 import { getModules, setModule } from "@/data/repositories";
 import { TaxRulesCard } from "@/modules/finance";
 import {
-  getTillSetup, getMenu, nameRestaurant, setPackingCharge, setServiceChargeRate, setPaymentReferenceRequired, setRestaurantReasons, addSection, renameSection, takeSectionAway,
+  getTillSetup, getMenu, nameRestaurant, setPackingCharge, setServiceChargeRate, setPaymentReferenceRequired, setRestaurantReasons, setReprintReasons, setOutletPriceList, setSectionPriceList, addSection, renameSection, takeSectionAway,
   addTables, changeTable, takeTableAway, getOwnerAllowance, setOwnerAllowance,
-  type TillSetup, type SetupTable, type MenuCategory,
+  type TillSetup, type SetupTable, type MenuCategory, type PriceList,
 } from "@/modules/pos/data/till";
 import { getTableHours, setTableHours, type TableHours } from "@/modules/pos/data/tableBookings";
 import { can } from "@/lib/permissions";
@@ -114,6 +114,8 @@ export default function SetupPage() {
           {setup.data.restaurant && <ServiceCharge hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <PaymentReference hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <Reasons hotelId={hotelId} setup={setup.data} run={run} />}
+          {setup.data.restaurant && <ReprintReasons hotelId={hotelId} setup={setup.data} run={run} />}
+          {setup.data.restaurant && <PriceLists hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <OwnerAllowanceCard hotelId={hotelId} run={run} />}
           {setup.data.restaurant && <Taxes hotelId={hotelId} />}
           <Sections hotelId={hotelId} setup={setup.data} run={run} />
@@ -417,6 +419,63 @@ function Reasons({ hotelId, setup, run }: { hotelId: string; setup: TillSetup; r
   );
 }
 
+/* ── Why a paid bill is printed again (328) ────────────────────────
+   Picked at every BILL · DUPLICATE, and read back in Bill history's
+   Duplicate prints report. Three are seeded; never empty. */
+function ReprintReasons({ hotelId, setup, run }: { hotelId: string; setup: TillSetup; run: Run }) {
+  const saved = (setup.restaurant?.reprintReasons ?? []).join("\n");
+  const [text, setText] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  const list = text.split("\n").map((r) => r.trim()).filter(Boolean);
+  const save = async () => {
+    setBusy(true);
+    await run(setReprintReasons(hotelId, list), "Reasons for a duplicate saved");
+    setBusy(false);
+  };
+  return (
+    <Section title="Printing a paid bill again"
+      description="A paid bill printed again says DUPLICATE, and the person printing it picks why from this list. Bill history lists every one.">
+      <Card>
+        <CardBody>
+          <form className="space-y-3 max-w-md" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+            <Field label="Reasons for a duplicate, one per line" hint="At least one, at most 20, each up to 60 letters.">
+              {(f) => <Textarea {...fieldProps(f)} rows={4} value={text}
+                                onChange={(e) => setText(e.target.value)} />}
+            </Field>
+            <Button type="submit" variant="secondary" loading={busy}
+                    disabled={list.length === 0 || list.join("\n") === saved}>
+              Save
+            </Button>
+          </form>
+        </CardBody>
+      </Card>
+    </Section>
+  );
+}
+
+/* ── Price lists (329) ─────────────────────────────────────────────
+   A dish has its one price; a second, its Home delivery price, is typed on
+   the Menu. Each section picks which its tables ring (on its card below);
+   this picks it for a bill on no table - a parcel, a delivery. */
+const LISTS: { value: PriceList; label: string }[] = [
+  { value: "standard", label: "Menu price" }, { value: "home_delivery", label: "Home delivery price" },
+];
+function PriceLists({ hotelId, setup, run }: { hotelId: string; setup: TillSetup; run: Run }) {
+  const list = setup.restaurant?.priceList ?? "standard";
+  return (
+    <Section title="Price lists"
+      description="A dish may carry a second price, for Home delivery, typed on the Menu. A section's tables ring the list chosen on its card below; a dish with no price on that list is refused, never rung at zero.">
+      <Card>
+        <CardBody className="space-y-2">
+          <p className="text-sm text-ink-900">A bill on no table - a parcel, a delivery taken on the phone - rings:</p>
+          <Segmented value={list} options={LISTS}
+                     onChange={(v) => void run(setOutletPriceList(hotelId, v), "Price list saved")} />
+        </CardBody>
+      </Card>
+    </Section>
+  );
+}
+
 /* ── The owner's restaurant allowance (D27-355, D27-365, D27-366) ──
    The owner or an Admin types the free amount a month and the % off above
    it; blank is "not set" - nothing is built in. This month's bills below. */
@@ -591,6 +650,9 @@ function SectionCard({ hotelId, section, run }: {
               {section.tables.length === 1 ? "1 table" : `${section.tables.length} tables`}
             </p>
           </div>
+          {/* Which price its tables ring (329). */}
+          <Segmented value={section.priceList ?? "standard"} options={LISTS}
+                     onChange={(v) => void run(setSectionPriceList(hotelId, section.id, v), `${section.name} rings the ${v === "home_delivery" ? "Home delivery" : "menu"} price`)} />
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={() => setRenaming(true)}>Rename</Button>
             <Button variant="ghost" size="sm" onClick={() => setRemoving(true)}>Take away</Button>

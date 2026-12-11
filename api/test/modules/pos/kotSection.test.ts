@@ -258,9 +258,10 @@ describe("one Send, one number, one slip per kind", () => {
 describe("the bill printer", () => {
   it("INTERIM before payment, BILL after, then DUPLICATE; claimed once; Print here takes it off the list", async () => {
     const d = await sendBoth();
-    const ask = async () =>
-      (await (await call(owner, "POST", `/till/orders/${d.orderId}/bill-print`)).json()) as {
+    const ask = async (why?: string) =>
+      (await (await call(owner, "POST", `/till/orders/${d.orderId}/bill-print`, why ? { reason: why } : undefined)).json()) as {
         ok: boolean; heading: string; sentTo: { name: string; online: boolean } | null; jobId?: string;
+        reason?: string; reasons?: string[];
       };
     await poll(A);
     const interim = await ask();
@@ -274,7 +275,17 @@ describe("the bill printer", () => {
     const paid = await call(owner, "POST", `/till/orders/${d.orderId}/settle`, { method: "upi" });
     expect(paid.status, await paid.clone().text()).toBe(200);
     expect((await ask()).heading).toBe("bill");
-    expect((await ask()).heading).toBe("duplicate");
+    /* A duplicate says why, from the hotel's list (328): refused without one,
+       or with one not on it - and nothing waits at the bill printer. */
+    const bare = await ask();
+    expect([bare.ok, bare.reasons]).toEqual([false, ["Guest asked", "Printer jam", "Lost copy"]]);
+    expect((await ask("Spilt tea")).reason).toBe('"Spilt tea" is not on the list of reasons. Pick one.');
+    expect((await sql<{ n: number }>(
+      "select count(*)::int as n from pos_bill_prints where order_id = $1 and heading = 'duplicate'", [d.orderId]))[0]!.n).toBe(0);
+    expect((await ask("Printer jam")).heading).toBe("duplicate");
+    expect((await sql<{ reason: string }>(
+      "select reason from pos_bill_prints where order_id = $1 and heading = 'duplicate'", [d.orderId]))[0]!.reason)
+      .toBe("Printer jam");
 
     /* Print here: the waiting one comes off the bill printer's list. */
     const here = await call(owner, "POST", `/till/orders/${d.orderId}/bill-print/here`);
@@ -305,7 +316,7 @@ describe("the bill printer", () => {
     expect(neither.status).toBe(409);
     expect(await reason(neither)).toBe("Pick a day, or type the bill's number.");
 
-    const again = (await (await call(owner, "POST", `/till/orders/${d.orderId}/bill-print`)).json()) as { heading: string };
+    const again = (await (await call(owner, "POST", `/till/orders/${d.orderId}/bill-print`, { reason: "Lost copy" })).json()) as { heading: string };
     expect(again.heading).toBe("duplicate");
     expect((await poll(A)).bills!.find((x) => x.orderId === d.orderId)?.heading, "an earlier day's duplicate prints too")
       .toBe("duplicate");

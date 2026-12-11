@@ -87,6 +87,7 @@ function mrpOf(raw: unknown): number | null | "bad" {
 }
 
 const BAD_MRP = "An MRP is a figure above 0, or left empty for none.";
+const BAD_DELIVERY = "A Home delivery price is a figure above 0, or left empty for none - never 0.";
 
 /** The hotel this route is about, or null if the code is unknown. */
 async function hotelFor(client: Client, code: string): Promise<string | null> {
@@ -216,8 +217,8 @@ till.get("/:code/till/menu", async (c) => {
     const { rows } = await client.query<{
       category_id: string; category: string; tax_kind: string | null; on_liquor_bill: boolean;
       id: string | null;
-      name: string | null; price: string | null; mrp: string | null; tax_rate: string | null;
-      is_active: boolean | null; sort_order: number;
+      name: string | null; price: string | null; mrp: string | null; delivery_price: string | null;
+      tax_rate: string | null; is_active: boolean | null; sort_order: number;
       short_code: string | null; is_veg: boolean | null;
       is_favourite: boolean | null; off_until: string | null;
       off_reason: string | null;
@@ -232,7 +233,7 @@ till.get("/:code/till/menu", async (c) => {
          A kitchen that has created "Desserts" and not filled it needs
          to see the empty shelf, not wonder where it went. */
       `select c.id::text as category_id, c.name as category, c.tax_kind, c.on_liquor_bill,
-              i.id::text, i.name, i.price::text, i.mrp::text,
+              i.id::text, i.name, i.price::text, i.mrp::text, i.delivery_price::text,
               ${DISH_TAX_RATE}::text as tax_rate,
               i.is_active, coalesce(i.sort_order, 0) as sort_order,
               i.short_code, i.is_veg, i.is_favourite,
@@ -276,6 +277,8 @@ till.get("/:code/till/menu", async (c) => {
         /** What an NC bill's dish is valued at in the stock reports
             (D27-351, D27-373). Null: none typed - a dash, never 0. */
         mrp: number | null;
+        /** Its Home delivery price (329). Null: none - refused on that list. */
+        deliveryPrice: number | null;
         /** The rate it is rung at. Null is "none set" - a dash on
             screen, never 0%. A real 0 stays 0. */
         taxRate: number | null;
@@ -292,7 +295,7 @@ till.get("/:code/till/menu", async (c) => {
         course: number | null;
         ownCourse: number | null;
         variations: {
-          id: string; label: string; price: number; mrp: number | null;
+          id: string; label: string; price: number; mrp: number | null; deliveryPrice: number | null;
           typeNo: number; kind: string | null; heading: string | null;
         }[];
         addonGroups: {
@@ -319,6 +322,7 @@ till.get("/:code/till/menu", async (c) => {
           name: r.name,
           price: Number(r.price),
           mrp: r.mrp === null ? null : Number(r.mrp),
+          deliveryPrice: r.delivery_price === null ? null : Number(r.delivery_price),
           taxRate: r.tax_rate === null ? null : Number(r.tax_rate),
           isActive: r.is_active ?? false,
           shortCode: r.short_code,
@@ -344,9 +348,9 @@ till.get("/:code/till/menu", async (c) => {
        has a bug in it. */
     const { rows: variations } = await client.query<{
       item_id: string; id: string; label: string; price: string; mrp: string | null;
-      type_no: number; kind: string | null; heading: string | null;
+      delivery_price: string | null; type_no: number; kind: string | null; heading: string | null;
     }>(
-      `select v.item_id::text, v.id::text, v.label, v.price::text, v.mrp::text,
+      `select v.item_id::text, v.id::text, v.label, v.price::text, v.mrp::text, v.delivery_price::text,
               v.type_no, v.kind, v.heading
          from pos_item_variations v
          join pos_menu_items i on i.id = v.item_id
@@ -382,6 +386,7 @@ till.get("/:code/till/menu", async (c) => {
       items.get(v.item_id)?.variations.push({
         id: v.id, label: v.label, price: Number(v.price),
         mrp: v.mrp === null ? null : Number(v.mrp),
+        deliveryPrice: v.delivery_price === null ? null : Number(v.delivery_price),
         typeNo: v.type_no, kind: v.kind, heading: v.heading,
       });
     }
@@ -403,7 +408,13 @@ till.get("/:code/till/menu", async (c) => {
       });
     }
 
-    return { categories: [...byCategory.values()] };
+    /* Whether any area or outlet rings the Home delivery list (329): the Menu
+       shows the delivery price only then. */
+    const { rows: [uses] } = await client.query<{ on: boolean }>(
+      `select exists (select 1 from pos_sections where hotel_id = $1 and is_active and price_list = 'home_delivery')
+           or exists (select 1 from pos_outlets where hotel_id = $1 and price_list = 'home_delivery') as on`,
+      [hotelId]);
+    return { categories: [...byCategory.values()], homeDelivery: uses?.on ?? false };
   });
 
   return body ? c.json(body) : c.json({ error: "No such property." }, 404);
@@ -1139,6 +1150,28 @@ till.post("/:code/till/menu/items/:id/mrp", async (c) => {
   return c.json(result, result.ok ? 200 : 409);
 });
 
+/* A dish's Home delivery price (329): above zero, or empty - none, which the
+   Home delivery list refuses rather than ringing at zero. */
+till.post("/:code/till/menu/items/:id/delivery-price", async (c) => {
+  const input = await c.req.json<{ price?: unknown }>().catch(() => ({} as { price?: unknown }));
+  const price = mrpOf(input.price);
+  if (price === "bad") return c.json(refuse(BAD_DELIVERY), 409);
+
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const { rows } = await client.query<{ name: string }>(
+      `update pos_menu_items set delivery_price = $3, updated_at = now()
+        where id = $1 and hotel_id = $2 returning name`,
+      [c.req.param("id"), hotelId, price]);
+    if (!rows[0]) return refuse("No such dish.");
+    return { ok: true as const, name: rows[0].name, deliveryPrice: price };
+  });
+
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
+});
+
 till.post("/:code/till/menu/categories/:id/prep", async (c) => {
   const input = await c.req.json<{ minutes?: unknown }>()
     .catch(() => ({} as { minutes?: unknown }));
@@ -1292,7 +1325,7 @@ till.post("/:code/till/menu/items/delete", async (c) => {
    replaced D21-42's "type 0").
    ══════════════════════════════════════════════════════════════════ */
 
-type Named = { label?: unknown; price?: unknown; free?: unknown; mrp?: unknown };
+type Named = { label?: unknown; price?: unknown; free?: unknown; mrp?: unknown; delivery?: unknown };
 const labelOf = (raw: unknown) => (typeof raw === "string" ? raw.trim() : "");
 const TYPE_KINDS = ["size", "quantity", "option"];
 
@@ -1316,7 +1349,8 @@ till.put("/:code/till/menu/items/:id/variations", async (c) => {
   const typesIn = Array.isArray(input.types) ? input.types : [];
 
   type Choice = { id: string | null; typeNo: number; label: string; price: number;
-                  kind: string; heading: string | null; sort: number; mrp: number | null };
+                  kind: string; heading: string | null; sort: number; mrp: number | null;
+                  delivery: number | null };
   const wanted: Choice[] = [];
   for (const [i, t] of typesIn.entries()) {
     const typeNo = i + 1;
@@ -1344,8 +1378,11 @@ till.put("/:code/till/menu/items/:id/variations", async (c) => {
          (D27-373). A later type adds to the price and has none. */
       const mrp = typeNo === 1 ? mrpOf(ch.mrp) : null;
       if (mrp === "bad") return c.json(refuse(`${label}: ${BAD_MRP}`), 409);
+      /* Its Home delivery price (329), on the first type only, as the MRP. */
+      const delivery = typeNo === 1 ? mrpOf(ch.delivery) : null;
+      if (delivery === "bad") return c.json(refuse(`${label}: ${BAD_DELIVERY}`), 409);
       wanted.push({ id: typeof ch.id === "string" ? ch.id : null, typeNo, label,
-                    price: priced.price, kind, heading, sort: j + 1, mrp });
+                    price: priced.price, kind, heading, sort: j + 1, mrp, delivery });
     }
   }
   const dishPrice = typesIn.length === 0
@@ -1397,18 +1434,18 @@ till.put("/:code/till/menu/items/:id/variations", async (c) => {
       [itemId, [...taken]]);
     for (const w of wanted) {
       const row = rowOf.get(w);
-      const values = [w.typeNo, w.label, w.price, w.kind, w.heading, w.sort, w.mrp];
+      const values = [w.typeNo, w.label, w.price, w.kind, w.heading, w.sort, w.mrp, w.delivery];
       if (row) {
         await client.query(
           `update pos_item_variations
               set type_no = $2, label = $3, price = $4, kind = $5, heading = $6,
-                  sort_order = $7, mrp = $8, is_active = true
+                  sort_order = $7, mrp = $8, delivery_price = $9, is_active = true
             where id = $1`, [row, ...values]);
       } else {
         await client.query(
           `insert into pos_item_variations
-             (hotel_id, item_id, type_no, label, price, kind, heading, sort_order, mrp)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, [hotelId, itemId, ...values]);
+             (hotel_id, item_id, type_no, label, price, kind, heading, sort_order, mrp, delivery_price)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, [hotelId, itemId, ...values]);
       }
     }
     if (dishPrice && hadAny && "price" in dishPrice) {
@@ -1907,7 +1944,7 @@ export async function readOrder(client: Client, orderId: string) {
     tip: string | null; tip_method: string | null;
     promotion_code: string | null; is_coupon: boolean | null;
     upi: { id: string; payee: string } | null;
-    auto_round: boolean; reasons: string[] | null;
+    auto_round: boolean; reasons: string[] | null; reprint_reasons: string[] | null;
   }>(
     /* The hotel's details travel WITH the order, the way the invoice
        carries its own. A bill printed today should still read the same
@@ -1965,7 +2002,9 @@ export async function readOrder(client: Client, orderId: string) {
             h.pos_round_off = 'automatic' as auto_round,
             /* The restaurant's ready-made reasons (278, UXO-09). */
             (select r.reasons from pos_outlets r
-              where r.hotel_id = o.hotel_id and r.code = 'REST') as reasons
+              where r.hotel_id = o.hotel_id and r.code = 'REST') as reasons,
+            /* Why a paid bill is printed again (328): its outlet's list. */
+            (select r.reprint_reasons from pos_outlets r where r.id = o.outlet_id) as reprint_reasons
        from pos_orders o
        join pos_outlets ou on ou.id = o.outlet_id
        join hotels h on h.id = o.hotel_id
@@ -2142,6 +2181,8 @@ export async function readOrder(client: Client, orderId: string) {
     autoRoundOff: h.auto_round,
     /* The restaurant's ready-made reasons, offered as one tap (278); [] none. */
     reasons: h.reasons ?? [],
+    /* Why a paid bill is printed again, picked at every duplicate (328). */
+    reprintReasons: h.reprint_reasons ?? [],
     /* What was sent to the GM about it, and the answer (D27-363). */
     requests: (await client.query<{ id: string; kind: string; line_id: string | null; summary: string; status: string;
       decision_note: string | null; by: string | null }>(
@@ -2820,7 +2861,7 @@ async function addOneLine(
     }
 
     const { rows: item } = await client.query<{
-      name: string; price: string; tax_rate: string | null; is_active: boolean;
+      name: string; price: string; delivery_price: string | null; tax_rate: string | null; is_active: boolean;
       off_until: string | null; off_reason: string | null;
       tax_kind: string; variation_count: string;
       tax_scheme: "gst" | "vat"; serves_alcohol: boolean;
@@ -2848,7 +2889,7 @@ async function addOneLine(
          follows the section's rate is rung as VAT; one with its own rate is
          the section's exception and keeps that rate as GST - a soft drink
          sold beside the spirits, as bottled water is on a food bill. */
-      `select i.name, i.price::text, i.is_active,
+      `select i.name, i.price::text, i.delivery_price::text, i.is_active,
               i.off_until::text, i.off_reason,
               coalesce(c.tax_kind, 'other') as tax_kind,
               case when c.tax_kind = 'alcohol' and i.tax_rate is null
@@ -2918,21 +2959,41 @@ async function addOneLine(
     let unitPrice = item[0].price;
     let firstLabel: string | null = null;
 
+    /* WHICH PRICE LIST (329): the table's area picks it; a bill on no table
+       takes its outlet's. On Home delivery the dish's (or its first-type
+       choice's) delivery price is rung - and a dish with none is refused,
+       never rung at zero nor at its other price. */
+    const { rows: [list] } = await client.query<{ list: string }>(
+      `select coalesce(s.price_list, ou.price_list) as list
+         from pos_orders o
+         join pos_outlets ou on ou.id = o.outlet_id
+         left join pos_tables t on t.id = o.table_id
+         left join pos_sections s on s.id = t.section_id
+        where o.id = $1`, [orderId]);
+    const delivery = list?.list === "home_delivery";
+    const noDeliveryPrice = (what: string) => refuse(
+      `${what} has no Home delivery price, and this bill rings the Home delivery list. `
+      + "Type it on the Menu - a blank is not zero.");
+
     if (Number(item[0].variation_count) > 0) {
       if (!input.variationId) {
         return refuse(`${item[0].name} is sold by variation. Choose one.`);
       }
-      const { rows: v } = await client.query<{ label: string; price: string }>(
-        `select label, price::text from pos_item_variations
+      const { rows: v } = await client.query<{ label: string; price: string; delivery_price: string | null }>(
+        `select label, price::text, delivery_price::text from pos_item_variations
           where id = $1 and item_id = $2 and is_active and type_no = 1`,
         [input.variationId, input.itemId],
       );
       if (!v[0]) return refuse("That variation is not on this dish.");
       firstLabel = v[0].label;
       name = `${item[0].name} (${v[0].label})`;
-      unitPrice = v[0].price;
+      if (delivery && v[0].delivery_price === null) return noDeliveryPrice(name);
+      unitPrice = delivery ? v[0].delivery_price! : v[0].price;
     } else if (input.variationId) {
       return refuse(`${item[0].name} has no variations.`);
+    } else if (delivery) {
+      if (item[0].delivery_price === null) return noDeliveryPrice(name);
+      unitPrice = item[0].delivery_price;
     }
 
     /* EACH FURTHER TYPE (D27-192): one choice of each, and its price is
@@ -4404,7 +4465,7 @@ till.get("/:code/till/floor", async (c) => {
 
     const code = (c.req.query("outlet") ?? "REST").toUpperCase();
     const { rows: outlet } = await client.query<{
-      id: string; name: string;
+      id: string; name: string; price_list: string;
       closed_until: string | null; closed_reason: string | null;
     }>(
       /* ⚠ AND THE REASON. The refusal a waiter gets when they try to
@@ -4412,7 +4473,7 @@ till.get("/:code/till/floor", async (c) => {
          cut". The banner on the floor, which is what a manager reads,
          said only that it was closed, so the two disagreed about how
          much they knew. */
-      `select id::text, name, closed_until::text, closed_reason
+      `select id::text, name, closed_until::text, closed_reason, price_list
          from pos_outlets
         where hotel_id = $1 and code = $2 and is_active`,
       [hotelId, code],
@@ -4454,8 +4515,12 @@ till.get("/:code/till/floor", async (c) => {
     /* Grouped here rather than in the browser: the SQL already returns
        them in section then row then column order, and re-sorting on the
        client is a second opinion about the same thing. */
+    /* Each area's price list (329), for the pad's prices. */
+    const { rows: lists } = await client.query<{ id: string; price_list: string }>(
+      "select id::text, price_list from pos_sections where outlet_id = $1", [outlet[0].id]);
+    const listOf = new Map(lists.map((l) => [l.id, l.price_list]));
     const sections: {
-      id: string; name: string;
+      id: string; name: string; priceList: string;
       tables: {
         id: string; label: string; seats: number | null;
         row: number; col: number;
@@ -4468,7 +4533,7 @@ till.get("/:code/till/floor", async (c) => {
     for (const r of rows) {
       let section = sections.find((s) => s.id === r.section_id);
       if (!section) {
-        section = { id: r.section_id, name: r.section, tables: [] };
+        section = { id: r.section_id, name: r.section, priceList: listOf.get(r.section_id) ?? "standard", tables: [] };
         sections.push(section);
       }
       section.tables.push({
@@ -4511,6 +4576,8 @@ till.get("/:code/till/floor", async (c) => {
     return {
       outlet: {
         code, name: outlet[0].name,
+        /* 329: what a bill on no table (a parcel) rings. */
+        priceList: outlet[0].price_list,
         closedUntil: outlet[0].closed_until,
         closedReason: outlet[0].closed_reason,
       },
@@ -7178,9 +7245,10 @@ const LONGEST_RUN = 100;
 async function restaurantFor(client: Client, hotelId: string) {
   const { rows } = await client.query<{
     id: string; name: string; packing_charge: string | null; service_charge_pct: string | null;
-    reasons: string[];
+    reasons: string[]; reprint_reasons: string[]; price_list: string;
   }>(
-    `select id::text, name, packing_charge::text, service_charge_pct::text, reasons from pos_outlets
+    `select id::text, name, packing_charge::text, service_charge_pct::text, reasons,
+            reprint_reasons, price_list from pos_outlets
       where hotel_id = $1 and code = $2 and is_active`,
     [hotelId, RESTAURANT],
   );
@@ -7210,12 +7278,12 @@ till.get("/:code/till/setup", async (c) => {
 
     const restaurant = await restaurantFor(client, hotelId);
     const { rows } = restaurant ? await client.query<{
-      section_id: string; section: string; table_id: string | null;
+      section_id: string; section: string; price_list: string; table_id: string | null;
       label: string | null; seats: number | null; busy: boolean;
     }>(
       /* LEFT join: a section with no tables yet is exactly what somebody
          setting up has just made. pos_floor hides it; this must not. */
-      `select s.id::text as section_id, s.name as section,
+      `select s.id::text as section_id, s.name as section, s.price_list,
               t.id::text as table_id, t.label, t.seats, ${TABLE_BUSY} as busy
          from pos_sections s
          left join pos_tables t on t.section_id = s.id and t.is_active
@@ -7225,12 +7293,12 @@ till.get("/:code/till/setup", async (c) => {
     ) : { rows: [] };
 
     const sections: {
-      id: string; name: string;
+      id: string; name: string; priceList: string;
       tables: { id: string; label: string; seats: number | null; busy: boolean }[];
     }[] = [];
     for (const r of rows) {
       let s = sections.find((x) => x.id === r.section_id);
-      if (!s) sections.push(s = { id: r.section_id, name: r.section, tables: [] });
+      if (!s) sections.push(s = { id: r.section_id, name: r.section, priceList: r.price_list, tables: [] });
       if (r.table_id) {
         s.tables.push({ id: r.table_id, label: r.label!, seats: r.seats, busy: r.busy });
       }
@@ -7257,7 +7325,9 @@ till.get("/:code/till/setup", async (c) => {
         /* 264: the voluntary service charge, %; null is none (the default). */
         serviceChargePct: restaurant.service_charge_pct === null ? null : Number(restaurant.service_charge_pct),
         /* 278: the ready-made reasons; [] none (the default). */
-        reasons: restaurant.reasons } : null,
+        reasons: restaurant.reasons,
+        /* 328: why a paid bill is printed again; 329: the list of a bill on no table. */
+        reprintReasons: restaurant.reprint_reasons, priceList: restaurant.price_list } : null,
       sections,
       waiters: w[0]!.n,
     };
@@ -7340,6 +7410,49 @@ till.post("/:code/till/setup/reasons", async (c) => {
   return c.json(result, result.ok ? 200 : 409);
 });
 
+/* WHY A PAID BILL IS PRINTED AGAIN (328): the hotel's list, the same on every
+   outlet, never empty - a duplicate always has a reason to pick. */
+till.post("/:code/till/setup/reprint-reasons", async (c) => {
+  const input = await c.req.json<{ reasons?: unknown }>().catch(() => ({} as { reasons?: unknown }));
+  const typed = Array.isArray(input.reasons) ? input.reasons : null;
+  if (!typed || typed.some((r) => typeof r !== "string")) {
+    return c.json(refuse("The reasons are a list of words, one per line."), 409);
+  }
+  const reasons = [...new Set(typed.map((r) => (r as string).trim()).filter(Boolean))];
+  if (reasons.length === 0) return c.json(refuse("Keep at least one reason: a bill printed again says why."), 409);
+  if (reasons.length > 20) return c.json(refuse("At most 20 reasons."), 409);
+  const long = reasons.find((r) => r.length > 60);
+  if (long) return c.json(refuse(`"${long.slice(0, 20)}..." is too long: 60 letters at most.`), 409);
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const { rowCount } = await client.query(
+      "update pos_outlets set reprint_reasons = $2 where hotel_id = $1", [hotelId, reasons]);
+    return rowCount ? { ok: true as const, reasons } : refuse("Name the restaurant first.");
+  });
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
+});
+
+/* WHICH PRICE A BILL ON NO TABLE RINGS (329): a parcel, a delivery taken on the
+   phone. An area's tables follow their area's own list. */
+const PRICE_LISTS = ["standard", "home_delivery"];
+till.post("/:code/till/setup/price-list", async (c) => {
+  const input = await c.req.json<{ list?: unknown }>().catch(() => ({} as { list?: unknown }));
+  if (typeof input.list !== "string" || !PRICE_LISTS.includes(input.list)) {
+    return c.json(refuse("Standard or Home delivery?"), 409);
+  }
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const { rowCount } = await client.query(
+      "update pos_outlets set price_list = $3 where hotel_id = $1 and code = $2", [hotelId, RESTAURANT, input.list]);
+    return rowCount ? { ok: true as const } : refuse("Name the restaurant first.");
+  });
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
+});
+
 /* The voluntary service charge (260): off - null - unless the GM types a rate.
    It never goes on a bill by itself; the cashier ticks it per bill. */
 till.post("/:code/till/setup/service-charge", async (c) => {
@@ -7409,7 +7522,25 @@ till.post("/:code/till/setup/sections", async (c) => {
 });
 
 till.patch("/:code/till/setup/sections/:id", async (c) => {
-  const input = await c.req.json<{ name?: string }>().catch(() => ({} as { name?: string }));
+  const input = await c.req.json<{ name?: string; priceList?: unknown }>()
+    .catch(() => ({} as { name?: string; priceList?: unknown }));
+  /* Its price list alone (329): Standard or Home delivery. */
+  if (input.priceList !== undefined && input.name === undefined) {
+    const list = input.priceList;
+    if (typeof list !== "string" || !PRICE_LISTS.includes(list)) {
+      return c.json(refuse("Standard or Home delivery?"), 409);
+    }
+    const done = await withSession(c.get("subject"), async (client) => {
+      const hotelId = await hotelFor(client, c.req.param("code"));
+      if (!hotelId) return null;
+      const { rowCount } = await client.query(
+        "update pos_sections set price_list = $3 where id = $1 and hotel_id = $2 and is_active",
+        [c.req.param("id"), hotelId, list]);
+      return rowCount ? { ok: true as const } : refuse("No such section.");
+    });
+    if (!done) return c.json({ error: "No such property." }, 404);
+    return c.json(done, done.ok ? 200 : 409);
+  }
   const name = input.name?.trim();
   if (!name) return c.json(refuse("Type the section's name."), 409);
 

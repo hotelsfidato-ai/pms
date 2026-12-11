@@ -21,6 +21,11 @@ import { withSession } from "../../auth.ts";
    sides and add-ons are left out (their own lines); a cost at the moment of
    sale is stock_movements' issues, if the owner wants that reading.
 
+   A PARCEL-ONLY LINE (327: a box, a lid) is a cost only of a dish that went
+   as a parcel or a delivery, as the kitchen's stock takes it (327's trigger):
+   the menu's cost is the dish at a table, without it, and a dish sold both
+   ways is two lines of the period's sales, the parcel one "(parcel)" with it.
+
    WHO: the owner, an administrator or the GM (roleGate DISH_PROFIT) - costs
    are not the kitchen's (D27-141).
 
@@ -58,7 +63,7 @@ export function registerDishProfit(till: App, hotelFor: HotelFor): void {
              from (select distinct stock_item_id from recipe_lines where hotel_id = $1) s
          ),
          recipe as (
-           select r.item_id, r.variation_id, r.quantity * k.unit_cost as cost, k.unit_cost is null as unpriced
+           select r.item_id, r.variation_id, r.parcel_only, r.quantity * k.unit_cost as cost, k.unit_cost is null as unpriced
              from recipe_lines r join costs k on k.stock_item_id = r.stock_item_id
             where r.hotel_id = $1 and r.item_id is not null
          ),
@@ -70,22 +75,23 @@ export function registerDishProfit(till: App, hotelFor: HotelFor): void {
             where i.hotel_id = $1 and i.is_active
          ),
          sold as (
-           select l.item_id, l.variation_id, sum(l.qty) as qty, sum(round(l.qty * l.unit_price, 2)) as sales
+           select l.item_id, l.variation_id, o.order_type in ('takeaway', 'delivery') as parcel,
+                  sum(l.qty) as qty, sum(round(l.qty * l.unit_price, 2)) as sales
              from pos_order_lines l
              join pos_orders o on o.id = l.order_id
             where o.hotel_id = $1 and o.status = 'settled'
               and o.business_date between $2::date and $3::date
               and not l.voided and l.parent_line_id is null and not l.packing
               and l.item_id is not null and l.addon_id is null and l.extra_kind is null
-            group by l.item_id, l.variation_id
+            group by 1, 2, 3
          ),
          pairs as (
-           select item_id, variation_id from on_menu
+           select item_id, variation_id, false as parcel from on_menu
            union
-           select item_id, variation_id from sold
+           select item_id, variation_id, parcel from sold
          )
          select p.item_id::text, p.variation_id::text, coalesce(c.name, 'Other') as section,
-                i.name || coalesce(' (' || v.label || ')', '') as name,
+                i.name || coalesce(' (' || v.label || ')', '') || case when p.parcel then ' (parcel)' else '' end as name,
                 m.price::text, m.item_id is not null as on_menu,
                 k.n as lines,
                 case when k.n > 0 and not k.unpriced then round(k.cost, 2) end::text as cost,
@@ -94,15 +100,16 @@ export function registerDishProfit(till: App, hotelFor: HotelFor): void {
            join pos_menu_items i on i.id = p.item_id
            left join pos_menu_categories c on c.id = i.category_id
            left join pos_item_variations v on v.id = p.variation_id
-           left join on_menu m on m.item_id = p.item_id and m.variation_id is not distinct from p.variation_id
-           left join sold s on s.item_id = p.item_id and s.variation_id is not distinct from p.variation_id
+           left join on_menu m on m.item_id = p.item_id and m.variation_id is not distinct from p.variation_id and not p.parcel
+           left join sold s on s.item_id = p.item_id and s.variation_id is not distinct from p.variation_id and s.parcel = p.parcel
            cross join lateral (
              select count(*)::int as n, coalesce(bool_or(r.unpriced), false) as unpriced, sum(r.cost) as cost
                from recipe r
               where r.item_id = p.item_id
                 and (r.variation_id is null or r.variation_id is not distinct from p.variation_id)
+                and (not r.parcel_only or p.parcel)
            ) k
-          order by c.sort_order nulls last, c.name, i.sort_order, i.name, v.sort_order nulls first`,
+          order by c.sort_order nulls last, c.name, i.sort_order, i.name, v.sort_order nulls first, p.parcel`,
         [hotelId, from, to]);
 
       const of = (r: (typeof rows)[number]) => {

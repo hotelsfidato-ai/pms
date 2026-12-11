@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Minus, Trash2, WifiOff, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { money } from "@/lib/format";
-import { unitPriceOf, chosenLabels, priceWithAddons, nameWithAddons } from "@/modules/pos/lib/pricing";
+import { unitPriceOf, chosenLabels, priceWithAddons, nameWithAddons, onPriceList } from "@/modules/pos/lib/pricing";
 import {
   draftKey, loadDraft, saveDraft, clearDraft, draftsUsable,
   draftTotal, draftCount, type Draft, type DraftLine,
@@ -50,10 +50,13 @@ import { oneLinePerDish } from "@/modules/pos/lib/oneLinePerDish";
 const STEP = "press size-11 grid place-items-center rounded-full border border-grey-300 bg-white text-grey-600 hover:text-ink-900 hover:border-grey-400 cursor-pointer";
 
 export function OrderPad({
-  hotelId, outlet, tableId, tableLabel, orderId, open, onOpenChange, onSent,
+  hotelId, outlet, tableId, tableLabel, orderId, open, onOpenChange, onSent, priceList,
 }: {
   hotelId: string;
   outlet: string;
+  /** The table's area's price list (329): on Home delivery the pad shows and
+      adds each dish at its delivery price, as the server rings it. */
+  priceList?: string;
   tableId: string;
   tableLabel: string;
   /** Set when the table already has an open bill, so this round joins
@@ -94,7 +97,11 @@ export function OrderPad({
   const [loaded, setLoaded] = useState(false);
   const [canKeep, setCanKeep] = useState(true);
 
-  const menu = useQuery(tillMenuQuery(hotelId));
+  const menu = useQuery({
+    ...tillMenuQuery(hotelId),
+    select: (categories: Awaited<ReturnType<ReturnType<typeof tillMenuQuery>["queryFn"]>>) =>
+      onPriceList(categories, priceList),
+  });
   /* The numbered Add-ons (D27-289), kept with the menu for a floor with no
      signal (App.tsx PERSISTED). */
   const numbered = useQuery(numberedAddonsQuery(hotelId));
@@ -549,7 +556,10 @@ export function OrderPad({
                               </span>
                               {off && (
                                 <span className="block text-2xs text-grey-500">
-                                  off the menu today
+                                  {/* On Home delivery, a dish with no delivery price (329). */}
+                                  {priceList === "home_delivery" && (item.variations.length === 0
+                                    ? item.deliveryPrice == null : !item.variations.some((v) => (v.typeNo ?? 1) === 1))
+                                    ? "no Home delivery price" : "off the menu today"}
                                 </span>
                               )}
                             </span>

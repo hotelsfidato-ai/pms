@@ -398,6 +398,20 @@
     <ol class="callouts"><li>BILL</li><li>GRAND TOTAL</li></ol>
   </figure>
 
+  <h3>Settling several bills together, from Tables</h3>
+  <p>Under the tables, <span class="ui">Unsettled bills</span> lists every open bill, a table's or a parcel's, with its number and amount, and <b>All open</b>: their total. To settle several the same way, for example at the end of the night:</p>
+  <ol class="steps">
+    <li>Tick each bill, or <span class="ui">Tick all</span>. The line under the list says how many are ticked and their total.</li>
+    <li>Tap <span class="ui">Settle by Cash</span>, <span class="ui">Settle by Card</span> or <span class="ui">Settle by UPI</span>. The question names the bills and their total. For a card or UPI, type the approval or reference if there is one: each ticked bill gets the same one.</li>
+    <li>Tap <span class="ui">Settle by …</span>. The message says how many were settled.</li>
+  </ol>
+  <figure class="shot" id="fig-A8-58">
+    <img src="img/A8-58.png" alt="Tables: the Unsettled bills list with a tick per bill, All open total and Settle by Cash, Card and UPI">
+    <figcaption><b>Figure A8-58.</b> Unsettled bills, under the tables.</figcaption>
+    <ol class="callouts"><li>Tick all, or each bill</li><li>The total of every open bill</li><li>Settle the ticked ones one way</li></ol>
+  </figure>
+  <p>Each bill is settled on its own, exactly as the Till settles one (A8.7): cash is rounded to the rupee, a closed day, a delivery with no phone or a UPI payment with no reference (where the hotel makes it compulsory) is refused. A bill refused does not stop the others: the message names it and why, and it stays in the list. A bill on a function, a room or split payments is settled on the Till. Release 44.</p>
+
   <h3>Where the bill prints</h3>
   <ul>
     <li><b>A bill printer is chosen</b> (A8.10): it prints there by itself, and the screen says where it went.</li>
@@ -572,10 +586,13 @@
     <li>It opens on today's business day. Change <span class="ui">From</span> and <span class="ui">To</span> to any dates. Leave one empty to go on without an end.</li>
     <li>To narrow the list, fill any of these (all optional, and they work together): the <span class="ui">Bill number</span> (a part is enough), the <span class="ui">Table</span>, the <span class="ui">Guest name or phone</span> (a part of either; a phone is found however it was typed), <span class="ui">Paid by</span>, the <span class="ui">Waiter</span> and the <span class="ui">Outlet</span>. Tap <span class="ui">Show bills</span>. <span class="ui">Clear</span> empties the boxes.</li>
     <li>Each line says the bill number, its date and the time it was settled, outlet, table, guest (a bill charged to a room shows the stay's guest and room, and is found by them too), waiter, how it was paid, its total and its state: <span class="ui">Paid</span>, <b>VOID</b> (the total struck through) or <b>NC</b> (no value). A bill paid in two ways says both. A figure nobody holds shows a dash.</li>
-    <li>Tap a bill to see the whole bill, as it is on paper. <span class="ui">Print the bill</span> prints it as in A8.6, headed <b>BILL · DUPLICATE</b>. A bill number clicked in the NC bills or Voids report (A11.4) lands here with that bill already open.</li>
+    <li>Tap a bill to see the whole bill, as it is on paper. <span class="ui">Print the bill</span> prints it as in A8.6, headed <b>BILL · DUPLICATE</b>, after you pick why it is printed again (below). A bill number clicked in the NC bills or Voids report (A11.4) lands here with that bill already open.</li>
+    <li>To print several at once, tick each bill (the box in the heading ticks every bill on the page) and tap <span class="ui">Print 3 bills</span>. Pick the reason once; each paid bill prints as <b>BILL · DUPLICATE</b> with it. With a bill printer they go there; without one they open together on this device, one after the other, under <span class="ui">Print the 3 bills here</span>.</li>
     <li><span class="ui">PDF</span> and <span class="ui">Excel</span> save the list on the screen, with its dates and filters, as a real file (A11.2, <span class="d">D27-383</span>); it carries money, so it is for those who download reports. <span class="ui">CSV</span> (it was called Download to Excel) saves the same list as a CSV, named with the hotel and the dates. Totals are plain numbers so Excel can add them; an NC bill's total is left empty. A VOID bill keeps its total in the file, so filter its <span class="ui">State</span> column before adding up.</li>
   </ol>
   <p><b>No limit</b> (release 42). The list shows 100 bills at a time: the line above it says <b>Bills 1 to 100 of 2,345</b>, and <span class="ui">Previous</span> and <span class="ui">Next</span> turn the pages. <span class="ui">From time</span> and <span class="ui">To time</span> narrow it to when the bill was settled, on the hotel's clock: From 1 December 18:00 to 1 December 23:00 is the evening's bills; a time needs its date. The <b>Settlement register</b> above the list gives, for every paid bill matched (not only the page), each way of payment with its number of bills and its amount, and <b>Total taken</b>. Under <span class="ui">Paid by</span> each bill shows the reference typed at the settle. The files hold every bill matched: when there is more than one page, tap <span class="ui">Get all … bills for the files</span> first, then <span class="ui">PDF</span>, <span class="ui">Excel</span> or <span class="ui">CSV</span>; the files have a <span class="ui">Reference</span> column.</p>
+
+  <p><b>Why it is printed again</b> (release 44). Every print of a paid bill after its first is a DUPLICATE, from Bill history, the Till, Tables or the Terminal, and asks <span class="ui">Why is this bill printed again?</span>, one button per reason on the hotel's list (Restaurant setup, A8.10): <span class="ui">Guest asked</span>, <span class="ui">Printer jam</span> and <span class="ui">Lost copy</span> to start with. A bill page opened without a reason asks for one before <span class="ui">Print here</span>. Under the bills, <b>Duplicate prints</b> lists every paid bill printed again on the From and To days, by the day it was printed: the bill, when, the table, its total, who printed it, why, and where (the bill printer, or a device). Tap one to open the bill. <span class="ui">CSV</span> beside it saves the list. A duplicate printed before release 44 shows a dash for why.</p>
 
   <figure class="shot" id="fig-A8-46">
     <img src="img/A8-46.png" alt="Bill history: the From and To dates, the filter boxes, Show bills, PDF, Excel and CSV, and the table of bills with their state and total">
@@ -839,11 +856,11 @@
   <figure class="shot" id="fig-A8-35">
     <img src="img/A8-35.png" alt="Restaurant setup: Ready to open checklist, the restaurant's name, Sections and tables">
     <figcaption><b>Figure A8-35.</b> Restaurant setup.</figcaption>
-    <ol class="callouts"><li>Ready to open: what a first order needs, each line opening the screen that does it</li><li>A line not done yet</li><li>The restaurant's name, printed on every bill</li><li>Sections and tables</li></ol>
+    <ol class="callouts"><li>Ready to open: what a first order needs, each line opening the screen that does it</li><li>A line not done yet</li><li>The restaurant's name, printed on every bill</li></ol>
   </figure>
 
   <ul>
-    <li><b>Sections and tables:</b> add a section (A/C, Non A/C, the bar), then its tables, one or a numbered run, four to a row. Taking one away switches it off; it is refused while a bill sits on it. Nothing is deleted.</li>
+    <li><b>Sections and tables:</b> add a section (A/C, Non A/C, the bar), then its tables, one or a numbered run, four to a row. Taking one away switches it off; it is refused while a bill sits on it. Nothing is deleted. Each section's card picks the price its tables ring: <span class="ui">Menu price</span> (the default) or <span class="ui">Home delivery price</span> (below).</li>
     <li><b>Table booking hours:</b> when hotel guests may ask for a table from their own page.</li>
     <li><b>Owner's allowance:</b> the free amount a month and the % off above it (A8.7).</li>
     <li><b>Taxes:</b> the <span class="ui">Serves alcohol (VAT)</span> switch, then the same tax card as Settings, Taxes (A17): the GST rates, the VAT rate when alcohol is served, each menu section's tax and the HSN/SAC codes. Changed here or there, they are one setting. The owner or an Admin switches alcohol on or off; the rates, each section's tax and the codes are changed by whoever may change them in Settings, Taxes.</li>
@@ -941,6 +958,17 @@
   </div>
 
   <!-- A8.11 -->
+  <h3>Printing a paid bill again</h3>
+  <p>Under <span class="ui">Printing a paid bill again</span>, type the reasons a paid bill may be printed again, <span class="ui">Reasons for a duplicate, one per line</span> (at least one, at most 20, each up to 60 letters), and tap <span class="ui">Save</span>. Every DUPLICATE asks for one of them, and Bill history's Duplicate prints list shows it (A8.7). Three are there to start with: Guest asked, Printer jam, Lost copy. The list is the hotel's, the same for every outlet, and cannot be emptied. The owner, an Admin and the GM set it. Release 44.</p>
+
+  <h3>Price lists: a Home delivery price</h3>
+  <figure class="shot" id="fig-A8-57">
+    <img src="img/A8-57.png" alt="Restaurant setup, Sections and tables: each section's card with Menu price and Home delivery price">
+    <figcaption><b>Figure A8-57.</b> Each section picks the price its tables ring.</figcaption>
+    <ol class="callouts"><li>Menu price: the dish's one price</li><li>Home delivery price: the second price, typed on the Menu</li></ol>
+  </figure>
+  <p>A dish has one price, the menu price. It may also carry a <b>Home delivery price</b>, typed on the Menu (A8.11). Which one a bill rings is picked by where it is: each section's card (above) picks <span class="ui">Menu price</span> or <span class="ui">Home delivery price</span> for its tables, and under <span class="ui">Price lists</span>, <span class="ui">A bill on no table - a parcel, a delivery taken on the phone - rings:</span> picks it for bills with no table. Both start on the menu price, so nothing changes until you choose. On the Home delivery price, the order pad shows each dish at that price, and a dish with none shows <span class="ui">no Home delivery price</span> and cannot be picked: it is never rung at zero, nor at its menu price. A dish already on a bill keeps the price it was rung at. The owner, an Admin and the GM set it. Release 44.</p>
+
   <h2 id="a8-11"><span class="n">A8.11</span>The menu and the add-ons list</h2>
   <figure class="shot" id="fig-A8-34">
     <img src="img/A8-34.png" alt="The Menu screen: PDF and Excel buttons, Dishes, Add-ons and Profit per dish tabs, Import the menu, Add a part of the menu, a section with its Prints on the liquor bill tick, a dish with variations and Sides">
@@ -953,6 +981,7 @@
     <li><b>Prints on the liquor bill (for example cigarettes). Alcohol always does.</b> Tick it under a section's name for its dishes to go on the Liquor bill when a guest's food and liquor are billed apart (A8.6), with their own GST; an add-on goes with its dish. Off, the default, they go on the Food bill. An Alcohol section shows it ticked and greyed: it is always on the Liquor bill. It changes only which paper a dish prints on, never its tax. The owner, an Admin, the GM and the kitchen manager set it, as they set the tax heading.</li>
     <li><b>Variations</b> (a size, a crust): the first type's prices are the dish's; a further type's add to it, or are Free.</li>
     <li><b>MRP</b>: beside a dish's price, tap <span class="ui">MRP -</span>, type the dish's MRP and press Enter; empty the box to clear it. It is used for one thing: a bill given free (NC) is valued at it in the stock (the Consumption report, A11.9), never in sales or tax. A dish with none shows a dash, never a zero, and the price is never put in for you. A dish sold by variation has an MRP for each choice of its first type, typed on the variations form beside its price; a further type has none. The owner, an Admin, the GM and the kitchen manager set it, as they set prices (<span class="d">D27-373</span>).</li>
+    <li><b>Home delivery price</b>: shown once a section or the restaurant rings the Home delivery price (A8.10). Beside the MRP, tap <span class="ui">Delivery -</span>, type the price and press Enter; empty the box to clear it. It must be above 0; a dish with none is refused on that list, never rung at zero. A dish sold by variation has one for each choice of its first type, on the variations form beside the MRP; a further type adds its own price on either list. The owner, an Admin, the GM and the kitchen manager set it, as they set prices. Release 44.</li>
     <li><b>Sides</b>: groups of options linked dish by dish, with how many a guest may choose.</li>
     <li><b>Take off</b> a dish until a time (“out of paneer”): the pad shows it, and refuses it, until then.</li>
     <li><b>Delete dishes</b>, for example dishes typed in at the wrong price: tick each dish, tick the box beside a section's name for all of it, or tick <span class="ui">Select all</span>, then tap <span class="ui">Delete 3 dishes</span>. It first says how many will be deleted for good, and which will only be taken off the menu because they are already on a bill, a recipe or a guest's order: a bill keeps the dish it sold. Tap <span class="ui">Delete</span>. A section left empty stays. Importing a corrected file afterwards adds the deleted dishes again, and puts the ones taken off back on the menu at the file's price. The owner, an Admin, the GM and the kitchen manager may, as they change the menu.</li>
@@ -962,7 +991,7 @@
   <p><span class="ui">PDF</span> and <span class="ui">Excel</span> save the dishes, section by section, with their prices and tax rates (A11.2, <span class="d">D27-383</span>).</p>
 
   <h3>Profit per dish</h3>
-  <p>The owner, an Admin and the GM have a third tab, <span class="ui">Profit per dish</span>. A dish's <b>cost</b> is its recipe (A9.11) at each Store item's average cost today; its <b>margin</b> is the menu price less that cost, and the margin %. A dish sold by size is a row for each size. A dish with <b>no recipe</b>, or with an ingredient nobody has priced yet (<b>an ingredient has no cost</b>), shows a dash, never a zero: it has no cost yet. Under it, <span class="ui">What was sold</span>: for the days chosen, the dishes on paid bills, how many, their sales at the price sold (before the bill's discount), their cost and margin, with the total margin of the dishes that have a cost and what was sold of those that have none. NC, voided and unpaid bills are not sales.</p>
+  <p>The owner, an Admin and the GM have a third tab, <span class="ui">Profit per dish</span>. A dish's <b>cost</b> is its recipe (A9.11) at each Store item's average cost today; its <b>margin</b> is the menu price less that cost, and the margin %. A dish sold by size is a row for each size. A dish with <b>no recipe</b>, or with an ingredient nobody has priced yet (<b>an ingredient has no cost</b>), shows a dash, never a zero: it has no cost yet. Under it, <span class="ui">What was sold</span>: for the days chosen, the dishes on paid bills, how many, their sales at the price sold (before the bill's discount), their cost and margin, with the total margin of the dishes that have a cost and what was sold of those that have none. NC, voided and unpaid bills are not sales. A recipe line marked for parcels only (a box, a lid; A9.11) is not in the menu's cost, which is the dish at a table: it counts only on what went as a parcel or a delivery, which shows as its own line, the dish's name with <b>(parcel)</b>. Release 44.</p>
   <figure class="shot" id="fig-A8-55">
     <img src="img/A8-55.png" alt="Menu, Profit per dish: each dish with its menu price, cost, margin and margin %; Paneer Tikka ₹320.00, cost ₹66.00, margin ₹254.00, 79.4%; dishes with no recipe show a dash">
     <figcaption><b>Figure A8-55.</b> Profit per dish.</figcaption>
