@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
-import { Check, ChevronDown, Compass, IdCard, KeyRound, LogOut, Settings, ShieldCheck } from "lucide-react";
-import { TwoStepDialog } from "@/modules/admin";
+import { Check, ChevronDown, Compass, IdCard, KeyRound, LockKeyhole, LogOut, Settings, ShieldCheck } from "lucide-react";
+import { TwoStepDialog, ChangePasswordDialog, signsInWithPassword } from "@/modules/admin";
 import { cn } from "@/lib/cn";
 import {
   useSession, useRole, useCurrentHotel, useWorkableHotels, roleFor,
@@ -100,6 +100,8 @@ export function AccountMenu() {
   const queryClient = useQueryClient();
   /* D27-396: the person's own two-step sign-in, in a dialog of its own. */
   const [twoStep, setTwoStep] = useState(false);
+  /* Release 42: their own password, where they sign in with one. */
+  const [password, setPassword] = useState(false);
 
   if (!scope) return null;
 
@@ -159,6 +161,7 @@ export function AccountMenu() {
   return (
     <>
     <TwoStepDialog open={twoStep} onOpenChange={setTwoStep} />
+    <ChangePasswordDialog open={password} onOpenChange={setPassword} />
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
@@ -336,6 +339,15 @@ export function AccountMenu() {
             Two-step sign-in
           </span>
         </DropdownMenuItem>
+
+        {signsInWithPassword() && (
+          <DropdownMenuItem onSelect={() => setPassword(true)} data-change-password>
+            <span className="flex items-center gap-2 text-ink-900">
+              <LockKeyhole className="size-4 text-grey-400" />
+              Change my password
+            </span>
+          </DropdownMenuItem>
+        )}
 
         {/* The lists in memory go AFTER the sign-out: cleared while the
             screens were still signed in, they would fetch it all again. */}

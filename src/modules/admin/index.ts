@@ -15,6 +15,8 @@ export { PasswordDue } from "./components/PasswordDue";
 /* D27-396: two-step sign-in - the code screen after a right password (App.tsx)
    and the account menu's own dialog (AccountMenu.tsx). */
 export { TwoStepGate, TwoStepDialog } from "./components/TwoStep";
+/* Release 42 (lane REP): the account menu's "Change my password" (AccountMenu.tsx). */
+export { ChangePasswordDialog, signsInWithPassword } from "./components/ChangePassword";
 /* D27-311, "Set up this hotel": the top bar's "Back to setup" bar (any
    screen opened with ?setup=<step>), the Dashboard's "Still to do" list, and
    the address of the setup (the bell's reminders link to it). */
