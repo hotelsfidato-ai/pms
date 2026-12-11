@@ -1002,6 +1002,8 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/stays/:id/exchangeable`]: STAYS,
   [`GET ${H}/stays/:id/inclusions`]: STAYS,
   [`GET ${H}/stays/:id/guest-marks`]: STAYS,
+  /* Release 44: the room amenities given on the stay, without their cost. */
+  [`GET ${H}/stays/:id/amenities`]: STAYS,
   [`GET ${H}/stays/:id/keys`]: STAYS,
   /* D27-315: what the Check out step shows a guest leaving early. */
   [`GET ${H}/stays/:id/leaving-early`]: STAYS,

@@ -607,6 +607,8 @@ export async function supplierSpend(
        from stock_movements m
        join stock_items i on i.id = m.item_id
       where m.hotel_id = $1 and m.kind = 'receipt' and not m.empty
+        -- A preparation's output (326) is made here, not bought.
+        and not exists (select 1 from stock_documents d where d.id = m.document_id and d.kind = 'prep')
         and m.business_date between $2::date and $3::date and ${LIVE}
       order by m.business_date, m.id`,
     [property.id, from, to]);

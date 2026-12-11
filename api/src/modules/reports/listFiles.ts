@@ -58,6 +58,7 @@ export const OWN_READERS: Partial<Record<ListScreenKey, readonly string[]>> = {
   "kitchen-stock": STOCK_VIEW,                                            // stores STOCK_ROLES.view
   "purchasing": [...MANAGERS, "hotel_manager", "kitchen_manager", "stores",
     "housekeeping", "finance", "read_only"],                              // purchasing VIEW_ROLES
+  "room-amenities": ["owner", "admin", "gm", "hotel_manager", "housekeeping", "stores"], // housekeeping AMENITY_GIVERS
   "spa-diary": SPA,                                                       // spa SPA_READ_ROLES
   "spa-treatments": SPA,                                                  // spa SPA_READ_ROLES
   "equipment": [...MANAGERS, "hotel_manager", "kitchen_manager", "chef",

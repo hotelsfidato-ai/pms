@@ -238,6 +238,32 @@ stayExtras.get("/:code/stays/:id/inclusions", async (c) => {
   return body ? c.json(body) : c.json({ error: "No such property." }, 404);
 });
 
+/* ── Amenities given on this stay (release 44, lane REP3) ──────────
+   Soap, shampoo, water given free to the room (housekeeping's register,
+   migration 326): the date, the item and how many, as they stand (an undone
+   one is gone). Read-only, and WITHOUT the cost: reception does not read
+   the Store's values; the register itself carries them. */
+stayExtras.get("/:code/stays/:id/amenities", async (c) => {
+  if (!STAY_ID.test(c.req.param("id"))) return c.json({ error: "No such stay." }, 404);
+  const body = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const { rows } = await client.query<{ day: string; item: string; unit: string; quantity: number }>(
+      `select to_char(d.business_date, 'YYYY-MM-DD') as day, i.name as item, i.unit,
+              sum(-m.quantity)::float8 as quantity
+         from stock_documents d
+         join stock_movements m on m.document_id = d.id and m.reverses_id is null
+         join stock_items i on i.id = m.item_id
+        where d.hotel_id = $1 and d.reservation_id = $2 and d.kind = 'amenity' and d.cancelled_at is null
+          and not exists (select 1 from stock_movements r where r.reverses_id = m.id)
+        group by d.business_date, i.name, i.unit
+        order by d.business_date, i.name`,
+      [hotelId, c.req.param("id")]);
+    return { amenities: rows };
+  });
+  return body ? c.json(body) : c.json({ error: "No such property." }, 404);
+});
+
 stayExtras.post("/:code/stays/:id/inclusions", async (c) => {
   type Body = {
     inclusionId?: string; name?: string; quantity?: number;
