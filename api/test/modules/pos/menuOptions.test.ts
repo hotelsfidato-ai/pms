@@ -54,8 +54,8 @@ async function dish(name: string, price: unknown = "250") {
 }
 
 type MenuItem = {
-  id: string; name: string; price: number;
-  variations: { id: string; label: string; price: number }[];
+  id: string; name: string; price: number; deliveryPrice?: number | null;
+  variations: { id: string; label: string; price: number; deliveryPrice?: number | null }[];
   addonGroups: { id: string; label: string; addons: { id: string; label: string; price: number }[] }[];
 };
 
@@ -325,5 +325,31 @@ describe("the two import files (D21-43)", () => {
       .toEqual([["Half", 150], ["Full", 260]]);
     expect(pulao.addonGroups.map((g) => g.label).sort())
       .toEqual(["MENUTEST Jain", "MENUTEST Raita"]);
+  });
+
+  it("carries a Home delivery price, refuses 0, and a blank keeps what is set (329)", async () => {
+    const menu = await post("/menu/import", { dryRun: false, rows: [
+      { category: SECTION, name: "MENUTEST Tikka", price: "300", deliveryPrice: "340" },
+      { category: SECTION, name: "MENUTEST Naan", price: "60", deliveryPrice: "0" },
+      { category: SECTION, name: "MENUTEST Kebab", variation: "Half", price: "180", deliveryPrice: "₹ 210" },
+    ] });
+    expect(menu.status).toBe(200);
+    const m = (await menu.json()) as { creates: number; rejected: number; verdicts: { line: number; detail: string }[] };
+    expect(m.creates).toBe(2);
+    expect(m.verdicts.find((v) => v.line === 3)!.detail).toMatch(/Home delivery price "0" is not a price above 0/);
+
+    const read = async () => ((await (await call("GET", "/menu")).json()) as { categories: { items: MenuItem[] }[] })
+      .categories.flatMap((c) => c.items);
+    let items = await read();
+    expect(items.find((i) => i.name === "MENUTEST Tikka")!.deliveryPrice).toBe(340);
+    expect(items.find((i) => i.name === "MENUTEST Kebab")!.variations[0]!.deliveryPrice).toBe(210);
+
+    /* A second file with the column blank changes the price and keeps the delivery price. */
+    await post("/menu/import", { dryRun: false, rows: [
+      { category: SECTION, name: "MENUTEST Tikka", price: "310", deliveryPrice: "" },
+    ] });
+    items = await read();
+    const tikka = items.find((i) => i.name === "MENUTEST Tikka")!;
+    expect([tikka.price, tikka.deliveryPrice]).toEqual([310, 340]);
   });
 });

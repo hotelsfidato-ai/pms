@@ -125,8 +125,10 @@ export const MENU_SPEC: ImportSpec = {
       note: "Which KOT the section prints on: Kitchen, Bar, or one made under KOT setup. Sets it for the whole section. Blank keeps what it has." },
     { header: "Course", field: "course",
       note: "1 to 9: the order dishes go to the table (1 first). Blank: the section's course." },
+    { header: "Home delivery price", field: "deliveryPrice", also: ["Delivery price", "Home delivery"],
+      note: "Rupees, above 0. Last column, so older files still read. Blank keeps what the dish has; a dish with none is refused on a Home delivery table." },
   ],
-  example: { category: "Starters", name: "Paneer Tikka", variation: "", price: "300", taxKind: "restaurant",
+  example: { category: "Starters", name: "Paneer Tikka", variation: "", price: "300", deliveryPrice: "340", taxKind: "restaurant",
              taxRate: "", veg: "yes", shortCode: "PT", addonGroups: "", kitchenStation: "Kitchen", course: "1" },
 };
 

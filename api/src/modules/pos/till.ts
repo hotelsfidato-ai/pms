@@ -542,6 +542,8 @@ interface ImportRow {
      on a dish sold at one price. */
   variation?: string;
   price?: string | number;
+  /* Home delivery's price (329, release 44): blank keeps what is set. */
+  deliveryPrice?: string | number;
   taxKind?: string;
   taxRate?: string | number;
   veg?: string | boolean;
@@ -653,10 +655,10 @@ till.post("/:code/till/menu/import", async (c) => {
     /* One entry per dish, its variations gathered from its rows. The
        dish's other columns are read from the first row that fills them. */
     const good = new Map<string, {
-      category: string; name: string; price: number | null;
+      category: string; name: string; price: number | null; delivery: number | null;
       taxKind: string | null; taxRate: number | null;
       veg: boolean | null; shortCode: string | null;
-      variations: { label: string; price: number }[];
+      variations: { label: string; price: number; delivery: number | null }[];
       groupIds: Set<string>;
       course: number | null;
     }>();
@@ -687,6 +689,12 @@ till.post("/:code/till/menu/import", async (c) => {
       /* X-1 (D27-120): a file cannot tick Free. */
       if (price === 0) {
         return reject("0 is not taken from a file. Add a free dish on the menu screen, ticked Free.");
+      }
+      /* Home delivery's price (329): above 0, or blank for none set here. */
+      const rawDelivery = String(raw.deliveryPrice ?? "").trim();
+      const delivery = rawDelivery === "" ? null : Number(rawDelivery.replace(/[,\s₹]/g, ""));
+      if (delivery !== null && (!Number.isFinite(delivery) || delivery <= 0)) {
+        return reject(`Home delivery price "${rawDelivery}" is not a price above 0. Leave it blank for none.`);
       }
 
       const kindRaw = String(raw.taxKind ?? "").trim().toLowerCase();
@@ -784,12 +792,12 @@ till.post("/:code/till/menu/import", async (c) => {
       });
 
       const dish = good.get(k) ?? {
-        category, name, price: null, taxKind: null, taxRate: null,
+        category, name, price: null, delivery: null, taxKind: null, taxRate: null,
         veg: null, shortCode: null, variations: [], groupIds: new Set<string>(), course: null,
       };
       good.set(k, dish);
-      if (variation) dish.variations.push({ label, price });
-      else dish.price = price;
+      if (variation) dish.variations.push({ label, price, delivery });
+      else { dish.price = price; dish.delivery = delivery; }
       dish.course ??= course;
       dish.taxKind ??= kindRaw || null;
       dish.taxRate ??= taxRate;
@@ -836,11 +844,13 @@ till.post("/:code/till/menu/import", async (c) => {
       const sized = row.variations.length > 0;
       const { rows: item } = await client.query<{ id: string }>(
         `insert into pos_menu_items
-           (hotel_id, category_id, name, price, tax_rate, is_veg, short_code, course)
-         values ($1,$2,$3,$4,$5,$6,$7,$9)
+           (hotel_id, category_id, name, price, tax_rate, is_veg, short_code, course, delivery_price)
+         values ($1,$2,$3,$4,$5,$6,$7,$9,$10)
          on conflict (hotel_id, category_id, name) do update
            set price      = case when $8::boolean then pos_menu_items.price
                                  else excluded.price end,
+               delivery_price = case when $8::boolean then pos_menu_items.delivery_price
+                                     else coalesce(excluded.delivery_price, pos_menu_items.delivery_price) end,
                tax_rate   = excluded.tax_rate,
                is_veg     = coalesce(excluded.is_veg, pos_menu_items.is_veg),
                short_code = coalesce(excluded.short_code,
@@ -849,17 +859,18 @@ till.post("/:code/till/menu/import", async (c) => {
                is_active  = true
          returning id::text`,
         [hotelId, cat[0]!.id, row.name, row.price ?? row.variations[0]!.price,
-         row.taxRate, row.veg, row.shortCode, sized, row.course],
+         row.taxRate, row.veg, row.shortCode, sized, row.course, sized ? null : row.delivery],
       );
 
       for (const [i, v] of row.variations.entries()) {
         await client.query(
           `insert into pos_item_variations
-             (hotel_id, item_id, label, price, sort_order)
-           values ($1,$2,$3,$4,$5)
+             (hotel_id, item_id, label, price, sort_order, delivery_price)
+           values ($1,$2,$3,$4,$5,$6)
            on conflict (item_id, type_no, label) do update
-             set price = excluded.price, is_active = true`,
-          [hotelId, item[0]!.id, v.label, v.price, i + 1],
+             set price = excluded.price, is_active = true,
+                 delivery_price = coalesce(excluded.delivery_price, pos_item_variations.delivery_price)`,
+          [hotelId, item[0]!.id, v.label, v.price, i + 1, v.delivery],
         );
       }
       for (const groupId of row.groupIds) {
