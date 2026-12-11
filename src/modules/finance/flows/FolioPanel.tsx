@@ -423,7 +423,7 @@ function BalanceHeader({ stay, balance, toCome }: {
       <div className="flex items-baseline justify-between gap-4 flex-wrap" data-bill-headline>
         <div>
           <p className="text-sm font-medium text-grey-600">{label}</p>
-          <p className={cn("text-2xl font-semibold tabular tracking-[-0.022em] mt-0.5",
+          <p className={cn("text-2xl font-semibold tabular mt-0.5",
             after === null ? "text-grey-500" : after > 0 ? "text-danger" : after < 0 ? "text-info" : "text-success")}>
             {after === null ? DASH_MARK : moneyPrecise(Math.abs(after))}
           </p>
@@ -451,7 +451,7 @@ function BalanceHeader({ stay, balance, toCome }: {
           <p className="text-sm font-medium text-grey-600">
             Balance
           </p>
-          <p className="text-2xl font-semibold tabular tracking-[-0.022em] mt-0.5 text-grey-500">{DASH_MARK}</p>
+          <p className="text-2xl font-semibold tabular mt-0.5 text-grey-500">{DASH_MARK}</p>
         </div>
         <div className="text-right">
           <StatusPill tone="neutral" dot>No bill yet</StatusPill>
@@ -472,7 +472,7 @@ function BalanceHeader({ stay, balance, toCome }: {
         </p>
         <p
           className={cn(
-            "text-2xl font-semibold tabular tracking-[-0.022em] mt-0.5",
+            "text-2xl font-semibold tabular mt-0.5",
             balance > 0 ? "text-danger" : balance < 0 ? "text-info" : "text-success",
           )}
         >
