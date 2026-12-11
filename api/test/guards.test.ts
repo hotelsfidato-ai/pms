@@ -780,12 +780,14 @@ describe("amending a stay", () => {
 
   it("treats a missing field as unchanged, not as null", async () => {
     /* A PATCH that read a missing key as null would shorten the stay to
-       nothing because a form did not send a field. */
-    const res = await patch({ adults: 3 });
+       nothing because a form did not send a field. Children only, at the
+       same count: a changed party is repriced from Rates since release 42,
+       and this fixture has no extra-adult price (refused, never a default). */
+    const res = await patch({ children: 0 });
     expect(res.status, await res.clone().text()).toBe(200);
     const body = (await res.json()) as { checkOut: string; adults: number };
     expect(body.checkOut).toBe("2027-05-08");
-    expect(body.adults).toBe(3);
+    expect(body.adults).toBe(2);
   });
 
   it("refuses more people than the room type sleeps, by name", async () => {

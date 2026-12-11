@@ -807,9 +807,10 @@ describe("the guest's bill", () => {
        by the staff route beside the bill; it is not part of the bill. So is
        `upi`, the UPI QR's ID for staff (migration 275): the guest's page has none.
        And `recipient`, who the desk's proforma is addressed to by the tax
-       invoice's rule (the owner, 2 December): the guest's page keeps the name. */
-    const { nightsToCome, tonight: _tonight, upi: _upi, recipient: _recipient, ...desksBill } =
-      (await desks.json()) as { nightsToCome?: number; tonight?: unknown; upi?: unknown; recipient?: unknown };
+       invoice's rule (the owner, 2 December): the guest's page keeps the name.
+       And `toCome`, those nights each at its own price (release 42, FIN). */
+    const { nightsToCome, toCome: _toCome, tonight: _tonight, upi: _upi, recipient: _recipient, ...desksBill } =
+      (await desks.json()) as { nightsToCome?: number; toCome?: unknown; tonight?: unknown; upi?: unknown; recipient?: unknown };
     expect(typeof nightsToCome).toBe("number");
     expect(desksBill).toEqual(guestBill);
     expect(guestBill.stay.reference).toBeTruthy();

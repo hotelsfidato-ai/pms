@@ -1687,7 +1687,16 @@ export async function amendBooking(
     /* EACH NIGHT ITS OWN PRICE (D17-82, 313; release 42): a guest added or
        taken off changes the remaining nights by the calendar's add-on, new
        nights take their price - planned here, before the first write, so a
-       night with no price refuses the change with nothing written. */
+       night with no price refuses the change with nothing written.
+       Too many people is said first, in amend_stay's words (262): no price
+       for them is beside the point when they do not fit. */
+    const fit = await client.query<{ max_occupancy: number; name: string }>(
+      `select rt.max_occupancy, rt.name from reservations r
+         join room_types rt on rt.id = r.room_type_id
+        where r.hotel_id = $1 and r.id = $2`, [hotelId, stayId]);
+    if (fit.rows[0] && adults + children > fit.rows[0].max_occupancy) {
+      return refuse(`${adults + children} people will not fit a ${fit.rows[0].name} - it sleeps ${fit.rows[0].max_occupancy}`);
+    }
     const plan = await planNightPrices(client, hotelId, stayId,
       { checkIn: now[0].check_in, checkOut: now[0].check_out, adults: now[0].adults, children: now[0].children },
       { checkIn, checkOut, adults, children });

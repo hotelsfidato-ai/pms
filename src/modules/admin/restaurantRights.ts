@@ -21,5 +21,7 @@ export const RESTAURANT_BY_NAME = {
     "a paid-out's photo",
     /* An in-house guest's food and allergy on the order (D27-383 item 10). */
     "guests' preferences",
+    /* Which card machine took a card payment, at the till (release 44, FIN2). */
+    "the card machines",
   ],
 } as const;
