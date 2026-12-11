@@ -1,0 +1,5 @@
+-- 322: not used.
+--
+-- Releases 42 to 44 (11 December 2026) gave each lane its migration numbers in
+-- advance; this one was not needed. The file keeps the history one sequence
+-- (src/test/migrationNumbers.test.ts). It changes nothing.
