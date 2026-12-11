@@ -1,5 +1,5 @@
 import type { Client } from "../../../db.ts";
-import { col, row, total, band, round2, type ReportDoc, type ReportRow } from "../document.ts";
+import { col, row, total, band, round2, pct, type ReportDoc, type ReportRow, type ReportParams } from "../document.ts";
 import { heading, type Property } from "../figures.ts";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -7,73 +7,147 @@ import { heading, type Property } from "../figures.ts";
    category; we need the sale of each item sold")
 
    Each dish, drink and add-on sold over a range of days, by outlet and
-   menu category: how many, and for how much. A dish's sizes are separate
-   lines - "Paneer Tikka (Half)", "(Full)". Paid bills only, and every line
-   the Manager report's "Category -" figures add up, read the same way
-   (price x quantity, before the bill's discount and GST), so a category's
-   total here is the Manager report's for the same days.
+   menu category: how many, gross, the bill's discount on it, net and its
+   share of the net. A dish's sizes are separate lines - "Paneer Tikka
+   (Half)", "(Full)". Paid bills only. Gross is read the way the Manager
+   report's "Category -" figures are (price x quantity, before the bill's
+   discount and GST), and the discount is the bill's own as the till
+   resolved it (app.pos_order_by_tax), shared over its lines by value, so
+   a category's gross and an outlet's discount here are the Manager
+   report's for the same days.
+
+   Release 44 (pan-old-soft gap 2, HotelMate's item summary): filters by
+   outlet, bill type, the person who took the order and kitchen, and a
+   group (by category) or detailed (every item) view.
    ══════════════════════════════════════════════════════════════════ */
 
-interface Sold { outlet: string; category: string; item: string; qty: string; amount: string }
+/** What the bill types are called here (pos_orders.order_type), as Business activity names them. */
+export const BILL_TYPES: Record<NonNullable<ReportParams["billType"]>, { label: string; kinds: string[] }> = {
+  dine_in: { label: "Dine-in", kinds: ["dine_in"] },
+  parcel: { label: "Parcel", kinds: ["takeaway", "delivery"] },
+  room_service: { label: "Room service", kinds: ["room_service"] },
+};
 
-export async function itemSalesReport(client: Client, property: Property, from: string, to: string): Promise<ReportDoc> {
+interface Sold { outlet: string; category: string; item: string; qty: string; gross: string; discount: string }
+type Choice = { value: string; label: string };
+
+export async function itemSalesReport(
+  client: Client, property: Property, from: string, to: string, p: Partial<ReportParams> = {},
+): Promise<ReportDoc> {
+  const kinds = p.billType ? BILL_TYPES[p.billType].kinds : null;
+  /* Each bill's discount once (the till's), and its lines' value, then each
+     line's share by value. "Taken by" is the waiter named on the bill; where
+     none was named, whoever put the dish on (decided under D27-396). */
   const { rows } = await client.query<Sold>(
-    `select ou.name as outlet, coalesce(c.name, 'Other') as category,
+    `with bills as (
+       select o.id, o.outlet_id, o.order_type, o.waiter_id,
+              (select coalesce(sum(r.discount), 0) from app.pos_order_by_tax(o.id) r) as disc,
+              (select coalesce(sum(round(x.qty * x.unit_price, 2)), 0)
+                 from pos_order_lines x where x.order_id = o.id and not x.voided) as value
+         from pos_orders o
+        where o.hotel_id = $1 and o.status = 'settled'
+          and o.business_date between $2::date and $3::date
+          and ($4::uuid is null or o.outlet_id = $4::uuid)
+          and ($5::text[] is null or o.order_type = any($5::text[]))
+     )
+     select ou.name as outlet, coalesce(c.name, 'Other') as category,
             coalesce(i.name || coalesce(' (' || v.label || ')', ''), l.name) as item,
-            sum(l.qty)::text as qty, sum(round(l.qty * l.unit_price, 2))::text as amount
-       from pos_orders o
-       join pos_outlets ou on ou.id = o.outlet_id
-       join pos_order_lines l on l.order_id = o.id and not l.voided
+            sum(l.qty)::text as qty, sum(round(l.qty * l.unit_price, 2))::text as gross,
+            sum(case when b.value = 0 then 0
+                     else round(l.qty * l.unit_price, 2) * b.disc / b.value end)::text as discount
+       from bills b
+       join pos_outlets ou on ou.id = b.outlet_id
+       join pos_order_lines l on l.order_id = b.id and not l.voided
        left join pos_menu_items i on i.id = l.item_id
        left join pos_item_variations v on v.id = l.variation_id
        left join pos_menu_categories c on c.id = i.category_id
-      where o.hotel_id = $1 and o.status = 'settled'
-        and o.business_date between $2::date and $3::date
+      where ($6::uuid is null or coalesce(b.waiter_id, l.added_by) = $6::uuid)
+        /* The KOT it went on; a line from before 211 stamped none, so its dish's kind now. */
+        and ($7::uuid is null
+             or coalesce(l.kot_kind_id, case when l.item_id is not null
+                                            then app.pos_kot_kind_for(l.hotel_id, l.item_id) end) = $7::uuid)
       group by 1, 2, 3
       order by 1, 2, 3`,
-    [property.id, from, to]);
+    [property.id, from, to, p.outlet ?? null, kinds, p.takenBy ?? null, p.kitchen ?? null]);
 
+  /* What the filters offer: every outlet and kitchen, and whoever took an
+     order in these days - whatever is picked, so the lists do not shrink. */
+  const [{ rows: outlets }, { rows: kitchens }, { rows: people }] = await Promise.all([
+    client.query<Choice>(
+      "select id::text as value, name as label from pos_outlets where hotel_id = $1 order by name", [property.id]),
+    client.query<Choice>(
+      "select id::text as value, name as label from pos_kot_kinds where hotel_id = $1 order by name", [property.id]),
+    client.query<Choice>(
+      `select distinct s.id::text as value, s.full_name as label
+         from pos_orders o
+         join pos_order_lines l on l.order_id = o.id and not l.voided
+         join staff s on s.id = coalesce(o.waiter_id, l.added_by)
+        where o.hotel_id = $1 and o.status = 'settled' and o.business_date between $2::date and $3::date
+        order by 2`, [property.id, from, to]),
+  ]);
+
+  /* Unrounded until printed, so the totals are the bills' own to the paisa. */
   const sold = rows.map((r) => ({
-    outlet: r.outlet, category: r.category, item: r.item, qty: Number(r.qty), amount: round2(Number(r.amount)),
+    outlet: r.outlet, category: r.category, item: r.item,
+    qty: Number(r.qty), gross: Number(r.gross), discount: Number(r.discount),
   }));
-  const sum = (list: typeof sold) => ({
-    qty: round2(list.reduce((s, x) => s + x.qty, 0)),
-    amount: round2(list.reduce((s, x) => s + x.amount, 0)),
-  });
+  const allNet = sold.reduce((s, x) => s + x.gross - x.discount, 0);
+  const sum = (list: typeof sold) => {
+    const gross = list.reduce((s, x) => s + x.gross, 0);
+    const discount = list.reduce((s, x) => s + x.discount, 0);
+    return {
+      qty: round2(list.reduce((s, x) => s + x.qty, 0)),
+      gross: round2(gross), discount: round2(discount), net: round2(gross - discount),
+      share: pct(gross - discount, allNet),
+    };
+  };
 
   const out: ReportRow[] = [];
   const summary: ReportRow[] = [];
-  const outlets = [...new Set(sold.map((x) => x.outlet))];
-  for (const outlet of outlets) {
+  const outletNames = [...new Set(sold.map((x) => x.outlet))];
+  for (const outlet of outletNames) {
     const mine = sold.filter((x) => x.outlet === outlet);
     for (const category of [...new Set(mine.map((x) => x.category))]) {
       const these = mine.filter((x) => x.category === category);
       out.push(band("item", `${outlet}, ${category}`));
-      for (const x of these) out.push(row({ item: x.item, qty: round2(x.qty), amount: x.amount }));
+      for (const x of these) out.push(row({ item: x.item, ...sum([x]) }));
       out.push(total({ item: `${category}, all items`, ...sum(these) }));
       summary.push(row({ outlet, category, ...sum(these) }));
     }
     summary.push(total({ outlet: `${outlet}, all categories`, category: null, ...sum(mine) }));
   }
-  if (outlets.length > 1) summary.push(total({ outlet: "All outlets", category: null, ...sum(sold) }));
+  if (outletNames.length > 1) summary.push(total({ outlet: "All outlets", category: null, ...sum(sold) }));
+
+  const figures = [col("qty", "Quantity", "ratio"), col("gross", "Gross", "money"),
+    col("discount", "Discount", "money"), col("net", "Net", "money"), col("share", "% share", "percent")];
+  const named = (list: Choice[], id: string | undefined) => (id ? list.find((c) => c.value === id)?.label ?? id : "All");
+  const detail = p.mode !== "group";
 
   return {
     report: "item-sales", title: "Item sales", property: heading(property), orientation: "portrait",
-    facts: [{ label: "From", value: from, kind: "date" }, { label: "To", value: to, kind: "date" }],
+    facts: [
+      { label: "From", value: from, kind: "date" }, { label: "To", value: to, kind: "date" },
+      { label: "Outlet", value: named(outlets, p.outlet), kind: "text" },
+      { label: "Bill type", value: p.billType ? BILL_TYPES[p.billType].label : "All", kind: "text" },
+      { label: "Taken by", value: named(people, p.takenBy), kind: "text" },
+      { label: "Kitchen", value: named(kitchens, p.kitchen), kind: "text" },
+    ],
+    choices: { outlet: outlets, takenBy: people, kitchen: kitchens },
     sections: [
       { key: "item-sales-summary", title: "By outlet and category",
-        columns: [col("outlet", "Outlet", "text"), col("category", "Category", "text"),
-          col("qty", "Quantity", "ratio"), col("amount", "Amount", "money")],
+        columns: [col("outlet", "Outlet", "text"), col("category", "Category", "text"), ...figures],
         rows: summary,
         empty: "Nothing was sold on a paid bill in these days." },
-      { key: "item-sales-items", title: "Every item sold, by outlet and category",
-        columns: [col("item", "Item", "text"), col("qty", "Quantity", "ratio"), col("amount", "Amount", "money")],
+      ...(detail ? [{ key: "item-sales-items", title: "Every item sold, by outlet and category",
+        columns: [col("item", "Item", "text"), ...figures],
         rows: out,
-        empty: "Nothing to list for these days." },
+        empty: "Nothing to list for these days." }] : []),
     ],
     footnotes: [
       "Paid bills only. A bill given free (NC), a voided bill, an order closed unpaid and a struck dish are not sales and are not here.",
-      "Amount is price x quantity, before the bill's discount, service charge and GST: the same figure the Manager report's categories add up, so a category's total here is its total there for the same days.",
+      "Gross is price x quantity, before the bill's discount, service charge and GST: the same figure the Manager report's categories add up, so a category's gross here is its figure there for the same days.",
+      "Discount is the bill's own discount shared over its lines by their value; net is gross less it, before service charge and GST. % share is of the net of everything shown.",
+      "Taken by is the waiter named on the bill, or, where none was named, whoever put the dish on. Kitchen is the KOT the dish went on (for a bill from before KOT kinds were recorded, the kind its dish prints on now); a line with no dish, such as a packing charge, is left out when a kitchen is picked.",
       "An add-on charged as a line of its own is an item of its own. An item no longer on the menu, or typed in at the till, is under Other.",
       "Days are business days.",
     ],

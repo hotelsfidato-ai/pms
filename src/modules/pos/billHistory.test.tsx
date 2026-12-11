@@ -34,7 +34,7 @@ const row = (over: Record<string, unknown>) => ({
   openedAt: "20:15", settledAt: "21:40", lines: 1, waiter: "Ravi", guest: "Asha Rao", phone: "98765 43210",
   stayGuest: null, room: null, ...over,
 });
-let answer: { bills: unknown[]; capped: boolean; cap: number; outlets: unknown[] };
+let answer: { bills: unknown[]; capped: boolean; cap: number; outlets: unknown[]; matched?: number; offset?: number };
 const asked: string[] = [];
 
 beforeEach(() => {
@@ -42,7 +42,7 @@ beforeEach(() => {
   withDemoHotel();
   asked.length = 0;
   answer = {
-    bills: [row({}), row({ id: "o-8", orderNo: "20260822-3", status: "void", modes: ["cash"], guest: null, phone: null }),
+    bills: [row({ references: ["upi UTR 4521"] }), row({ id: "o-8", orderNo: "20260822-3", status: "void", modes: ["cash"], guest: null, phone: null }),
             row({ id: "o-7", orderNo: "20260822-2", status: "no_charge", modes: [], paymentMethod: null }),
             /* Charged to a room: the stay's guest and room (D27-372). */
             row({ id: "o-6", orderNo: "20260822-1", modes: ["room"], paymentMethod: "room", guest: null, phone: null,
@@ -79,7 +79,8 @@ describe("Bill history", () => {
   it("opens on today's business day and lists paid, VOID and NC bills with who, how and how much", async () => {
     show();
     await waitLong(() => expect(tableRows()).toHaveLength(4));
-    expect(asked).toContain(`GET ${API}/till/bills?from=2026-08-25&to=2026-08-25`);
+    /* A page of 100 (release 42): no 500-row end. */
+    expect(asked).toContain(`GET ${API}/till/bills?from=2026-08-25&to=2026-08-25&limit=100`);
     const [paid, voided, nc, room] = tableRows() as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
     /* The time it was settled, so labelled (D27-372). */
     expect(document.querySelector("thead")!.textContent).toContain("Date and time settled");
@@ -93,7 +94,9 @@ describe("Bill history", () => {
     /* A bill given free shows its value at menu prices (D27-394), not what was paid. */
     expect(nc.textContent).toContain("NC ₹320.00");
     expect(nc.textContent).not.toContain("₹336.00");
-    expect(screen.getByText("4 bills.")).toBeTruthy();
+    /* The reference typed at the settle, under Paid by (317). */
+    expect(paid.textContent).toContain("UPI UTR 4521");
+    expect(screen.getByText("Bills 1 to 4.")).toBeTruthy();
   });
 
   it("sends every filter it was given, and asks nothing when there is nothing to look for", async () => {
@@ -115,7 +118,7 @@ describe("Bill history", () => {
       from: "2026-08-01", to: "2026-08-20", no: "R-12", table: "T2", guest: "asha", mode: "card",
       waiter: "11111111-2222-3333-4444-555555555555", outlet: "BAR",
     }).toString();
-    await waitLong(() => expect(asked).toContain(`GET ${API}/till/bills?${want}`));
+    await waitLong(() => expect(asked).toContain(`GET ${API}/till/bills?${want}&limit=100`));
 
     const before = asked.length;
     fireEvent.click(within(form).getByRole("button", { name: "Clear" }));
@@ -129,15 +132,22 @@ describe("Bill history", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("The first date is after the last.");
   });
 
-  it("says so when the answer was cut at its cap", async () => {
+  it("pages through more than one page: how many in all, and Next asks the next 100 (release 42)", async () => {
     answer.capped = true;
+    answer.matched = 600;
+    answer.offset = 0;
     show();
     const note = await waitLong(() => {
       const n = document.querySelector("[data-bill-count]");
       if (!n) throw new Error("no count yet");
       return n as HTMLElement;
     });
-    expect(note.textContent).toBe("Showing the first 500 bills. More matched: narrow the dates or add a filter to see the rest.");
+    expect(note.textContent).toBe("Bills 1 to 4 of 600.");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitLong(() => expect(asked).toContain(`GET ${API}/till/bills?from=2026-08-25&to=2026-08-25&offset=100&limit=100`));
+    /* The files wait for every bill matched. */
+    expect(screen.getByRole("button", { name: /Get all 600 bills for the files/ })).toBeTruthy();
+    expect((screen.getByRole("button", { name: /^CSV$/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("opens the whole bill on the bill's own paper and prints it again through the Till's reprint", async () => {
@@ -169,12 +179,12 @@ describe("Bill history", () => {
     await waitLong(() => expect(names).toHaveLength(1));
     expect(names).toEqual(["5el-bill-history-2026-08-25-to-2026-08-25.csv"]);
     const lines = (await blobs[0]!.text()).replace(/^﻿/, "").split("\r\n");
-    expect(lines[0]).toBe("Bill,Date,Settled at,Outlet,Table,Guest,Room,Phone,Waiter,Paid by,Total,Service charge,Tip,NC value,State");
-    expect(lines[1]).toBe("20260822-4,2026-08-22,21:40,Restaurant,T2,Asha Rao,,98765 43210,Ravi,UPI,336.00,,,,Paid");
-    expect(lines[2]).toBe("20260822-3,2026-08-22,21:40,Restaurant,T2,,,,Ravi,Cash,336.00,,,,VOID");
+    expect(lines[0]).toBe("Bill,Date,Settled at,Outlet,Table,Guest,Room,Phone,Waiter,Paid by,Reference,Total,Service charge,Tip,NC value,State");
+    expect(lines[1]).toBe("20260822-4,2026-08-22,21:40,Restaurant,T2,Asha Rao,,98765 43210,Ravi,UPI,UPI UTR 4521,336.00,,,,Paid");
+    expect(lines[2]).toBe("20260822-3,2026-08-22,21:40,Restaurant,T2,,,,Ravi,Cash,,336.00,,,,VOID");
     /* Total stays blank, so a sum of it is what was paid; NC value has the menu value (D27-394). */
-    expect(lines[3]).toBe("20260822-2,2026-08-22,21:40,Restaurant,T2,Asha Rao,,98765 43210,Ravi,,,,,320.00,NC");
-    expect(lines[4]).toBe("20260822-1,2026-08-22,21:40,Restaurant,T2,Meera Iyer,204,,Ravi,To a room,336.00,,,,Paid");
+    expect(lines[3]).toBe("20260822-2,2026-08-22,21:40,Restaurant,T2,Asha Rao,,98765 43210,Ravi,,,,,,320.00,NC");
+    expect(lines[4]).toBe("20260822-1,2026-08-22,21:40,Restaurant,T2,Meera Iyer,204,,Ravi,To a room,,336.00,,,,Paid");
   });
 
   it("is offered to the managers, the Accountant and Reception only (D27-372)", () => {

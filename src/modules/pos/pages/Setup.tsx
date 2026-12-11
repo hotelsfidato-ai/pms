@@ -13,7 +13,7 @@ import {
 import { getModules, setModule } from "@/data/repositories";
 import { TaxRulesCard } from "@/modules/finance";
 import {
-  getTillSetup, getMenu, nameRestaurant, setPackingCharge, setServiceChargeRate, setRestaurantReasons, addSection, renameSection, takeSectionAway,
+  getTillSetup, getMenu, nameRestaurant, setPackingCharge, setServiceChargeRate, setPaymentReferenceRequired, setRestaurantReasons, addSection, renameSection, takeSectionAway,
   addTables, changeTable, takeTableAway, getOwnerAllowance, setOwnerAllowance,
   type TillSetup, type SetupTable, type MenuCategory,
 } from "@/modules/pos/data/till";
@@ -112,6 +112,7 @@ export default function SetupPage() {
           <Restaurant hotelId={hotelId} setup={setup.data} run={run} />
           {setup.data.restaurant && <Packing hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <ServiceCharge hotelId={hotelId} setup={setup.data} run={run} />}
+          {setup.data.restaurant && <PaymentReference hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <Reasons hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <OwnerAllowanceCard hotelId={hotelId} run={run} />}
           {setup.data.restaurant && <Taxes hotelId={hotelId} />}
@@ -349,6 +350,33 @@ function ServiceCharge({ hotelId, setup, run }: { hotelId: string; setup: TillSe
               Save
             </Button>
           </form>
+        </CardBody>
+      </Card>
+    </Section>
+  );
+}
+
+/* ── A payment's reference (317, release 42) ───────────────────────
+   The Till and the Terminal always ask for the card's approval or the UPI
+   transaction id; this makes it compulsory for UPI (and bank, where a bank
+   payment is taken). Off unless the hotel turns it on. */
+function PaymentReference({ hotelId, setup, run }: { hotelId: string; setup: TillSetup; run: Run }) {
+  const [busy, setBusy] = useState(false);
+  const change = async (on: boolean) => {
+    setBusy(true);
+    await run(setPaymentReferenceRequired(hotelId, on),
+      on ? "A UPI payment now needs its reference" : "The reference may be left blank again");
+    setBusy(false);
+  };
+  return (
+    <Section title="Payment references"
+      description="The Till and the Terminal ask for the card's approval or the UPI transaction id at every settle; it shows on Bill history.">
+      <Card>
+        <CardBody>
+          <Switch checked={setup.paymentReferenceRequired ?? false} disabled={busy}
+            onCheckedChange={(on) => void change(on)}
+            label="A reference is compulsory for UPI and bank"
+            description="On: a UPI payment with no reference is refused, and the cashier is told why. Off: it may be left blank." />
         </CardBody>
       </Card>
     </Section>

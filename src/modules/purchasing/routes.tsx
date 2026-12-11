@@ -5,6 +5,7 @@ import PurchasingPage from "@/modules/purchasing/pages/Purchasing";
 import PurchaseRequestPage from "@/modules/purchasing/pages/PurchaseRequest";
 import WhoMayAskPage from "@/modules/purchasing/pages/WhoMayAsk";
 import SupplierDuesPage from "@/modules/purchasing/pages/SupplierDuesPage";
+import PurchaseRegisterPage from "@/modules/purchasing/pages/PurchaseRegister";
 
 /* Purchasing's three addresses. Mounted by App.tsx inside the signed-in
    shell.
@@ -40,6 +41,15 @@ export const routes = (
       element={
         <RequireAccess path="/h/:code/purchasing/who-may-ask" resource="purchasing">
           <PropertyScope /><WhoMayAskPage />
+        </RequireAccess>
+      }
+    />
+    {/* The purchase register (release 43), before `:id` as who-may-ask is. */}
+    <Route
+      path="/h/:code/purchasing/register"
+      element={
+        <RequireAccess path="/h/:code/purchasing" resource="purchasing">
+          <PropertyScope /><PurchaseRegisterPage />
         </RequireAccess>
       }
     />

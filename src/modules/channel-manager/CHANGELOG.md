@@ -13,6 +13,16 @@ the server's settings and the hotel is switched on.**
 
 ---
 
+## 2026-12-11 · A booking from a site keeps each night's price (release 44, lane CHAN, D17-82)
+
+Branch `r44/chan`.
+**Asked for:** a booking SU pushes keeps each night's price as the site sent it, on lane STAY's per-night table (migration 313); a night sent without a price takes the Rates calendar's, or it is refused in words.
+**Shipped:** `inbound/handle.ts`. `planBooking` prices every night of each room: SU's `pricebeforetax` for that night; with none, `app.tariff_for` for the room type, the mapped meal plan and the party; with neither, the booking waits for a person, the night named ("SU sent no price for <date> of the room, and Rates has no price for the extra adult that night either"). A price of 0, a night priced twice or a night outside the stay also wait. `agreedRate` is the arrival night's (313's meaning). `keepNights` writes `reservation_nights` in the booking's own transaction, right after `createChannelBooking`, one room a line in order (a mismatch throws and nothing stays). The "nights priced differently wait for the desk" rule (D27-183 Q2) is gone; a night missing from SU's list now takes the calendar's instead of waiting. A change SU sends ("modified") now shows the booking's kept night prices, not only its arrival night's.
+**Decided under D27-396:** (1) the channel manager writes `reservation_nights` itself, because reservations' channel door takes one rate a line and this lane is channel-manager only; MODULE.md item 7 asks reservations for a `nights` field so this can go. (2) A night with no price from SU takes the calendar's price for the party SU sent (adults and children), as a desk booking would, before GST, because SU's prices are before tax too. (3) The calendar's 0 is treated as no price: a room is never booked at nothing. (4) No migration was needed; 323 is unused.
+**Proved:** `api/test/modules/channel-manager/suInbound.test.ts`: an SU sample booking with two prices (4500, 5200) is booked, `agreed_rate` 4500, the two nights kept and `app.night_rate` charging each; a night sent with no price takes `app.tariff_for`'s; three adults with no extra adult's price on Rates waits, the night named, nothing booked; a night at 0.00 waits.
+**Manual:** B6.3 and B6.17 (`docs/manual/chapters/b6.html`), no pictures (no screen changed), built.
+**Left open:** not seen in the browser: an end-to-end push needs SU's settings, and the door would then call SU; the proof is the API test.
+
 ## 2026-12-03 · In Settings (lane R30)
 
 **Shipped:** Channel manager is a Settings page, Modules and connections → Channel manager (`channels.settings.ts`); /h/:code/channels sends there (`ToConsole`). The page takes the top bar's hotel where the address names none.

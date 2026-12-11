@@ -93,7 +93,8 @@ export interface GstSalesRow {
   recipient: string | null;
   gstin: string | null;
   placeOfSupply: string | null;
-  sac: string;
+  /** Null on a restaurant bill whose dishes carry no code, or two. */
+  sac: string | null;
   taxable: number;
   cgst: number;
   sgst: number;
@@ -109,6 +110,10 @@ export interface GstSales {
   from: string;
   to: string;
   rows: GstSalesRow[];
+  /** The restaurant's bills paid at the outlet, one row each (REP-21,
+      release 44): B2C, their own series. A bill charged to a room or a
+      function is on that stay's invoice, in `rows`. */
+  restaurant: GstSalesRow[];
 }
 
 export async function getGstSales(

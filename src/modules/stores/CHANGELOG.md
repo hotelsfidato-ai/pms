@@ -11,6 +11,61 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-11 · The store office: documents, asks, reorder, registers (release 43, lane STORE, migrations 319-320)
+
+**Asked for:** the owner, 11 December: "yes start the inventory set as release 43" - FLOWS-20 items 14 to 20, with the
+master's seven decisions (`.local/r43/lane-store.md`): a supplier bill as one document; issue, move and waste notes
+with many lines; kitchen and housekeeping ask the store; return to the supplier against the bill; the reorder sheet;
+the stock register and item ledger for any From-To; the purchase register and the store day book.
+**Shipped:**
+- Migration 319 `stock_documents` (kind bill, issue, transfer, waste, return, ask; a number per hotel, kind and
+  financial year, `IS-2627-0001`, from `app.next_stock_document_no`; undone or closed once through `cancelled_*`,
+  never edited) and `stock_document_lines` (a bill's, a return's and an ask's lines; written once).
+  `stock_movements.document_id`, filled by a trigger from the transaction's `app.stock_document` setting, so
+  `app.transfer_stock` and `app.reverse_stock_movement` needed no change. `supplier_bills.stock_document_id` (the
+  one-source check widened), `supplier_credit_notes.stock_document_id`. Classes (trading) and the owner's reset
+  patched in place. Migration 320 `store_askers` and `app.may_ask_store` (no row is the role's default).
+- `api/src/modules/stores/documents.ts`: notes (`POST /stores/notes`, undone whole by `/stores/documents/:id/undo`),
+  asks (`/stores/asks`, `/asks/:id/close`, `/stores/askers`), the stock register (`/stores/register`), an item's
+  ledger (`/stores/items/:id/ledger`), the day book (`/stores/day-book`), one document (`/stores/documents/:id`).
+  The door lends `newDocument`, `asDocument`, `undoProblem`, `undoMovements`, `returnFromStore` to Purchasing.
+  A movement that is a line of a document is no longer undone alone from History: "This is a line of issue note
+  IS-2627-0003. Open it and undo the whole of it." `GET /stores` carries each item's `pars`, `hsn`, `gstRate`,
+  `lastCost`, `lastSupplier`; `PATCH /stores/items/:id` takes `pars` ("Fill up to", 297's `par_level`).
+  The delivery photo door also takes a bill document's id.
+- Screens, all under the Store's address and guard, reached from a **Paperwork** menu beside Shelf and Days:
+  **Day book** (`/stores/book`), **Supplier bill** (`/stores/bill`), **Issue / Move / Waste note**
+  (`/stores/note/:kind`, `?ask=` to issue an ask), a document on paper with Print, Undo, Return to supplier and
+  Issue (`/stores/doc/:id`), **Asks** with who may ask (`/stores/asks`), **Reorder sheet** (`/stores/reorder`),
+  **Stock register** and an item's ledger (`/stores/register`, `?item=`). Set levels asks "Fill up to" beside
+  "warn at", per store. The many-line editor is `components/DocumentLines.tsx` (stays here until the owner says it
+  moves to the kit).
+
+**Decided under D27-396** (the safest, simplest reading; the owner reviews):
+- An ask is a `stock_documents` row (kind `ask`), not a widened bar ask: the brief keeps the bar's asks where they
+  are. Issuing an ask is a move note when a store asked, an issue note when a department asked.
+- Who may ask, by default: the owner, an administrator, the GM, the hotel manager, the Inventory Manager, the
+  kitchen manager, the chef and housekeeping; the bar is off. The owner or an administrator switches a role on the
+  Asks screen. Whoever asked may close their own ask; the store's correctors (`edit`) any.
+- A note refuses an item counted in cylinders ("issue it on its own, which asks for the empties").
+- The stock register and the ledger leave a movement and its undo out together (they cancel); values are the
+  running average the Store already keeps (`app.stock_movement_costs`: weighted average, each movement at its
+  moment's average, a delivery at what was paid) - Fidato's own cost, confirmed. A move's halves take the average
+  of the moment. Counted differences are their own columns ("Counted more", "Counted less").
+- The day book shows every document and every single movement made from the shelf, and names who made each to
+  anybody who sees the Store (`app.colleague_name`).
+- Exports: the day book, the register and the ledger use the Store's list export (`store`, `export` on `stock`)
+  with the register named in the file's facts, because `listExports.ts` is the reports lane's file.
+- Every new screen sits under `/h/:code/stores/...` and is reached from the Paperwork menu, not a new menu entry
+  (the pinned menus are the master's).
+**Not now (later):** room amenities; preparations and yield; parcel-only recipe lines; last-purchase-cost
+valuation (the accountant's answer first, Q47); standard conversion and consumption kits; linen sent to an outside
+laundry.
+**Proved:** see Purchasing's entry of the same day for the runs.
+**Left open:** the master moves `DocumentLines` to the kit when the owner says so.
+
+---
+
 ## 2026-12-07 · Barcodes in the store (release 39, migration 305)
 
 **Asked for:** the owner, 6 December (lane BC): each store item holds one or more barcodes, unique within a hotel,

@@ -710,6 +710,15 @@ purchasing.post("/:code/purchasing/requests/:id/delivery", async (c) => {
         `A delivery is received against an order that has been sent. This one `
         + `is ${STATE_WORDS[stateOf(order.status, null)].toLowerCase()}.`);
     }
+    /* Its goods already came on a supplier bill that names it (release 43):
+       received twice would be stock twice. */
+    const { rows: billed } = await client.query<{ number: string }>(
+      `select number from stock_documents
+        where hotel_id = $1 and kind = 'bill' and purchase_request_id = $2 and cancelled_at is null limit 1`,
+      [hotelId, c.req.param("id")]);
+    if (billed[0]) {
+      return refuse(`This order's goods came on supplier bill ${billed[0].number}. Undo that bill first to receive it here.`);
+    }
 
     /* ⚠ ASKED ONCE, FOR THE WHOLE DELIVERY, AND BEFORE THE FIRST WRITE.
        Putting stock on a shelf is the Store's rule, so the Store answers

@@ -175,11 +175,12 @@ export const SHOTS = [
     marks: [
       { n: 1, at: "text:Shelf", side: "bottom" },
       { n: 2, at: "text:Reports", side: "bottom" },
-      { n: 3, at: "text:Count a store", side: "bottom" },
+      { n: 3, at: "text:Count a store", side: "top" },
       { n: 4, at: "text:Add an item", side: "bottom" },
       { n: 5, at: "css:#store-picker", side: "right" },
       { n: 6, at: "css:[aria-label='Filter the store']", side: "bottom", outline: false },
-      { n: 7, at: "css:[data-exp]", side: "left" },
+      { n: 7, at: "css:[data-exp]", side: "bottom" },
+      { n: 8, at: "text:Paperwork", side: "bottom" },
     ],
   },
   {
@@ -288,12 +289,14 @@ export const SHOTS = [
     steps: [
       { waitFor: "text:A9 Test Basmati rice" }, { click: "text:More", nth: 0 },
       { click: "text:Set levels" }, { waitFor: "text:Levels - A9 Test Basmati rice" },
-      fill("Kitchen store, in kg", "4"),
+      fill("Kitchen store: warn at", "4"),
+      /* "Fill up to" beside each store's level (release 43): the reorder sheet's. */
+      { type: ["text:Fill up to", "100"] },
     ],
     marks: [
-      { n: 1, at: "text:Main store, in kg", side: "left" },
-      { n: 2, at: "text:Kitchen store, in kg", side: "left" },
-      { n: 3, at: "text:Bar store, in kg", side: "left" },
+      { n: 1, at: "text:Main store: warn at", side: "left" },
+      { n: 2, at: "text:Fill up to", nth: 0, side: "right" },
+      { n: 3, at: "text:Kitchen store: warn at", side: "left" },
       { n: 4, at: MAIN, side: "top" },
     ],
   },
@@ -846,6 +849,123 @@ export const SHOTS = [
       { n: 5, at: "label:Counted, A9 Test Basmati rice, kg", side: "left" },
       { n: 6, at: "text:Save the closing count (1)", side: "top" },
       { n: 7, at: "text:Wastage on this day", side: "right" },
+    ],
+  },
+
+  /* ── The store's paperwork (release 43, A9.14) ─────────────────────
+     Taken after the run above: the day's documents are whatever it and the
+     pictures below made. A9-52 and A9-58 fill a bill without saving it. */
+  {
+    id: "A9-51", title: "The day book", as: IM, size: "tall",
+    path: "/h/5EL/stores/book",
+    steps: [{ clickIf: "text:Got it" }, { waitFor: "css:[data-day-book]", ms: 20000 }, TAG_EXP],
+    marks: [
+      { n: 1, at: "text:New", side: "left" },
+      { n: 2, at: "text:Show", side: "right" },
+      { n: 3, at: "css:[data-day-totals]", side: "bottom", outline: false },
+      { n: 4, at: "css:[data-day-book] li a", side: "right" },
+    ],
+  },
+  {
+    id: "A9-52", title: "A supplier bill, as printed", as: IM, size: "long",
+    path: "/h/5EL/stores/bill",
+    steps: [
+      { clickIf: "text:Got it" }, { waitFor: "text:Bill number", ms: 20000 },
+      { eval: `(() => { const s = [...document.querySelectorAll("select")].find((x) => [...x.options].some((o) => o.text === "Pick the supplier"));
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, s.options[1].value);
+        s.dispatchEvent(new Event("change", { bubbles: true })); })()` },
+      fill("Bill number", "A9-7731"),
+      { click: "text:Pick an item" }, { type: ["css:input[placeholder='Name or code']", "Basmati"] }, { key: "Enter" },
+      { wait: 400 }, { key: "Escape" },
+      { type: ["css:[data-line] input[aria-label^='How many']", "25"] },
+      { type: ["css:[data-line] input[aria-label='Rate']", "92.50"] },
+      fill("Freight", "120"),
+      fill("Total printed on the bill", "2548.13"),
+    ],
+    marks: [
+      { n: 1, at: "text:Supplier", side: "left" },
+      { n: 2, at: "text:On credit", side: "bottom" },
+      { n: 3, at: "css:[data-line]", side: "left", outline: false },
+      { n: 4, at: "css:[data-line] > div:last-child", side: "bottom" },
+      { n: 5, at: "text:Total printed on the bill", side: "top" },
+      { n: 6, at: "css:[data-bill-check]", side: "top" },
+    ],
+  },
+  {
+    id: "A9-53", title: "The bill on paper", as: IM, size: "tall",
+    path: "/h/5EL/stores/book",
+    steps: [{ waitFor: "css:[data-day-book]", ms: 20000 }, { click: "css:[data-day-book] li a[href*='/stores/doc/']" },
+      { waitFor: "css:[data-store-document=bill]", ms: 20000 }],
+    marks: [
+      { n: 1, at: "text:Return to supplier", side: "bottom" },
+      { n: 2, at: "text:Undo", side: "bottom" },
+      { n: 3, at: "text:Print", side: "bottom" },
+    ],
+  },
+  {
+    id: "A9-54", title: "An issue note with two lines", as: IM,
+    path: "/h/5EL/stores/note/issue",
+    steps: [
+      { waitFor: "text:Add a line", ms: 45000 },
+      { eval: `(() => { const s = [...document.querySelectorAll("select")].find((x) => [...x.options].some((o) => o.text === "Not an outlet"));
+        if (!s) return; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, "__none");
+        s.dispatchEvent(new Event("change", { bubbles: true })); })()` },
+      { type: ["css:input[placeholder='Housekeeping']", "Housekeeping"] },
+      { click: "text:Pick an item" }, { type: ["css:input[placeholder='Name or code']", "Basmati"] }, { key: "Enter" },
+      { wait: 400 }, { key: "Escape" },
+      { type: ["css:[data-line] input[aria-label^='How many']", "4"] },
+    ],
+    marks: [
+      { n: 1, at: "text:Store", nth: 1, side: "left" },
+      { n: 2, at: "css:[data-line] > div:last-child", side: "bottom" },
+      { n: 3, at: "text:Add a line", side: "bottom" },
+    ],
+  },
+  {
+    id: "A9-55", title: "An ask issued in part", as: IM, size: "tall",
+    path: "/h/5EL/stores/asks",
+    steps: [{ waitFor: "text:Who may ask the store", ms: 20000 }, { wait: 1500 }],
+    marks: [
+      { n: 1, at: "text:Ask the store", nth: 0, side: "bottom" },
+      { n: 2, at: "text:Issued of asked", side: "top" },
+      { n: 3, at: "text:Issue", side: "right", dy: 0 },
+      { n: 4, at: "text:Who may ask the store", side: "left" },
+    ],
+  },
+  {
+    id: "A9-56", title: "The reorder sheet", as: IM,
+    path: "/h/5EL/stores/reorder",
+    steps: [{ waitFor: "text:Reorder sheet", ms: 20000 }, { wait: 2500 }],
+    marks: [
+      { n: 1, at: "text:Store", nth: 1, side: "left" },
+      { n: 2, at: "css:[data-reorder] button[role=checkbox]", side: "left" },
+      { n: 3, at: "text:Fill up to", side: "top" },
+      { n: 4, at: "css:[data-reorder] li label", side: "top" },
+    ],
+  },
+  {
+    id: "A9-57", title: "The stock register", as: IM, size: "wall",
+    path: "/h/5EL/stores/register",
+    steps: [{ waitFor: "css:[data-register]", ms: 30000 }],
+    marks: [
+      { n: 1, at: "text:Show", side: "right" },
+      { n: 2, at: "css:[data-register] tbody tr button", side: "bottom" },
+      { n: 3, at: "text:Closing", side: "top" },
+    ],
+  },
+  {
+    id: "A9-58", title: "The supplier bill on a phone", as: IM, size: "phone",
+    path: "/h/5EL/stores/bill",
+    steps: [{ waitFor: "text:Bill number", ms: 20000 }, { scroll: "text:Add a line" }],
+    marks: [],
+  },
+  {
+    id: "A9-59", title: "The purchase register", as: "Accountant", size: "tall",
+    path: "/h/5EL/purchasing/register",
+    steps: [{ waitFor: "text:Purchase register", ms: 20000 }, { wait: 2500 }],
+    marks: [
+      { n: 1, at: "text:Before GST", side: "top" },
+      { n: 2, at: "css:[data-purchase-register] li", side: "left", outline: false },
     ],
   },
 ];

@@ -7,7 +7,7 @@ import { ReportShell } from "@/modules/reports/components/ReportShell";
 import { EmailReport } from "@/modules/reports/components/EmailReport";
 import { ReportView, factsLine, documentCsv, type ReportSort } from "@/modules/reports/components/ReportView";
 import {
-  getReport, viewParams, type ReportKey, type ReportQuery, type ReportViewQuery,
+  getReport, viewParams, FILTER_KEYS, type ReportDoc, type ReportKey, type ReportQuery, type ReportViewQuery,
 } from "@/modules/reports/data/document";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -38,6 +38,7 @@ function fileQuery(query: ReportQuery, view: ReportViewQuery = {}): string {
   if (query.account) params.set("account", query.account);
   if (query.by) params.set("by", query.by);
   if (query.per) params.set("per", query.per);
+  for (const k of FILTER_KEYS) if (query[k]) params.set(k, query[k]);
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }
@@ -52,7 +53,8 @@ export function DocumentReport({
   /** Absent while the screen still needs a choice (a statement's supplier): nothing is asked. */
   query: ReportQuery | undefined;
   what: string;
-  controls?: import("react").ReactNode;
+  /** Or drawn from the document, for pickers whose choices it carries (Item sales). */
+  controls?: import("react").ReactNode | ((doc: ReportDoc | undefined) => import("react").ReactNode);
 }) {
   const hotelId = useHotel();
   /* The search and the sort (2 December) live in the address, so a link
@@ -97,7 +99,7 @@ export function DocumentReport({
       csv={doc ? () => documentCsv(doc) : undefined}
       controls={
         <>
-          {controls}
+          {typeof controls === "function" ? controls(doc ?? undefined) : controls}
           <SearchInput
             className="w-64 self-end"
             aria-label="Search the report"

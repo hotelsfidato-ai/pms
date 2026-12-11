@@ -1,5 +1,5 @@
 // The Fidato Printer app's ESC/POS slip (escpos.js), run by the web's vitest.
-import { raster, printMm } from "./escpos.js";
+import { raster, printMm, readStatus, parseSent, ASK_STATUS } from "./escpos.js";
 
 /* A BGRA bitmap w x h, white, with black rows at `ink`. */
 const bitmap = (w, h, ink) => {
@@ -29,5 +29,47 @@ describe("Fidato Printer: the slip as ESC/POS", () => {
   it("prints 72 mm of an 80 mm roll, 48 of a 58", () => {
     expect(printMm(80)).toBe(72);
     expect(printMm(58)).toBe(48);
+  });
+});
+
+/* IS IT PRINTED? (1.4.0) The printer's answers to DLE EOT 1, 2 and 4, as the
+   ESC/POS manual gives them for each state (fixed bits 0001 0010). Not yet
+   recorded from the hotel's own printer: when it is, its bytes go here too. */
+describe("Fidato Printer: the printer's answer", () => {
+  const said = (...b) => readStatus(Buffer.from(b));
+  it("asks DLE EOT 1, 2 and 4 after the slip", () => {
+    expect([...ASK_STATUS]).toEqual([0x10, 4, 1, 0x10, 4, 2, 0x10, 4, 4]);
+  });
+  it("all well is printed - the drawer pin (bit 2 of the first) changes nothing", () => {
+    expect(said(0x12, 0x12, 0x12).ok).toBe(true);
+    expect(said(0x16, 0x12, 0x12).ok).toBe(true);
+  });
+  it("paper running low still printed, and says so", () => {
+    expect(said(0x12, 0x12, 0x1e)).toMatchObject({ ok: true, low: true });
+  });
+  it("paper out is not printed", () => {
+    expect(said(0x1a, 0x32, 0x72)).toEqual({ ok: false, reason: "The printer is out of paper." });
+    expect(said(0x1a, 0x32, 0x12).ok).toBe(false);
+  });
+  it("the cover open is not printed", () => {
+    expect(said(0x1a, 0x16, 0x12)).toEqual({ ok: false, reason: "The printer's cover is open." });
+  });
+  it("an error is not printed", () => {
+    expect(said(0x1a, 0x52, 0x12).reason).toMatch(/error/);
+  });
+  it("offline for any other reason is not printed", () => {
+    expect(said(0x1a, 0x12, 0x12)).toEqual({ ok: false, reason: "The printer is offline." });
+  });
+  it("no answer, or not three answers, cannot be told from a printer that is off", () => {
+    expect(said().ok).toBeNull();
+    expect(said(0x12, 0x12).ok).toBeNull();
+    /* Bytes without the fixed bits are not answers: noise on the line. */
+    expect(said(0xff, 0x00, 0x12).ok).toBeNull();
+  });
+  it("reads the script's answer: the job and the bytes, or why Windows refused", () => {
+    expect(parseSent("41|12-12-72")).toEqual({ job: 41, answer: Buffer.from([0x12, 0x12, 0x72]) });
+    expect(parseSent("41|").answer.length).toBe(0);
+    expect(parseSent("!The printer X could not be opened (1801).")).toEqual({ error: "The printer X could not be opened (1801)." });
+    expect(parseSent("").error).toBeTruthy();
   });
 });

@@ -165,9 +165,16 @@ GET /:code/statistics/period     the Dashboard; the property page (admin); All
                                  once, when it prints (D27-308 (1c))
 GET /:code/statistics/snapshot   the property page (admin)
 GET /:code/reports/guest-ledger · /cashier-shift · /gst-sales · /c-form   ?from= &to= (the screens' From
-                                 and To since release 42; Compliance.tsx usePeriod)
+                                 and To since release 42; Compliance.tsx usePeriod). gst-sales
+                                 also returns `restaurant`: each restaurant bill paid at the
+                                 outlet, one row (REP-21, release 44)
 GET /:code/reports/balances-by-source   finance's "Company accounts" screen
 ```
+
+**Item sales' filters (release 44):** `outlet`, `billType` (dine_in, parcel,
+room_service), `takenBy`, `kitchen` and `mode` (group or detail) on the report
+question, checked once by `itemSalesQuery` (documents.ts) for the screen, the
+email and the file routes. The document carries `choices` for the pickers.
 
 **`buildReport(client, hotelId, key, params)`** is the one door to a report's
 figures, exported from `index.ts` with the `ReportDoc` types. The screens reach
