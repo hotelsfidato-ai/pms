@@ -108,6 +108,10 @@ describe("rival prices", () => {
     const card = screen.getByText("₹318 below").closest("table")!;
     expect(within(card).getAllByText("Agoda").length).toBe(2);
     expect(within(card).queryByText("₹0")).toBeNull();
+    /* Your own rate is the reference row (lane RD); a night without one is a dash. */
+    const yours = within(card).getByText("Your rate").closest("tr")!;
+    expect(within(yours).getByText("₹2,636")).toBeTruthy();
+    expect(within(yours).getAllByText("-").length).toBeGreaterThan(0);
     /* Every site, under it: only the sites seen, by name. */
     expect(screen.getByText("Vio")).toBeTruthy();
     expect(screen.getByText("Booking.com")).toBeTruthy();

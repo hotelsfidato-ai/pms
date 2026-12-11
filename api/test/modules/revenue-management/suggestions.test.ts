@@ -206,3 +206,51 @@ describe("Approve", () => {
     expect(await approvals()).toBe(1);
   });
 });
+
+/* A RUN OF NIGHTS (the Rates calendar's "Approve these N" and "Set one price",
+   lane RD, 11 December): the same route, the same who, the same checks for
+   every night first - and all or nothing. */
+describe("Approve a run of nights", () => {
+  const RUN = ["2029-06-10", "2029-06-11", "2029-06-12"];
+  const runOf = (who: string, rates: number[], seen = [4000, 4000, 4000]) =>
+    call(who, "POST", "/revenue/approve", {
+      roomTypeId: deluxe, nights: RUN.map((night, i) => ({ night, rate: rates[i], seen: seen[i] })) });
+  const prices = async () => Promise.all(RUN.map((d) => priceOn(deluxe, d)));
+
+  it("is refused to a revenue manager, and nothing moves", async () => {
+    const r = await runOf(rm, [4100, 4200, 4300]);
+    expect(r.status).toBe(403);
+    expect(await prices()).toEqual([4000, 4000, 4000]);
+    expect(await approvals()).toBe(1);
+  });
+
+  it("is refused whole, in words, when one night is outside the floor and ceiling", async () => {
+    const r = await runOf(gm, [4100, 6500, 4300]);
+    expect(r.status).toBe(409);
+    expect(r.body.reason).toContain("outside Deluxe's floor and ceiling");
+    expect(r.body.reason).toContain("Nothing was changed");
+    expect(await prices()).toEqual([4000, 4000, 4000]);
+    expect(await approvals()).toBe(1);
+  });
+
+  it("is refused whole when one night's rate changed since it was read", async () => {
+    const r = await runOf(gm, [4100, 4200, 4300], [4000, 3900, 4000]);
+    expect(r.status).toBe(409);
+    expect(r.body.reason).toContain("changed since you looked");
+    expect(await prices()).toEqual([4000, 4000, 4000]);
+    expect(await approvals()).toBe(1);
+  });
+
+  it("changes every night to its own rate, in one go, each recorded", async () => {
+    const r = await runOf(gm, [4100, 4200, 4300]);
+    expect(r.status).toBe(200);
+    expect(r.body.approved).toEqual([
+      { night: "2029-06-10", from: 4000, to: 4100 },
+      { night: "2029-06-11", from: 4000, to: 4200 },
+      { night: "2029-06-12", from: 4000, to: 4300 },
+    ]);
+    expect(await prices()).toEqual([4100, 4200, 4300]);
+    expect(await priceOn(deluxe, "2029-06-13")).toBe(4000);
+    expect(await approvals()).toBe(4);
+  });
+});

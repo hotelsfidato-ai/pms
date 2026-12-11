@@ -39,3 +39,9 @@ export const setCompSet = (code: string, names: string[]) =>
 /** `seen` is the rate the person was shown: the server refuses if it moved since. */
 export const approveRate = (code: string, roomTypeId: string, night: string, rate: number, seen: number) =>
   api<{ ok: true; from: number; to: number }>(`${at(code)}/revenue/approve`, { method: "POST", body: JSON.stringify({ roomTypeId, night, rate, seen }) });
+
+/** A run of nights in one room type in one go (the Rates calendar's "Approve
+    these N" and "Set one price"): all or nothing, each night with the rate it
+    takes and the rate the person saw. */
+export const approveNights = (code: string, roomTypeId: string, nights: { night: string; rate: number; seen: number }[]) =>
+  api<{ ok: true; approved: { night: string; from: number; to: number }[] }>(`${at(code)}/revenue/approve`, { method: "POST", body: JSON.stringify({ roomTypeId, nights }) });

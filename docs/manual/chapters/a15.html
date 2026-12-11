@@ -26,30 +26,32 @@
   <p>Open <span class="ui">Rates</span>. It says <span class="msg">“Each day's price, and how the day sold. The add-ons follow the base.”</span> It opens on two weeks from the hotel's own business date.</p>
 
   <figure class="shot" id="fig-A15-01">
-    <img src="img/A15-01.png" alt="Rates: two weeks of each room type's base with rooms left, and under each the price for two guests on each meal plan">
-    <figcaption><b>Figure A15-01.</b> Rates: each room type's base and its break-up.</figcaption>
+    <img src="img/A15-01.png" alt="Rates: two weeks of each room type's base, the suggestion under it and the rooms left; each room type's floor and ceiling; Add-ons folded; Rivals' lowest under the room types">
+    <figcaption><b>Figure A15-01.</b> Rates: each night's price, its suggestion and the rooms left.</figcaption>
     <ol class="callouts">
-      <li>Prices: the calendar of prices (<span class="ui">Rooms left</span> beside it is A15.5)</li>
-      <li>Set prices: a room type, from a day through a day (A15.3)</li>
+      <li>Suggestions: shows or hides the suggestion under each price</li>
+      <li>The room type's floor and ceiling; the pencil changes them (A15.3)</li>
+      <li>A night: the base, the suggestion with its arrow (orange at 5% or more off the price, grey under that), and the rooms left. In grey italics: a price set before (here the old rack rate)</li>
+      <li>Add-ons: opens what the room sells for, for two guests and on each meal plan</li>
+      <li>Rivals' lowest: the lowest price of the hotels nearby that night</li>
       <li>The next two weeks; the arrow beside it goes back two weeks</li>
-      <li>The hotel's business date, in dark blue</li>
-      <li>A room type's base that day, and under it how many rooms of the type are left. In grey italics: a price set before (here the old rack rate)</li>
-      <li>What the room sells for on a plan, for two guests: here CP, with breakfast</li>
     </ol>
   </figure>
 
   <ul>
-    <li><b>The base</b> is the grey line of each room type: what one guest pays for the room alone (room only, EP) that day. Under the price, <span class="msg">“3 left”</span> is the rooms of that type still to sell that day.</li>
-    <li><b>The rows under it</b> are what the room really sells for that day: for two guests on room only, then <span class="ui">CP</span>, <span class="ui">MAP</span>, <span class="ui">AP</span> and <span class="ui">AI</span>. Where the room sleeps more, <span class="ui">+ per extra adult</span> and <span class="ui">+ per extra child</span> say what one more guest adds; where it sleeps no more, those rows are left out.</li>
+    <li><b>The base</b> is the first line of each room type: what one guest pays for the room alone (room only, EP) that day. Under it the suggestion, then <span class="msg">“3 left”</span>, the rooms of that type still to sell that day.</li>
+    <li><b>The suggestion</b> (A15.3) is a rate worked out for that night: <span class="msg">“↑ 4,714”</span> above the price, <span class="msg">“↓ 3,484”</span> below it. It is orange when it is 5% or more off the price, grey when less; no line, no suggestion. <span class="ui">Suggestions</span> on the calendar's bar hides the lines.</li>
+    <li><b>Under each date</b>, how full the night is: a short bar and the occupancy.</li>
+    <li><b>Add-ons</b> under each room type opens what the room really sells for that day: for two guests on room only, then <span class="ui">CP</span>, <span class="ui">MAP</span>, <span class="ui">AP</span> and <span class="ui">AI</span>. Where the room sleeps more, <span class="ui">+ per extra adult</span> and <span class="ui">+ per extra child</span> say what one more guest adds; where it sleeps no more, those rows are left out.</li>
     <li>The arrows move two weeks at a time. Away from the business date, <span class="ui">Today</span> brings you back. Weekends and the hotel's holidays are shaded grey.</li>
   </ul>
 
   <figure class="shot" id="fig-A15-02">
-    <img src="img/A15-02.png" alt="The foot of the Rates calendar: the extra-person rows, Paying rooms sold with occupancy, ADR, Revenue, and the key">
+    <img src="img/A15-02.png" alt="The foot of the Rates calendar: a room type's add-on rows open, Paying rooms sold, ADR, Revenue, and the key">
     <figcaption><b>Figure A15-02.</b> How each day sold, and the key.</figcaption>
     <ol class="callouts">
-      <li>What one more adult adds: a dash, not set</li>
-      <li>Paying rooms sold, and the occupancy under it</li>
+      <li>What the room sells for all inclusive (AI), for two guests: an add-on row, open</li>
+      <li>Paying rooms sold (the night's occupancy is under its date)</li>
       <li>ADR: the average rate of the paying rooms</li>
       <li>Revenue: the paying rooms' revenue that night</li>
       <li>In bold: a base</li>
@@ -67,6 +69,8 @@
       <tr><td>4,000 (grey)</td><td>From the base room type: the base room type's base plus this type's difference (A15.4).</td></tr>
       <tr><td><i>4,000</i> (grey italics)</td><td>A price set before, covering two guests (A15.4).</td></tr>
       <tr><td>-</td><td>Not priced. Nothing that needs it is sold. Never read a dash as zero.</td></tr>
+      <tr><td>↑ 4,714 (orange)</td><td>A suggestion 5% or more off the price: worth a look.</td></tr>
+      <tr><td>↓ 3,899 (grey)</td><td>A suggestion under 5% off the price.</td></tr>
       <tr><td>3 left</td><td>Rooms of the type still to sell that day.</td></tr>
     </tbody>
   </table>
@@ -83,7 +87,7 @@
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>One screen for the price and how the day sold, in place of the old Pricing, Rate plans, Rate calendar and Rate performance: <span class="d">D27-188</span>. The break-up rows under each room type and Set prices: <span class="d">D27-206</span>; every room type always open: <span class="d">D27-237</span>. Paying rooms sold beside one occupancy rule everywhere: <span class="d">D27-151</span>.</p>
+    <p>One screen for the price and how the day sold, in place of the old Pricing, Rate plans, Rate calendar and Rate performance: <span class="d">D27-188</span>. The break-up rows under each room type and Set prices: <span class="d">D27-206</span>; every room type always open: <span class="d">D27-237</span>; the add-ons folded behind a chevron, and the suggestions in the calendar: the Owner, 11 December 2026. Paying rooms sold beside one occupancy rule everywhere: <span class="d">D27-151</span>.</p>
   </div>
 
   <!-- A15.3 -->
@@ -92,14 +96,14 @@
 
   <h3>One day, or from that day: tap the price</h3>
   <ol class="steps">
-    <li>Tap the room type's base on the day. The window is named after it: <span class="msg">“Deluxe · base”</span>.</li>
+    <li>Tap the room type's base on the day: the night opens (Figure A15-21). Tap <span class="ui">Set prices</span> in it. The window is named after it: <span class="msg">“Deluxe · base”</span>.</li>
     <li>Type the <span class="ui">Base per night</span> in rupees. Or tick <span class="ui">Free</span> if it really is free.</li>
-    <li>Leave <span class="ui">Through</span> on the same day for that day only, or choose a later day. The line under it says what it covers: <span class="msg">“12 Oct 2026 only.”</span> or <span class="msg">“5 days, 12 Oct 2026 through 16 Oct 2026.”</span></li>
+    <li>Leave <span class="ui">Through</span> on the same day for that day only, or choose a later day. The line under it says what it covers: <span class="msg">“12 Dec 2026 only.”</span> or <span class="msg">“5 days, 12 Dec 2026 through 16 Dec 2026.”</span></li>
     <li>Tap <span class="ui">Set base</span>. The message says <span class="msg">“Base set”</span> with the room type and the days.</li>
   </ol>
 
   <figure class="shot" id="fig-A15-03">
-    <img src="img/A15-03.png" alt="The Deluxe · base window: Base per night 3500, Free, Through 12-10-2026, 12 Oct 2026 only, Set base">
+    <img src="img/A15-03.png" alt="The Deluxe · base window: Base per night 3500, Free, Through 12-12-2026, 12 Dec 2026 only, Set base">
     <figcaption><b>Figure A15-03.</b> A tapped price: the base for that day, or through a later day. (Left unsaved.)</figcaption>
     <ol class="callouts">
       <li>The room type</li>
@@ -110,6 +114,41 @@
       <li>Set base</li>
     </ol>
   </figure>
+
+  <h3>A suggestion: open the night, Approve</h3>
+  <p>Each night's suggestion is worked out when the page opens, for each room type for the next ninety nights, from how full the night is and is expected to be, the nearby hotels' prices and the rate now <span class="d">D7-4</span>. A suggestion moves at most 15% from the rate now and never leaves the room type's floor and ceiling. Approving changes only Fidato's Rates: <b>nothing is sent to the booking sites</b>.</p>
+  <ol class="steps">
+    <li><b>Floor and ceiling first</b> (the Owner, an Admin or the GM). Tap the pencil under the room type's name, type <span class="ui">Floor (₹)</span> and <span class="ui">Ceiling (₹)</span>, tap <span class="ui">Save</span>. Without them the room type has no suggestion.</li>
+    <li>Tap a night. It opens beside the calendar (on a phone, from the foot of the screen): <span class="ui">Now</span>, <span class="ui">Suggested</span> and how far off, <span class="ui">Rivals' lowest</span>, and the reason in one line, for example <span class="msg">“72% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; +5%”</span>.</li>
+    <li>The suggested rate is filled in. Change it if you wish, and tap <span class="ui">Approve</span>. The rate on Rates for that night and room type changes, and nothing else.</li>
+  </ol>
+  <figure class="shot" id="fig-A15-21">
+    <img src="img/A15-21.png" alt="A night opened on the Rates calendar: Now, Suggested with how far off, Rivals' lowest, the reason, the rate filled in and Approve">
+    <figcaption><b>Figure A15-21.</b> A night opened. (Not approved.)</figcaption>
+    <ol class="callouts">
+      <li>Suggested, and how far off the price now; orange at 5% or more</li>
+      <li>Rivals' lowest that night</li>
+      <li>Why, in one line</li>
+      <li>The rate to approve, filled in with the suggestion</li>
+      <li>Approve</li>
+    </ol>
+  </figure>
+  <h3>Several nights at once: select them</h3>
+  <p>On a computer, drag across the nights of one room type, or tap one and shift-click another. One outline goes round them and a dark bar opens under the calendar: <span class="ui">Approve these 6</span> gives each night its own suggestion; <span class="ui">Set one price</span> gives them all the one price you type. They are approved together or not at all: if one night is outside the floor and ceiling, or its rate changed since the page was opened, nothing changes and the message says which. The X clears the selection.</p>
+  <figure class="shot" id="fig-A15-22">
+    <img src="img/A15-22.png" alt="Six nights of Superior selected on the Rates calendar, one outline round them, and the dark bar: Approve these 6, Set one price">
+    <figcaption><b>Figure A15-22.</b> Nights selected. (Not approved.)</figcaption>
+    <ol class="callouts">
+      <li>The first night selected; one outline goes round them all</li>
+      <li>Approve these 6: each night at its own suggestion</li>
+      <li>Set one price: one price for all of them</li>
+    </ol>
+  </figure>
+  <ul>
+    <li>A room type that follows the base room type has no suggestion of its own: approve the base's rate.</li>
+    <li>The Revenue Manager sees the suggestions and the reasons; the floor, the ceiling and Approve are the Owner's, an Admin's and the GM's.</li>
+    <li><b>Offers</b> under a reason are only words: a last-minute offer, an early-bird offer or a two-night minimum on a busy weekend. Nothing is applied.</li>
+  </ul>
 
   <h3>A run of days: Set prices</h3>
   <ol class="steps">
@@ -272,14 +311,14 @@
   <p>Open <span class="ui">Revenue outlook</span> (in the Revenue module, or the link under the Rates calendar). <span class="msg">“What the coming ninety nights look like, what they suggest, and a rate per room type a manager can approve. Nothing changes a price by itself.”</span> What to consider names no price: <span class="msg">“These name no price. Suggested rates, below, do.”</span></p>
 
   <figure class="shot" id="fig-A15-10">
-    <img src="img/A15-10.png" alt="Revenue outlook: This month on the books with occupancy, rooms sold, room nights, against last year and a week ago; What to consider with lower-rate suggestions">
+    <img src="img/A15-10.png" alt="Revenue outlook: This month on the books in the dark tile with occupancy, rooms sold and room nights; Against last year and A week ago beside it; What to consider with lower-rate suggestions">
     <figcaption><b>Figure A15-10.</b> This month on the books, and what to consider.</figcaption>
     <ol class="callouts">
-      <li>This month, on the books: occupancy, rooms sold, and the room nights the hotel can sell this month</li>
+      <li>This month, on the books, the dark tile: occupancy (the ring and the figure), rooms sold, and the room nights the hotel can sell this month</li>
       <li>Against last year: a dash when the property was not selling then</li>
       <li>A week ago: where the month stood seven days back; a dash when the records do not reach back a week</li>
       <li>What to consider: up to five nights</li>
-      <li>A suggestion, and under it its reason</li>
+      <li>A suggestion, and under it its reason; an orange mark is a night to lower</li>
       <li>Nearby: the hotels nearby that night; a dash when nothing was checked</li>
     </ol>
   </figure>
@@ -298,33 +337,23 @@
   <p>Each suggestion's reason gives the figures, for example <span class="msg">“2 days out, 47.06% sold, 9 of 17 rooms left.”</span> The sold figures are the reports' own: complimentary rooms count, over the rooms that can be sold.</p>
   <p><span class="ui">Nearby</span> shows the lowest and middle price of the hotels nearby that night, and when they were checked, where <span class="ui">Nearby hotels on Google</span> or <span class="ui">Prices from TripAdvisor (free)</span> is switched on on <span class="ui">Rival prices</span> (Revenue, Setup; A17). From TripAdvisor, each of your rivals counts with its lowest price of the night on any site TripAdvisor shows. Tap it for the list. They are other hotels' public prices, never a price this hotel sells at.</p>
 
-  <h3>Suggested rates, and Approve</h3>
-  <p><span class="ui">Suggested rates</span> works out, when the page opens, a rate for each room type for each of the next ninety nights <span class="d">D7-4</span>. Pick the <span class="ui">Room type</span>. Each night shows the rate on Rates <span class="ui">Now</span>, the <span class="ui">Suggested</span> rate, and <span class="ui">Why</span> in one line, for example <span class="msg">“72% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; +5%”</span>.</p>
-  <ul>
-    <li><b>Floor and ceiling first.</b> The Owner, an Admin or the GM types the <span class="ui">Floor (₹)</span> and <span class="ui">Ceiling (₹)</span> for the room type and taps <span class="ui">Save</span>. Without them: <span class="msg">“Set a floor and ceiling first.”</span> and no suggestion.</li>
-    <li><b>How it is worked out.</b> How full the night is now and how full it is expected to be (against the same night last year, as the books stood this far out), the middle of the nearby hotels' prices, and the rate now. A suggestion moves at most 15% from the rate now and never leaves the floor and ceiling. A nearby hotel more than 22% under the others' middle is left out. Nearby prices are each hotel's cheapest room, so they count for the base room type (or the room type priced lowest that night); the others say so. A holiday is named, not priced in.</li>
-    <li><b>Offers</b> are only words: a last-minute offer, an early-bird offer or a two-night minimum on a busy weekend. Nothing is applied.</li>
-    <li><b>Approve.</b> The Owner, an Admin or the GM may change the figure in the box, then tap <span class="ui">Approve</span>: the rate on Rates for that night and that room type changes, and nothing else. It is refused outside the floor and ceiling, and refused if the rate on Rates changed since the page was opened: <span class="msg">“The rate for this night changed since you looked …”</span>. A room type that follows the base room type is changed by approving the base's rate.</li>
-    <li><b>Never by itself.</b> No rate changes without a person pressing Approve, and nothing is sent to the booking sites.</li>
-    <li><b>Nearby hotels that count.</b> Tick the hotels to compare with and tap <span class="ui">Save</span>. None ticked: every nearby hotel counts.</li>
-    <li><b>Approved rates</b> lists every approval: when, by whom, the night, the room type, from, to, and what was suggested.</li>
-  </ul>
-  <p>The Revenue Manager sees the suggestions and the reasons; the floor, the ceiling and Approve are the Owner's, an Admin's and the GM's: <span class="msg">“Approve is for the owner, an administrator or the GM.”</span></p>
+  <h3>Suggested rates</h3>
+  <p>The suggested rates are on the Rates calendar (A15.3): <span class="ui">Suggested rates are on Rates</span> opens it. Under it, <span class="ui">Approved rates</span> lists the latest approvals: the night, the room type, from and to, when, by whom, and what was suggested. Which nearby hotels count is set on <span class="ui">Rival prices</span> (A17): tick the hotels to compare with and tap <span class="ui">Save</span>; none ticked, every nearby hotel counts.</p>
 
   <figure class="shot" id="fig-A15-11">
-    <img src="img/A15-11.png" alt="Dates worth a look: each soft night with days out, rooms left, of, sold, new 1 day, 7 days and 30 days, and Soft">
+    <img src="img/A15-11.png" alt="Dates worth a look: a tile for each soft night with how full it is, days out, rooms left, new 1 day, 7 days and 30 days, and the number of soft nights beside the heading">
     <figcaption><b>Figure A15-11.</b> Dates worth a look.</figcaption>
     <ol class="callouts">
-      <li>A suggestion never names a price</li>
-      <li>Dates worth a look: the soft nights, the emptiest and nearest first</li>
+      <li>Dates worth a look, and how many soft nights there are</li>
+      <li>One soft night: how full it is, under its date</li>
       <li>Rooms left, of the rooms that can be sold</li>
       <li>New 7 days: of the rooms sold for that night, how many were booked in the last 7 days</li>
-      <li>Soft</li>
+      <li>New 30 days: the same, over 30 days; a dash where the records do not reach back that far</li>
     </ol>
   </figure>
 
   <ul>
-    <li><b>Dates worth a look</b> lists the soft nights, emptiest first, then the nearest. With none soft, it lists the coming nights.</li>
+    <li><b>Dates worth a look</b> shows a tile for each soft night, emptiest first, then the nearest; the number beside the heading counts them. With none soft, it lists the coming nights in a table.</li>
     <li><span class="ui">New 1 day</span>, <span class="ui">New 7 days</span>, <span class="ui">New 30 days</span>: how many of the rooms sold for that night were booked in that long, counted back from the property's own day. A dash where the records do not reach back that far, as on the demo.</li>
   </ul>
 
@@ -579,7 +608,7 @@
       <tr><td>One price changes at several properties</td><td>Group rate change: read What will change, then Save.</td><td>A16.10</td></tr>
       <tr><td>A plan or a second guest shows a dash</td><td>How rates are built, Edit: set its add-on.</td><td>A15.4</td></tr>
       <tr><td>A date to close, or a minimum stay</td><td>Rates, Rooms left, tap the day, Apply.</td><td>A15.5</td></tr>
-      <tr><td>Which nights are soft</td><td>Revenue outlook: What to consider, Suggested rates, Dates worth a look. Approve a suggested rate, or change the price on Rates.</td><td>A15.6</td></tr>
+      <tr><td>Which nights are soft</td><td>Revenue outlook: What to consider, Dates worth a look. Approve a suggestion on the Rates calendar (A15.3), or change the price there.</td><td>A15.6</td></tr>
       <tr><td>A booking site's booking refused or waiting</td><td>Channel manager: settle it, then I have dealt with this.</td><td>A15.7</td></tr>
       <tr><td>A booking site's bookings wait for a person</td><td>Booking sources: pick its SU code.</td><td>A15.7</td></tr>
       <tr><td>A company agrees a rate</td><td>Contracts: open the company, Add contract.</td><td>A15.9</td></tr>

@@ -10,6 +10,7 @@ import {
   setRivalsSwitch, type AreaHotel, type ChosenRival, type RivalInput, type RivalNight, type RivalsSetup,
 } from "../data";
 import { NIGHTS, RivalWeek } from "./RivalWeek";
+import { NearbyHotelsThatCount } from "@/modules/revenue-management";
 import { AreaStep, FindFiveDialog, HotelSearch, SetUpDialog, describeHotel } from "./TripAdvisor";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -42,9 +43,14 @@ export default function RivalsPrices() {
     <Page>
       <PageHeader title="Rival prices"
         description="What the hotels you compete with charge, night by night, on each site. Nothing here changes a price." />
-      {hotel && <SourcesLine hotel={hotel} />}
-      {hotel && <Rivals hotel={hotel} />}
-      {hotel && <Sources hotel={hotel} />}
+      {/* The Rhythm Rule (lane RD): 20px between sections, 12px between cards. */}
+      {hotel && (
+        <div className="flex flex-col gap-5">
+          <SourcesLine hotel={hotel} />
+          <section className="flex flex-col gap-3"><Rivals hotel={hotel} /></section>
+          <section className="flex flex-col gap-3"><Sources hotel={hotel} /></section>
+        </div>
+      )}
     </Page>
   );
 }
@@ -65,7 +71,7 @@ function SourcesLine({ hotel }: { hotel: string }) {
     s.sitesOn ? `the sites' own pages, ${s.sitesLastReadAt ? `last read ${dateTime(s.sitesLastReadAt)}` : "not read yet"}` : null,
   ].filter(Boolean);
   return (
-    <p className="text-sm text-grey-600">
+    <p className="text-sm text-grey-600 max-w-3xl">
       {on.length > 0
         ? `Prices come from ${on.join("; ")}.`
         : "No source of prices is switched on yet. Switch one on under Where the prices come from."}
@@ -102,7 +108,7 @@ function Rivals({ hotel }: { hotel: string }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-ink-900">Your rivals</h2>
+        <h2 className="text-md font-semibold tracking-normal text-ink-900">Your rivals</h2>
         <div className="flex gap-2">
           <Button size="sm" onClick={() => setFinding(true)}>Find my five</Button>
           <Button size="sm" onClick={() => setEditing("new")}>Add a rival</Button>
@@ -116,10 +122,10 @@ function Rivals({ hotel }: { hotel: string }) {
       )}
       {setup.rivals.map((r) => (
         <Card key={r.id}>
-          <div className="px-4 pt-3.5 pb-2 flex items-start justify-between gap-4">
+          <div className="px-4 py-3 flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-base font-medium text-ink-900">{r.name}</p>
-              <p className="text-sm text-grey-600 mt-0.5">
+              <h3 className="text-md font-semibold tracking-normal text-ink-900">{r.name}</h3>
+              <p className="text-sm text-grey-500 mt-0.5">
                 {[r.tripadvisorKey ? "TripAdvisor" : null, r.googleToken ? "Google" : null,
                   ...OTA_KEYS.filter((k) => r.links[k]).map((k) => OTA_LABELS[k])]
                   .filter(Boolean).join(", ") || "Not picked from TripAdvisor's list yet"}
@@ -183,7 +189,7 @@ function Sources({ hotel }: { hotel: string }) {
 
   return (
     <>
-      <h2 className="text-lg font-semibold text-ink-900">Where the prices come from</h2>
+      <h2 className="text-md font-semibold tracking-normal text-ink-900">Where the prices come from</h2>
       {nearby.isError && <ReadFailed error={nearby.error} what="the nearby hotels switch" onRetry={() => void nearby.refetch()} />}
       {(n || s) && (
         <Card>
@@ -246,6 +252,10 @@ function Sources({ hotel }: { hotel: string }) {
           )}
         </Card>
       )}
+      {/* Which nearby hotels the suggestions count (moved here from the
+          Revenue outlook, lane RD, 11 December): the revenue service's own
+          setting, read and saved through its front door. */}
+      <NearbyHotelsThatCount code={hotel} />
       {placing && <SetUpDialog hotel={hotel} onClose={() => setPlacing(false)} />}
     </>
   );
