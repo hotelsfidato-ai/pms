@@ -16,6 +16,12 @@ import { heading, type Property } from "../figures.ts";
    a category's gross and an outlet's discount here are the Manager
    report's for the same days.
 
+   Release 45: the till (who took the payment) and a time of day, each day
+   of the range, on the hotel's clock. The time is when the bill was PAID
+   (settled_at): the report's date is the business day, a day that can run
+   past midnight, so the time says when within it. A range such as 22:00 to
+   02:00 runs across midnight; both ends are inclusive to the minute.
+
    Release 44 (pan-old-soft gap 2, HotelMate's item summary): filters by
    outlet, bill type, the person who took the order and kitchen, and a
    group (by category) or detailed (every item) view.
@@ -40,7 +46,8 @@ export async function itemSalesReport(
      none was named, whoever put the dish on (decided under D27-396). */
   const { rows } = await client.query<Sold>(
     `with bills as (
-       select o.id, o.outlet_id, o.order_type, o.waiter_id,
+       select o.id, o.outlet_id, o.order_type, o.waiter_id, o.settled_by,
+              app.hotel_clock(o.hotel_id, o.settled_at, 'HH24:MI') as clk,
               (select coalesce(sum(r.discount), 0) from app.pos_order_by_tax(o.id) r) as disc,
               (select coalesce(sum(round(x.qty * x.unit_price, 2)), 0)
                  from pos_order_lines x where x.order_id = o.id and not x.voided) as value
@@ -62,17 +69,21 @@ export async function itemSalesReport(
        left join pos_item_variations v on v.id = l.variation_id
        left join pos_menu_categories c on c.id = i.category_id
       where ($6::uuid is null or coalesce(b.waiter_id, l.added_by) = $6::uuid)
+        and ($8::uuid is null or b.settled_by = $8::uuid)
+        and ($9::text is null
+             or case when $9 <= $10 then b.clk between $9 and $10 else b.clk >= $9 or b.clk <= $10 end)
         /* The KOT it went on; a line from before 211 stamped none, so its dish's kind now. */
         and ($7::uuid is null
              or coalesce(l.kot_kind_id, case when l.item_id is not null
                                             then app.pos_kot_kind_for(l.hotel_id, l.item_id) end) = $7::uuid)
       group by 1, 2, 3
       order by 1, 2, 3`,
-    [property.id, from, to, p.outlet ?? null, kinds, p.takenBy ?? null, p.kitchen ?? null]);
+    [property.id, from, to, p.outlet ?? null, kinds, p.takenBy ?? null, p.kitchen ?? null,
+     p.till ?? null, p.timeFrom ?? null, p.timeTo ?? null]);
 
   /* What the filters offer: every outlet and kitchen, and whoever took an
      order in these days - whatever is picked, so the lists do not shrink. */
-  const [{ rows: outlets }, { rows: kitchens }, { rows: people }] = await Promise.all([
+  const [{ rows: outlets }, { rows: kitchens }, { rows: people }, { rows: tills }] = await Promise.all([
     client.query<Choice>(
       "select id::text as value, name as label from pos_outlets where hotel_id = $1 order by name", [property.id]),
     client.query<Choice>(
@@ -82,6 +93,11 @@ export async function itemSalesReport(
          from pos_orders o
          join pos_order_lines l on l.order_id = o.id and not l.voided
          join staff s on s.id = coalesce(o.waiter_id, l.added_by)
+        where o.hotel_id = $1 and o.status = 'settled' and o.business_date between $2::date and $3::date
+        order by 2`, [property.id, from, to]),
+    client.query<Choice>(
+      `select distinct s.id::text as value, s.full_name as label
+         from pos_orders o join staff s on s.id = o.settled_by
         where o.hotel_id = $1 and o.status = 'settled' and o.business_date between $2::date and $3::date
         order by 2`, [property.id, from, to]),
   ]);
@@ -131,8 +147,10 @@ export async function itemSalesReport(
       { label: "Bill type", value: p.billType ? BILL_TYPES[p.billType].label : "All", kind: "text" },
       { label: "Taken by", value: named(people, p.takenBy), kind: "text" },
       { label: "Kitchen", value: named(kitchens, p.kitchen), kind: "text" },
+      { label: "Till", value: named(tills, p.till), kind: "text" },
+      { label: "Time of day", value: p.timeFrom && p.timeTo ? `${p.timeFrom} to ${p.timeTo}` : "All day", kind: "text" },
     ],
-    choices: { outlet: outlets, takenBy: people, kitchen: kitchens },
+    choices: { outlet: outlets, takenBy: people, kitchen: kitchens, till: tills },
     sections: [
       { key: "item-sales-summary", title: "By outlet and category",
         columns: [col("outlet", "Outlet", "text"), col("category", "Category", "text"), ...figures],
@@ -148,6 +166,7 @@ export async function itemSalesReport(
       "Gross is price x quantity, before the bill's discount, service charge and GST: the same figure the Manager report's categories add up, so a category's gross here is its figure there for the same days.",
       "Discount is the bill's own discount shared over its lines by their value; net is gross less it, before service charge and GST. % share is of the net of everything shown.",
       "Taken by is the waiter named on the bill, or, where none was named, whoever put the dish on. Kitchen is the KOT the dish went on (for a bill from before KOT kinds were recorded, the kind its dish prints on now); a line with no dish, such as a packing charge, is left out when a kitchen is picked.",
+      "Till is the cashier who took the payment (the system records no other till). Time of day is when the bill was paid, on the hotel's clock, on each day of the range; both ends count, to the minute, and a range such as 22:00 to 02:00 runs across midnight.",
       "An add-on charged as a line of its own is an item of its own. An item no longer on the menu, or typed in at the till, is under Other.",
       "Days are business days.",
     ],

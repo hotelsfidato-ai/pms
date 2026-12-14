@@ -137,10 +137,14 @@ export interface ReportQuery {
   takenBy?: string;
   kitchen?: string;
   mode?: "group" | "detail";
+  /** Release 45: the till (the cashier who took payment), and a time of day "HH:MM" each day. */
+  till?: string;
+  timeFrom?: string;
+  timeTo?: string;
 }
 
 /** Item sales' filters, as the server's routes read them. */
-export const FILTER_KEYS = ["outlet", "billType", "takenBy", "kitchen", "mode"] as const;
+export const FILTER_KEYS = ["outlet", "billType", "takenBy", "kitchen", "mode", "till", "timeFrom", "timeTo"] as const;
 
 /** The search and the sort, made on the server (api reports/view.ts, 2 December):
     the screen and the files ask the same, so the file is what is on screen. */

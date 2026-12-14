@@ -64,9 +64,16 @@ export function readQuery(
 /** Item sales' filters (release 44), checked: ids are ids, the rest from
     their lists. The file routes (routes/reportFiles.ts) read them here too. */
 export function itemSalesQuery(q: Record<string, string | undefined>):
-  { error: string } | Pick<ReportParams, "outlet" | "billType" | "takenBy" | "kitchen" | "mode"> {
-  for (const k of ["outlet", "takenBy", "kitchen"] as const) {
+  { error: string } | Pick<ReportParams, "outlet" | "billType" | "takenBy" | "kitchen" | "mode" | "till" | "timeFrom" | "timeTo"> {
+  for (const k of ["outlet", "takenBy", "kitchen", "till"] as const) {
     if (q[k] !== undefined && !UUID.test(q[k])) return { error: `The ${k === "takenBy" ? "person" : k} picked is not one this system knows.` };
+  }
+  /* Release 45: a time of day is two clock times together, 24-hour. */
+  for (const k of ["timeFrom", "timeTo"] as const) {
+    if (q[k] !== undefined && !CLOCK.test(q[k])) return { error: "A time of day must be written HH:MM, on the 24-hour clock." };
+  }
+  if ((q["timeFrom"] === undefined) !== (q["timeTo"] === undefined)) {
+    return { error: "Give both the time to start and the time to end, or neither." };
   }
   if (q["billType"] !== undefined && !["dine_in", "parcel", "room_service"].includes(q["billType"])) {
     return { error: "The bill type is dine-in, parcel or room service." };
@@ -80,8 +87,11 @@ export function itemSalesQuery(q: Record<string, string | undefined>):
     ...(q["takenBy"] ? { takenBy: q["takenBy"] } : {}),
     ...(q["kitchen"] ? { kitchen: q["kitchen"] } : {}),
     ...(q["mode"] ? { mode: q["mode"] as NonNullable<ReportParams["mode"]> } : {}),
+    ...(q["till"] ? { till: q["till"] } : {}),
+    ...(q["timeFrom"] && q["timeTo"] ? { timeFrom: q["timeFrom"], timeTo: q["timeTo"] } : {}),
   };
 }
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 for (const key of BUILT_KEYS) {

@@ -11,6 +11,16 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · Item sales by till and by time of day (release 45, lane item-sales-filters)
+
+**Asked for:** filter Item sales by time of day and by till, on the screen, the email and the files.
+**Shipped:** `till`, `timeFrom`, `timeTo` in `itemSalesQuery` (one path for all three routes), `builders/itemSales.ts` (bill's `settled_by`; `app.hotel_clock(settled_at)` between the two times, wrapping past midnight), the Till and Time of day facts in the heading, `choices.till`, Item sales' three boxes (`pages/Voids.tsx`), manual A11.4.
+**Found:** the POS records no terminal or till on a sale (pos_orders has outlet, opened_by, settled_by, settled_at). Till here is the cashier who took the payment; a real terminal would need a column (migration 339).
+**Left open:** whether Till should mean the cashier or a new terminal column; picture A11-42 is stale.
+**Commits:** branch worktree-agent-a4eb001715b6a9049.
+
+---
+
 ## 2026-12-11 · The booked nights' forecast at each night's own price (release 42, lane FIN)
 
 **Shipped:** `figures.ts` `stay_nights`: a night's rent is `app.night_rate(r.id, night)` (313), not the stay's one `agreed_rate`, so `booked_nights` (tonight and the nights booked ahead) prices a dearer Saturday as booked. One line. Reports was claimed by lane r44/gst when this was made; the master merges.
