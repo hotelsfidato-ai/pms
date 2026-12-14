@@ -176,15 +176,15 @@ describe("a group booking", () => {
     const planner = { id: first!.id, guest_name: `${TAG} Planner`, guest_phone: "91234 56789",
       guest_email: "gbkt-planner@example.com" };
     expect(await owed()).toEqual([{ ...planner, channel: "email" }, { ...planner, channel: "whatsapp" }]);
-    const guestOnVoucher = () => withSession("dev-owner", async (client) => (await voucherFacts(client, first!.id))?.guest.name);
-    expect(await guestOnVoucher()).toBe(`${TAG} Planner`);
+    const guestOnVoucher = () => withSession("dev-owner", async (client) => (await voucherFacts(client, first!.id))?.guest);
+    expect(await guestOnVoucher()).toEqual({ name: `${TAG} Planner`, email: "gbkt-planner@example.com", phone: "91234 56789" });
 
     const named = await call("PUT", `/groups/${body.groupId}/rooming-list`, {
       rows: [{ reservationId: first!.id, guestName: `${TAG} Ravi`, phone: "98765 22222" }] });
     expect(named.status, await named.clone().text()).toBe(200);
     expect(await owed()).toEqual([
       { id: first!.id, guest_name: `${TAG} Ravi`, guest_phone: "98765 22222", guest_email: null, channel: "whatsapp" }]);
-    expect(await guestOnVoucher()).toBe(`${TAG} Ravi`);
+    expect(await guestOnVoucher()).toEqual({ name: `${TAG} Ravi`, email: null, phone: "98765 22222" });
   });
 
   /* GB-3 (D14-30): an unnamed room's own stay shows the organiser's phone as its contact. */

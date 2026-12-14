@@ -60,8 +60,9 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 - The host-pays invoice stays in the organiser's name after room 1 is named: no change.
 - Checks: API 162/162, web 51/51, `db/tests/run.sh` 2413 assertions, both typechecks clean; each new test failed with
   the old behaviour. Screens not opened.
-- Open for the owner: the voucher's Email and Phone rows still come from room 1 (empty until named); recommendation:
-  the organiser's too.
+- Then the owner's yes: the voucher's Email and Phone rows are the organiser's too while room 1 is unnamed
+  (`app.voucher_organiser` returns name, email and phone; 342 edited, unreleased). groupBooking 8/8,
+  guest-messaging 238/238, 2413 database assertions.
 
 ## 2026-12-14, night · The owner's "all yes as recommended" on the evening's questions (D14-33)
 

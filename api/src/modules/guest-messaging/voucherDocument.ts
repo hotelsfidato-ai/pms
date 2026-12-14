@@ -744,10 +744,12 @@ export async function voucherFacts(client: Client, reservationId: string): Promi
   const facts = rows[0]?.facts;
   if (!facts) return null;
   /* D14-34: a group's lead room awaiting its name - the voucher's guest is
-     the organiser, not "Guest 1 · …". Named, the guest's own (342). */
-  const { rows: org } = await client.query<{ name: string | null }>(
-    "select app.voucher_organiser($1::uuid) as name", [reservationId]);
-  if (org[0]?.name) facts.guest = { ...facts.guest, name: org[0].name };
+     the organiser, not "Guest 1 · …", with their email and phone. Named, the
+     guest's own (342). */
+  const { rows: [org] } = await client.query<{ name: string | null; email: string | null; phone: string | null }>(
+    "select * from app.voucher_organiser($1::uuid)", [reservationId]);
+  if (org) facts.guest = { name: org.name ?? facts.guest.name, email: org.email ?? facts.guest.email,
+                           phone: org.phone ?? facts.guest.phone };
   /* D27-296 (8): a test hotel's voucher is marked, and carries no GSTIN - not
      the hotel's (it has none) and not the group office's. */
   const { rows: test } = await client.query<{ test: boolean }>(

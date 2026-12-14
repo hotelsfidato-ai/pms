@@ -141,14 +141,18 @@ comment on function app.guest_messages_owed(integer, integer, time, time, time, 
   'addressed to its organiser, by phone and by email (D14-33, 341; D14-34, 342).';
 
 -- ── 3. The voucher in the organiser's name ──────────────────────────────────
-create or replace function app.voucher_organiser(p_reservation uuid)
-returns text
+-- Its name, email and phone (D14-34 follow-up): the voucher's Email and Phone
+-- rows are the organiser's too. Dropped first: it once returned text alone.
+drop function if exists app.voucher_organiser(uuid);
+create function app.voucher_organiser(p_reservation uuid)
+returns table (name text, email text, phone text)
 language sql
 stable
 security definer
 set search_path = public, pg_temp
 as $$
-  select nullif(btrim(g.organiser_name), '')
+  select nullif(btrim(g.organiser_name), ''), nullif(btrim(g.organiser_email::text), ''),
+         nullif(btrim(g.organiser_phone), '')
     from reservations r
     join reservation_groups g on g.id = r.group_id
    where r.id = p_reservation and r.awaiting_name
@@ -158,4 +162,4 @@ revoke all on function app.voucher_organiser(uuid) from public;
 grant execute on function app.voucher_organiser(uuid) to pms_app;
 
 comment on function app.voucher_organiser(uuid) is
-  'The group organiser''s name while this booking awaits its guest''s name (D14-34): the voucher''s guest. Else null.';
+  'The group organiser''s name, email and phone while this booking awaits its guest''s name (D14-34): the voucher''s guest. Else no row.';
