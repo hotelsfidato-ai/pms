@@ -6561,6 +6561,20 @@ copy will see of theirs.**
 
 ---
 
+### 512 · MINE: I told the owner Kyadou "cannot" verify Aadhaar for hotels from one clause, while a rival does exactly that (14 December)
+
+**What happened.** In `.local/dec14/self-checkin-kyadou.html` I read UIDAI regulation 16A(2) ("No entity shall
+perform Offline Verification on behalf of another entity") and wrote, as a fact, that Kyadou cannot be the
+registered entity for its hotel customers. YCS is registered with UIDAI as an OVSE in its own name and sells the
+feature to hotels, and UIDAI's own FAQ allows an OVSE to share verified data onward to named recipients with the
+guest's separate consent. The owner rightly asked how a software company does what I said was impossible. Corrected
+the same day: both models are open, and UIDAI decides which one Kyadou uses.
+
+**The rule.** One clause is not a ruling. Before telling the owner something "cannot" be done, check whether
+somebody is already doing it and how; where the law is unclear, say so and put the question to the authority.
+
+---
+
 ### 511 · MINE: the connect retry hid stranded backends until Postgres ran out of slots (12 December)
 
 **What happened.** Release 44's third full run failed 223 API files with "sorry, too many clients already", and the
