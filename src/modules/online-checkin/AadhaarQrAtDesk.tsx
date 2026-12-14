@@ -10,7 +10,8 @@ import { ReadQr } from "@/modules/online-checkin/ReadQr";
 /* ══════════════════════════════════════════════════════════════════
    THE AADHAAR QR AT THE DESK (the owner's D14-2, D14-6, D14-18)
 
-   · `QrLines` - on Online check-in's card: verified by the QR and when,
+   · `QrLines` - on Online check-in's card: verified by the QR and when, or
+     by DigiLocker (D14-24),
      the QR's name where it is not the booking's, the kept copy or its
      withdrawal. The QR's photo is JPEG 2000, which no browser draws, so it
      is not shown: the clerk looks at the guest's Aadhaar at the handover.
@@ -21,7 +22,7 @@ import { ReadQr } from "@/modules/online-checkin/ReadQr";
    ══════════════════════════════════════════════════════════════════ */
 
 export function QrLines({ d }: { d: WaitingDetails }) {
-  if (!d.fromAadhaarQr && !d.kept) return null;
+  if (!d.fromAadhaarQr && !d.kept && !d.verified) return null;
   return (
     <div className="text-sm text-grey-600 mt-0.5" data-aadhaar-qr-desk>
       {d.fromAadhaarQr && d.verifiedAt && (
@@ -29,13 +30,17 @@ export function QrLines({ d }: { d: WaitingDetails }) {
           {d.verified ? "Verified by Aadhaar QR" : "Aadhaar QR checked by UIDAI's signature"} {dateTime(d.verifiedAt)}
         </p>
       )}
+      {/* D14-24: DigiLocker's name was the booking's. */}
+      {d.fromDigilocker && d.verified && <p className="text-ink-900">Verified by DigiLocker</p>}
       {d.fromAadhaarQr && !d.verified && d.idName && (
         <p>The name on the QR: {d.idName}. Check it against the guest before confirming.</p>
       )}
       {d.verified && (
         <p>
-          Kept without the desk. The QR&apos;s photo cannot be shown here: look at the guest&apos;s
-          Aadhaar when you hand over the key.
+          {d.fromDigilocker
+            ? "Kept without the desk. Look at the guest's Aadhaar when you hand over the key."
+            : <>Kept without the desk. The QR&apos;s photo cannot be shown here: look at the guest&apos;s
+                Aadhaar when you hand over the key.</>}
         </p>
       )}
       {d.kept && (

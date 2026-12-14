@@ -19,7 +19,8 @@ export interface WaitingDetails {
   /** UIDAI's signature on the guest's Aadhaar QR was checked (D14-2), when,
       and the name on it. `verified`: it was the booking's name, so the
       details were kept without the desk and wait only to be seen at the
-      key handover (D14-6). Absent from an older server. */
+      key handover (D14-6). DigiLocker's ID is `verified` the same way
+      (D14-24). Absent from an older server. */
   fromAadhaarQr?: boolean;
   verified?: boolean;
   verifiedAt?: string | null;

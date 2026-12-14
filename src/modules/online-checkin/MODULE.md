@@ -50,7 +50,15 @@ gave no Aadhaar for that account..." (401) before anything is kept. Only the
 id_token is read (name, mobile, masked number); never the eAadhaar XML or the
 user-details call. Kyadou registers on API Setu itself (`OWNER-STEPS.md`
 Part 4). DigiLocker's masked number is signed by DigiLocker, not by UIDAI:
-it is not "verified by UIDAI's signature" (D14-6) and still waits for the desk.
+it is not "verified by UIDAI's signature" (D14-6). **Since 335 (the owner's
+D14-24) it skips the desk all the same** when DigiLocker's name is the
+booking's (`sameName`, the QR's rule D14-20): `guestDigilocker.ts` asks
+`app.guest_digilocker_booking_name` by the new unlock and, on a match,
+`app.guest_digilocker_verify` makes the stay's waiting DigiLocker card
+`verified` and writes `guest_documents` (`captured_by` empty), as the QR does.
+The desk's card says "Verified by DigiLocker" and has "Seen at the key
+handover". A second DigiLocker sign-in rewrites the stay's card (waiting, or
+verified and not yet seen) rather than adding one. Another name waits.
 
 **14 December (the owner's D14-1, D14-2, D14-6, D14-18; migration 332):**
 an Aadhaar is kept as its LAST FOUR DIGITS ONLY, everywhere
@@ -72,6 +80,15 @@ guest's tick, the signed QR and its details as one encrypted bundle where the
 hotel's ID photos go (`putFiles`, idPhotos.ts); `guest_aadhaar_records` keeps
 where, the words ticked and when; "Withdraw my consent and delete the copy"
 deletes the file and shows when; the desk's card shows it kept or withdrawn.
+**Kept a year, then deleted (D14-22, 335):** the API's hourly timer (the owner
+reset's, `admin/ownerReset.ts` jobs) runs `deleteKeptAfterAYear`
+(guestAadhaarQr.ts): `app.guest_aadhaar_year_sweep` withdraws every record a
+year after `consented_at` ('kept a year') and hands back every withdrawn one
+whose file is still held, whatever withdrew it; each file is deleted and
+`app.guest_aadhaar_swept` writes when (or that it failed, tried again next
+hour). `withdrawn_why` says 'the guest', 'replaced' or 'kept a year'. The
+owner's full reset lists the kept files with the ID photos
+(`owner_reset.drive_files`).
 
 ```
 src/modules/online-checkin/        the guest's page, the desk's screen, their data and tests
@@ -83,6 +100,7 @@ api/src/aesZip.ts                  the encrypted zip 7-Zip opens, written and re
 api/src/aadhaarQr.ts               the Aadhaar Secure QR read and UIDAI's signature checked (D14-2)
 api/src/routes/guestAadhaarQr.ts   verify with Aadhaar QR: the guest's, the kept copy, the desk's check
 db/migrations/332_aadhaar_last_four_and_qr.sql   the last four only; verified submissions; the kept copy
+db/migrations/335_…                DigiLocker verified (D14-24); the kept copy deleted after a year (D14-22)
 deploy/n8n/pms-id-photos-crs.json  the Drive workflow: store, fetch, delete - ciphertext only
 db/migrations/121_…, 124_…, 167_…  everything behind the code; the guest's bill; the three ways in; where a photo is
 db/migrations/241_guest_proforma   the guest's bill is the desk's whole proforma (D27-365 (5))

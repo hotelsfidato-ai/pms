@@ -384,6 +384,12 @@ begin
     coalesce(acct::text, 'none'));
   perform test.ok('room dining', 'the account is found again for the hotel', app.guest_page_account(h) = acct,
     coalesce(app.guest_page_account(h)::text, 'none'));
+  -- D14-26 (335): no picker offers it, and a bill it rang still names it.
+  perform set_config('app.user_id', (select id::text from staff where email = 'owner@fidato.in'), true);
+  perform test.ok('room dining', 'the account is not an active person in the hotel''s people (D14-26)',
+    exists (select 1 from app.hotel_people(h) p where p.id = acct and not p.is_active
+              and p.full_name = 'The guest''s page'), null);
+  perform set_config('app.user_id', '', true);
   begin
     insert into pos_outlets (hotel_id, code, name, category, staff_id, guest_room_service)
     values (h, 'RS2', 'A second kitchen', 'food', staff_id, true);

@@ -949,7 +949,7 @@ begin
   perform test.ok('hotel stamp', 'reception reads it - they print the bills', n = 1, n || ' rows');
   perform test.raises('hotel stamp', 'and does not set one',
     format($q$set local role pms_app; insert into hotel_stamps (hotel_id, stamp_type, stamp)
-              values (%L, 'image/svg+xml', '\x3c737667'::bytea)$q$, other), '42501');
+              values (%L, 'image/png', '\x89504e47'::bytea)$q$, other), '42501');
   reset role;
 
   /* Ended once: the Admin ends the one in force, as a new upload or Remove does. */
@@ -995,6 +995,22 @@ begin
   perform set_config('app.user_id', '', true);
   perform test.ok('hotel stamp', 'a test hotel never copies it',
     exists (select 1 from app.test_hotel_classes() where table_name = 'hotel_stamps' and class = 'never'));
+
+  /* D14-27 (335): PNG only from now on; an SVG kept from before can still be ended. */
+  perform test.raises('hotel stamp', 'a new stamp is a PNG, never an SVG (D14-27)',
+    format($q$insert into hotel_stamps (hotel_id, stamp_type, stamp) values (%L, 'image/svg+xml', '\x3c737667'::bytea)$q$, h),
+    '23514');
+  alter table hotel_stamps disable trigger hotel_stamps_png;
+  insert into hotel_stamps (hotel_id, stamp_type, stamp, from_at, set_by)
+  values (h, 'image/svg+xml', '\x3c737667'::bytea, '2026-12-02 10:00+05:30', adm);
+  alter table hotel_stamps enable trigger hotel_stamps_png;
+  perform set_config('app.user_id', adm::text, true);
+  set local role pms_app;
+  update hotel_stamps set until_at = now(), ended_by = adm where hotel_id = h and until_at is null;
+  get diagnostics n = row_count;
+  reset role;
+  perform set_config('app.user_id', '', true);
+  perform test.ok('hotel stamp', 'an SVG stamp kept from before 335 can still be ended', n = 1, n || ' rows');
 
   -- ---------- what the voucher prints (D27-215): the house policies ----------
   perform test.ok('voucher settings', 'a new hotel starts with the reference''s four house policies',

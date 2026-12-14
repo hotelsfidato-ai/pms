@@ -5,6 +5,7 @@ import { withSession } from "../../auth.ts";
 import { pool } from "../../db.ts";
 import { photoStoreSet, removeListed } from "../../routes/idPhotos.ts";
 import { removeKept } from "../../storage.ts";
+import { deleteKeptAfterAYear } from "../../routes/guestAadhaarQr.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    CLEAR THIS HOTEL AND START TODAY (D27-342, D27-365 (3))
@@ -232,7 +233,8 @@ ownerReset.post("/admin/hotels/:code/owner-reset", async (c) => {
 /* ── Tried again every hour (D27-380) ──────────────────────────────
    A photo Drive would not delete at a clear stays on the list; this asks
    Drive again for the whole list every hour until Drive confirms each one.
-   Nothing to do, or no photo store set: it asks nothing. Started by
+   Nothing to do, or no photo store set: it asks nothing. The same timer
+   deletes the kept Aadhaar records a year old (D14-22). Started by
    `server.ts` after the port is open, never under the tests. */
 export async function retryListed(): Promise<{ deleted: number; notDeleted: number }> {
   if (!photoStoreSet()) return { deleted: 0, notDeleted: 0 };
@@ -251,6 +253,10 @@ export const jobs = {
       if (running) return;
       running = retryListed()
         .catch((error) => console.error("[owner-reset] the hourly Drive retry failed",
+          error instanceof Error ? error.message : error))
+        /* The same hour: a kept Aadhaar record a year old goes (D14-22). */
+        .then(() => deleteKeptAfterAYear())
+        .catch((error) => console.error("[guest] the kept Aadhaar records' year sweep failed",
           error instanceof Error ? error.message : error))
         .finally(() => { running = null; });
     }, 60 * 60_000);

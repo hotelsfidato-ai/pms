@@ -639,7 +639,9 @@ One other service's door is imported by this folder (17 September):
   transaction, rings it with `sendGuestOrder` - the batch route's own round (`ringRound`:
   `guestOrderRound`, addOneLine, fireKot) - as the hotel's guest's-page account
   (`app.guest_page_account`: a service account made at switch-on, `pos` role,
-  `guest-page.<hotel id>@service.invalid`, "The guest's page"; never a person's login). Any
+  `guest-page.<hotel id>@service.invalid`, "The guest's page"; never a person's login; since
+  335 (D14-26) never in the waiter list or any other list of people, `app.hotel_people`
+  answering it not active, though the bills it opened still name it). Any
   refusal throws and takes the basket back. The order opens on the Terminal as "ordered by the
   guest from their page" (`fromGuestPage` on the order); the waiter takes it up and charges it
   to the room at delivery as any room-service order. No opening hours exist in the system, so

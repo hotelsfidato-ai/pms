@@ -28,7 +28,8 @@ import { idPhotosOn, putFiles, remove, type PhotoStore } from "./idPhotos.ts";
      its details, encrypted with the hotel's ID photo password and stored
      where its ID photos are (idPhotos.ts putFiles); the words ticked and
      the time are on the row. Withdrawn, the file is deleted and the page
-     says when. No tick, nothing beyond the register's details is kept.
+     says when. Kept a year, it is deleted the same way (D14-22). No tick,
+     nothing beyond the register's details is kept.
    ══════════════════════════════════════════════════════════════════ */
 
 export const aadhaarQrDoor = new Hono();
@@ -149,6 +150,23 @@ aadhaarQrDoor.post("/:token/aadhaar-qr/withdraw", async (c) => {
     files.map((f) => ({ id: f.id, store: f.store, fileId: f.file_id })));
   return c.json({ kept: await keptOf(door.hash, door.unlock) });
 });
+
+/* KEPT A YEAR, THEN DELETED (D14-22, migration 335): every record kept a
+   year since the guest's consent is withdrawn, 'kept a year', and every
+   withdrawn record whose file is not yet deleted - by the guest, replaced,
+   or this - has its file deleted and the row says when. Run by the API's
+   hourly timer (admin/ownerReset.ts jobs), never under the tests. */
+export async function deleteKeptAfterAYear(): Promise<{ deleted: number; notDeleted: number }> {
+  const files = await ask<{ id: string; hotel_code: string; store: PhotoStore; file_id: string }>(
+    "select * from app.guest_aadhaar_year_sweep()", []);
+  let deleted = 0;
+  for (const f of files) {
+    const ok = await remove(f.hotel_code, f.file_id, f.store);
+    await ask("select app.guest_aadhaar_swept($1, $2)", [f.id, ok]);
+    if (ok) deleted += 1;
+  }
+  return { deleted, notDeleted: files.length - deleted };
+}
 
 /* THE DESK'S IDENTITY CAPTURE: the same check, the details back to fill the
    form, and nothing kept here - the check-in saves what the clerk accepts. */

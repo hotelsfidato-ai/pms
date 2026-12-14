@@ -95,6 +95,8 @@ directory.get("/:code/staff", async (c) => {
                  join hotels h on h.id = sh.hotel_id
                 where sh.staff_id = s.id) as properties
          from staff s
+        /* D14-26: never a service account ("The guest's page", 335). */
+        where not app.is_service_account(s.email::text)
         order by s.is_group_admin desc, s.full_name`,
     );
 

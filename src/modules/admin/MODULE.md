@@ -433,8 +433,10 @@ DELETE /:code/logo                the same picture rules; the owner, an administ
                                   app.manages_hotel in the table's policy)
 PUT    /:code/stamp               THIS hotel's stamp on its bills (D14-14 to D14-17,
 DELETE /:code/stamp               table hotel_stamps, migration 334): the logo's
-                                  picture rules (readLogo, "stamp" in the refusal)
-                                  and a PNG at least 500 px on its shorter side
+                                  size limit, a PNG ONLY (D14-27, 335: an SVG is
+                                  refused "The stamp must be a PNG picture..."; a
+                                  trigger refuses a new non-PNG row, a kept SVG can
+                                  still be ended) at least 500 px on its shorter side
                                   (IHDR, refused in a sentence); the logo's people
                                   (roleGate HOTEL_STAMP, app.manages_hotel). Never
                                   rewritten: PUT ends the stamp in force and starts
@@ -452,7 +454,15 @@ policy), never delete; one in force per hotel; 'never' copied to a test hotel.
 Settings › Property › Logo and photos: `HotelStampCard` (components/GroupCard.tsx),
 under the logo: advice, the stamp in force on a bill's corner, Upload/Replace
 opening a preview dialog (finance's `StampMark` over a sample signatory line)
-with Save, and Remove. No signature picture (D14-17).
+with Save, and Remove; the picker takes `image/png` only. No signature picture (D14-17).
+
+**Service accounts are nobody's name in a list (D14-26, 335).** An account at
+`@service.invalid` (room service's "The guest's page", 333) is left out of
+People (`GET /admin/staff`), the directory (`GET /:code/staff`) and a property's
+team (`GET /admin/hotels/:code`) by `app.is_service_account`, and
+`app.hotel_people` answers `is_active` false for it, so every picker that reads
+active people (the till's waiters, Cashier's hand-over, housekeepers) leaves it
+out while a bill it rang still names it.
 
 The property's profile (phase 2 of the settings plan; D27-249, D27-257; `property.ts`, 194):
 

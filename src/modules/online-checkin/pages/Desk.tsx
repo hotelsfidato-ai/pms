@@ -160,7 +160,7 @@ function Waiting(
                 {/* The photo they sent, to look at beside what they typed. */}
                 {!photosOff && <WaitingPhoto code={code} details={d} onChanged={onChanged} />}
                 <div className="mt-3.5 flex flex-wrap gap-2">
-                  {/* Verified by the QR (D14-6): already kept; seen at the handover. */}
+                  {/* Verified by the QR or DigiLocker (D14-6, D14-24): already kept; seen at the handover. */}
                   {d.verified ? (
                     <Button variant="secondary" disabled={busy} onClick={() => confirm.mutate(d)}>
                       Seen at the key handover

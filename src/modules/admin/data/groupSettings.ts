@@ -97,8 +97,8 @@ export function removeHotelLogo(hotelCode: string): Promise<AdminResult<object>>
   return call(`/api/hotels/${hotelCode}/logo`, "DELETE");
 }
 
-/** A hotel's stamp on its bills (D14-14): the logo's rules, and a PNG at least
-    500 px on its shorter side. A new one ends the one in force (D14-16). */
+/** A hotel's stamp on its bills (D14-14): a PNG only (D14-27), at least 500 px
+    on its shorter side, 200 KB at most. A new one ends the one in force (D14-16). */
 export function setHotelStamp(hotelCode: string, data: string): Promise<AdminResult<{ type: string }>> {
   return put(`/api/hotels/${hotelCode}/stamp`, { data });
 }

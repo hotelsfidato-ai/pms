@@ -268,9 +268,37 @@ begin
   perform test.ok('guest-services', 'DigiLocker: the masked ID waits for the desk, the typed address kept',
     n = 1, n || ' such submissions');
 
+  -- D14-24 (335): the booking's name skips the desk. The name rule is the API's.
+  perform test.ok('guest-services', 'DigiLocker: the booking''s name is read by its unlock, and by nothing else',
+    app.guest_digilocker_booking_name(repeat('7', 64)) = 'Room Phone Guest'
+    and app.guest_digilocker_booking_name(repeat('0', 64)) is null, null);
+  perform test.ok('guest-services', 'DigiLocker: an unknown unlock verifies nothing',
+    not app.guest_digilocker_verify(repeat('0', 64))
+    and not exists (select 1 from guest_documents where guest_id = guest), null);
+  ok := app.guest_digilocker_verify(repeat('7', 64));
+  perform test.ok('guest-services', 'DigiLocker: verified, and on the guest''s record with nobody on the staff named (D14-24)',
+    ok and exists (select 1 from guest_detail_submissions where reservation_id = stay and status = 'verified'
+                     and source = 'digilocker' and handled_by is null)
+    and exists (select 1 from guest_documents where guest_id = guest and id_type = 'aadhaar'
+                  and id_number = 'xxxxxxxx1234' and captured_by is null and address_line = '12 MG Road'), null);
+  ok := app.guest_digilocker_begin(t1, repeat('4', 64), repeat('v', 43));
+  perform app.guest_digilocker_take(repeat('4', 64));
+  ok := app.guest_digilocker_answer(repeat('4', 64), '9876543210', 'xxxxxxxx5678', 'Someone Else', repeat('6', 64));
+  perform test.ok('guest-services', 'DigiLocker: a second sign-in rewrites the same card, waiting again',
+    ok and (select count(*) from guest_detail_submissions where reservation_id = stay) = 1
+    and exists (select 1 from guest_detail_submissions where reservation_id = stay and status = 'waiting'
+                  and id_number = 'xxxxxxxx5678' and source = 'digilocker'), null);
+  begin
+    update guest_detail_submissions set source = 'typed', status = 'verified' where reservation_id = stay;
+    v := 'kept';
+  exception when check_violation then v := 'refused';
+  end;
+  perform test.ok('guest-services', 'only the QR and DigiLocker make a submission verified', v = 'refused', v);
+
   -- ---------- clean up --------------------------------------------------------
   delete from guest_digilocker_attempts where hotel_id in (h, other);
   delete from guest_detail_submissions where hotel_id in (h, other);
+  delete from guest_documents where guest_id = guest;
   delete from guest_unlocks where link_id in (select id from guest_links where hotel_id in (h, other));
   delete from guest_link_codes where link_id in (select id from guest_links where hotel_id in (h, other));
   delete from guest_links where hotel_id in (h, other);

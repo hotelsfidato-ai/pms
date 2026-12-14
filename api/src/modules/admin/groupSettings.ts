@@ -21,7 +21,7 @@ import type { Client } from "../../db.ts";
      PUT     /:code/logo         THIS hotel's own logo (D27-214): the owner, an
      DELETE  /:code/logo         administrator or the GM AT that hotel
      PUT     /:code/stamp        THIS hotel's stamp on its bills (D14-14): the
-     DELETE  /:code/stamp        logo's people and picture rules, and a PNG at
+     DELETE  /:code/stamp        logo's people, and a PNG only (D14-27) at
                                  least 500 px on its shorter side. Never
                                  rewritten (D14-16, migration 334)
 
@@ -270,9 +270,9 @@ groupSettings.delete("/:code/logo", async (c) => {
 });
 
 /* ── A hotel's stamp on its bills (D14-14 to D14-17, migration 334) ───
-   The logo's picture rules (readLogo) and people (managedHotel, and the
-   table's policies behind it), and a PNG at least 500 px on its shorter
-   side, so 30 mm on paper prints sharp. NEVER REWRITTEN (D14-16): a new
+   The logo's size limit and people (managedHotel, and the table's policies
+   behind it), and a PNG only (D14-27, never an SVG) at least 500 px on its
+   shorter side, so 30 mm on paper prints sharp. NEVER REWRITTEN (D14-16): a new
    stamp ends the one in force and starts at the same moment; Remove ends it.
    Each issued bill prints the stamp in force when it was issued. */
 const STAMP_MIN_PX = 500;
@@ -283,11 +283,16 @@ function pngSize(bytes: Buffer): { width: number; height: number } | null {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
+/** D14-27: PNG only, an SVG too is refused in this sentence. */
+const STAMP_NOT_PNG = "The stamp must be a PNG picture. An SVG or any other file cannot be used: "
+  + "save the stamp as a PNG.";
+
 function readStamp(bytes: Buffer): { type: LogoType } | { reason: string } {
   const read = readLogo(bytes, "stamp");
-  if ("reason" in read || read.type !== "image/png") return read;
-  const size = pngSize(bytes);
-  if (!size) return { reason: "The stamp must be a PNG or an SVG picture." };
+  /* Nothing sent, or over 200 KB: the logo's own sentence. */
+  if ("reason" in read && (bytes.length === 0 || bytes.length > LOGO_LIMIT)) return read;
+  const size = "type" in read && read.type === "image/png" ? pngSize(bytes) : null;
+  if (!size) return { reason: STAMP_NOT_PNG };
   if (Math.min(size.width, size.height) < STAMP_MIN_PX) {
     return { reason: `The stamp is ${size.width} x ${size.height} px. A PNG stamp must be at least `
       + `${STAMP_MIN_PX} px on its shorter side, so it prints sharp. Scan the stamp again at a higher resolution.` };

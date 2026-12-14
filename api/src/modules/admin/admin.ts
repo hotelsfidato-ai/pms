@@ -421,7 +421,7 @@ admin.get("/admin/hotels/:code", async (c) => {
                  the Dashboard for everybody else (295). */
               app.home_screen_of(s.id) as home_screen
          from staff_hotels sh join staff s on s.id = sh.staff_id
-        where sh.hotel_id = $1
+        where sh.hotel_id = $1 and not app.is_service_account(s.email::text)
         order by s.is_active desc, s.full_name`, [hotelId]);
 
     /* What THIS caller may hand out here — an owner sees every role, a
@@ -1079,6 +1079,8 @@ admin.get("/admin/staff", async (c) => {
               /* 310: a Google login joined to them. */
               app.signs_in_with_google(s.id) as google
          from staff s
+        /* D14-26: never a service account ("The guest's page", 335). */
+        where not app.is_service_account(s.email::text)
         order by s.is_group_admin desc, s.full_name`,
     );
 
