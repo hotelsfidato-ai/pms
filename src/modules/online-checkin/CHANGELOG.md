@@ -12,6 +12,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · Room service straight to the kitchen (lane room-service, D14-7, migration 333)
+
+**Asked for:** the owner's D14-7 through the master: room service from the guest's page, priced, straight to the kitchen ticket and the room's bill; off until a hotel switches it on and picks the outlet; no spending limit.
+**Shipped (this folder):** `RoomDining.tsx` follows each order as the kitchen has it ("Sent to the kitchen", "Being prepared", "Delivered", "Cancelled" with the reason, or "You cancelled this order."), read again every 30 seconds; "Cancel order" only while it is "sent" (a refusal is shown). `data/roomDining.ts`'s status type. The door (`api/src/routes/guestDining.ts`) stores the basket and rings it through the POS's front door in one transaction as the hotel's guest's-page service account, named by `app.guest_room_service_as` (both hashes). `GuestPage.tsx` unchanged: the section was already its own file and line (rule 8). The POS CHANGELOG has the rest.
+**Left open:** the questions in the POS entry.
+**Commits:** see the POS entry.
+
 ## 2026-12-07 · Consent before the ID, two phones only, messages to the room (lane GP, migration 302)
 
 **Asked for:** the owner's D7-2 and D7-3 (`.local/dec07/guest-page.md`): a notice and an "I agree" before any ID, recorded with time, version and how the guest came in, and the door refusing without it; "We have your ID" with a reference, by email too; DigiLocker kept off, with the owner's API Setu steps; the page on two phones at most, the desk's Reset phones; the desk's messages to the room now or later, and a departure-day reminder.

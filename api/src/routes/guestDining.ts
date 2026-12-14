@@ -1,4 +1,6 @@
 import { Hono } from "hono";
+import { withUser, hotelInView } from "../db.ts";
+import { sendGuestOrder, isRoundRefused } from "../modules/pos/index.ts";
 import { openedHere, refused, ask } from "./guestDoorKit.ts";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -13,10 +15,22 @@ import { openedHere, refused, ask } from "./guestDoorKit.ts";
    one note for the order. The price on each line is worked out in the
    database, as the guest sees it, and kept (Q1).
 
-   GET  /:token/menu                what the restaurant takes now; empty hides it
-   GET  /:token/orders              the guest's own, newest first
-   POST /:token/orders              { lines, note } - a submission a person accepts
-   POST /:token/orders/:id/cancel   taken back while nobody has accepted it
+   STRAIGHT TO THE KITCHEN (D14-7, migration 333). The order is no longer a
+   submission somebody accepts: in ONE transaction the basket is stored
+   (app.guest_food_order_make) and rung by the POS's own round
+   (sendGuestOrder: addOneLine, fireKot) as a room-service order for the
+   stay's room at the outlet the hotel switched on - a KOT like a waiter's.
+   It runs as the hotel's guest's-page ACCOUNT, a service account the
+   database names only for a stay that may order now
+   (app.guest_room_service_as) - never a person's reach, and the guest
+   still chooses nothing but dishes, quantities and the note.
+
+   GET  /:token/menu                what the outlet takes now; empty hides it
+   GET  /:token/orders              the guest's own, newest first, with the
+                                    kitchen's state: sent, preparing,
+                                    delivered, cancelled (with the reason)
+   POST /:token/orders              { lines, note } - sent to the kitchen
+   POST /:token/orders/:id/cancel   taken back while every dish is still "sent"
    ══════════════════════════════════════════════════════════════════ */
 export const guestDining = new Hono();
 
@@ -58,15 +72,25 @@ guestDining.post("/:token/orders", async (c) => {
   if (!Array.isArray(b.lines) || note.length > 200) {
     return c.json({ error: "Choose a dish, and keep the note short." }, 400);
   }
-  const rows = await ask<{ id: string | null }>(
-    "select app.guest_food_order_make($1, $2, $3::jsonb, $4) as id",
-    [door.hash, door.unlock, JSON.stringify(b.lines), note]);
-  /* Unlocked, so a plain sentence is safe: the kitchen is not taking orders
-     now, a dish has gone off, or three are already waiting. */
-  if (!rows[0]?.id) {
-    return c.json({ error: "That cannot be ordered just now. Ask the desk." }, 409);
-  }
-  return c.json({ id: rows[0].id });
+  /* Unlocked, so a plain sentence is safe: room service is off or the
+     kitchen is not taking orders now, or a dish has gone off. */
+  const notNow = () => c.json({ error: "That cannot be ordered just now. Ask the desk." }, 409);
+  const [account] = await ask<{ id: string | null }>(
+    "select app.guest_room_service_as($1, $2)::text as id", [door.hash, door.unlock]);
+  if (!account?.id) return notNow();
+  const id = await hotelInView.run(door.it.hotel_code, () => withUser(account.id!, async (client) => {
+    const { rows } = await client.query<{ id: string | null }>(
+      "select app.guest_food_order_make($1, $2, $3::jsonb, $4)::text as id",
+      [door.hash, door.unlock, JSON.stringify(b.lines), note]);
+    if (!rows[0]?.id) return null;
+    await sendGuestOrder(client, account.id!, door.it.hotel_id, rows[0].id);
+    return rows[0].id;
+  })).catch((error: unknown) => {
+    /* Refused by the round: thrown, so the stored basket went back too. */
+    if (isRoundRefused(error)) return null;
+    throw error;
+  });
+  return id ? c.json({ id }) : notNow();
 });
 
 guestDining.post("/:token/orders/:id/cancel", async (c) => {
@@ -77,7 +101,7 @@ guestDining.post("/:token/orders/:id/cancel", async (c) => {
   const rows = await ask<{ ok: boolean }>(
     "select app.guest_food_order_cancel($1, $2, $3::uuid) as ok", [door.hash, door.unlock, id]);
   if (!rows[0]?.ok) {
-    return c.json({ error: "The restaurant has already answered this order." }, 409);
+    return c.json({ error: "The kitchen has already started this order. Ask the desk." }, 409);
   }
   return c.json({ cancelled: true });
 });

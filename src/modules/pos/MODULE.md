@@ -55,7 +55,7 @@ off (`navigation.ts`, section `point-of-sale`, `receptionNeeds: "reception_pos"`
 | Menu | `/pos/:code/menu` | `pages/Menu.tsx` | kitchen manager |
 | Close restaurant day | `/pos/:code/day-end` | `pages/DayEnd.tsx` | waiter, bar, kitchen manager, Reception |
 | Charges to rooms | `/pos/:code/room-charges` | `pages/Pos.tsx` | none |
-| Restaurant setup | `/pos/:code/setup` | `pages/Setup.tsx` | none - the owner, an administrator and the GM see it (`room_config` edit; D22-6, D25-20 to D25-26, 25 Sep); the kitchen manager too, for its **KOT section** only (D27-292) |
+| Restaurant setup | `/pos/:code/setup` | `pages/Setup.tsx` | none - the owner, an administrator and the GM see it (`room_config` edit; D22-6, D25-20 to D25-26, 25 Sep); the kitchen manager too, for its **KOT section** only (D27-292). Its **Room service from the guest's page** card (D14-7, 333): off by default; the switch and, with more than one restaurant, whose menu and kitchen |
 | — KOT section | in Restaurant setup | `components/KotSection.tsx` | this computer's name and what it prints (KOT kinds, the bills); the KOT kinds (Kitchen, Bar, any added); the computers; which menu section prints where; this computer's last 20 KOTs with Reprint (D27-292). Replaced the Kitchen screen's "KOT printer" panel |
 | — (not in the menu) kitchen docket | none since 29 Sep | `components/DocketSlip.tsx` | printed by the computer that prints its kind (D27-159, D27-292), headed "BAR KOT 14", REPRINT when reprinted; never shows prices |
 | — (not in the menu) printed bill | `/pos/:code/bill/:id` | `pages/Bill.tsx`, `components/BillSlip.tsx` | opened from an order with no bill printer, or Print here; a plain restaurant bill: BILL (before and after payment) / BILL · DUPLICATE (D27-292, D27-334) |
@@ -244,7 +244,8 @@ orders      GET    /:code/till/orders
             POST   /:code/till/orders/:id/lines/:lineId/void
             POST   /:code/till/orders/:id/lines/:lineId/qty
             POST   /:code/till/orders/:id/kot               send to the kitchen
-            GET    /:code/till/guest-orders                 guests' room-service orders waiting (D27-224; TILL_READ)
+            GET    /:code/till/guest-orders                 guests' room-service orders waiting (D27-224; TILL_READ;
+                                                            since 333 only orders placed before it)
             POST   /:code/till/guest-orders/:id/decline     {reason}: the guest reads it on their page (TILL)
             (Accept and send is the batch route with {guestOrderId}: the stored basket, priced
              again by app.guest_dish_price - refused naming the dish if it moved or went off -
@@ -335,6 +336,8 @@ setup       GET    /:code/till/setup                        D22-6 (25 Sep): the 
                                                             `busy` (a bill on it), and how many have the Waiter role
             POST   /:code/till/setup/restaurant             names REST, or makes it through addOutlet, with no key
             POST   /:code/till/setup/service-charge         264: {percent} 0-20, or null - none (the default)
+            POST   /:code/till/setup/room-service           333 (D14-7): {outlet} on at that food outlet, null off (the
+                                                            default); makes the hotel's guest's-page account
             POST   /:code/till/setup/sections               a section of a switched-off name comes back on
             PATCH  /:code/till/setup/sections/:id           rename
             POST   /:code/till/setup/sections/:id/off       switched off, never deleted; refused while a bill sits
@@ -495,6 +498,10 @@ pos_addons, pos_item_addon_groups
 guest_food_orders; app.guest_menu,            "in-room dining" (171 for now, 1 Oct): the guest's
   guest_food_order_make/_mine/_cancel,        order behind the code (their own door file,
   guest_dish_price, guest_dining_outlet       api/src/routes/guestDining.ts); the price kept
+  pos_outlets.guest_room_service (one a        333_room_service_from_the_guests_page.sql (D14-7):
+  hotel); app.guest_page_account(_make),        straight to the kitchen as the hotel's guest's-page
+  guest_room_service_as; 171's dining_outlet,   account; the guest's state read from the POS order;
+  _mine and _cancel replaced                    cancel strikes and closes unpaid until Start
 pos_sections, pos_tables                       047_tables_and_floor.sql
   covers, waiter, customer, held               048_order_header.sql
   kitchen docket numbers                       049_kot_docket.sql
@@ -624,7 +631,25 @@ One other service's door is imported by this folder (17 September):
   Tables (one tap: Taken, all of them) and "Ready" with Taken on the Terminal's
   bill; Taken sets served. The at-the-pass clock went with the third column;
   080 still records ready and served, so `app.pos_line_timings` has both.
-- **In-room dining (D27-224, D27-225)**: a checked-in guest orders from their own page
+- **Room service from the guest's page, straight to the kitchen (D14-7, migration 333)**:
+  off until Restaurant setup switches it on at one outlet (`POST /:code/till/setup/room-service`
+  `{outlet}` or `{outlet: null}`; TILL_SETUP, the grant of the outlet's other settings; an
+  outlet on the Home delivery list is refused, as the guest is shown the menu's own price).
+  The guest's door (`api/src/routes/guestDining.ts`) stores the basket and, in the SAME
+  transaction, rings it with `sendGuestOrder` - the batch route's own round (`ringRound`:
+  `guestOrderRound`, addOneLine, fireKot) - as the hotel's guest's-page account
+  (`app.guest_page_account`: a service account made at switch-on, `pos` role,
+  `guest-page.<hotel id>@service.invalid`, "The guest's page"; never a person's login). Any
+  refusal throws and takes the basket back. The order opens on the Terminal as "ordered by the
+  guest from their page" (`fromGuestPage` on the order); the waiter takes it up and charges it
+  to the room at delivery as any room-service order. No opening hours exist in the system, so
+  orders are taken whenever it is on, except while the outlet is closed for a while or its day
+  is closed; no spending limit. The guest sees sent, preparing (the kitchen started a dish),
+  delivered (every dish Taken, or the bill closed with nothing cooking) or cancelled with the
+  reason (closed unpaid, voided, or every dish struck), and may cancel while every dish is
+  still "sent": each struck "Cancelled by the guest from their page" (317's STOP slip prints)
+  and the bill closed unpaid. "Room-service orders waiting" now holds only orders from before 333.
+- **In-room dining (D27-224, D27-225)**, as first built: a checked-in guest orders from their own page
   (online-checkin's `RoomDining.tsx`, the waiter's pop-up through this folder's front
   door); the Terminal's "Room-service orders waiting" accepts (a room_service order for
   the stay's room, sent) or declines with a reason the guest reads. Never more than the

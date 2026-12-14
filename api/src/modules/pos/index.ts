@@ -39,3 +39,6 @@ export { tenderChanges } from "./tenderChanges.ts";
 /* What each outlet sold per day, before GST: the Store's Days view sets the
    stock issued to an outlet against it (D27-238). */
 export { outletSales } from "./till.ts";
+/* A guest's room-service order from their own page, straight to the kitchen
+   (D14-7, 333): the guest's door rings it through the Terminal's own round. */
+export { sendGuestOrder, isRoundRefused } from "./till.ts";

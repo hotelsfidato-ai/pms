@@ -253,6 +253,16 @@ Coming soon page and its address are gone.
   the logo is) in 186. Added on Settings → Property (admin). Lazy, cached a
   day, counted in the door's own bucket for pictures; nginx gives them their
   own zone. Hidden when the hotel has none.
+- **"Order to your room" (D27-224; D14-7)** - the POS lane's, by rule 8:
+  `RoomDining.tsx`, `api/src/routes/guestDining.ts`, the definers of 171 and 333. Shown
+  only where the hotel switched room service on (Restaurant setup) and while the stay is
+  checked in. Since D14-7 the order goes STRAIGHT TO THE KITCHEN: the door stores it and
+  rings it through the POS's front door (`sendGuestOrder`) in one transaction, as the
+  hotel's guest's-page service account named only by `app.guest_room_service_as` (both
+  hashes) - the guest still chooses nothing but dishes, quantities and one note. Each
+  order reads "Sent to the kitchen", "Being prepared", "Delivered" or "Cancelled" with the
+  reason ("You cancelled this order." when the guest did), read again every 30 seconds;
+  "Cancel order" until the kitchen starts it. The POS module's notes have the rest.
 - **"A table at the restaurant" (D27-224)** - the POS lane's, by rule 8:
   `TableBooking.tsx`, `api/src/routes/guestTables.ts`, the definers
   `app.guest_table_*` (172). Any night of the stay, a slot the restaurant

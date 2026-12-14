@@ -322,7 +322,7 @@ do $$
 declare
   h uuid; guest uuid; stay uuid; stay2 uuid; booked uuid; r101 uuid; r102 uuid;
   link uuid; link2 uuid; link_booked uuid; outlet uuid; food uuid; bar uuid;
-  dal uuid; beer uuid; staff_id uuid; n int; o uuid; ok boolean; p numeric;
+  dal uuid; beer uuid; staff_id uuid; n int; o uuid; ok boolean; p numeric; acct uuid;
 begin
   h := app.provision_property_unchecked('GDN', 'Dining Test', 'Nowhere');
   perform app.bulk_create_rooms(h, 'STD', 1::smallint, 101, 102);
@@ -366,6 +366,39 @@ begin
   values (h, food, 'Dining Dal', 260, 5) returning id into dal;
   insert into pos_menu_items (hotel_id, category_id, name, price, tax_rate)
   values (h, bar, 'Dining Beer', 300, 18) returning id into beer;
+
+  -- ---------- off until the hotel switches it on (333, D14-7) -------------------
+  select count(*) into n from app.guest_menu('gdn-link', 'gdn-unlock');
+  perform test.ok('room dining', 'off by default: a checked-in guest sees no menu (D14-7)', n = 0, n || ' dishes');
+  perform set_config('app.user_id', '', true);
+  acct := app.guest_page_account_make(h);
+  perform test.ok('room dining', 'nobody signed in makes no guest''s-page account', acct is null, 'made');
+  perform set_config('app.user_id', (select id::text from staff where email = 'owner@fidato.in'), true);
+  acct := app.guest_page_account_make(h);
+  perform set_config('app.user_id', '', true);
+  update pos_outlets set guest_room_service = true where id = outlet;
+  perform test.ok('room dining', 'the account is a waiter here and nobody''s login',
+    exists (select 1 from staff s join staff_hotels sh on sh.staff_id = s.id and sh.hotel_id = h
+             where s.id = acct and sh.role = 'pos' and not s.is_group_admin
+               and s.firebase_uid is null and s.email::text like '%@service.invalid'),
+    coalesce(acct::text, 'none'));
+  perform test.ok('room dining', 'the account is found again for the hotel', app.guest_page_account(h) = acct,
+    coalesce(app.guest_page_account(h)::text, 'none'));
+  begin
+    insert into pos_outlets (hotel_id, code, name, category, staff_id, guest_room_service)
+    values (h, 'RS2', 'A second kitchen', 'food', staff_id, true);
+    perform test.ok('room dining', 'one outlet a hotel takes room service', false, 'a second was switched on');
+  exception when unique_violation then
+    perform test.ok('room dining', 'one outlet a hotel takes room service', true);
+  end;
+
+  -- ---------- who rings it: only for an unlocked stay that may order now --------
+  perform test.ok('room dining', 'the link alone rings nothing (OCI-5)',
+    app.guest_room_service_as('gdn-link', null) is null, 'an account');
+  perform test.ok('room dining', 'a stay not checked in rings nothing',
+    app.guest_room_service_as('gdn-link-booked', 'gdn-unlock-booked') is null, 'an account');
+  perform test.ok('room dining', 'a checked-in stay rings as the hotel''s account',
+    app.guest_room_service_as('gdn-link', 'gdn-unlock') = acct, 'another');
 
   -- ---------- the menu, behind the code only ----------------------------------
   select count(*) into n from app.guest_menu('gdn-link', null);
@@ -423,6 +456,13 @@ begin
   update pos_outlets set closed_until = now() + interval '1 hour' where id = outlet;
   select count(*) into n from app.guest_menu('gdn-link', 'gdn-unlock');
   perform test.ok('room dining', 'a restaurant closed for a while shows no menu', n = 0, n || ' dishes');
+  update pos_outlets set closed_until = null where id = outlet;
+  update pos_outlets set price_list = 'home_delivery' where id = outlet;
+  select count(*) into n from app.guest_menu('gdn-link', 'gdn-unlock');
+  perform test.ok('room dining', 'an outlet ringing delivery prices on no table shows no menu (329)', n = 0, n || ' dishes');
+  update pos_outlets set price_list = 'standard', guest_room_service = false where id = outlet;
+  select count(*) into n from app.guest_menu('gdn-link', 'gdn-unlock');
+  perform test.ok('room dining', 'switched off again: no menu', n = 0, n || ' dishes');
 
   -- ---------- clean up -----------------------------------------------------------
   delete from guest_food_orders where hotel_id = h;
@@ -430,10 +470,11 @@ begin
   delete from guest_links where id in (link, link2, link_booked);
   delete from pos_menu_items where hotel_id = h;
   delete from pos_menu_categories where hotel_id = h;
-  delete from pos_outlets where id = outlet;
+  delete from pos_outlets where hotel_id = h;
   alter table hotels disable trigger hotels_no_delete;
   delete from hotels where id = h;
   alter table hotels enable trigger hotels_no_delete;
+  delete from staff where id = acct;
   select count(*) into n from hotels where code = 'GDN';
   perform test.ok('room dining', 'the fixtures do not outlive the test', n = 0, n || ' left behind');
 end $$;

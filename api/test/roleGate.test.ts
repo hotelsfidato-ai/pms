@@ -366,6 +366,10 @@ describe("the matrix the server asks", () => {
     /* In-room dining (D27-224): whoever rings the till accepts and declines. */
     expect(allows(rule(`POST ${H}/till/guest-orders/:id/decline`), "pos")).toBe(true);
     expect(allows(rule(`POST ${H}/till/guest-orders/:id/decline`), "housekeeping")).toBe(false);
+    /* Room service from the guest's page (D14-7): whoever sets the outlet up. */
+    expect(whoMay(rule(`POST ${H}/till/setup/room-service`)))
+      .toEqual(whoMay(rule(`POST ${H}/till/setup/payment-reference`)));
+    expect(allows(rule(`POST ${H}/till/setup/room-service`), "pos")).toBe(false);
     expect(allows(rule(`POST ${H}/till/menu/items`), "kitchen_manager")).toBe(true);
     expect(allows(rule(`PUT ${H}/till/menu/items/:id/variations`), "kitchen_manager")).toBe(true);
     expect(allows(rule(`POST ${H}/till/orders`), "housekeeping")).toBe(false);

@@ -11,6 +11,18 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · Lane room-service: room service from the guest's page, straight to the kitchen (D14-7, migration 333)
+
+**Asked for:** the owner's D14-7 through the master: room service from the guest's own page, priced, straight to the kitchen ticket and the room's bill; off until a hotel switches it on and picks the outlet; hours only if the outlet has them; no spending limit; the POS's own order, KOT and charge-to-room paths, no second one; the guest sees sent / being prepared / delivered / cancelled with the reason and cancels only before the kitchen accepts; the staff side shows it came from the guest's page.
+**Shipped**
+- **Migration 333** `pos_outlets.guest_room_service` (off; one outlet a hotel, a partial unique index). `app.guest_page_account(_make)`: the hotel's guest's-page service account ("The guest's page", `pos` role, `guest-page.<hotel id>@service.invalid`, no login), made at switch-on by somebody at the hotel. `app.guest_dining_outlet` now the switched-on outlet (still: checked in, POS on, not closed for a while, day not closed) and only on the standard price list (POS-40). `app.guest_room_service_as` (both hashes): the account, only for a stay that may order now. `app.guest_food_orders_mine` reads the state from the POS order; `app.guest_food_order_cancel` strikes every dish "Cancelled by the guest from their page" and closes the bill unpaid while every dish is still "sent". No new table.
+- **till.ts**: the batch route's body is `ringRound`, shared; `sendGuestOrder` (front door) rings a stored guest order with it, inside the door's transaction, as the account, throwing on any refusal. `guestOrderRound` rings at the switched-on outlet, not "REST". `readOrder` says `fromGuestPage`. `POST /:code/till/setup/room-service` (TILL_SETUP; refuses a Home delivery outlet); `GET /:code/till/setup` carries `roomService`; the account is not counted as a waiter.
+- **Screens**: Restaurant setup's "Room service from the guest's page" card (a switch; "Whose menu and kitchen" with more than one restaurant). The Terminal's order reads "ordered by the guest from their page". The guest's "Order to your room" (online-checkin) follows each order and offers "Cancel order" until Start.
+- **Manual**: A8.8 (the Terminal) and A8.10 (Restaurant setup, Figure A8-59), built.
+**Proved** (this copy, 14 December): web and API typechecks clean (`npx tsc -b --force`, `npx tsc --noEmit` in api/, both exit 0; `npm run strip-check` 301 files); web `roomDining.test.tsx`, `tillSetup.test.tsx`, `guestOrders.test.tsx`, `wave3.test.tsx` 26/26; API `roomDining.test.ts` 10/10 and `roleGate.test.ts` 80/80; `db/tests/run.sh` from zero, all 2343 assertions, "room dining" 27/0. The rollback test: the account made the bar (223), so addOneLine refuses a kitchen dish after the basket was stored, and neither the basket nor a bill is kept.
+**Left open:** see the questions in the lane's report (when it is charged; the account in people lists; legacy waiting orders).
+**Commits:** this lane's branch.
+
 ## 2026-12-11 · Release 44, lane FIN2 (finance's lane, pos data only): a card tender names its card machine (migration 330)
 
 **Asked for:** the master: the card machine on the restaurant's card tender, and the settle screen's picker once lane POS2 was merged.

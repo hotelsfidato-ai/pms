@@ -642,6 +642,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/till/setup/reasons`]: TILL_SETUP,  // 278, UXO-09
   [`POST ${H}/till/setup/reprint-reasons`]: TILL_SETUP,  // 328
   [`POST ${H}/till/setup/price-list`]: TILL_SETUP,  // 329
+  [`POST ${H}/till/setup/room-service`]: TILL_SETUP,  // 333, D14-7
   [`POST ${H}/till/setup/sections`]: TILL_SETUP,
   [`PATCH ${H}/till/setup/sections/:id`]: TILL_SETUP,
   [`POST ${H}/till/setup/sections/:id/off`]: TILL_SETUP,

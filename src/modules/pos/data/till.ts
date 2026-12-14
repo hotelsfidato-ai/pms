@@ -353,6 +353,8 @@ export interface Order {
   /** Null when the reader may not see that person: a GM reading an order
       the group owner opened (D27-1). Printed as a dash. */
   openedBy: string | null;
+  /** Ordered by the guest on their own page (D14-7, 333). */
+  fromGuestPage?: boolean;
   settledBy: string | null;
   settledAt: string | null;
   abandonedReason: string | null;
@@ -1655,6 +1657,9 @@ export interface TillSetup {
   waiters: number;
   /** 317: a UPI payment refused without its reference; false, the default. */
   paymentReferenceRequired?: boolean;
+  /** 333 (D14-7): room service from the guest's page - the outlet switched
+      on (null: off, the default) and the hotel's own food outlets. */
+  roomService?: { outlet: string | null; outlets: { code: string; name: string }[] };
 }
 
 export async function getTillSetup(hotelId: string): Promise<TillSetup> {
@@ -1678,6 +1683,11 @@ export function setPackingCharge(hotelId: string, amount: number | null): Done {
 /** The hotel's switch (317): a UPI or bank payment refused without its reference. */
 export function setPaymentReferenceRequired(hotelId: string, required: boolean): Done {
   return simplePost(setupPath(hotelId, "payment-reference"), { required });
+}
+
+/** Room service from the guest's page (D14-7): at this outlet, or off (null). */
+export function setRoomService(hotelId: string, outlet: string | null): Done {
+  return simplePost(setupPath(hotelId, "room-service"), { outlet });
 }
 
 export function setServiceChargeRate(hotelId: string, percent: number | null): Done {
