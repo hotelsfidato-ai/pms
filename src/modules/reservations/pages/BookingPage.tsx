@@ -464,9 +464,11 @@ export default function BookingPage() {
     queryFn: () => assignableRooms(hotelId, firstType, today ?? ""),
     enabled: oneToday && !!firstType,
   });
+  /* DU-1 (D14-30): a day use at or after its booked From is never early. */
+  const dayUseFrom = dayUse && expected ? expected : null;
   const early = useQuery({
-    queryKey: ["early-checkin", hotelId],
-    queryFn: () => earlyArrival(hotelId),
+    queryKey: ["early-checkin", hotelId, dayUseFrom],
+    queryFn: () => earlyArrival(hotelId, dayUseFrom),
     enabled: oneToday,
   });
   const isEarly = oneToday && (early.data?.isEarly ?? false);
@@ -685,7 +687,9 @@ export default function BookingPage() {
         ...waysPayload(ways), businessDate: today, heldAsCredit: true, ...cardMachinePayload(machine),
       }, crypto.randomUUID());
       advanceTaken = p.ok
-        ? { amount: advanceAmount, total, ...(moreWays.length ? { ways: waysWords(ways) } : {}) }
+        /* QB-1 (D14-30): the guest's own share only - with a company
+           billed the booking's total is the company's, so no Balance. */
+        ? { amount: advanceAmount, total: billTo === "company" ? null : total, ...(moreWays.length ? { ways: waysWords(ways) } : {}) }
         : { failed: p.reason ?? "Not taken." };
     }
 
@@ -957,7 +961,7 @@ export default function BookingPage() {
               {show.groups && (
                 <Switch checked={grouped} onCheckedChange={setGrouped}
                   label="Group booking"
-                  description="Many rooms held without guests' names. The first room is the booker's; the others read Guest 2, Guest 3 and so on, and are named, given rooms and checked in on the group's page." />
+                  description="Many rooms held without guests' names. Every room reads Guest 1, Guest 2 and so on, and is named, given a room and checked in on the group's page. The booker is the group's contact." />
               )}
               {(totalRooms > 1 || group) && (
                 <Field label="Group name"
@@ -970,13 +974,13 @@ export default function BookingPage() {
               )}
               {group && <>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Organiser or leader" hint="Optional.">
+                  <Field label="Organiser or leader" hint="Optional. Left empty, the booker.">
                     {(f) => (
                       <Input {...fieldProps(f)} value={organiserName} maxLength={120}
                         onChange={(e) => setOrganiserName(e.target.value)} className="h-12 text-base" />
                     )}
                   </Field>
-                  <Field label="Organiser's phone" hint="Optional. The contact of the rooms not named yet."
+                  <Field label="Organiser's phone" hint="Optional. The contact of the rooms not named yet; left empty, the booker's phone."
                     error={organiserPhone.trim() ? phoneProblem(organiserPhone) ?? undefined : undefined}>
                     {(f) => (
                       <Input {...fieldProps(f)} value={organiserPhone} inputMode="tel"

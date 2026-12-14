@@ -121,9 +121,11 @@ export function CheckInFlow({
   });
   /* Is it early, and what does the property charge? Asked of the
      server so the answer is the property's clock, not the device's. */
+  /* DU-1 (D14-30): a day use at or after its booked From is never early. */
+  const dayUseFrom = stay.isDayUse ? stay.dayUse?.from ?? null : null;
   const early = useQuery({
-    queryKey: ["early-checkin", hotelId],
-    queryFn: () => earlyArrival(hotelId),
+    queryKey: ["early-checkin", hotelId, dayUseFrom],
+    queryFn: () => earlyArrival(hotelId, dayUseFrom),
     enabled: open,
   });
 

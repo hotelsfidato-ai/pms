@@ -304,7 +304,10 @@ export function QuickBooking({ hotelId, start, onClose }: {
       const p = await settle(hotelId, made.id, {
         ...waysPayload(ways), businessDate: today, heldAsCredit: true, ...cardMachinePayload(machine),
       }, crypto.randomUUID());
-      paid = p.ok ? { amount: advanceAmount, total, ...(moreWays.length ? { ways: waysWords(ways) } : {}) }
+      /* QB-1 (D14-30): with a company billed, the room and its tax are the
+         company's; the guest's own share is not known at booking, so no
+         Balance is said against the company's part. */
+      paid = p.ok ? { amount: advanceAmount, total: billTo ? null : total, ...(moreWays.length ? { ways: waysWords(ways) } : {}) }
         : { failed: p.reason ?? "Not taken." };
     }
     /* A picked room is kept (D27-163), through front desk's assign. */

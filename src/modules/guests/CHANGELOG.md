@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · Unnamed group rooms out of the Guests list (lane bookings-answers, GB-4, D14-30)
+
+**Asked for:** the owner's D14-30, GB-4 as recommended: a placeholder guest ("Guest 3 · Sharma Wedding") is not shown in the Guests list until named; naming already renames the same record.
+**Shipped:** `directory.ts` GET `/:code/guests` leaves out a booking `awaiting_name` (308). Named on the group's page, the same record shows by its real name.
+**Proved:** api `groupBooking.test.ts`: no "· Wedding" placeholder in the list; the named guest is in it. With `and not r.awaiting_name` taken out, the test fails.
+**Left open:** nothing.
+**Commits:** branch worktree-agent-a7ed16bc309c793c4.
+
+---
+
 ## 2026-12-14 · An Aadhaar's last four only, and the Aadhaar QR at the check-in (lane aadhaar-qr, migration 332)
 
 **Asked for:** the owner's D14-1 (last four only, everywhere; the desk may type all twelve for the check digit) and D14-2 (scan the Aadhaar Secure QR at the desk). **Shipped:** `saveIdentity` (`formIII.ts`) keeps an Aadhaar as 'xxxxxxxx' and its last four (`app.aadhaar_last_four`, also when the type is the one already on file); `guest_documents` refuses a full number (`gd_aadhaar_last_four`, 332, which also cut every one already kept). `GuestIdFields` draws online check-in's `VerifyAadhaarQrAtDesk` for an Indian guest: the server checks UIDAI's signature and the document, the number (last four), gender, date of birth and address fill the form; the QR's name is said for the clerk to compare. `aadhaarProblem` (validate.ts) accepts a number already cut to its last four. **Proved:** see online check-in's entry of the same day. **Left open:** the guests lane's own Form III screens print what is kept (the last four) - nothing to change there.

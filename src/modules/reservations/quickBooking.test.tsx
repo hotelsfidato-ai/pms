@@ -303,6 +303,22 @@ describe("Quick booking", () => {
     expect(calls.some((c) => c.body["heldAsCredit"] === true)).toBe(false);
   });
 
+  /* QB-1 (D14-30): the Balance counts the guest's own share only, never the company's part. */
+  it("says no balance against the company's part after a guest's own advance", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Book room 102" }));
+    await dialog();
+    await billTheCompany();
+    fireEvent.click(screen.getByRole("tab", { name: "Room + taxes" }));
+    set("Guest's own advance", "1000");
+    await waitFor(() => expect(document.querySelector("[data-quick-total]")?.textContent).toBe("₹2,625.00"));
+    await waitFor(() => expect((document.querySelector("[data-quick-book]") as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(document.querySelector("[data-quick-book]")!);
+    const done = await screen.findByRole("dialog", { name: "Booked" });
+    expect(done.textContent).toContain("Advance of ₹1,000.00 taken, held as the guest's credit.");
+    expect(done.textContent).not.toContain("Balance");
+  });
+
   it("starts on Bill to company where the hotel bills a company by default, without sending the clerk to More details", async () => {
     useSession.setState((s) => ({ hotels: s.hotels.map((h) =>
       ({ ...h, deskRules: { ...h.deskRules, defaultBillTo: "company" } as never })) }));

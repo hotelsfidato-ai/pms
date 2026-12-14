@@ -77,6 +77,9 @@ directory.get("/:code/guests", async (c) => {
            left join companies co on co.id = r.company_id
            ${SOURCE_JOIN}
           where r.hotel_id = $1
+            /* GB-4 (D14-30): a group room's placeholder ("Guest 3 · Sharma
+               Wedding") is nobody yet; named, the same record shows. */
+            and not r.awaiting_name
        ),
        spend as (
          select f.reservation_id, sum(fp.amount + fp.tax_amount) as amount

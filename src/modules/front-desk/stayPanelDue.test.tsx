@@ -64,3 +64,23 @@ describe("the stay panel's foot", () => {
     expect(document.querySelector("[data-stay-totals]")!.textContent).not.toContain("In advance");
   });
 });
+
+/* GB-3 (the owner's D14-30): a group room with no guest's name yet is reached
+   through its organiser - the header shows the organiser's phone. */
+describe("the stay panel's header", () => {
+  it("shows the organiser's phone for a group room not named yet", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <TooltipProvider>
+          <MemoryRouter>
+            <StayDrawer hotelId="5EL" businessDate="2026-09-30"
+              stay={{ ...STAY, guest: "Guest 3 · Sharma Wedding", phone: null, organiser: { phone: "91234 56789" } }}
+              status={{ tone: "info", label: "Due in" }} onClose={() => {}} />
+          </MemoryRouter>
+        </TooltipProvider>
+      </QueryClientProvider>,
+    );
+    const link = await screen.findByText("Organiser 91234 56789");
+    expect(link.closest("a")!.getAttribute("href")).toBe("tel:91234 56789");
+  });
+});

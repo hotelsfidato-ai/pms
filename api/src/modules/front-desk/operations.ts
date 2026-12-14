@@ -605,8 +605,14 @@ operations.post("/:code/stays/:id/check-in", async (c) => {
          Asked in the PROPERTY'S timezone by one function, so this
          screen and the check-out screen cannot come to different
          conclusions about the same clock. */
+      /* DU-1 (D14-30): a day use checked in at or after its booked From
+         is never early, whatever hour the hotel's rooms are ready. */
       const { rows: earlyRows } = await client.query<{ early: boolean }>(
-        `select app.arrival_is_early($1, now()) as early`, [hotelId]);
+        `select app.arrival_is_early(h.id, now())
+                and not coalesce(r.is_day_use and (now() at time zone h.timezone) >= r.check_in + r.expected_arrival, false)
+                as early
+           from hotels h join reservations r on r.hotel_id = h.id and r.id = $2
+          where h.id = $1`, [hotelId, stayId]);
       const isEarly = earlyRows[0]?.early ?? false;
 
       if (isEarly && !body.earlyReason?.trim()) {
@@ -956,6 +962,7 @@ operations.post("/:code/stays/:id/check-in", async (c) => {
    ordinary one — and the check-in route refuses independently either
    way, so this is what the screen shows, never what it decides. */
 operations.get("/:code/early-arrival", async (c) => {
+  const dayUseFrom = c.req.query("from") ?? "";
   const body = await withSession(c.get("subject"), async (client, session) => {
     const hotelId = await hotelIdFor(client, c.req.param("code"));
     if (!hotelId) return null;
@@ -963,12 +970,15 @@ operations.get("/:code/early-arrival", async (c) => {
       early: boolean; t: string; charge: string | null;
       late_t: string; late_charge: string | null;
     }>(
-      `select app.arrival_is_early(id, now()) as early,
+      /* DU-1 (D14-30): ?from=HH:MM, a day use's booked From - at or after
+         it, never early. What the screen shows; check-in decides by itself. */
+      `select app.arrival_is_early(id, now())
+                and not coalesce((now() at time zone timezone)::time >= $2::time, false) as early,
               to_char(check_in_time,'HH24:MI') as t,
               early_checkin_charge::text as charge,
               to_char(check_out_time,'HH24:MI') as late_t,
               late_checkout_charge::text as late_charge
-         from hotels where id = $1`, [hotelId]);
+         from hotels where id = $1`, [hotelId, /^([01]\d|2[0-3]):[0-5]\d$/.test(dayUseFrom) ? dayUseFrom : null]);
     const r = rows[0];
     if (!r) return null;
     return {

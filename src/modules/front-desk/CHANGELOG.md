@@ -8,6 +8,18 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · A day use at its hour is not early; an unnamed group room's organiser (lane bookings-answers, D14-30: DU-1, GB-3)
+
+**Asked for:** the owner's D14-30 "as recommended": DU-1, a day use checked in at or after its booked From is never treated as an early check-in (no fee); GB-3, an unnamed group room's stay shows the organiser's phone as its contact.
+**Shipped:**
+- DU-1 (FD-37): `operations.ts` POST `/stays/:id/check-in`: early = `app.arrival_is_early` and not (a day use whose `check_in` + `expected_arrival` has come on the hotel's clock). `GET /early-arrival?from=HH:MM` (a valid time only) answers the screens the same way; `earlyArrival(hotelId, dayUseFrom)`; `CheckInFlow` sends the stay's `dayUse.from`, reservations' New booking its typed From.
+- GB-3: `stays.ts` SELECT reads `organiser_phone` for a room `awaiting_name`; the stay carries `organiser: { phone }` (under the key "phone", so the gate withholds it as the guest's phone); `StayDrawer`'s header shows "Organiser 91234 56789" (a tel link) where a guest's phone would be. Named, it goes.
+**Proved:** api `feesAndDayUse.test.ts` DU-1 (no From: refused for a reason; From 00:00: checked in, no early fee, no early record; `/early-arrival` true, `?from=00:00` false, `?from=99:99` true) and `groupBooking.test.ts` GB-3; web `earlyCheckIn.test.tsx` (a day use asks with its From, no reason box) and `stayPanelDue.test.tsx` (the header). Each seen failing with the fault put back.
+**Left open:** nothing of these.
+**Commits:** branch worktree-agent-a7ed16bc309c793c4.
+
+---
+
 ## 2026-12-11 · Amenities given on the stay panel (lane REP3, release 44)
 
 **Asked for:** the master, release 44 lane REP3: a short read-only list of the room amenities given on the stay.

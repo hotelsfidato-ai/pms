@@ -27,6 +27,22 @@ confirms the whole group, so it cannot happen from the desk today.
 
 ## Fixed
 
+### RES-16 · The Booked message's Balance counted the company's part - FIXED 14 December (QB-1, the owner's D14-30)
+
+**Found** 8 December by lane QB (`.local/dec08/decisions.md`, QB-1): after a
+booking with Bill to company and a Guest's own advance, the Booked message said
+"Balance ₹…" worked out against the whole total, the company's room and tax
+included, on Quick booking and on New booking alike. The guest owed none of it.
+**Fixed** on both screens together: with a company billed, the advance's
+`total` is null (`flows/QuickBooking.tsx`, `pages/BookingPage.tsx`), so
+`paidWords` says "Advance of ₹… taken, held as the guest's credit." and no
+Balance. Room + taxes (+ travel) puts the booking's whole known total on the
+company's bill; the guest's own share is their extras, not known at booking.
+**Proved** by `quickBooking.test.tsx` and `onePage.test.tsx` ("says no balance
+against the company's part"), both seen failing with the old `total` put back.
+**Rule:** a figure said to the guest is the guest's own share; a company's part
+is never in it.
+
 ### RES-15 · All bookings' search found no room with a letter - FIXED 15 October (the owner's D27-335)
 
 **Found** 15 October, sweeping for D27-335. `pages/Reservations.tsx` lowered

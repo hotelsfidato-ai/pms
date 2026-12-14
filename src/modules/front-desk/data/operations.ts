@@ -130,10 +130,12 @@ export interface EarlyArrival {
 /** The property's clock and its charges, from the server. */
 export async function earlyArrival(
   hotelId: string,
+  /** A day use's booked From, HH:MM: at or after it, never early (DU-1). */
+  dayUseFrom?: string | null,
 ): Promise<EarlyArrival | null> {
   if (!hotelId) return null;
   try {
-    return await api<EarlyArrival>(`/api/hotels/${hotelId}/early-arrival`);
+    return await api<EarlyArrival>(`/api/hotels/${hotelId}/early-arrival${dayUseFrom ? `?from=${dayUseFrom}` : ""}`);
   } catch {
     return null;
   }

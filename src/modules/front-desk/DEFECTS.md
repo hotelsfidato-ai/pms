@@ -20,6 +20,20 @@ Nothing open (25 October audit).
 
 ## Fixed — the solution is here; do not work it out again
 
+### FD-37 · A day use checked in at its booked hour was an early check-in - FIXED 14 December (DU-1, the owner's D14-30)
+
+**Found** by the release 39 lanes (`.local/dec07/questions.md`, DU-1): a day
+use booked from 11:00 at a hotel whose rooms are ready at 14:00 was early by
+the hotel's clock at check-in, so a reason was asked and the early check-in
+fee posted. **Fixed:** `operations.ts` POST `/stays/:id/check-in` is early
+only when `app.arrival_is_early` says so AND the stay is not a day use whose
+booked From (its `check_in` + `expected_arrival`, on the hotel's clock) has
+come. `GET /early-arrival?from=HH:MM` answers the screens the same way:
+Check in (`CheckInFlow`, the stay's `dayUse.from`) and New booking's Check in
+now (the From typed). Before its From, or with none, the hotel's rule stands.
+**Proved** by api `feesAndDayUse.test.ts` (DU-1) and web `earlyCheckIn.test.tsx`
+(a day use), each seen failing with the fault put back.
+
 ### FD-26 · A price saved on Rates did not reach the Calendar until something else refreshed it - FIXED 4 October (Rates refreshes the Calendar)
 
 **Found** - 4 October, opening the Calendar after setting a night's price on
