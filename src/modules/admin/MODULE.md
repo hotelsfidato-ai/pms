@@ -684,6 +684,13 @@ staff_two_step, two_step_log            257_two_step_sign_in.sql (D27-396): a pe
                                         policy); only app.two_step_* functions. group_settings.
                                         two_step_required, off by default. The API's gate: twoStep.ts,
                                         asked by server.ts once a minute per sign-in (auth_time).
+staff_records                           304_staff_records.sql (the owner, 6 December): a person's
+                                        own record; read by them or app.manages_person, written by
+                                        the latter; Aadhaar the last 4 digits only (a check); the
+                                        photos encrypted as a guest's ID photo (staffRecord.ts)
+staff_id_photo_views                    340 (D14-30 ST-2): one row each time somebody opens a
+                                        person's ID photo - who, when; read by whoever manages the
+                                        person, written by the viewer only, never changed; group
   SHI and AMR never reset               258_reset_lock.sql (D27-381): hotels.reset_locked, true for
                                         SHI and AMR on every replay; owner_reset.refusal asks it
                                         first (the button and reset-property.ts); a trigger refuses
@@ -729,6 +736,16 @@ The server's door, `api/src/modules/admin/index.ts`, exports only `mounts`
 ---
 
 ## Rules that bind it
+
+- **A person's record** (`pages/StaffRecord.tsx` at `/people/:id`, 304; D14-30
+  ST-1 to ST-3): **no consent tick** - employment records (DPDP Act s.7(i));
+  a short notice at the top says what is kept (who works here, whom to call,
+  proof of identity), why (employment) and who sees it (the person, their
+  property's manager, the owner). **⚠ The notice's words are a DRAFT FOR THE
+  LAWYER** (`STAFF_NOTICE` in the page). Every view of the ID photo is
+  written down (`staff_id_photo_views`, 340), the person's own too. An
+  Aadhaar ID photo is kept only with the tick that the first 8 digits are
+  covered: the page asks, and the server refuses without `masked=yes`.
 
 - **The owner's instruction of 9 September** (quoted in
   `084_property_admin.sql`): the console can add a property and its GM; the GM

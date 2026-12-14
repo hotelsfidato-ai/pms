@@ -8,7 +8,7 @@ import { useUi } from "@/lib/ui";
 import { useSession } from "@/lib/session";
 import {
   listOf, addToList, changeListItem, removeListItem, vipLevels, addVipLevel, changeVipLevel,
-  removeVipLevel, addHoliday, removeHoliday, holidaysOf, saveDeskSettings, type ListKind,
+  removeVipLevel, addHoliday, removeHoliday, holidaysOf, setHolidayUplift, saveDeskSettings, type ListKind,
 } from "@/modules/front-desk/data/lists";
 import { ListEditor, Explain, refreshHotels, type ListCalls } from "./ListEditor";
 
@@ -94,12 +94,21 @@ export function VipLevelsPage() {
   );
 }
 
+/* RM-1: a typed % or blank for none; undefined when it is not a number. */
+const upliftOf = (typed: string): number | null | undefined => {
+  if (!typed.trim()) return null;
+  const n = Number(typed);
+  return Number.isFinite(n) ? n : undefined;
+};
+const UPLIFT_WRONG = "An uplift is a % from 0.01 to 100, or blank for none.";
+
 export function HolidaysPage() {
   const hotelId = useHotel();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["holidays", hotelId], queryFn: () => holidaysOf(hotelId) });
   const [day, setDay] = useState("");
   const [name, setName] = useState("");
+  const [uplift, setUplift] = useState("");
   const [colour, setColour] = useState("#FFF4DC");
   const after = async (r: { ok: boolean; reason?: string }, what: string) => {
     if (!r.ok) return toast.error(`Not ${what}`, r.reason), false;
@@ -112,19 +121,24 @@ export function HolidaysPage() {
       <PageHeader title="Holidays" />
       <Explain>
         Days the Calendar and Rates shade like a weekend, with the holiday's name on the Calendar.
-        No price reads them.
+        An uplift % raises that day's suggested rate in Revenue management; blank is none. No
+        price on Rates changes by itself.
       </Explain>
       <Card className="p-0 overflow-hidden" data-holidays>
         <form className="flex flex-wrap items-center gap-2 p-3 border-b border-grey-200"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (await after(await addHoliday(hotelId, { day, name: name.trim(), colour }), "added")) {
-              setDay(""); setName("");
+            const upliftPct = upliftOf(uplift);
+            if (upliftPct === undefined) return toast.error("Not added", UPLIFT_WRONG);
+            if (await after(await addHoliday(hotelId, { day, name: name.trim(), colour, upliftPct }), "added")) {
+              setDay(""); setName(""); setUplift("");
             }
           }}>
           <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label="Day" className="w-40" />
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Diwali"
             aria-label="Name" className="flex-1 min-w-32" />
+          <Input numeric inputMode="decimal" value={uplift} onChange={(e) => setUplift(e.target.value)}
+            placeholder="-" aria-label="Uplift %" trailingSlot="%" className="w-24" />
           <input type="color" value={colour} onChange={(e) => setColour(e.target.value.toUpperCase())}
             aria-label="Colour" className="size-9 rounded border border-grey-200 bg-white p-0.5" />
           <Button type="submit" variant="primary" disabled={!day || !name.trim()}>Add</Button>
@@ -138,6 +152,15 @@ export function HolidaysPage() {
                 <span className="size-4 rounded" style={{ backgroundColor: h.colour ?? "#E2E5E8" }} />
                 <span className="w-28 tabular text-sm text-grey-600">{h.day}</span>
                 <span className="flex-1 min-w-0 truncate text-base text-ink-900">{h.name}</span>
+                <Input key={`${h.id}-${h.upliftPct ?? ""}`} numeric inputMode="decimal"
+                  defaultValue={h.upliftPct ?? ""} placeholder="-" aria-label={`${h.name} uplift %`}
+                  trailingSlot="%" className="w-24"
+                  onBlur={async (e) => {
+                    const upliftPct = upliftOf(e.target.value);
+                    if (upliftPct === (h.upliftPct ?? null)) return;
+                    if (upliftPct === undefined) return toast.error("Not changed", UPLIFT_WRONG);
+                    await after(await setHolidayUplift(hotelId, h.id, upliftPct), "changed");
+                  }} />
                 <button type="button" aria-label={`Delete ${h.name}`}
                   onClick={async () => after(await removeHoliday(hotelId, h.id), "deleted")}
                   className="p-1.5 rounded text-grey-400 hover:text-brand-red-700">

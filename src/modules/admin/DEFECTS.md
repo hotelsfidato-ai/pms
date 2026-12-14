@@ -40,6 +40,26 @@ day it goes.
 
 ## Fixed — the solution is here; do not work it out again
 
+### ADM-24 · Opening a member of staff's ID photo was not written down (a guest's is) - FIXED 14 December (D14-30 ST-2, 340)
+
+**Found** - 7 December, by lane ST building the person's record (304): a
+guest's ID photo has written down every view since D27-210
+(`guest_id_photo_views`, 167); the staff ID photo, kept the same way, did not.
+Asked as ST-2; the owner: "as recommended" (D14-30).
+
+**Fixed** - `staff_id_photo_views` (340): who opened whose ID photo, and when;
+the row is written inside the same session that reads the photo's place, so
+a refused look writes nothing (`staffRecord.ts`). The app may add and read,
+never change or delete. `api/test/modules/admin/staffRecord.test.ts` failed
+with the insert taken out ("expected [] to deeply equal [gm, clerk]"). The
+Aadhaar tick (ST-3) was already on the page and the server, with no test;
+the same file now holds it, and it failed with the check taken out.
+
+**The rule** - Two kinds of person's ID kept the same way are logged the same
+way. A new place that keeps an ID photo writes its views down from the start.
+
+---
+
 ### ADM-23 · A test hotel's code was the real code + "T": SHI's became "SHIT" on live - FIXED 14 October (D27-320)
 
 **Found** - by the owner, on live: `app.create_test_hotel` (212) made

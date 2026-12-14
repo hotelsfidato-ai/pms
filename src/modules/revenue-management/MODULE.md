@@ -159,8 +159,16 @@ sideways scroll and no console error; Reception is refused by name.
    Decided under D27-396 (the owner may change any of them): the guide's
    base_rate is the rate now; rivals' prices (each hotel's cheapest room)
    count for the base room type, or the type priced lowest that night, and not
-   for the others; a holiday is named in the line, not priced in (Settings
-   holds no uplift figure); the guide's sold-out ratio is nil (not recorded).
+   for the others; the guide's sold-out ratio is nil (not recorded).
+
+   **A holiday's uplift (D14-30 RM-1, migration 340).** Settings › Lists ›
+   Holidays carries one % per holiday, the GM's, blank = none
+   (`hotel_holidays.uplift_pct`, 0.01 to 100). It is the guide's
+   `event_uplift` (1 + % / 100): it raises the expected pickup and the base
+   part of the target, as the guide weighs an event; the 15% step and the
+   floor and ceiling still bind, so a 20% uplift is not a 20% rate. The line
+   says "Diwali that day, 20% holiday uplift priced in", or with the % blank
+   "Diwali that day, not priced in". Nothing else reads the %.
 
 ## What it does not show
 

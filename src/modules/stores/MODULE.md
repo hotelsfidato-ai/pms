@@ -214,8 +214,10 @@ POST   /:code/stores/items                    create   add an item
                                                        or with a level (the Main store's, D25-12/13)
 PATCH  /:code/stores/items/:id                edit     levels per store (null clears one) and, for a
                                                        cylinder item, the two deposit figures (140)
-POST   /:code/stores/items/:id/barcodes       edit     put a barcode on an item (305): digits and letters,
-                                                       1 to 64; refused if any item here has it
+POST   /:code/stores/items/:id/barcodes       edit     put a barcode on an item (305): digits, letters and
+                                                       "-", "/", "." (Code 128; 340, D14-30 BC-1), 1 to 64,
+                                                       at least one digit or letter; refused if any item
+                                                       here has it. Taken off by its code, URL-encoded
 DELETE /:code/stores/items/:id/barcodes/:barcode edit  take one off. GET /:code/stores carries each
                                                        item's `barcodes` (code, addedBy, addedAt)
 POST   /:code/stores/movements                create   receipt · issue · wastage · return
@@ -371,7 +373,8 @@ levels, count, cylinders             140_store_levels_counts_and_cylinders.sql
 
 barcodes                             305_store_item_barcodes.sql
   one code, one item, per property     stock_item_barcodes, unique (hotel_id, code); composite key to the
-                                       item; code ^[A-Za-z0-9]{1,64}$ as the scanner gives it; added_by,
+                                       item; code ^[A-Za-z0-9./-]{1,64}$ with a digit or letter (340,
+                                       BC-1), as the scanner gives it; added_by,
                                        added_at; the app inserts and deletes, never updates; a test hotel
                                        copies them (setup, as stock_levels)
 

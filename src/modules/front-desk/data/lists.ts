@@ -9,7 +9,11 @@ import { api, ApiError } from "@/lib/api";
 
 export type ListKind = "market_segment" | "reason_block" | "reason_cancel" | "reason_void" | "reason_correction";
 export interface ListItem { id: string; label: string; colour: string | null; sort: number; active: boolean }
-export interface Holiday { id: string; day: string; name: string; colour: string | null }
+export interface Holiday {
+  id: string; day: string; name: string; colour: string | null;
+  /** The GM's % uplift for the suggested rates (D14-30 RM-1); null: none. */
+  upliftPct?: number | null;
+}
 type Saved = { ok: true; id?: string } | { ok: false; reason: string };
 
 async function send(path: string, method: string, body?: unknown): Promise<Saved> {
@@ -33,8 +37,10 @@ export const removeListItem = (hotelId: string, kind: ListKind, id: string) =>
   send(`/api/hotels/${hotelId}/lists/${kind}/${id}`, "DELETE");
 
 export const holidaysOf = (hotelId: string) => api<Holiday[]>(`/api/hotels/${hotelId}/holidays`);
-export const addHoliday = (hotelId: string, h: { day: string; name: string; colour?: string | null }) =>
+export const addHoliday = (hotelId: string, h: { day: string; name: string; colour?: string | null; upliftPct?: number | null }) =>
   send(`/api/hotels/${hotelId}/holidays`, "POST", h);
+export const setHolidayUplift = (hotelId: string, id: string, upliftPct: number | null) =>
+  send(`/api/hotels/${hotelId}/holidays/${id}`, "PATCH", { upliftPct });
 export const removeHoliday = (hotelId: string, id: string) =>
   send(`/api/hotels/${hotelId}/holidays/${id}`, "DELETE");
 

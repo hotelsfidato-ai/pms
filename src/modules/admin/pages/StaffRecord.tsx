@@ -29,10 +29,20 @@ import {
 
    THE PHOTOS are not on this server: encrypted with a hotel's own
    password and kept as a guest's ID photo is. They are fetched only when
-   somebody asks to see them, and not kept in this browser.
+   somebody asks to see them, and not kept in this browser. Every view of
+   the ID photo is written down on the server (D14-30 ST-2).
+
+   THE NOTICE (D14-30 ST-1): what is kept, why, and who sees it, in a
+   sentence each; no consent tick (employment, DPDP Act s.7(i)). A draft
+   for the lawyer (MODULE.md).
    ══════════════════════════════════════════════════════════════════ */
 
 const DASH = "-";
+
+/* ST-1: a draft for the lawyer. */
+const STAFF_NOTICE = "These details are kept for this person's employment: who works here, "
+  + "whom to call in an emergency, and proof of identity. They are seen only by this person, the "
+  + "manager of the property they work at, and the owner. Every view of the ID photo is recorded.";
 
 const ID_TYPES: [string, string][] = [
   ["aadhaar", "Aadhaar"], ["pan", "PAN card"], ["passport", "Passport"],
@@ -71,6 +81,8 @@ export default function StaffRecordPage() {
           : "Your record. To change anything on it, ask your manager."}
         actions={s.mayEdit ? <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button> : undefined}
       />
+
+      <p className="mb-3 max-w-prose text-sm text-grey-600" data-staff-notice="">{STAFF_NOTICE}</p>
 
       <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
         <Card>

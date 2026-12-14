@@ -131,15 +131,17 @@ async function work(client: Client, p: Property, from: string, to: string, only?
     "select competitor as name from rate_comp_set where hotel_id = $1 order by competitor", [p.id]);
   const counts = (name: string) => set.length === 0 || set.some((s) => s.name === name);
 
-  const { rows: holidays } = await client.query<{ d: string; name: string }>(
-    `select day::text as d, name from hotel_holidays where hotel_id = $1 and day between $2 and $3`,
+  /* A holiday's uplift (RM-1, 340) is the guide's event lift; blank, none. */
+  const { rows: holidays } = await client.query<{ d: string; name: string; pct: number | null }>(
+    `select day::text as d, name, uplift_pct::float8 as pct
+       from hotel_holidays where hotel_id = $1 and day between $2 and $3`,
     [p.id, from, to]);
 
   const at = <T>(list: T[], key: (r: T) => string) => new Map(list.map((r) => [key(r), r]));
   const gridAt = at(grid, (g) => `${g.type}/${g.d}`);
   const priceAt = new Map(prices.map((r) => [`${r.type}/${r.d}`, num(r.price)]));
   const stlyAt = new Map(stly.map((r) => [`${r.type}/${r.d}`, r.n]));
-  const holidayOn = new Map(holidays.map((h) => [h.d, h.name]));
+  const holidayOn = new Map(holidays.map((h) => [h.d, h]));
   const compsOn = new Map<string, number[]>();
   for (const r of rivals) if (counts(r.name)) compsOn.set(r.d, [...(compsOn.get(r.d) ?? []), r.price]);
 
@@ -174,16 +176,18 @@ async function work(client: Client, p: Property, from: string, to: string, only?
       const g = gridAt.get(`${t.id}/${d}`);
       const stlySold = stlyAt.get(`${t.id}/${d}`) ?? 0;
       const filtered = t.id === comparedOn ? filterRateWarOutliers(compsOn.get(d) ?? []) : [];
+      const holiday = holidayOn.get(d) ?? null;
       const o = suggestRate({
         leadDays: lead, weekday, sellable: g?.sellable ?? 0, sold: g?.occupied ?? 0,
         stlySold, base: current!, current: current!, floor: t.floor!, ceiling: t.ceiling!,
         comps: filtered,
+        ...(holiday?.pct != null ? { eventUplift: 1 + holiday.pct / 100 } : {}),
       });
       const compNote = t.id === comparedOn ? null : "nearby prices are for the cheapest room, left out";
       out.push({
         ...base,
         suggested: o.suggested,
-        line: reasonLine(o, current!, stlySold > 0, compNote, holidayOn.get(d) ?? null),
+        line: reasonLine(o, current!, stlySold > 0, compNote, holiday?.name ?? null, holiday?.pct ?? null),
         offer: o.offer ? OFFER_WORDS[o.offer] : null,
         why: null,
       });

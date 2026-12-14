@@ -622,7 +622,8 @@ end $$;
 -- BARCODES ON STORE ITEMS (305, the owner, 6 December)
 -- =============================================================================
 -- One code names one item at a property; another property may use the same
--- code. Digits and letters only, as the scanner reads them. The server's side
+-- code. Digits, letters and Code 128's "-", "/" and "." (340, D14-30 BC-1), at
+-- least one digit or letter, as the scanner reads them. The server's side
 -- (who may, the list) is api/test/modules/stores/barcodes.test.ts.
 -- =============================================================================
 do $$
@@ -644,8 +645,14 @@ begin
   perform test.raises('store barcodes', 'a code cannot point at another property''s item',
     format($q$insert into stock_item_barcodes (hotel_id, item_id, code) values (%L, %L, 'X1')$q$, h, theirs),
     '23503');
-  perform test.raises('store barcodes', 'digits and letters only',
+  perform test.raises('store barcodes', 'no space in a code',
     format($q$insert into stock_item_barcodes (hotel_id, item_id, code) values (%L, %L, '12 34')$q$, h, dal),
+    '23514');
+  insert into stock_item_barcodes (hotel_id, item_id, code) values (h, dal, 'AB-12/3.4');
+  perform test.ok('store barcodes', 'Code 128''s "-", "/" and "." are taken (BC-1)',
+    exists (select 1 from stock_item_barcodes where hotel_id = h and code = 'AB-12/3.4'));
+  perform test.raises('store barcodes', 'a code of marks alone is refused',
+    format($q$insert into stock_item_barcodes (hotel_id, item_id, code) values (%L, %L, '..')$q$, h, dal),
     '23514');
   perform test.ok('store barcodes', 'the app adds and takes off, never edits',
     has_table_privilege('pms_app', 'stock_item_barcodes', 'INSERT')

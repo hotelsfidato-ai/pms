@@ -10,6 +10,7 @@ import { registered, problems, addressOf } from "@/components/app/settingsConsol
 import { ReadyReasons } from "@/modules/front-desk";
 import { GuestIdFields, noGuestId } from "@/modules/guests";
 import FrontDeskPage from "@/modules/front-desk/settings/FrontDeskPage";
+import { HolidaysPage } from "@/modules/front-desk/settings/ListPages";
 import type { DeskRules } from "@/lib/api";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -95,5 +96,27 @@ describe("the Front desk page", () => {
     expect(day.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(day);
     await waitFor(() => expect(save).toHaveBeenCalledWith("AGR", { dayUseOn: true }));
+  });
+});
+
+describe("a holiday's uplift (D14-30 RM-1)", () => {
+  it("is typed on Add, blank is none, and changed in place", async () => {
+    vi.spyOn(lists, "holidaysOf").mockResolvedValue([
+      { id: "h1", day: "2026-11-08", name: "Diwali", colour: null, upliftPct: null },
+    ]);
+    const add = vi.spyOn(lists, "addHoliday").mockResolvedValue({ ok: true, id: "h2" });
+    const set = vi.spyOn(lists, "setHolidayUplift").mockResolvedValue({ ok: true });
+    wrap(<HolidaysPage />);
+    const diwali = await screen.findByLabelText("Diwali uplift %") as HTMLInputElement;
+    expect(diwali.value).toBe("");
+    fireEvent.change(diwali, { target: { value: "20" } });
+    fireEvent.blur(diwali);
+    await waitFor(() => expect(set).toHaveBeenCalledWith("AGR", "h1", 20));
+
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "2026-12-25" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Christmas" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(add).toHaveBeenCalledTimes(1));
+    expect(add.mock.calls[0]![1]).toMatchObject({ day: "2026-12-25", name: "Christmas", upliftPct: null });
   });
 });

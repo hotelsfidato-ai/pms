@@ -80,15 +80,27 @@ describe("barcodes on store items (305)", () => {
     expect((await listed("5EL")).filter((i) => i.barcodes.some((b) => b.code === CODE))).toHaveLength(1);
   });
 
-  it("refuses an item of another hotel, a code that is not digits and letters, and a kitchen manager", async () => {
+  it("refuses an item of another hotel, a code with a space or of marks alone, and a kitchen manager", async () => {
     const theirs = await newItem("AGR", "salt");
     expect((await json(await call("5EL", keeper, "POST", `/items/${theirs}/barcodes`, { code: "111" }), 409)).reason)
       .toBe("No such item in this store.");
     const mine = await newItem("5EL", "salt");
-    expect((await json(await call("5EL", keeper, "POST", `/items/${mine}/barcodes`, { code: "12 34" }), 409)).reason)
-      .toBe("A barcode is the digits and letters the scanner reads, up to 64.");
+    for (const code of ["12 34", "..", "-/."]) {
+      expect((await json(await call("5EL", keeper, "POST", `/items/${mine}/barcodes`, { code }), 409)).reason, code)
+        .toBe('A barcode is the digits, letters, "-", "/" and "." the scanner reads, up to 64.');
+    }
     expect((await call("5EL", kitchen, "POST", `/items/${mine}/barcodes`, { code: "222" })).status).toBe(403);
     expect((await call("5EL", kitchen, "DELETE", `/items/${mine}/barcodes/222`)).status).toBe(403);
+  });
+
+  it("⚠ takes Code 128's \"-\", \"/\" and \".\" (D14-30 BC-1), and takes such a code off again", async () => {
+    const flour = await newItem("5EL", "flour");
+    const code = `AB-12/3.${Date.now()}`;
+    await json(await call("5EL", keeper, "POST", `/items/${flour}/barcodes`, { code }), 200);
+    expect((await listed("5EL")).find((i) => i.id === flour)!.barcodes.map((b) => b.code)).toEqual([code]);
+    /* The web's removeBarcode sends the code encoded: a "/" stays one segment. */
+    await json(await call("5EL", keeper, "DELETE", `/items/${flour}/barcodes/${encodeURIComponent(code)}`), 200);
+    expect((await listed("5EL")).find((i) => i.id === flour)!.barcodes).toEqual([]);
   });
 
   it("takes one off, after which another item may have it", async () => {

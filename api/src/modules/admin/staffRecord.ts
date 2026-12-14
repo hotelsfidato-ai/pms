@@ -29,7 +29,8 @@ import {
    with the password of a hotel the person works at, stored through the
    same workflow, never on this server; read back into one request's
    memory and sent with no-store. Where none of their hotels has that set
-   up, the photos are not offered.
+   up, the photos are not offered. Every view of the ID photo is a row in
+   staff_id_photo_views (340, D14-30 ST-2), as a guest's is.
    ══════════════════════════════════════════════════════════════════ */
 
 export const staffRecord = new Hono<{ Variables: { subject: string } }>();
@@ -235,12 +236,19 @@ staffRecord.get("/admin/staff/:id/record/:kind", async (c) => {
   const id = c.req.param("id");
   const slot = slotOf(c.req.param("kind"));
   if (!A_UUID.test(id) || !slot) return c.json({ error: NO_PERSON }, 404);
-  const kept = await withSession(c.get("subject"), async (client) => {
+  const kept = await withSession(c.get("subject"), async (client, session) => {
     const who = await access(client, id);
     if (!who.self && !who.manages) return 403 as const;
     const { rows } = await client.query<{ k: Kept | null }>(
       `select ${slot} as k from staff_records where id = $1`, [id]);
-    return rows[0]?.k ?? (404 as const);
+    const k = rows[0]?.k;
+    if (!k) return 404 as const;
+    /* ST-2 (340): every view of an ID photo is written down, as a guest's is. */
+    if (slot === "id_photo") {
+      await client.query("insert into staff_id_photo_views (person_id, viewed_by) values ($1, $2)",
+        [id, session.staffId]);
+    }
+    return k;
   });
   if (kept === 404) return c.json({ error: "No photo kept." }, 404);
   if (kept === 403) return c.json({ error: READ_REFUSED }, 403);

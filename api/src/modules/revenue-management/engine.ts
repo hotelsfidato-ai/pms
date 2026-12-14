@@ -11,9 +11,10 @@
      · the parity alert - this PMS has no OTA price of its own to compare
      · comp_sold_out_ratio - rivals' prices record no sold-out hotels, so
        its lift is nil (the guide's 1 + 0.4 x 0, untouched)
-     · the event lift - holidays in Settings carry a name and no figure,
-       and a figure nobody typed is not invented here (1.0, the guide's
-       "no event"); the holiday is named in the reason instead.
+     · the event lift where nobody typed one - a holiday's % uplift in
+       Settings (D14-30 RM-1, 340) is the guide's event_uplift, 1 + % / 100;
+       a holiday with the % blank, and every other day, is 1.0 (the guide's
+       "no event"), and a holiday is named in the reason either way.
    ══════════════════════════════════════════════════════════════════ */
 
 export const MAX_STEP = 0.15;
@@ -119,12 +120,17 @@ const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
     "62% expected (now 40%, pace 1.3x last year); nearby middle ₹3,450; +8%". */
 export function reasonLine(
   o: EngineOutput, current: number, hadLastYear: boolean, compNote: string | null, holiday: string | null,
+  upliftPct: number | null = null,
 ): string {
   const pace = hadLastYear ? `pace ${o.pace}x last year` : "no bookings this far out last year";
   const comp = o.compMedian !== null ? `nearby middle ${rupees(o.compMedian)}` : (compNote ?? "no nearby prices, left out");
   const change = Math.round(((o.suggested - current) / current) * 100);
   const parts = [`${o.expectedPct}% expected (now ${o.nowPct}%, ${pace})`, comp];
-  if (holiday) parts.push(`${holiday} that day, not priced in`);
+  if (holiday) {
+    parts.push(upliftPct != null
+      ? `${holiday} that day, ${upliftPct.toLocaleString("en-IN")}% holiday uplift priced in`
+      : `${holiday} that day, not priced in`);
+  }
   parts.push(change === 0 ? "no change" : `${change > 0 ? "+" : ""}${change}%`);
   return parts.join("; ");
 }
