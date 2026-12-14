@@ -1,0 +1,5 @@
+-- 339: not used.
+--
+-- The lanes of 14 December 2026 were each given a migration number in
+-- advance; the bookings-answers lane did not need this one. The file keeps
+-- the history one sequence (src/test/migrationNumbers.test.ts). It changes nothing.
