@@ -284,7 +284,7 @@ export function HotelLogoCard({ hotelCode }: { hotelCode: string }) {
 /* THIS hotel's stamp on its bills (the owner's D14-14 to D14-17): printed
    bottom right, about 30 mm, over the authorised signatory's line on the tax
    invoice, the proforma bill and the VAT bill - not the till's slips. The
-   logo's people and picture rules, and a PNG at least 500 px on its shorter
+   logo's people, and a PNG only (D14-27) at least 500 px on its shorter
    side (the server says so). A chosen file is previewed on a bill's corner
    before it is saved. NEVER REWRITTEN (D14-16): a new stamp, or Remove, ends
    the one in force; a bill already issued keeps the one it was issued with.
@@ -336,13 +336,12 @@ export function HotelStampCard({ hotelCode }: { hotelCode: string }) {
       <SettingHeader
         title="This hotel's stamp"
         line="Printed over the authorised signatory's line on the tax invoice, the proforma bill and the VAT bill."
-        info={"Not on the till's slips. A bill already issued keeps the stamp it was issued with, or none. "
-          + "The emailed invoice PDF prints a PNG stamp; an SVG stamp shows on printed bills only."}
+        info="Not on the till's slips. A bill already issued keeps the stamp it was issued with, or none."
       />
       <CardBody className="space-y-4">
         <p className="text-sm text-ink-700">
           Use a transparent PNG of the real stamp: scan it on white paper, remove the white background,
-          and save it at least 500 px on its shorter side. An SVG also works. 200 KB at most.
+          and save it at least 500 px on its shorter side. PNG only, 200 KB at most.
         </p>
         {group.isLoading ? (
           <Skeleton className="h-36 w-full" />
@@ -354,7 +353,7 @@ export function HotelStampCard({ hotelCode }: { hotelCode: string }) {
                 <input
                   ref={picker}
                   type="file"
-                  accept="image/png,image/svg+xml"
+                  accept="image/png"
                   aria-label="Choose this hotel's stamp file"
                   className="hidden"
                   onChange={(e) => {

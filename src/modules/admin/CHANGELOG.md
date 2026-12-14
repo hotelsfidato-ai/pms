@@ -11,6 +11,16 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · Lane dec14-followups: the stamp is a PNG only; service accounts out of People (D14-27, D14-26, migration 335)
+
+**Asked for:** the owner's D14-27 (the hotel stamp: PNG only) and D14-26 (hide `@service.invalid` accounts from people lists and pickers).
+**Shipped:** `readStamp` (groupSettings.ts) refuses anything not a PNG, an SVG too, in one sentence: "The stamp must be a PNG picture. An SVG or any other file cannot be used: save the stamp as a PNG." (empty and over 200 KB keep the logo's own sentences). 335: a trigger on insert (`hotel_stamps_png`) refuses a new non-PNG stamp; not a check, so an SVG stamp kept from before can still be ended. `HotelStampCard`: accept `image/png`, the advice "PNG only, 200 KB at most", the SVG sentence gone from its (i). People (`GET /admin/staff`), the directory (`GET /:code/staff`) and a property's team (`GET /admin/hotels/:code`) leave out `app.is_service_account` accounts; `app.hotel_people` answers them not active (see pos). Manual A17.3 and A4.11, built.
+**Proved:** admin.sql "hotel stamp" 18/18 (a new SVG refused 23514, a kept SVG ended); `hotelStamp.test.ts` 12/12 (an SVG and a script SVG refused in the new sentence, a second PNG replaces the first, invoices print each); `groupSettings.test.tsx` (the picker's accept and the advice); roomDining's people lists. Every number and guard: online-checkin's CHANGELOG, this lane's entry. A17-05 retaken.
+**Left open:** none of the stamp's; the master's root CHANGELOG and HANDOVER.
+**Commits:** branch `worktree-agent-a556feb759c356a9d`.
+
+---
+
 ## 2026-12-14 · Lane hotel-stamp: the hotel's stamp on its bills (D14-14 to D14-17, migration 334)
 
 **Asked for:** the owner's decisions of 14 December (`docs/briefs/decisions-2026-12-14.md`): a hotel stamp uploaded in Settings beside the hotel's logo (PNG or SVG, 200 KB, a PNG at least 500 px), printed bottom right, about 30 mm, over the authorised-signatory line of the tax invoice, the proforma bill and the VAT bill, not the till's slips (D14-14, D14-15); each issued bill with the stamp in force when it was issued, none if none, never rewritten (D14-16); no signature picture (D14-17).

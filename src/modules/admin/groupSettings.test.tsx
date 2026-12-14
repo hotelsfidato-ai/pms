@@ -195,16 +195,21 @@ describe("this hotel's stamp on Settings", () => {
     serve(null, null);
     wrap(<HotelStampCard hotelCode="AGR" />);
     expect(await screen.findByText("None")).toBeTruthy();
-    const file = new File(["<svg></svg>"], "stamp.svg", { type: "image/svg+xml" });
-    fireEvent.change(screen.getByLabelText("Choose this hotel's stamp file"), { target: { files: [file] } });
+    /* D14-27: the picker offers a PNG only, and the advice says so. */
+    const picker = screen.getByLabelText("Choose this hotel's stamp file");
+    expect(picker.getAttribute("accept")).toBe("image/png");
+    expect(screen.getByText(/PNG only, 200 KB at most/)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/SVG/);
+    const file = new File(["PNG-ish"], "stamp.png", { type: "image/png" });
+    fireEvent.change(picker, { target: { files: [file] } });
     await screen.findByText("Check the stamp before saving");
     const preview = document.querySelector("[data-stamp-preview]")!;
-    expect(preview.querySelector("[data-bill-stamp]")!.getAttribute("src")).toBe(`data:image/svg+xml;base64,${b64("<svg></svg>")}`);
+    expect(preview.querySelector("[data-bill-stamp]")!.getAttribute("src")).toBe(`data:image/png;base64,${b64("PNG-ish")}`);
     expect(preview.textContent).toContain("Authorised signatory");
     expect(sent).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(sent).toEqual([
-      { path: "/api/hotels/AGR/stamp", method: "PUT", body: { data: b64("<svg></svg>") } },
+      { path: "/api/hotels/AGR/stamp", method: "PUT", body: { data: b64("PNG-ish") } },
     ]));
   });
 

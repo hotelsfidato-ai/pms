@@ -4,6 +4,7 @@ import { ask, refused, sha256, tooOften } from "./guestDoorKit.ts";
 import { NOTHING_SENT } from "../testHotels.ts";
 import { CONSENT_VERSION, NO_CONSENT } from "./guestConsent.ts";
 import { PHONES_FULL, deviceFrom } from "./guestPhones.ts";
+import { sameName } from "../aadhaarQr.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    DIGILOCKER - a fourth way in, prepared and switched off (D27-235 2.5)
@@ -11,9 +12,12 @@ import { PHONES_FULL, deviceFrom } from "./guestPhones.ts";
    The owner, 2 October: DigiLocker through API Setu as a DigiLocker partner,
    OFF until the partner keys and the lawyer's answers arrive. It unlocks the
    page like Google - the DigiLocker account's mobile must be the booking's
-   own number - and the ID it vouches for waits for the desk as a submission,
-   never confirmed by itself. Only the masked Aadhaar number and the name are
-   kept; the eAadhaar XML is never fetched (D27-207).
+   own number. The ID it vouches for skips the desk when DigiLocker's name is
+   the booking's (D14-24, the QR's name rule D14-20: aadhaarQr.ts sameName),
+   as a QR-verified one does (migration 335); the desk marks it seen at the
+   key handover. Another name waits for the desk as a submission. Only the
+   masked Aadhaar number and the name are kept; the eAadhaar XML is never
+   fetched (D27-207).
 
    DigiLocker's own words: Requester - Meri Pehchaan API Specification v2.4
    (9 September 2026, MeitY/NeGD; apisetu.gov.in/digilocker) - "Get
@@ -183,5 +187,12 @@ digilocker.post("/digilocker/finish", async (c) => {
      text(claims.given_name) || text(claims.name), sha256(unlock), phone.hash, CONSENT_VERSION]);
   if (rows[0]?.ok === "full") return c.json({ verified: false, error: PHONES_FULL }, 409);
   if (rows[0]?.ok !== "ok") return c.json({ verified: false, error: NOT_THIS_DIGILOCKER }, 401);
+  /* D14-24: the booking's name, and the ID is verified without the desk.
+     The full `name` first: a first name alone would match too easily. */
+  const booking = await ask<{ name: string | null }>(
+    "select app.guest_digilocker_booking_name($1) as name", [sha256(unlock)]);
+  if (sameName(text(claims.name) || text(claims.given_name), booking[0]?.name)) {
+    await ask("select app.guest_digilocker_verify($1)", [sha256(unlock)]);
+  }
   return c.json({ verified: true, unlock, device: phone.device });
 });

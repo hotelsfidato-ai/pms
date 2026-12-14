@@ -191,6 +191,33 @@ begin
     exists (select 1 from app.guest_aadhaar_state('ocx-link', repeat('9', 64)) s
              where s.withdrawn_at is not null and s.deleted_at is not null)
     and not exists (select 1 from guest_aadhaar_records where file_id = 'f-2'), null);
+  perform test.ok('online-checkin', 'each withdrawal says why: replaced, and the guest (335)',
+    (select string_agg(withdrawn_why, ',' order by consented_at, withdrawn_why)
+       from guest_aadhaar_records where reservation_id = stay) in ('replaced,the guest', 'the guest,replaced'), null);
+
+  -- ---------- kept a year, then deleted (D14-22, 335) --------------------------
+  insert into guest_aadhaar_records (id, hotel_id, reservation_id, consent_words, consented_at, store, file_id)
+  values (gen_random_uuid(), h, stay, 'the words', now() - interval '1 year 1 day', 'disk', 'f-old'),
+         (gen_random_uuid(), h, other_stay, 'the words', now() - interval '364 days', 'disk', 'f-young');
+  select string_agg(s.file_id, ',' order by s.file_id) into v
+    from app.guest_aadhaar_year_sweep() s where s.hotel_code = 'OCX';
+  perform test.ok('online-checkin', 'the sweep hands back the year-old copy, and one whose delete is still owed',
+    v = 'f-1,f-old', v);
+  perform test.ok('online-checkin', 'withdrawn, kept a year; a copy under a year stays kept',
+    exists (select 1 from guest_aadhaar_records where file_id = 'f-old' and withdrawn_why = 'kept a year'
+              and withdrawn_at is not null and deleted_at is null)
+    and exists (select 1 from guest_aadhaar_records where file_id = 'f-young' and withdrawn_at is null), null);
+  v := app.guest_aadhaar_swept((select id from guest_aadhaar_records where file_id = 'f-old'), false)::text;
+  perform test.ok('online-checkin', 'a delete that failed is written down',
+    v = 'true' and exists (select 1 from guest_aadhaar_records where file_id = 'f-old' and delete_failed_at is not null), v);
+  perform app.guest_aadhaar_swept((select id from guest_aadhaar_records where file_id = 'f-old'), true);
+  perform test.ok('online-checkin', 'deleted: the row keeps when and why, and no longer where',
+    exists (select 1 from guest_aadhaar_records where reservation_id = stay and withdrawn_why = 'kept a year'
+              and deleted_at is not null and file_id is null and delete_failed_at is null), null);
+  perform test.ok('online-checkin', 'a copy still kept is never marked deleted by the sweep',
+    not app.guest_aadhaar_swept((select id from guest_aadhaar_records where file_id = 'f-young'), true), null);
+  select count(*) into n from owner_reset.drive_files(h) f where f.drive_file_id in ('f-1', 'f-young');
+  perform test.ok('online-checkin', 'the owner''s full reset lists the kept files still held (335)', n = 2, n || ' files');
 
   -- ---------- clean up -------------------------------------------------------
   delete from guest_aadhaar_records where hotel_id = h;

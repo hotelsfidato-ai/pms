@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · Lane dec14-followups: a new stamp is a PNG (D14-27, migration 335)
+
+**Asked for:** the owner's D14-27: PNG only; credit notes stamped as in force at issue, none on the guest's page, the samples show the real stamp - the last three already as built.
+**Shipped:** nothing in finance's code. The upload refuses an SVG (admin's CHANGELOG), so the e-mailed PDF's "PNG only" no longer leaves a new stamp out; manual A4.11's "(a PNG stamp only)" removed. A stamp kept from before as an SVG still prints on paper and not in the PDF.
+**Commits:** branch `worktree-agent-a556feb759c356a9d`.
+
+---
+
 ## 2026-12-14 · Lane hotel-stamp: the hotel's stamp over the signatory's line (D14-14 to D14-16, migration 334)
 
 **Asked for:** the owner's D14-14 to D14-16 (admin's CHANGELOG has the whole lane): the hotel's stamp, about 30 mm, bottom right over the authorised-signatory line on the tax invoice, the proforma bill and the VAT bill; an issued bill prints the stamp in force when it was issued, none if none.

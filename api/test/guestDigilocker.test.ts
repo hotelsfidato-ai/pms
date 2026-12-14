@@ -13,8 +13,9 @@ import { CONSENT_VERSION } from "../src/routes/guestConsent.ts";
    DigiLocker's token endpoint - Requester - Meri Pehchaan API
    Specification v2.4's /oauth2/2/token): the guest is sent to DigiLocker with PKCE, comes back
    with a code and the state, and the door unlocks this phone only when the
-   DigiLocker account's mobile is the booking's - and leaves the masked
-   Aadhaar and the name waiting for the desk. Never confirmed by itself.
+   DigiLocker account's mobile is the booking's. The masked Aadhaar and the
+   name skip the desk when DigiLocker's name is the booking's (D14-24, the
+   QR's rule), and wait for the desk when it is another name.
    ══════════════════════════════════════════════════════════════════ */
 
 const SUPER =
@@ -30,6 +31,7 @@ const TOKEN = "a-booking-link-for-digilocker-tests-0123456789";
 const NOTHING = "This link is not usable. Ask the desk for a new one.";
 let hotelId: string;
 let stay: string;
+let guestId: string;
 
 const SETTINGS = {
   DIGILOCKER_CLIENT_ID: "TESTCLIENT",
@@ -80,6 +82,7 @@ beforeAll(async () => {
     [CODE])).rows[0].id;
   const guest = (await db.query("insert into guests (full_name, phone) values ('DLTEST Guest', '+91 90000 11122') returning id::text"))
     .rows[0].id;
+  guestId = guest;
   stay = (await db.query(
     `insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out, agreed_rate, status)
      values ($1, app.next_reference($1), $2, (select id from room_types where hotel_id = $1 limit 1),
@@ -100,6 +103,9 @@ beforeEach(async () => {
   forgetKnocksForTests();
   tokenCalls = [];
   await sql("delete from guest_detail_submissions where reservation_id = $1", [stay]);
+  await sql("delete from guest_documents where guest_id = $1", [guestId]);
+  /* Two phones a booking (D7-3): each test's sign-in is a new phone. */
+  await sql("update guest_devices set reset_at = now() where reservation_id = $1 and reset_at is null", [stay]);
 });
 afterEach(() => { off(); vi.restoreAllMocks(); });
 
@@ -154,7 +160,7 @@ describe("DigiLocker, switched on (a stand-in DigiLocker)", () => {
     }
   });
 
-  it("unlocks this phone for the booking's own mobile, and leaves the masked ID for the desk", async () => {
+  it("unlocks this phone for the booking's own mobile, and leaves another name's ID for the desk", async () => {
     tokenAnswer = () => Response.json({ access_token: "t", token_type: "Bearer",
       id_token: idToken({ phone_number: "9000011122", masked_aadhaar: "xxxxxxxx4321", given_name: "DL Guest" }) });
     const url = await start();
@@ -176,6 +182,8 @@ describe("DigiLocker, switched on (a stand-in DigiLocker)", () => {
       `select id_type, id_number, source, id_name, status from guest_detail_submissions where reservation_id = $1`, [stay]);
     expect(waiting.rows).toEqual([{ id_type: "aadhaar", id_number: "xxxxxxxx4321", source: "digilocker",
                                    id_name: "DL Guest", status: "waiting" }]);
+    const record = await sql("select count(*)::int as n from guest_documents where guest_id = $1", [guestId]);
+    expect(record.rows[0].n, "not on the guest's record without the desk").toBe(0);
 
     const again = await call("/digilocker/finish", "POST", { code: "the-code", state: url.searchParams.get("state") });
     expect(again.status, "a state answers once").toBe(404);
@@ -183,6 +191,30 @@ describe("DigiLocker, switched on (a stand-in DigiLocker)", () => {
     /* The yes given before they went, recorded now they are let in (302). */
     const yes = await sql("select notice_version, way from guest_consents where reservation_id = $1", [stay]);
     expect(yes.rows).toEqual([{ notice_version: CONSENT_VERSION, way: "digilocker" }]);
+  });
+
+  it("judges the full name, not a first name alone (D14-24)", async () => {
+    tokenAnswer = () => Response.json({ access_token: "t",
+      id_token: idToken({ phone_number: "9000011122", masked_aadhaar: "xxxxxxxx4321", given_name: "Dltest", name: "Dltest Someone" }) });
+    const url = await start();
+    expect((await call("/digilocker/finish", "POST", { code: "c", state: url.searchParams.get("state") })).status).toBe(200);
+    const card = await sql("select status from guest_detail_submissions where reservation_id = $1", [stay]);
+    expect(card.rows).toEqual([{ status: "waiting" }]);
+  });
+
+  it("verifies the booking's own name without the desk, as the QR does (D14-24)", async () => {
+    tokenAnswer = () => Response.json({ access_token: "t",
+      id_token: idToken({ phone_number: "9000011122", masked_aadhaar: "xxxxxxxx4321", given_name: "Dltest Guest" }) });
+    const url = await start();
+    const res = await call("/digilocker/finish", "POST", { code: "c", state: url.searchParams.get("state") });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const card = await sql(
+      "select source, status, id_name, handled_by from guest_detail_submissions where reservation_id = $1", [stay]);
+    expect(card.rows).toEqual([{ source: "digilocker", status: "verified", id_name: "Dltest Guest", handled_by: null }]);
+    const record = await sql(
+      "select id_type, id_number, captured_by from guest_documents where guest_id = $1", [guestId]);
+    expect(record.rows, "on the guest's record, nobody on the staff named")
+      .toEqual([{ id_type: "aadhaar", id_number: "xxxxxxxx4321", captured_by: null }]);
   });
 
   it("refuses another mobile, and keeps nothing", async () => {

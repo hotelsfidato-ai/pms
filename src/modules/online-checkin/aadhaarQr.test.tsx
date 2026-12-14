@@ -97,6 +97,18 @@ describe("the desk's card", () => {
     expect(screen.getByText(/The name on the QR: Someone Else/)).toBeTruthy();
   });
 
+  it("marks a DigiLocker ID verified by the booking's name (D14-24)", () => {
+    render(<QrLines d={card({ fromDigilocker: true, verified: true })} />);
+    expect(screen.getByText("Verified by DigiLocker")).toBeTruthy();
+    expect(screen.getByText(/Kept without the desk. Look at the guest's Aadhaar/)).toBeTruthy();
+    expect(screen.queryByText(/QR/)).toBeNull();
+  });
+
+  it("draws nothing for a DigiLocker ID waiting for the desk", () => {
+    const { container } = render(<QrLines d={card({ fromDigilocker: true, verified: false })} />);
+    expect(container.innerHTML).toBe("");
+  });
+
   it("draws nothing for a typed ID", () => {
     const { container } = render(<QrLines d={card({})} />);
     expect(container.innerHTML).toBe("");

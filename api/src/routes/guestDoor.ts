@@ -911,8 +911,9 @@ guestLinks.get("/:code/online-checkin", async (c) => {
         idNumber: shownNumber(d.id_type, d.id_number),
         /* D27-247: the desk sees an ID that came from DigiLocker as such. */
         fromDigilocker: d.source === "digilocker",
-        /* D14-2, D14-6: UIDAI's signature checked, when; verified ones were
-           kept without the desk and wait only to be seen at the handover. */
+        /* D14-2, D14-6: UIDAI's signature checked, when; verified ones (the
+           QR's or DigiLocker's, D14-24) were kept without the desk and wait
+           only to be seen at the handover. */
         fromAadhaarQr: d.source === "aadhaar_qr", verified: d.status === "verified",
         verifiedAt: d.verified_at, idName: d.id_name, kept: d.kept,
         passportExpiry: d.passport_expiry, visaNumber: d.visa_number,

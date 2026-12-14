@@ -6,8 +6,8 @@ import { WRITE_RULES, whoMay } from "../../../src/roleGate.ts";
 /* ══════════════════════════════════════════════════════════════════
    THE HOTEL'S STAMP ON ITS BILLS (the owner's D14-14 to D14-17, migration 334)
 
-   Uploaded in Settings beside the hotel's logo, by the logo's people, with
-   the logo's picture rules and a PNG at least 500 px on its shorter side.
+   Uploaded in Settings beside the hotel's logo, by the logo's people, a PNG
+   only (D14-27, never an SVG) at least 500 px on its shorter side.
    NEVER REWRITTEN: a new stamp ends the one in force at the moment it starts,
    Remove ends it, and every stamp stays. Each issued tax invoice and VAT bill
    prints the stamp in force when it was issued, none if none - so a bill
@@ -53,7 +53,9 @@ const png = (width: number, height: number) => {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), ihdr, Buffer.from("the stamp")]);
 };
 const STAMP = png(500, 620);
+const SECOND = png(640, 640);
 const SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>');
+const NOT_PNG = "The stamp must be a PNG picture. An SVG or any other file cannot be used: save the stamp as a PNG.";
 const as = (bytes: Buffer, type: string) => ({ type, data: bytes.toString("base64") });
 
 beforeAll(async () => {
@@ -109,11 +111,12 @@ describe("the hotel's stamp (D14-14)", () => {
       "The stamp is 800 x 499 px. A PNG stamp must be at least 500 px on its shorter side, so it prints sharp. "
       + "Scan the stamp again at a higher resolution."],
     ["a file over 200 KB", Buffer.concat([STAMP, Buffer.alloc(200 * 1024)]), "The stamp is 201 KB. The most is 200 KB."],
-    ["a JPEG", Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46]), "The stamp must be a PNG or an SVG picture."],
+    ["a JPEG", Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46]), NOT_PNG],
     ["a PNG with no IHDR", Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(30)]),
-      "The stamp must be a PNG or an SVG picture."],
-    ["an SVG carrying a script", Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
-      "This SVG carries a script or an embedded page, so it cannot go on a bill. Save it again without them, or use a PNG."],
+      NOT_PNG],
+    /* D14-27: PNG only. */
+    ["an SVG", SVG, NOT_PNG],
+    ["an SVG carrying a script", Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'), NOT_PNG],
   ])("refuses %s in a sentence, and keeps nothing", async (_, bytes, sentence) => {
     const res = await upload(ownerId, bytes);
     expect(res.status).toBe(409);
@@ -129,11 +132,11 @@ describe("the hotel's stamp (D14-14)", () => {
   });
 
   it("is never rewritten: a new one ends the old at the moment it starts, and both stay", async () => {
-    expect((await upload(ownerId, SVG)).status).toBe(200);
-    expect(await current()).toEqual(as(SVG, "image/svg+xml"));
+    expect((await upload(ownerId, SECOND)).status).toBe(200);
+    expect(await current()).toEqual(as(SECOND, "image/png"));
     const [old, now] = await history();
     expect(old).toMatchObject({ stamp_type: "image/png", ended_by: ownerId });
-    expect(now).toMatchObject({ stamp_type: "image/svg+xml", until_at: null });
+    expect(now).toMatchObject({ stamp_type: "image/png", until_at: null });
     expect(old!.until_at!.getTime(), "no gap and no overlap").toBe(now!.from_at.getTime());
   });
 
@@ -148,17 +151,17 @@ describe("the hotel's stamp (D14-14)", () => {
 });
 
 describe("each issued bill prints the stamp in force when it was issued (D14-16)", () => {
-  it("a tax invoice and a VAT bill: none before any stamp, the PNG, the SVG, none after Remove", async () => {
+  it("a tax invoice and a VAT bill: none before any stamp, the first, the second, none after Remove", async () => {
     /* The moments as the database holds them, to the microsecond: a JS Date
        keeps milliseconds, and an invoice a fraction before its stamp is before it. */
-    const [t] = await sql<Record<"before" | "png" | "svg" | "after", string>>(
+    const [t] = await sql<Record<"before" | "png" | "second" | "after", string>>(
       `select (min(from_at) - interval '1 day')::text as before, min(from_at)::text as png,
-              max(from_at)::text as svg, (max(until_at) + interval '1 second')::text as after
+              max(from_at)::text as second, (max(until_at) + interval '1 second')::text as after
          from hotel_stamps where hotel_id = $1`, [hotelId]);
     const at = [
       ["HST-BEFORE", t!.before, null],
       ["HST-PNG", t!.png, as(STAMP, "image/png")],
-      ["HST-SVG", t!.svg, as(SVG, "image/svg+xml")],
+      ["HST-SECOND", t!.second, as(SECOND, "image/png")],
       ["HST-AFTER", t!.after, null],
     ] as const;
     for (const [number, issued] of at) {

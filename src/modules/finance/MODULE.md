@@ -316,7 +316,11 @@ types, `BUSINESS_DATE` and `PTD_FROM`.
   stamp in force at its `issued_at` (`invoiceFacts`' and the VAT bill route's
   `stamp`, `app.hotel_stamp_at`), none if none; the proforma prints today's
   (`group.stamp`). With no stamp the sheet's markup is byte for byte as before
-  (`testHotel.test.tsx`'s snapshots). The emailed PDF draws a PNG stamp only.
+  (`testHotel.test.tsx`'s snapshots). The emailed PDF draws a PNG stamp only;
+  since 335 a new stamp is a PNG (D14-27), so only a stamp kept from before
+  as an SVG is left out of the PDF. Credit notes print the stamp in force at
+  their issue, the guest's page shows none, and the samples the real one
+  (D14-27, as built).
 - **E-invoicing (IRN) is not required — the group is under ₹5 crore**
   (`PROGRESS.md`, "What the owner has decided"; undated there).
 - **No default prices; a null is a dash, never a zero; money in tabular

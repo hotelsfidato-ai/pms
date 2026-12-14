@@ -131,6 +131,24 @@ describe("off until Restaurant setup switches it on (D14-7)", () => {
     expect(setup.roomService.outlet).toBe("REST");
   });
 
+  it("its account is nobody's name in a list of people (D14-26)", async () => {
+    const [acct] = await sql<{ id: string }>(
+      "select id::text from staff where email = 'guest-page.' || (select id from hotels where code = '5EL') || '@service.invalid'");
+    expect(acct, "switched on, the hotel has its guest's-page account").toBeTruthy();
+    const ids = (list: unknown) => JSON.stringify(list);
+    const lists = {
+      waiters: await (await till("GET", "/waiters")).json(),
+      housekeepers: await (await staff(owner, "GET", "/housekeepers")).json(),
+      people: await (await staff(owner, "GET", "/staff")).json(),
+      peopleAdmin: await (await app.request("/api/admin/staff", { headers: { "x-dev-staff-id": owner } })).json(),
+      team: await (await app.request("/api/admin/hotels/5EL", { headers: { "x-dev-staff-id": owner } })).json(),
+    };
+    for (const [name, list] of Object.entries(lists)) {
+      expect(ids(list), name).toContain(waiter);
+      expect(ids(list), name).not.toContain(acct!.id);
+    }
+  });
+
   it("the door's rules: the menu only behind this phone's code, never another stay's", async () => {
     expect((await guest("/menu", null)).status, "the link alone").toBe(404);
     expect((await guest("/menu", "rd-unlock-2")).status, "another stay's unlock").toBe(404);

@@ -11,6 +11,16 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · Lane dec14-followups: "The guest's page" is nobody's name in a list (D14-26, migration 335)
+
+**Asked for:** the owner's D14-26: hide `@service.invalid` accounts from staff lists.
+**Shipped:** `app.hotel_people` (149, through which the till's waiter list, Cashier's hand-over and the housekeepers are read) answers `is_active` false for a service account (`app.is_service_account`), so every picker that reads active people leaves "The guest's page" out, and a bill it opened still names it. People, the directory and a property's team: admin's CHANGELOG. Manual A8.10, built.
+**Proved:** pos.sql "room dining" (the account not active in `app.hotel_people`), failing with 149's body put back; `roomDining.test.ts` "its account is nobody's name in a list of people" (waiters, housekeepers, People, the directory, the property's team). Numbers: online-checkin's CHANGELOG, this lane's entry.
+**Left open:** Bill history's waiter filter no longer offers "The guest's page" (it is a picker); a filter for "ordered by the guest" is not asked for.
+**Commits:** branch `worktree-agent-a556feb759c356a9d`.
+
+---
+
 ## 2026-12-14 · Lane room-service: room service from the guest's page, straight to the kitchen (D14-7, migration 333)
 
 **Asked for:** the owner's D14-7 through the master: room service from the guest's own page, priced, straight to the kitchen ticket and the room's bill; off until a hotel switches it on and picks the outlet; hours only if the outlet has them; no spending limit; the POS's own order, KOT and charge-to-room paths, no second one; the guest sees sent / being prepared / delivered / cancelled with the reason and cancels only before the kitchen accepts; the staff side shows it came from the guest's page.

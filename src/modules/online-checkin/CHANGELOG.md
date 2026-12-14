@@ -12,6 +12,32 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · Lane dec14-followups: DigiLocker skips the desk; the kept copy goes after a year (D14-24, D14-22, migration 335)
+
+**Asked for:** the owner's D14-24 (a guest verified through DigiLocker skips the desk too, as a QR-verified one) and D14-22 (the kept Aadhaar copy is kept 1 year, then deleted), through the master.
+
+**Shipped**
+- **DigiLocker verified (D14-24).** `guestDigilocker.ts` finish: after the unlock, `app.guest_digilocker_booking_name` (the booking's name by the new unlock) and the QR's own rule (`sameName`, D14-20); a match calls `app.guest_digilocker_verify`: the stay's waiting DigiLocker card becomes `verified` and goes to `guest_documents` with `captured_by` empty, as 332 does for the QR. 335 lets `verified` be 'aadhaar_qr' or 'digilocker' (`gds_verified_is_signed`). `app.guest_digilocker_answer` (182) now takes the stay's waiting card, else the verified one not yet seen, and makes it wait again (no second card for a second sign-in; a QR card it takes over loses its `verified_at`). The desk's card: "Verified by DigiLocker", "Kept without the desk. Look at the guest's Aadhaar when you hand over the key.", "Seen at the key handover" (`QrLines`, Desk.tsx's button already followed `verified`).
+- **Kept a year (D14-22).** `deleteKeptAfterAYear` (guestAadhaarQr.ts) on the API's hourly timer (admin's ownerReset jobs): `app.guest_aadhaar_year_sweep` withdraws records a year after `consented_at` ('kept a year') and hands back every withdrawn record whose file is still held; each file is deleted (`idPhotos.remove`) and `app.guest_aadhaar_swept` writes when, or that it failed (tried next hour). New column `withdrawn_why` ('the guest', 'replaced', 'kept a year'; the guest's withdraw and a replacement now say theirs). `owner_reset.drive_files` lists the kept files, so the owner's full reset deletes them with the ID photos.
+- Manual A3.8: the year, and "A guest verified by DigiLocker". Built.
+
+**Proved** (14 December, this copy; the lane's whole proof, admin's, pos's and finance's entries point here)
+- Types: web `npx tsc -b --force` exit 0; `api/ npx tsc --noEmit` exit 0 (run again after the last change).
+- DB: `bash db/tests/run.sh` (scratch, from zero, 335 migrations): "all 2393 assertions passed", exit 0 (`.local/gates/dec14-followups-db2.log`); online-checkin 45, guest-services 47, hotel stamp 18, room dining 28. The run before it found one test of mine reading a row in the same statement as the function that wrote it (a statement's snapshot); split in two.
+- API on a scratch database (`with-test-db.sh`, through dbq, 2 workers): guestDigilocker 9, hotelStamp 12, roomDining 11, groupSettings 28, guestAadhaarQr 19, ownerReset 18, roleGate 80, guestDoorBehindTheCode 54: 8 files, 231 passed, exit 0 (`.local/gates/dec14-followups-api.log`).
+- Web (2 workers): groupSettings + aadhaarQr 22/22; onlineCheckin, consentAndPhones, idPhoto 71/71; migrationNumbers, manual, boundaries 8/8; admin, invoiceLayout, testHotel 61/61.
+- **Guards seen failing with the fault put back**, then restored:
+  - DB (on the kept scratch database, `.local/gates/dec14-followups-guards-db.log`): the sweep without its year and `drive_files` without the kept files: 5 online-checkin checks failed (handed back "f-1" only; not withdrawn; 0 files listed); 149's `hotel_people`: "room dining | the account is not an active person" failed; `gds_verified_is_signed` dropped: "only the QR and DigiLocker make a submission verified" failed ("kept"); the PNG trigger made a no-op: admin.sql's stamp block stopped on the SVG it then let in.
+  - API (`.local/gates/dec14-followups-guards-api1.log`, `-api2.log`): DigiLocker matching `given_name` first: "judges the full name" failed (verified, not waiting); `readStamp` letting an SVG through: JPEG, SVG and script-SVG refusals failed (the SVG reached the database and its trigger refused it, 500); People and the directory unfiltered: "its account is nobody's name in a list of people" failed on `people`; the verify call removed: "verifies the booking's own name" failed.
+  - Web: the picker's accept back to PNG and SVG, and the "Verified by DigiLocker" line removed: 2 tests failed.
+- Opened on the copy's own servers (web 5197, API 8797, database fidato_dec14f from the demo; stopped and dropped after): the stamp upload took a 520 px PNG and refused an SVG with the new sentence; Online check-in as the Owner showed a verified DigiLocker card ("Verified by DigiLocker", "Kept without the desk...", "Aadhaar ...4321 · from DigiLocker", "Seen at the key handover"). A17-05 retaken there ("PNG only, 200 KB at most"); the manual built.
+
+**Left open**
+- The year counts from the guest's tick (`consented_at`), not from check-out: the owner's D14-22 says "1 year", no start. Question in the report.
+- The guest's page and the desk's card say "You withdrew" / "The guest withdrew" for a copy the sweep deleted; a year on, the stay is over and neither shows it, so the words were left.
+
+**Commits:** branch `worktree-agent-a556feb759c356a9d`.
+
 ## 2026-12-14 · The Aadhaar App (OVSE): researched, not built (lane aadhaar-app)
 
 **Asked for:** the master's brief for D14-3, D14-6, D14-12, D14-18, D14-20, D14-22: the Aadhaar App flow YCS has, behind a switch that stays off until Kyadou's OVSE registration is approved; built only if UIDAI's public specification is specific enough, else a design document and the list of what to ask UIDAI.
