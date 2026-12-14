@@ -34,6 +34,8 @@ let corporate = "";
 let family = "";
 /** A group whose host pays in cash (D27-337 (c)). */
 let cashGroup = "";
+/** A group with an organiser, billed to nobody (D14-33). */
+let organised = "";
 const staff = new Map<string, string>();
 
 const call = (who: string, path: string, body?: unknown) =>
@@ -114,7 +116,7 @@ afterAll(async () => {
   try {
     await sql("delete from invoices where hotel_id = $1", [hotelId]);
     await sql("delete from hotels where id = $1", [hotelId]);
-    await sql("delete from reservation_groups where id = any($1::uuid[])", [[corporate, family, cashGroup].filter(Boolean)]);
+    await sql("delete from reservation_groups where id = any($1::uuid[])", [[corporate, family, cashGroup, organised].filter(Boolean)]);
     await sql("delete from guests where full_name like 'MBL %'");
     await sql("delete from companies where id = $1", [company]);
   } finally {
@@ -240,6 +242,18 @@ describe("a group's master bill (D27-305 (10))", () => {
     expect((await call("front_desk", `/groups/${family}/payments`, { method: "UPI", amount: 6300 })).status).toBe(200);
     const res = await answer(await call("front_desk", `/groups/${family}/invoice`, {}));
     expect(res).toMatchObject({ ok: true, recipient: "MBL Family Host", total: 6300 });
+  });
+
+  /* D14-33 (b): a group booking's rooms start unnamed (GB-1), so a host-pays
+     group billed to nobody is invoiced in its organiser's name. */
+  it("invoices a group with an organiser, billed to nobody, in the organiser's name", async () => {
+    organised = await group("MBL Organised", null);
+    await sql("update reservation_groups set organiser_name = 'MBL Planner' where id = $1", [organised]);
+    expect((await call("front_desk", `/groups/${organised}/master`, {})).status).toBe(200);
+    await nights(organised, (await masterOf(organised)).id);
+    expect((await call("front_desk", `/groups/${organised}/payments`, { method: "UPI", amount: 6300 })).status).toBe(200);
+    const res = await answer(await call("front_desk", `/groups/${organised}/invoice`, {}));
+    expect(res).toMatchObject({ ok: true, recipient: "MBL Planner", total: 6300 });
   });
 
   /* D27-337 (c): a master bill carries room nights, so cash on it is taken to

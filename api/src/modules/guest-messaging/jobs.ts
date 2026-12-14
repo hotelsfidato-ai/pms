@@ -349,7 +349,10 @@ export async function withVoucher(client: Client, message: Message): Promise<Mes
   const link = message.data?.["link"] ?? null;
   if (message.kind === KIND.voucher) {
     const voucher = message.channel === "whatsapp" ? await whatsAppVoucher(client, id, link) : null;
-    return voucher ? { ...message, file: voucher.file, data: { ...message.data, ...voucher.fields } } : null;
+    /* The greeting is the recipient's: a group's organiser while its lead
+       room awaits its name (D14-33), not "Guest 1 · …". */
+    return voucher ? { ...message, file: voucher.file,
+      data: { ...message.data, ...voucher.fields, ...(message.to.name ? { guestName: message.to.name } : {}) } } : null;
   }
   if (message.kind !== KIND.confirmation || message.channel !== "email") return message;
   /* The email's own body, the whole booking laid out (the owner, 2 December):

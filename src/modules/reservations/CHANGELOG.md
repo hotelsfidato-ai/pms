@@ -8,6 +8,20 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · A group's voucher and its host's invoice to the organiser (D14-33, migration 341)
+
+**Asked for:** the owner's D14-33 on GB-1's two open points: (a) until room 1 (the lead room) is named, the group's voucher goes to the organiser's phone and email; (b) a host-pays group billed to nobody is invoiced in the organiser's name, from now on only.
+**Shipped:**
+- (a) Migration `341_group_voucher_to_the_organiser.sql`: `app.guest_messages_owed` (289's, the booking CTE only) addresses a group whose lead room is `awaiting_name` to `reservation_groups.organiser_name` / `organiser_phone`; named, the guest's own again. The sweep and Send voucher both read it. `guest-messaging/jobs.ts withVoucher`: the WhatsApp template's `guestName` is the recipient's, not the PDF's "Guest 1 · …".
+- (b) `finance/invoices.ts POST /groups/:id/invoice`: company, else `organiser_name`, else the lead guest, else the group's name; with an organiser the address is none (no address of theirs is kept; Rule 46(e), one party). Issued invoices are untouched (the name is frozen on issue, as before). `GroupPanel`'s "Billed to …" reads the same order (the rooming list's organiser).
+- Manual A2.6, A10, B5, B7 say it; built.
+**Found:** the group holds NO organiser email (308 added name and phone only), and since GB-1 the booker's typed email is kept nowhere. So (a) is the organiser's phone on WhatsApp (when the booking's WhatsApp tick is on); the email way stays the lead room's, which has none until named. The voucher PDF itself (`app.guest_voucher`) still prints the lead room's "Guest 1 · …" as its guest.
+**Proved:** api `groupBooking.test.ts` 8/8 + `finance/masterBill.test.ts` 10/10 = 18 passed on a scratch database (341 applied); with 341 emptied and the old recipient back, 2 failed (the voucher "to deeply equal", the invoice "to match object"). Web `groupMasterBill.test.tsx` 7/7; with the old `billTo` back, 1 failed ("Unable to find … Billed to MBL Planner"). `src/test/manual.test.ts` + `migrationNumbers.test.ts` 4/4. `tsc -b --force` and api `tsc --noEmit` clean.
+**Left open:** an organiser email (a column and a New booking box, or keep the booker's typed email) - asked of the owner; whether the voucher PDF should name the organiser while room 1 is unnamed. Not opened on screen (no server started in this lane).
+**Commits:** branch worktree-agent-a8ac512adda88755d.
+
+---
+
 ## 2026-12-14 · A hidden advance box, and Check in now before the ID's type (lane small-fixes-dec14)
 
 **Asked for:** the master's three small fixes after lanes bookings-answers and guest-id-rules: (1) New booking takes no advance from a box Host pays all or Entire bill hid; (2) Check in now waits for "Which ID is this?" when a photo is attached.
