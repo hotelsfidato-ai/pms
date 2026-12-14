@@ -50,6 +50,39 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-14, afternoon · The remaining builds: follow-ups, card machine everywhere, stores and laundry, item sales filters, the Aadhaar App plan
+
+**Asked for:** the owner: "all yes as recommended, download the certificate"; then "do not register anything ... just
+build the remaining stuff" (D14-29: every registration, application and approval is the owner's own).
+
+**Shipped (all merged on cp6, copies recycled)**
+- UIDAI's offline certificate in `api/certs/uidai-offline-okyc-2026-05.cer` (from UIDAI's Aadhaar Paperless Offline
+  e-KYC page; loads as RSA 2048; proven only by a real card's QR). Decisions D14-19 to D14-29.
+- dec14-followups (335): DigiLocker guests verified like the QR; the kept copy deleted after a year by the hourly
+  timer; `@service.invalid` accounts out of people lists and pickers; the stamp PNG only.
+- card-machine-picker (FIN-42) and till-tender-card-machine (POS-41): the machine asked in Change how it was paid
+  (desk, GM ask, Till), the batch settle and the owner's allowance.
+- stores-laundry-gaps (337): the reorder sheet's "Asked for"; laundry Close short (STO-14, LAU-5).
+- item-sales-filters: by till (the cashier who took the payment) and time of day (paid time).
+- aadhaar-app: design only, `docs/architecture/aadhaar-app.md` (UIDAI's public material is not enough; 12 questions
+  for UIDAI, now in `.local/dec14/steps-kyadou-uidai.html`; the certificate must be one a server can sign with).
+- Owner papers: `.local/dec14/kyadou-certifications-legal.html` (L-1 to L-10), the NeGD letter in the steps file.
+- 336 "not used". MEMORY 513.
+
+**Proved (cp6 after every merge)**
+- `bash db/tests/run.sh`: all 2401 assertions passed (`.local/gates/dec14-db-after-merges.log`).
+- Web `tsc -b --force` 0, API `tsc --noEmit` 0, migrationNumbers 1/1. Each lane's own runs are in its module log.
+- No full gate run on cp6 yet.
+
+**Left open**
+- The owner: payment gateway (S-7); the live desk QR for walk-ins; L-1 to L-10; the lanes' questions (till meaning,
+  laundry close-short roles, the year from consent, card-to-card correction).
+- Pictures stale: A3 check-in, A9-56, A11-42, A13-27. Release 44's gate run waits for a quiet PC.
+
+**Commits:** `ebdf9918 … 1040514f`
+
+---
+
 ## 2026-12-14 · Self check-in with Aadhaar, room service from the guest's page, the hotel stamp (release 45 work, on cp6)
 
 **Asked for:** the owner, 13-14 December: audit what is pending; every way to verify an Aadhaar; how we compete

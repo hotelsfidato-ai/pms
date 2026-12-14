@@ -48,6 +48,11 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **14 December, afternoon: also on cp6 (migrations 335-337, 336 unused): DigiLocker verified, the kept copy a year,
+> service accounts hidden, stamp PNG only, card machine in every card path, reorder "Asked for", laundry Close short,
+> item sales by till and time; the Aadhaar App is design only (docs/architecture/aadhaar-app.md). D14-29: the owner
+> does every registration. db/tests 2401 green, both typechecks clean; no full gate run yet.**
+
 > **14 December: cp6 carries release 45's work (not released): Aadhaar last four + Secure QR + verified guests skip
 > the desk + the kept copy (332), room service from the guest's page (333), the hotel stamp (334), DigiLocker at spec
 > 2.4; release/r44 merged in. RELEASE 44 (`release/r44`, copy `.claude/worktrees/release-r44`) still needs one clean
