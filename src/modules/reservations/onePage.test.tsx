@@ -492,6 +492,10 @@ describe("a group booking", () => {
     type(/^Group name/, "Sharma Wedding");
     type(/^Organiser or leader/, "Rahul Sharma");
     type(/^Organiser's phone/, "91234 56789");
+    /* D14-34: the organiser's email, checked as the booking's own. */
+    type(/^Organiser's email/, "rahul at home");
+    await waitFor(() => expect(reasons()).toMatch(/"rahul at home" is not an email address/));
+    type(/^Organiser's email/, "rahul@example.com");
     fireEvent.click(within(document.querySelector("[data-group-pays]")!).getByRole("tab", { name: "Host pays all" }));
     expect(document.querySelector("[data-host-pays]")).toBeTruthy();
     expect(screen.queryByRole("tab", { name: "Full payment" })).toBeNull();
@@ -500,7 +504,8 @@ describe("a group booking", () => {
     await waitFor(() => expect(calls.some((c) => c.path.endsWith("/bookings"))).toBe(true));
     const sent = calls.find((c) => c.path.endsWith("/bookings"))!.body;
     expect(sent).toMatchObject({
-      unnamedRooms: true, organiserName: "Rahul Sharma", organiserPhone: "91234 56789", hostPays: true,
+      unnamedRooms: true, organiserName: "Rahul Sharma", organiserPhone: "91234 56789",
+      organiserEmail: "rahul@example.com", hostPays: true,
       groupName: "Sharma Wedding",
     });
     expect((sent["lines"] as { rooms: number }[])[0]!.rooms).toBe(16);

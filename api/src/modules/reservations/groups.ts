@@ -419,7 +419,7 @@ groups.post("/:code/bookings", async (c) => {
     /* D8-2: a group booking - the rooms after the first wait for their
        guests' names; the organiser, optional; and "Host pays all", every
        room's accommodation on the group's master bill (056). */
-    unnamedRooms?: boolean; organiserName?: string; organiserPhone?: string;
+    unnamedRooms?: boolean; organiserName?: string; organiserPhone?: string; organiserEmail?: string;
     hostPays?: boolean;
   };
   const input = await c.req.json<Body>().catch(() => ({}) as Body);
@@ -491,6 +491,7 @@ groups.post("/:code/bookings", async (c) => {
     ...(input.unnamedRooms === true ? { unnamedRooms: true } : {}),
     ...(typeof input.organiserName === "string" ? { organiserName: input.organiserName } : {}),
     ...(typeof input.organiserPhone === "string" ? { organiserPhone: input.organiserPhone } : {}),
+    ...(typeof input.organiserEmail === "string" ? { organiserEmail: input.organiserEmail } : {}),
   });
 
   const result = await withSession(c.get("subject"), async (client) => {

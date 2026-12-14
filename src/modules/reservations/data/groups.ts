@@ -220,6 +220,7 @@ export async function createBooking(
     unnamedRooms?: boolean;
     organiserName?: string;
     organiserPhone?: string;
+    organiserEmail?: string;
     hostPays?: boolean;
   },
 ): Promise<

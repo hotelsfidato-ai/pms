@@ -346,8 +346,8 @@ export default function GroupPanelPage() {
           g.blockCode,
           g.company,
           `${g.rooms.length} ${g.rooms.length === 1 ? "room" : "rooms"}`,
-          /* D8-2: the organiser, the contact of the rooms not named yet (D8-3). */
-          organiser && `Organiser ${[organiser.name, organiser.phone].filter(Boolean).join(", ")}`,
+          /* D8-2: the organiser, the contact of the rooms not named yet (D8-3); their email, D14-34. */
+          organiser && `Organiser ${[organiser.name, organiser.phone, organiser.email].filter(Boolean).join(", ")}`,
         ].filter(Boolean).join(" · ")}
         /* The rooming list (D27-383 item 8), on this page since D8-2: printed
            or downloaded, and the names read from the group's file. */

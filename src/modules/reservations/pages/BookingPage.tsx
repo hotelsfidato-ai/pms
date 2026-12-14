@@ -176,6 +176,7 @@ export default function BookingPage() {
   const [grouped, setGrouped] = useState(false);
   const [organiserName, setOrganiserName] = useState("");
   const [organiserPhone, setOrganiserPhone] = useState("");
+  const [organiserEmail, setOrganiserEmail] = useState("");
   const [hostPays, setHostPays] = useState(false);
   const [from, setFrom] = useState<string | null>(null);
   const [to, setTo] = useState<string | null>(null);
@@ -559,6 +560,7 @@ export default function BookingPage() {
     lines.length === 0 ? "Add a room." : null,
     group && totalRooms < 2 ? "A group booking is two rooms or more." : null,
     group ? phoneProblem(organiserPhone) : null,
+    group ? emailProblem(organiserEmail) : null,
     dayUse && !dayUseOn ? "Day use is off at this hotel: the departure is after the arrival." : null,
     hoursProblem,
     dayUse && lines.some((l) => !l.comp && !(Number(l.rate) > 0)) ? "Type the day-use price." : null,
@@ -599,7 +601,7 @@ export default function BookingPage() {
     setBookingSourceId(""); setBusinessSource(null); setMarketSegment("");
     setSalesPick(""); setSalesOther(""); setCompanyId(""); setBtcType("");
     setWaiting(rules?.defaultGuarantee === "tentative"); setExpected(""); setExpectedOut(""); setGroupName("");
-    setGrouped(false); setOrganiserName(""); setOrganiserPhone(""); setHostPays(false);
+    setGrouped(false); setOrganiserName(""); setOrganiserPhone(""); setOrganiserEmail(""); setHostPays(false);
     setLines([]); setSeeded(false); setDiscountMode("none"); setDiscountPct(""); setDiscountReason("");
     setPromotionId(""); setNotes(""); setAdvance(""); setAdvanceBy(rules?.defaultPaymentMethod ?? "Cash"); setPrepaid(true);
     setPayKind(rules?.defaultBillTo === "company" ? "company" : "advance"); setMoreWays([]);
@@ -657,6 +659,7 @@ export default function BookingPage() {
         unnamedRooms: true,
         ...(organiserName.trim() ? { organiserName: organiserName.trim() } : {}),
         ...(organiserPhone.trim() ? { organiserPhone: organiserPhone.trim() } : {}),
+        ...(organiserEmail.trim() ? { organiserEmail: organiserEmail.trim() } : {}),
         ...(hostPaysAll ? { hostPays: true } : {}),
       } : {}),
       ...(show.company && companyGuest
@@ -761,7 +764,7 @@ export default function BookingPage() {
     setLines((ls) => ls.map((l) => (l.key === key ? next : l)));
   /* Half-typed: leaving asks first (PAT-15). The rooms and dates alone
      are not, since a link from the Calendar fills them in. */
-  const typed = [guestName, phone, email, companyName, groupName, organiserName, organiserPhone, notes, specialRequest, advance]
+  const typed = [guestName, phone, email, companyName, groupName, organiserName, organiserPhone, organiserEmail, notes, specialRequest, advance]
     .some((v) => v.trim() !== "");
 
   return (
@@ -990,6 +993,14 @@ export default function BookingPage() {
                     {(f) => (
                       <Input {...fieldProps(f)} value={organiserPhone} inputMode="tel"
                         onChange={(e) => setOrganiserPhone(e.target.value)} className="h-12 text-base" />
+                    )}
+                  </Field>
+                  {/* D14-34: the voucher goes by email too while room 1 is unnamed. */}
+                  <Field label="Organiser's email" hint="Optional. The voucher goes to it until room 1 is named; left empty, the booker's email."
+                    error={organiserEmail.trim() ? emailProblem(organiserEmail) ?? undefined : undefined}>
+                    {(f) => (
+                      <Input {...fieldProps(f)} value={organiserEmail} type="email"
+                        onChange={(e) => setOrganiserEmail(e.target.value)} className="h-12 text-base" />
                     )}
                   </Field>
                 </div>

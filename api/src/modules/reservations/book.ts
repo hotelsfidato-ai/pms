@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Client } from "../../db.ts";
-import { countProblem, countryProblem, dateProblem, gstinProblem, phoneProblem, MAX_NIGHTS } from "../../validate.ts";
+import { countProblem, countryProblem, dateProblem, emailProblem, gstinProblem, phoneProblem, MAX_NIGHTS } from "../../validate.ts";
 import { roomRateBeforeGst, overCreditLimit } from "../finance/index.ts";
 import { allotmentPickup } from "../contracts/index.ts";
 
@@ -148,11 +148,12 @@ export interface BookingRequest {
   /** A GROUP BOOKING (D8-2, D8-3), where the hotel's Group bookings switch is
       on: EVERY room waits for its guest's name - "Guest 3 · Sharma Wedding"
       (GB-1, D14-30) - and the booker is only the group's contact: the
-      organiser's name and phone, both optional, else the booker's. The
-      desk's only. */
+      organiser's name, phone and email (D14-34), all optional, else the
+      booker's. The desk's only. */
   unnamedRooms?: boolean;
   organiserName?: string;
   organiserPhone?: string;
+  organiserEmail?: string;
 }
 
 export interface GuestCompany { name?: string; gstin?: string; address?: string }
@@ -465,6 +466,8 @@ async function deskTerms(
     if ((text(request.organiserName)?.length ?? 0) > 120) return refuse("The organiser's name is at most 120 characters.");
     const badPhone = phoneProblem(request.organiserPhone);
     if (badPhone) return refuse(`The organiser's phone: ${badPhone}`);
+    const badEmail = emailProblem(request.organiserEmail);
+    if (badEmail) return refuse(`The organiser's email: ${badEmail}`);
   }
 
   return { discount, companyId, btcType, title, nationality, guestCompany };
@@ -881,11 +884,12 @@ export async function makeBooking(
     const groupName = request.groupName?.trim() || `${request.guestName} - ${total} rooms`;
     if (total > 1) {
       const { rows: g } = await client.query<{ id: string }>(
-        `insert into reservation_groups (name, block_code, lead_hotel_id, organiser_name, organiser_phone)
-         values ($1, nullif($2,''), $3, $4, $5) returning id::text`,
+        `insert into reservation_groups (name, block_code, lead_hotel_id, organiser_name, organiser_phone, organiser_email)
+         values ($1, nullif($2,''), $3, $4, $5, $6) returning id::text`,
         [groupName, request.blockCode?.trim() ?? "", hotelId,
          allUnnamed ? text(request.organiserName) ?? guestName : null,
-         allUnnamed ? text(request.organiserPhone) ?? text(request.phone) : null]);
+         allUnnamed ? text(request.organiserPhone) ?? text(request.phone) : null,
+         allUnnamed ? text(request.organiserEmail) ?? text(request.email) : null]);
       groupId = g[0]!.id;
     }
 
