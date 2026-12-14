@@ -44,7 +44,7 @@ const row = (r: GroupRoom, awaitingName = false) => ({
 
 const LIST: RoomingList = {
   group: { id: "grp-1", name: "Sharma Wedding", blockCode: null, company: null,
-           organiser: { name: "Planner Joshi", phone: "91234 56789" } },
+           organiser: { name: "Planner Joshi", phone: "91234 56789", email: "planner@example.com" } },
   rows: GROUP.rooms.map((r) => row(r, r.reservationId === "b")),
 };
 
@@ -98,7 +98,7 @@ describe("the one group page", () => {
     const box = await screen.findByLabelText("Guest name, FH-b");
     expect((box as HTMLInputElement).value).toBe("");
     expect(box.getAttribute("placeholder")).toBe("Guest 2 · Sharma Wedding");
-    expect(screen.getByText(/Organiser Planner Joshi, 91234 56789/)).toBeTruthy();
+    expect(screen.getByText(/Organiser Planner Joshi, 91234 56789, planner@example.com/)).toBeTruthy();
 
     fireEvent.change(box, { target: { value: "Meera Joshi" } });
     fireEvent.click(screen.getByRole("button", { name: "Save names" }));

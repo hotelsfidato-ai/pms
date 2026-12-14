@@ -11,6 +11,16 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · The group voucher by email, and in the organiser's name (D14-34, migration 342)
+
+**Asked for:** the owner's D14-34: a group's voucher also goes by email to the organiser while room 1 is unnamed, and its PDF names the organiser as its guest.
+**Shipped:** `app.guest_messages_owed` (342, 341's with one change): the lead room awaiting its name takes the organiser's email, else the lead guest's. `voucherDocument.ts voucherFacts`: while the voucher's booking awaits its name, `facts.guest.name` is the organiser's (`app.voucher_organiser`, a definer: the sweep has nobody signed in), so the PDF, the voucher email's "Dear ..." and "Your details", and the WhatsApp template's fields all say the organiser. Named, the guest's own.
+**Proved:** api `groupBooking.test.ts` 8/8 (the voucher owed by email and WhatsApp to the organiser, and the voucher's guest the organiser, then the named guest); with the name override removed, 1 failed. Details in the reservations CHANGELOG, same date.
+**Left open:** the voucher's guest Email and Phone rows stay the lead room's (empty until named).
+**Commits:** branch worktree-agent-aa0bca3266a84c4c6.
+
+---
+
 ## 2026-12-14 · Lane hotel-stamp: the e-mailed invoice prints the hotel's stamp (D14-15, D14-16)
 
 **Shipped:** `invoicePdf` draws `f.stamp` (finance's `invoiceFacts`: the stamp in force when the invoice was issued) as a PNG, fitted in 85 pt (30 mm), its foot at the signatory label's, 4 mm in from the right, over the authorised-signatory line, after the text, so nothing moves. An SVG stamp is not drawn (pdfkit draws no SVG, the logo's rule). The kept copy is drawn at issue, so it carries the stamp of that moment.

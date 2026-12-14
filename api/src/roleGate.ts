@@ -1442,8 +1442,9 @@ export const WITHHELD: Readonly<Record<string, { keys: readonly string[]; unless
   [`GET ${H}/stays/:id`]: { keys: ["phone", "email"], unless: "customer" },
   [`GET ${H}/groups`]: { keys: ["masterBalance", "guestBalance"], unless: "invoice" },
   [`GET ${H}/groups/:id`]: { keys: ["balance", "guestBalance", "master"], unless: "invoice" },
-  /* D27-383 item 8: a guest's phone on the rooming list and the waitlist. */
-  [`GET ${H}/groups/:id/rooming-list`]: { keys: ["phone"], unless: "customer" },
+  /* D27-383 item 8: a guest's phone on the rooming list and the waitlist;
+     the organiser's email too (D14-34). */
+  [`GET ${H}/groups/:id/rooming-list`]: { keys: ["phone", "email"], unless: "customer" },
   [`GET ${H}/waitlist`]: { keys: ["phone"], unless: "customer" },
   /* A function's bill (round E, BQ-1): with no folioId the page draws no
      Bill card at all (banquet/pages/BanquetEvent.tsx). */

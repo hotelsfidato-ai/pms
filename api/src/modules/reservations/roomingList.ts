@@ -60,9 +60,10 @@ async function listFor(client: Client, hotelId: string, groupId: string) {
   if (!A_UUID.test(groupId)) return null;
   const { rows: g } = await client.query<{
     name: string; block_code: string | null; company: string | null;
-    organiser_name: string | null; organiser_phone: string | null;
+    organiser_name: string | null; organiser_phone: string | null; organiser_email: string | null;
   }>(
-    `select g.name, g.block_code, co.name as company, g.organiser_name, g.organiser_phone
+    `select g.name, g.block_code, co.name as company, g.organiser_name, g.organiser_phone,
+            g.organiser_email::text as organiser_email
        from reservation_groups g left join companies co on co.id = g.company_id
       where g.id = $1`, [groupId]);
   if (!g[0]) return null;
@@ -82,10 +83,10 @@ async function listFor(client: Client, hotelId: string, groupId: string) {
     [hotelId, groupId]);
   if (rows.length === 0) return null;
   /* The organiser (D8-2): the contact of the rooms not named yet (D8-3). Its
-     phone is under the key "phone", so the gate withholds it as a guest's
-     (roleGate's WITHHELD). */
-  const organiser = g[0].organiser_name || g[0].organiser_phone
-    ? { name: g[0].organiser_name, phone: g[0].organiser_phone } : null;
+     phone and email (D14-34) are under the keys "phone" and "email", so the
+     gate withholds them as a guest's (roleGate's WITHHELD). */
+  const organiser = g[0].organiser_name || g[0].organiser_phone || g[0].organiser_email
+    ? { name: g[0].organiser_name, phone: g[0].organiser_phone, email: g[0].organiser_email } : null;
   return { group: { id: groupId, name: g[0].name, blockCode: g[0].block_code, company: g[0].company, organiser }, rows };
 }
 

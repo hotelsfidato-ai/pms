@@ -8,6 +8,22 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · The organiser's email, and the voucher in the organiser's name (D14-34, migration 342)
+
+**Asked for:** the owner's D14-34 on D14-33's follow-ups: (a) a group booking gets an optional organiser's email on New booking, the booker's when left empty, so the group's voucher also goes by email; (b) the voucher PDF names the organiser as its guest while room 1 is unnamed; (c) the host-pays invoice stays in the organiser's name after room 1 is named: no change.
+**Shipped:**
+- Migration `342_group_organiser_email.sql`: `reservation_groups.organiser_email` (citext, optional); `app.guest_messages_owed` is 341's with one change, the lead room awaiting its name takes `coalesce(o.organiser_email, gu.email)`; `app.voucher_organiser(uuid)`, a definer giving the organiser's name while the booking awaits its guest's name.
+- `book.ts`: `organiserEmail`, checked with `emailProblem` (the booking's own email's rule) beside the organiser's phone; stored, else the booker's typed email, as the phone falls back. `groups.ts POST /bookings` passes it through.
+- New booking: an "Organiser's email" box beside the organiser's name and phone, its problem said beside it and under the buttons.
+- The rooming list's organiser carries `email`; the gate withholds `email` on `GET /groups/:id/rooming-list` with the phone (a role that reads no guests' details). The Group panel's Organiser line reads name, phone, email.
+- Manual A2.6, A10, B5, B7; built.
+**Found:** groups booked before 342 have no organiser email: their voucher goes on WhatsApp only, as before.
+**Proved:** api `groupBooking.test.ts` 8/8; with `roomingList.test.ts`, `roleGate.test.ts`, `viewVoucher.test.ts`, `voucherDocument.test.ts`, `finance/legalName.test.ts`: 162/162 on a scratch database. Old behaviour put back: (a) 342's email `gu.email` and no booker fallback, 2 failed ("to deeply equal": the booker's email, the voucher's email row); (b) the voucher's organiser name removed, 1 failed ("expected 'Guest 1 · GBKT Voucher' to be 'GBKT Planner'"). Web `onePage.test.tsx`, `groupPage.test.tsx`, `groupMasterBill.test.tsx`, `src/test/manual.test.ts`, `migrationNumbers.test.ts`: 51/51. `db/tests/run.sh`: 2413 assertions passed. `tsc -b --force` and api `tsc --noEmit` clean.
+**Left open:** the voucher prints the organiser's name only; its Email and Phone rows stay the lead room's (empty until named). Not opened on screen (no server started in this lane).
+**Commits:** branch worktree-agent-aa0bca3266a84c4c6.
+
+---
+
 ## 2026-12-14 · A group's voucher and its host's invoice to the organiser (D14-33, migration 341)
 
 **Asked for:** the owner's D14-33 on GB-1's two open points: (a) until room 1 (the lead room) is named, the group's voucher goes to the organiser's phone and email; (b) a host-pays group billed to nobody is invoiced in the organiser's name, from now on only.

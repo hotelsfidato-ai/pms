@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { app } from "../../../src/server.ts";
 import { closePool } from "../../../src/db.ts";
+import { withSession } from "../../../src/auth.ts";
+import { voucherFacts } from "../../../src/modules/guest-messaging/voucherDocument.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    BIG GROUP BOOKINGS (the owner, 8 December, D8-2, D8-3; migration 308)
@@ -111,6 +113,9 @@ describe("a group booking", () => {
     expect(((await (await call("POST", "/bookings", booking({
       lines: [{ roomTypeId: typeId, mealPlan: "EP", adults: 2, rooms: 1, agreedRate: 3000 }],
     }))).json()) as { reason: string }).reason).toBe("A group booking is two rooms or more.");
+    /* D14-34: the organiser's email is checked as the booking's own is. */
+    expect(((await (await call("POST", "/bookings", booking({ organiserEmail: "planner at home" }))).json()) as
+      { reason: string }).reason).toMatch(/^The organiser's email: "planner at home" is not an email address/);
 
     const res = await call("POST", "/bookings", booking());
     const body = (await res.json()) as { ok: boolean; groupId: string };
@@ -134,7 +139,7 @@ describe("a group booking", () => {
 
     const list = (await (await call("GET", `/groups/${body.groupId}/rooming-list`)).json()) as
       { group: { organiser: unknown }; rows: { awaitingName: boolean }[] };
-    expect(list.group.organiser).toEqual({ name: `${TAG} Planner`, phone: "91234 56789" });
+    expect(list.group.organiser).toEqual({ name: `${TAG} Planner`, phone: "91234 56789", email: null });
     expect(list.rows.filter((r) => r.awaitingName)).toHaveLength(4);
     /* GB-1: no guest record for the booker - they stay in no room. */
     expect((await sql("select count(*)::int as n from guests where full_name = $1", [`${TAG} Sharma`])).rows[0].n).toBe(0);
@@ -142,36 +147,44 @@ describe("a group booking", () => {
 
   it("keeps the booker as the group's contact when no organiser is typed (GB-1)", async () => {
     const res = await call("POST", "/bookings", booking({
-      groupName: `${TAG} No Organiser`, organiserName: undefined, organiserPhone: undefined }));
+      groupName: `${TAG} No Organiser`, organiserName: undefined, organiserPhone: undefined,
+      email: "gbkt-booker@example.com" }));
     const body = (await res.json()) as { groupId: string };
     expect(res.status, JSON.stringify(body)).toBe(200);
     groups.push(body.groupId);
-    expect((await sql("select organiser_name, organiser_phone from reservation_groups where id = $1",
-      [body.groupId])).rows[0]).toEqual({ organiser_name: `${TAG} Sharma`, organiser_phone: "98765 43210" });
+    expect((await sql("select organiser_name, organiser_phone, organiser_email::text from reservation_groups where id = $1",
+      [body.groupId])).rows[0]).toEqual({ organiser_name: `${TAG} Sharma`, organiser_phone: "98765 43210",
+      organiser_email: "gbkt-booker@example.com" });
   });
 
-  /* D14-33 (a): the group's one voucher goes to the organiser until room 1 is named. */
+  /* D14-33 (a): the group's one voucher goes to the organiser until room 1 is named;
+     by email too (D14-34), and its PDF names the organiser as the guest. */
   it("sends the group's voucher to the organiser until room 1 is named, then to its guest", async () => {
     const res = await call("POST", "/bookings", booking({
       groupName: `${TAG} Voucher`, whatsappAgreed: true, checkIn: "2031-05-10", checkOut: "2031-05-11",
+      organiserEmail: "gbkt-planner@example.com",
       lines: [{ roomTypeId: typeId, mealPlan: "EP", adults: 2, rooms: 2, agreedRate: 3000 }] }));
     const body = (await res.json()) as { groupId: string };
     expect(res.status, JSON.stringify(body)).toBe(200);
     groups.push(body.groupId);
     const [first] = await rooms(body.groupId);
     const owed = async () => (await sql(
-      `select reservation_id::text as id, guest_name, guest_phone, channel
+      `select reservation_id::text as id, guest_name, guest_phone, guest_email, channel
          from app.guest_messages_owed(null, 3, '09:00', '09:00', '21:00', $1)
         where reservation_id in (select id from reservations where group_id = $2)`,
       [hotelId, body.groupId])).rows;
-    expect(await owed()).toEqual([
-      { id: first!.id, guest_name: `${TAG} Planner`, guest_phone: "91234 56789", channel: "whatsapp" }]);
+    const planner = { id: first!.id, guest_name: `${TAG} Planner`, guest_phone: "91234 56789",
+      guest_email: "gbkt-planner@example.com" };
+    expect(await owed()).toEqual([{ ...planner, channel: "email" }, { ...planner, channel: "whatsapp" }]);
+    const guestOnVoucher = () => withSession("dev-owner", async (client) => (await voucherFacts(client, first!.id))?.guest.name);
+    expect(await guestOnVoucher()).toBe(`${TAG} Planner`);
 
     const named = await call("PUT", `/groups/${body.groupId}/rooming-list`, {
       rows: [{ reservationId: first!.id, guestName: `${TAG} Ravi`, phone: "98765 22222" }] });
     expect(named.status, await named.clone().text()).toBe(200);
     expect(await owed()).toEqual([
-      { id: first!.id, guest_name: `${TAG} Ravi`, guest_phone: "98765 22222", channel: "whatsapp" }]);
+      { id: first!.id, guest_name: `${TAG} Ravi`, guest_phone: "98765 22222", guest_email: null, channel: "whatsapp" }]);
+    expect(await guestOnVoucher()).toBe(`${TAG} Ravi`);
   });
 
   /* GB-3 (D14-30): an unnamed room's own stay shows the organiser's phone as its contact. */

@@ -29,8 +29,8 @@ export interface RoomingList {
   group: {
     id: string; name: string; blockCode: string | null; company: string | null;
     /** The organiser or leader (D8-2), null when none was given; the phone
-        null for a role that does not read guests' details. */
-    organiser?: { name: string | null; phone: string | null } | null;
+        and email (D14-34) null for a role that does not read guests' details. */
+    organiser?: { name: string | null; phone: string | null; email?: string | null } | null;
   };
   rows: RoomingRoom[];
 }
