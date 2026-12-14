@@ -1231,9 +1231,10 @@ export async function sendToGm(
 }
 
 /** A paid bill's payment mode changed before the night audit: the GM, the
-    owner or an Admin, with a reason (D27-363). */
+    owner or an Admin, with a reason (D27-363). A change to card may name its
+    card machine (330), compulsory with the hotel's switch on. */
 export async function changePaymentMode(
-  hotelId: string, orderId: string, changes: { tenderId: string; method: string }[], reason: string,
+  hotelId: string, orderId: string, changes: { tenderId: string; method: string; cardMachineId?: string }[], reason: string,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
   try {
     await api(`/api/hotels/${hotelId}/till/orders/${orderId}/tenders/change`,

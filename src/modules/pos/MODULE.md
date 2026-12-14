@@ -324,6 +324,10 @@ money       POST   /:code/till/orders/:id/discount          these three: the GM,
              rest; finance's cardMachineFor checks it, compulsory with the hotel's switch on - 330. Every
              card screen offers finance's CardMachineField: the Till, the Terminal, Part, the allowance
              dialog and Tables' Unsettled bills, one machine for every ticked bill)
+            (POST …/orders/:id/tenders/change, tenderChanges.ts (D27-363): a change to card takes
+             {cardMachineId} on that change, checked by the same cardMachineFor before anything is
+             written and kept on the tender; a change away from card drops it. The Till's "Change how
+             it was paid" shows CardMachineField once a payment is changed to card, one machine for all)
 profit      GET    /:code/till/dish-profit?from&to          dishProfit.ts: each dish's cost from its recipe at the
                                                             Store's average, margin; a period's paid sales (owner,
                                                             Admin, GM - roleGate READ_RULES)

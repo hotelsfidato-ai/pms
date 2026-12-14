@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import type { PoolClient as Client } from "pg";
 import { withSession } from "../../auth.ts";
 import { businessDateFor } from "../../businessDate.ts";
-import { overCashLimit, PAN_NEEDED } from "../finance/index.ts";
+import { cardMachineFor, overCashLimit, PAN_NEEDED } from "../finance/index.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    A PAID BILL'S PAYMENT MODE, CHANGED (the owner's D27-363, 25 October)
@@ -22,7 +22,11 @@ import { overCashLimit, PAN_NEEDED } from "../finance/index.ts";
    one bill is refused, and more than ₹1,00,000 needs the PAN the bill does
    not have - void it and settle it again.
 
-   POST /:code/till/orders/:id/tenders/change   { changes: [{ tenderId, method }], reason }
+   POST /:code/till/orders/:id/tenders/change   { changes: [{ tenderId, method, cardMachineId? }], reason }
+
+   A change to card names its card machine as the settle does (330): optional,
+   compulsory with the hotel's switch on, checked by finance's cardMachineFor
+   before anything is written, and kept on the tender.
 
    Registered on the till's router by till.ts, as the KOT section is.
    ══════════════════════════════════════════════════════════════════ */
@@ -75,7 +79,8 @@ export function registerTenderChanges(till: App, hotelFor: HotelFor): void {
     const input = await c.req.json().catch(() => ({})) as { changes?: unknown; reason?: unknown };
     const reason = typeof input.reason === "string" ? input.reason.trim() : "";
     if (!reason || reason.length > 300) return c.json(refuse("Say why the payment mode is changed. The reason stays on the bill."), 409);
-    const changes = Array.isArray(input.changes) ? input.changes as { tenderId?: unknown; method?: unknown }[] : [];
+    const changes = Array.isArray(input.changes)
+      ? input.changes as { tenderId?: unknown; method?: unknown; cardMachineId?: unknown }[] : [];
     if (changes.length === 0) return c.json(refuse("Pick the new payment mode."), 409);
     if (changes.some((x) => typeof x.tenderId !== "string" || !/^\d+$/.test(x.tenderId)
       || !(SIMPLE as readonly unknown[]).includes(x.method))) {
@@ -105,7 +110,9 @@ export function registerTenderChanges(till: App, hotelFor: HotelFor): void {
       const { rows: tenders } = await client.query<{ id: string; method: string; amount: string }>(
         "select id::text, method, amount::text from pos_order_tenders where order_id = $1 order by id", [o.id]);
       const byId = new Map(tenders.map((t) => [t.id, t]));
-      const asked = changes.map((x) => ({ tenderId: x.tenderId as string, method: x.method as string }));
+      const asked = changes.map((x) => ({
+        tenderId: x.tenderId as string, method: x.method as string, cardMachineId: x.cardMachineId,
+      }));
       for (const x of asked) {
         const t = byId.get(x.tenderId);
         if (!t) return refuse("That payment is not on this bill.");
@@ -113,6 +120,14 @@ export function registerTenderChanges(till: App, hotelFor: HotelFor): void {
       }
       const real = asked.filter((x) => byId.get(x.tenderId)!.method !== x.method);
       if (real.length === 0) return refuse("Nothing changes: pick a different mode.");
+
+      /* A change to card names its machine, as at the settle (330). */
+      const machines = new Map<string, string | null>();
+      for (const x of real.filter((r) => r.method === "card")) {
+        const m = await cardMachineFor(client, hotelId, x.cardMachineId);
+        if (!m.ok) return refuse(m.reason);
+        machines.set(x.tenderId, m.id);
+      }
 
       /* The cash rules, on the bill as it will be. */
       const cash = tenders.reduce((n, t) => {
@@ -137,9 +152,9 @@ export function registerTenderChanges(till: App, hotelFor: HotelFor): void {
           [hotelId, o.id, t.id, t.method, x.method, t.amount, reason, o.business_date, closed!.yes, session.staffId]);
         await client.query(
           `update pos_order_tenders set method = $2, tendered = case when $2 = 'cash' then tendered else null end,
-                  -- A card machine stays only on a card (330).
-                  card_machine_id = case when $2 = 'card' then card_machine_id end
-            where id = $1`, [t.id, x.method]);
+                  -- A card machine only on a card (330): the one named for it.
+                  card_machine_id = case when $2 = 'card' then $3::uuid end
+            where id = $1`, [t.id, x.method, machines.get(t.id) ?? null]);
       }
       /* The bill's own mode: one payment's, or split. */
       await client.query(

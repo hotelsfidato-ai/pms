@@ -20,6 +20,20 @@ Nothing open (25 October audit).
 
 ## Fixed
 
+### POS-41 · A restaurant payment changed to card named no card machine, even with the hotel's switch on - FIXED 14 December (lane till-tender-card-machine)
+**What happened:** found by lanes FIN2 and card-machine-picker (both "Left open"). The
+Till's "Change how it was paid" (`tenderChanges.ts`, D27-363) turned a cash or UPI tender
+into card with no machine and never asked the hotel's "card machine required" switch (330),
+so a hotel that asks for the machine on every card payment got card money no machine owned,
+and the card reconciliation could not place it. The desk's Settle, finance's Change how it
+was paid and the batch settle all asked.
+**Done:** each change to card takes `cardMachineId`, checked by finance's `cardMachineFor`
+before anything is written (refused in its words with the switch on and none named, or a
+machine not the hotel's or switched off) and kept on the tender's `card_machine_id`. The
+dialog shows `CardMachineField` once a payment is changed to card. No migration.
+**Rule:** every way a payment becomes card asks `cardMachineFor`; a new one is not done
+until it does.
+
 ### POS-40 · A guest's room order could ring above the price the guest saw - FIXED 14 December (lane room-service, 333)
 **What happened:** found reading the code for D14-7. The guest's page priced dishes by
 `app.guest_dish_price` (the menu's own price), and Accept compared the stored basket with
