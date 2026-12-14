@@ -920,6 +920,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/laundry/outside/sent`]: own("laundry/outside.ts: LINEN_ROLES - housekeeping and its managers"),
   [`POST ${H}/laundry/outside/sent/:id/cancel`]: own("laundry/outside.ts: LINEN_ROLES - housekeeping and its managers"),
   [`POST ${H}/laundry/outside/sent/:id/back`]: own("laundry/outside.ts: LINEN_ROLES - housekeeping and its managers"),
+  [`POST ${H}/laundry/outside/sent/:id/short`]: own("laundry/outside.ts: LINEN_ROLES - housekeeping and its managers"),
   [`POST ${H}/laundry/outside/bills`]: own("laundry/outside.ts: LINEN_ROLES - housekeeping and its managers"),
 
   /* spa */

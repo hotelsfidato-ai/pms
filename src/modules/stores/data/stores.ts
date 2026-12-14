@@ -138,6 +138,8 @@ export interface StockItem {
   lastCounted: Record<string, string>;
   /** On an order sent and not yet delivered, by store id (Purchasing). */
   onOrder: Record<string, number>;
+  /** Asked to buy and not yet ordered or refused, by store id (Purchasing). */
+  requested?: Record<string, number>;
   /** Each delivery still on a shelf whose use-by is past, or within the
       hotel's warning (D27-383 item 11), oldest first. Worked out on the
       server, first expiring first out; an item with no use-by has none. */

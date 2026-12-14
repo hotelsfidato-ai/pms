@@ -35,16 +35,20 @@ export interface OutsideLaundry {
 export interface SentNote {
   id: string; number: string; status: "open" | "cancelled"; notes: string | null;
   sentOn: string; laundryId: string; laundry: string;
-  sent: number; back: number; pending: number;
+  sent: number; back: number; short: number; pending: number;
 }
-export interface SentLine { id: string; itemName: string; sent: number; back: number; pending: number }
+export interface SentLine { id: string; itemName: string; sent: number; back: number; short: number; pending: number }
+/** Linen closed short: it will not come back. Who and when are the server's. */
+export interface ShortLine {
+  id: string; itemName: string; quantity: number; reason: string; by: string | null; at: string | null;
+}
 export interface Receipt {
   id: string; number: string; receivedOn: string; notes: string | null; billed: boolean;
   lines: Array<{ itemName: string; quantity: number }> | null;
 }
 export type SentNoteDetail = SentNote & {
   madeAt: string | null; laundryPhone: string | null; hotelName: string;
-  lines: SentLine[]; receipts: Receipt[];
+  lines: SentLine[]; receipts: Receipt[]; shorts: ShortLine[];
 };
 export interface PendingRow {
   noteId: string; number: string; sentOn: string; laundry: string;
@@ -117,6 +121,8 @@ export const cancelNote = (code: string, id: string) => call<unknown>(`${base(co
 export const receiveLinen = (code: string, id: string, input: {
   notes?: string; lines: Array<{ lineId: string; quantity: number }>;
 }) => call<{ data: { number: string; pending: number } }>(`${base(code)}/sent/${id}/back`, input);
+export const closeShort = (code: string, id: string, input: { lineId: string; quantity: number; reason: string }) =>
+  call<unknown>(`${base(code)}/sent/${id}/short`, input);
 export const addBill = (code: string, input: {
   laundryId: string; billNumber: string; billDate: string; notes?: string; receiptIds: string[];
   lines: Array<{ itemId: string; qtyBilled: number; ratePaise: number }>;

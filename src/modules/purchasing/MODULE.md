@@ -85,6 +85,8 @@ gst_claimable, expires_on, migration 180) and carried onto the Store's
 receipt through `receiveIntoStore`. Checked by the Store's own
 `deliveryFactsProblem` before the first write. The cost each is before GST.
 `awaitingDelivery` (this door) feeds the Store's Awaiting delivery tile.
+`awaitingOrder` (this door, 14 December) lists each line of a request still waiting, sent back or ready
+(`stateOf`), for the Store's reorder sheet ("Asked for"), so it does not suggest buying what is already asked for.
 
 **The supplier's bill, photographed** (the owner, 5 December): Record the
 delivery takes an optional **Photo of the bill**, sent once the delivery is

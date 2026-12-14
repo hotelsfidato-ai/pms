@@ -9,7 +9,7 @@ import { priceProblem } from "../../validate.ts";
 import * as storage from "../../storage.ts";
 import { StorageRefused } from "../../storage.ts";
 import { can, type Role } from "../../permissions.ts";
-import { awaitingDelivery } from "../purchasing/index.ts";
+import { awaitingDelivery, awaitingOrder } from "../purchasing/index.ts";
 import { outletSales } from "../pos/index.ts";
 import { dailyFigures } from "../reports/index.ts";
 import { expiryAlerts, isWarnDays } from "./expiry.ts";
@@ -571,6 +571,7 @@ stores.get("/:code/stores", async (c) => {
          from stock_count_lines where hotel_id = $1 and not empty group by 1, 2`,
       [hotelId]);
     const onOrder = await awaitingDelivery(client, hotelId);
+    const asked = await awaitingOrder(client, hotelId);
     const countedByItem = new Map<string, Record<string, string>>();
     for (const r of counted) countedByItem.set(r.item, { ...(countedByItem.get(r.item) ?? {}), [r.store]: r.day });
     const todayByItem = new Map<string, Record<string, string[]>>();
@@ -579,12 +580,17 @@ stores.get("/:code/stores", async (c) => {
       mine[t.kind] = [...(mine[t.kind] ?? []), t.store];
       todayByItem.set(t.item, mine);
     }
-    const orderedByItem = new Map<string, Record<string, number>>();
-    for (const o of onOrder) {
-      const mine = orderedByItem.get(o.itemId) ?? {};
-      mine[o.storeId] = (mine[o.storeId] ?? 0) + o.quantity;
-      orderedByItem.set(o.itemId, mine);
-    }
+    const byItemAndStore = (lines: typeof onOrder) => {
+      const out = new Map<string, Record<string, number>>();
+      for (const o of lines) {
+        const mine = out.get(o.itemId) ?? {};
+        mine[o.storeId] = (mine[o.storeId] ?? 0) + o.quantity;
+        out.set(o.itemId, mine);
+      }
+      return out;
+    };
+    const orderedByItem = byItemAndStore(onOrder);
+    const requestedByItem = byItemAndStore(asked);
 
     /* WHO BROKE IT (D27-242 Q10): the people rostered here, for those who
        record a breakage - a name, through app.colleague_name (096). */
@@ -731,6 +737,8 @@ stores.get("/:code/stores", async (c) => {
           today: todayByItem.get(r.id) ?? {},
           lastCounted: countedByItem.get(r.id) ?? {},
           onOrder: orderedByItem.get(r.id) ?? {},
+          /* Asked to buy and not yet ordered or refused, by store (the reorder sheet). */
+          requested: requestedByItem.get(r.id) ?? {},
           /* Each delivery near or past its use-by, by store, oldest first. */
           expiry: expiry.alerts.filter((a) => a.itemId === r.id).map((a) => ({
             storeId: a.storeId, quantity: a.quantity, useBy: a.useBy, receivedOn: a.receivedOn, expired: a.expired,

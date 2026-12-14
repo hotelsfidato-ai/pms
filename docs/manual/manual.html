@@ -7708,10 +7708,10 @@ figure.shot.phone img { max-width: 72mm; }
   </figure>
 
   <h3>The reorder sheet</h3>
-  <p>Paperwork, <span class="ui">Reorder sheet</span>, per store: every item at or below its warn level there, with what the store holds, what is on order, the <span class="ui">Fill up to</span> level and how many would fill it. Set both levels per store in More, <span class="ui">Set levels</span>. Tick lines, change how many if you like, and tap <span class="ui">Ask to buy</span>: one request for that store goes to the GM, as in A9.11. An item with no Fill up to level shows a dash and asks you to type how many.</p>
+  <p>Paperwork, <span class="ui">Reorder sheet</span>, per store: every item at or below its warn level there, with what the store holds, what is <span class="ui">Asked for</span> (an Ask to buy waiting for the GM, sent back or ready to order, not yet ordered or refused), what is <span class="ui">On order</span> (ordered and not yet delivered), the <span class="ui">Fill up to</span> level and how many would fill it: Fill up to, less what it holds, less what is asked for and on order, so nothing already asked for is suggested again. Set both levels per store in More, <span class="ui">Set levels</span>. Tick lines, change how many if you like, and tap <span class="ui">Ask to buy</span>: one request for that store goes to the GM, as in A9.11. An item with no Fill up to level shows a dash and asks you to type how many.</p>
   <figure class="shot" id="fig-A9-56">
     <img src="img/A9-56.png" alt="The reorder sheet for the Main store: items with Holds, Warn at, On order, Fill up to and To buy with the suggested quantity">
-    <figcaption><b>Figure A9-56.</b> The reorder sheet.</figcaption>
+    <figcaption><b>Figure A9-56.</b> The reorder sheet. Since this picture, an Asked for column sits before On order.</figcaption>
     <ol class="callouts">
       <li>The store</li>
       <li>Tick a line</li>
@@ -10203,7 +10203,8 @@ figure.shot.phone img { max-width: 72mm; }
     <li>On <span class="ui">Sent to laundry</span>, tap <span class="ui">New note</span>. Choose the laundry, then on each line a <span class="ui">Linen item</span> and a <span class="ui">Count</span>; <span class="ui">Add a line</span> for the next. Tap <span class="ui">Make the note</span>. It is numbered LS-0001, LS-0002 and so on, and opens.</li>
     <li><span class="ui">Print the slip</span> prints a slip to go with the bundle: the laundry, the date, each item and its count, a column for the laundry to write what it counted, and two lines to sign.</li>
     <li>When linen comes back, tap <span class="ui">Record what came back</span> and count what came back <i>today</i>, item by item. An item left empty, or short, stays pending. More than is still out is refused: <span class="msg">“Bedsheet: 41 came back but only 40 are still out.”</span> Each time makes a receipt, LB-0001 and so on.</li>
-    <li>A note with nothing back can be cancelled (<span class="ui">Cancel this note</span>). Once any linen has come back it cannot.</li>
+    <li>Linen that will not come back (lost, or torn and thrown away by the laundry) is closed short: on the note, tap <span class="ui">Close short</span> on its line, type how many will not come back (at most what is still out) and why, and tap <span class="ui">Close short</span>. Why is required: <span class="msg">“Say why they will not come back.”</span> They stop being pending, and the note lists them under <span class="ui">Closed short</span> with the reason, who closed them and when. It cannot be undone or changed. The laundry's bill is still checked against what came back, so a piece closed short is never counted as come back. The store's stock does not change: linen at a laundry is not counted by the store.</li>
+    <li>A note with nothing back and nothing closed short can be cancelled (<span class="ui">Cancel this note</span>). Once any linen has come back, or been closed short, it cannot.</li>
   </ol>
   <figure class="shot" id="fig-A13-26">
     <img src="img/A13-26.png" alt="Sent to laundry: note LS-0001 to Sparkle Dhobi, 115 sent, none back, 115 pending">
@@ -10212,7 +10213,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <figure class="shot" id="fig-A13-27">
     <img src="img/A13-27.png" alt="Note LS-0001: bath towel, bedsheet, hand towel and pillow cover with sent, back and pending">
-    <figcaption><b>Figure A13-27.</b> One note: (1) Print the slip; (2) Record what came back; (3) the pending count, worked out and never typed.</figcaption>
+    <figcaption><b>Figure A13-27.</b> One note: (1) Print the slip; (2) Record what came back; (3) the pending count, worked out and never typed. Since this picture, each line also shows Closed short, and a line still out has a Close short button.</figcaption>
   </figure>
 
 
@@ -10257,6 +10258,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>A guest hands in laundry</td><td>Dockets, Collect a bag, A guest's bag.</td><td>A13.6</td></tr>
       <tr><td>Linen goes out</td><td>Dockets, Collect a bag, The hotel's own linen.</td><td>A13.6</td></tr>
       <tr><td>A bag comes back</td><td>The docket, Record what came back. A guest's: Charge to the room.</td><td>A13.6</td></tr>
+      <tr><td>Linen will not come back from the laundry</td><td>The note, Close short on its line: how many and why.</td><td>A13.6</td></tr>
     </tbody>
   </table>
 </section>

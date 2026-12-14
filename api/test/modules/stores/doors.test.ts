@@ -4,7 +4,7 @@ import { app } from "../../../src/server.ts";
 import { closePool } from "../../../src/db.ts";
 import { openTillDay } from "../../drawer.ts";
 import { outletSales } from "../../../src/modules/pos/index.ts";
-import { awaitingDelivery } from "../../../src/modules/purchasing/index.ts";
+import { awaitingDelivery, awaitingOrder } from "../../../src/modules/purchasing/index.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    WHAT THE STORE READS THROUGH OTHER SERVICES' DOORS (D27-238)
@@ -33,6 +33,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await putAwayTillDay();
   await sql("delete from purchase_requests where reference like $1", [`${TAG}%`]);
+  await sql("delete from approvals where reason like $1", [`${TAG}%`]);
   await sql("delete from stock_items where name like $1", [`${TAG}%`]);
   try {
     await sql("alter table pos_order_tenders disable trigger pos_order_tenders_no_delete_settled");
@@ -86,6 +87,49 @@ describe("Purchasing's door: what is awaiting delivery", () => {
     expect(mine).toEqual([
       { itemId: rice!.id, storeId: store!.id, quantity: 40, reference: `${TAG}-SENT` },
     ]);
+  });
+});
+
+describe("Purchasing's door: what is asked for and not yet ordered", () => {
+  it("lists a request waiting, sent back or ready; never one refused, cancelled or ordered", async () => {
+    const [store] = await sql<{ id: string }>(
+      "select id::text from locations where hotel_id = $1 and name = 'Main store'", [hotelId]);
+    const [soap] = await sql<{ id: string }>(
+      "insert into stock_items (hotel_id, name, unit) values ($1, $2, 'pcs') returning id::text",
+      [hotelId, `${TAG} soap`]);
+    const request = async (ref: string, status = "requested", approval: string | null = null) => {
+      const [r] = await sql<{ id: string }>(
+        `insert into purchase_requests
+           (hotel_id, reference, store_id, reason, requested_by, status, cancelled_reason, cancelled_at, cancelled_by)
+         values ($1, $2, $3, 'For the doors test', $4, $5, $6, $7, $8) returning id::text`,
+        [hotelId, `${TAG}-${ref}`, store!.id, owner, status,
+         ...(status === "cancelled" ? ["Not needed", new Date(), owner] : [null, null, null])]);
+      await sql(
+        `insert into purchase_request_lines (hotel_id, request_id, line_no, item_id, quantity)
+         values ($1, $2, 1, $3, 5)`, [hotelId, r!.id, soap!.id]);
+      if (approval) {
+        const decided = approval !== "pending";
+        const [a] = await sql<{ id: string }>(
+          `insert into approvals (hotel_id, kind, subject_table, subject_id, reason, status, requested_by,
+                                  approver_role, decided_by, decided_at, decision_note)
+           values ($1, 'purchase', 'purchase_requests', $2, $3, $4, $5, 'gm', $6, $7, $8) returning id::text`,
+          [hotelId, r!.id, `${TAG} ${ref}`, approval, owner, decided ? owner : null, decided ? new Date() : null,
+           approval === "rejected" || approval === "clarify" ? "Why" : null]);
+        await sql("update purchase_requests set approval_id = $2 where id = $1", [r!.id, a!.id]);
+      }
+    };
+    await request("READY");
+    await request("WAITING", "requested", "pending");
+    await request("BACK", "requested", "clarify");
+    await request("REFUSED", "requested", "rejected");
+    await request("CANCELLED", "cancelled");
+
+    const mine = (await through((c) => awaitingOrder(c, hotelId)))
+      .filter((l) => l.reference.startsWith(TAG)).map((l) => l.reference).sort();
+    /* ASKED is the test above's request never sent: ready, so asked for too. */
+    expect(mine).toEqual([`${TAG}-ASKED`, `${TAG}-BACK`, `${TAG}-READY`, `${TAG}-WAITING`]);
+    /* The order sent in the test above is awaiting delivery, not here. */
+    expect(mine).not.toContain(`${TAG}-SENT`);
   });
 });
 

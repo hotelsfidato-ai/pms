@@ -13,9 +13,10 @@ import { askToBuy } from "@/modules/stores/data/documents";
    THE REORDER SHEET (release 43; FLOWS-20 item 18)
 
    Per store, as HotelMate keeps its levels: every item at or below its
-   "warn me below" level there, with what the store holds, what is already on
-   order for it, the "fill up to" level (297's par, set in Set levels) and a
-   suggested quantity: fill up to, less what is held, less what is on order.
+   "warn me below" level there, with what the store holds, what is already
+   asked for (an Ask to buy not yet ordered or refused), what is on order, the
+   "fill up to" level (297's par, set in Set levels) and a suggested quantity:
+   fill up to, less what is held, asked for and on order.
    No "fill up to" set: no suggestion, a dash, and a box to type one. Tick
    lines and they go to Ask to buy as one request for that store, for the GM
    to approve as today. Nothing is bought here.
@@ -50,9 +51,10 @@ export default function ReorderPage() {
     .map((i) => {
       const held = i.byStore[here] ?? 0;
       const ordered = i.onOrder[here] ?? 0;
+      const requested = i.requested?.[here] ?? 0;
       const par = i.pars?.[here];
-      const suggested = par === undefined ? null : Math.max(0, Math.round((par - held - ordered) * 1000) / 1000);
-      return { item: i, held, ordered, par, suggested };
+      const suggested = par === undefined ? null : Math.max(0, Math.round((par - held - requested - ordered) * 1000) / 1000);
+      return { item: i, held, requested, ordered, par, suggested };
     });
   const toggle = (i: StockItem, suggested: number | null, on: boolean) => {
     const next = { ...ticked };
@@ -96,10 +98,10 @@ export default function ReorderPage() {
         ) : (
           <Card>
             <ul className="divide-y divide-grey-100" data-reorder>
-              {rows.map(({ item, held, ordered, par, suggested }) => {
+              {rows.map(({ item, held, requested, ordered, par, suggested }) => {
                 const on = item.id in ticked;
                 return (
-                  <li key={item.id} className="px-4 py-3 sm:px-5 grid gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_minmax(0,1.2fr)] sm:items-center">
+                  <li key={item.id} className="px-4 py-3 sm:px-5 grid gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(5,minmax(0,1fr))_minmax(0,1.2fr)] sm:items-center">
                     <div className="flex items-start gap-3 min-w-0">
                       <Checkbox checked={on} onCheckedChange={(v) => toggle(item, suggested, v === true)} aria-label={`Ask to buy ${item.name}`} />
                       <div className="min-w-0">
@@ -110,6 +112,7 @@ export default function ReorderPage() {
                     </div>
                     <Figure label="Holds" value={`${qty(held)} ${item.unit}`} />
                     <Figure label="Warn at" value={qty(item.levels[here]!)} />
+                    <Figure label="Asked for" value={requested ? qty(requested) : "-"} />
                     <Figure label="On order" value={ordered ? qty(ordered) : "-"} />
                     <Figure label="Fill up to" value={par === undefined ? "-" : qty(par)} />
                     <label className="space-y-1">

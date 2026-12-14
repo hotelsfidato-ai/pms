@@ -6,6 +6,9 @@
 --   * a rate is never blank and never zero, in the list and on a bill
 --   * nothing comes back that was not sent, nor twice
 --   * a note with linen back cannot be cancelled
+--   * closed short: a reason, never past what is still out, never on a cancelled
+--     note; a note with linen closed short cannot be cancelled; nothing comes
+--     back that was closed short; written once
 --   * a receipt is billed once, and only by a bill of its own laundry
 --   * a bill line's amount is exact paise
 --   * one property cannot see another's notes
@@ -123,6 +126,57 @@ begin
     begin update laundry_sent_notes set status = 'open' where id = note2;
     exception when check_violation then failed2 := true; end;
     perform test.ok('outside laundry', 'a cancelled note stays cancelled', failed2, 'it was reopened');
+    failed2 := false;
+    begin insert into laundry_short_lines (hotel_id, sent_line_id, quantity, reason, created_by)
+          values (h, sl2, 1, 'Lost', clerk);
+    exception when check_violation then failed2 := true; end;
+    perform test.ok('outside laundry', 'nothing on a cancelled note is closed short', failed2, 'it was closed');
+  end;
+
+  -- ---------- closed short -------------------------------------------------------
+  declare note3 uuid; sl3 uuid; back3 uuid; failed3 boolean; begin
+    insert into laundry_sent_notes (hotel_id, laundry_id, number, sent_on, created_by)
+    values (h, la, app.next_laundry_sent_number(h), current_date, clerk) returning id into note3;
+    insert into laundry_sent_lines (hotel_id, note_id, stock_item_id, item_name, quantity)
+    values (h, note3, towel, 'Towel', 5) returning id into sl3;
+    failed3 := false;
+    begin insert into laundry_short_lines (hotel_id, sent_line_id, quantity, reason, created_by)
+          values (h, sl3, 1, '  ', clerk);
+    exception when check_violation then failed3 := true; end;
+    perform test.ok('outside laundry', 'closing short needs a reason', failed3, 'a blank reason was kept');
+    failed3 := false;
+    begin insert into laundry_short_lines (hotel_id, sent_line_id, quantity, reason, created_by)
+          values (h, sl3, 6, 'Lost', clerk);
+    exception when check_violation then failed3 := true; end;
+    perform test.ok('outside laundry', 'no more is closed short than is still out (6 of 5)', failed3, 'it was kept');
+    insert into laundry_short_lines (hotel_id, sent_line_id, quantity, reason, created_by)
+    values (h, sl3, 2, 'Lost at the laundry', clerk);
+    perform test.ok('outside laundry', 'still out is sent less back less closed short (5 - 2 = 3)',
+      app.laundry_line_still_out(sl3) = 3, app.laundry_line_still_out(sl3)::text);
+    insert into laundry_back_notes (hotel_id, sent_note_id, number, received_on, created_by)
+    values (h, note3, app.next_laundry_back_number(h), current_date, clerk) returning id into back3;
+    failed3 := false;
+    begin insert into laundry_back_lines (hotel_id, back_note_id, sent_line_id, quantity) values (h, back3, sl3, 4);
+    exception when check_violation then failed3 := true; end;
+    perform test.ok('outside laundry', 'nothing comes back that was closed short (4 of 3 still out)', failed3, 'it was kept');
+    delete from laundry_back_notes where id = back3;
+    failed3 := false;
+    begin update laundry_sent_notes set status = 'cancelled' where id = note3;
+    exception when check_violation then failed3 := true; get stacked diagnostics msg = message_text; end;
+    perform test.ok('outside laundry', 'a note with linen closed short cannot be cancelled',
+      failed3 and msg like '%closed short%', coalesce(msg, 'it was cancelled'));
+    failed3 := false;
+    set local role pms_app;
+    begin update laundry_short_lines set quantity = 1 where sent_line_id = sl3;
+    exception when insufficient_privilege then failed3 := true; end;
+    reset role;
+    perform test.ok('outside laundry', 'the application cannot change a closing short', failed3, 'it was changed');
+    failed3 := false;
+    set local role pms_app;
+    begin delete from laundry_short_lines where sent_line_id = sl3;
+    exception when insufficient_privilege then failed3 := true; end;
+    reset role;
+    perform test.ok('outside laundry', 'the application cannot delete a closing short', failed3, 'it was deleted');
   end;
 
   failed := false;
@@ -188,15 +242,18 @@ begin
   perform test.ok('outside laundry', 'a test hotel''s classes know every new table',
     (select count(*) from app.test_hotel_classes() c
       where c.table_name in ('outside_laundries','outside_laundry_rates','laundry_sent_notes','laundry_sent_lines',
-                             'laundry_back_notes','laundry_back_lines','laundry_bills','laundry_bill_lines')) = 8,
+                             'laundry_back_notes','laundry_back_lines','laundry_bills','laundry_bill_lines',
+                             'laundry_short_lines')) = 9,
     'a table is unclassified');
   perform test.ok('outside laundry', 'the full reset clears the notes, receipts and bills',
     (select count(*) from owner_reset.steps(false) s where s.table_name in
-      ('laundry_sent_notes','laundry_sent_lines','laundry_back_notes','laundry_back_lines','laundry_bills','laundry_bill_lines')) = 6,
+      ('laundry_sent_notes','laundry_sent_lines','laundry_back_notes','laundry_back_lines','laundry_bills','laundry_bill_lines',
+       'laundry_short_lines')) = 7,
     'a table is missing from the reset');
 
   -- ---------- clean up -------------------------------------------------------------
   delete from laundry_bill_lines where hotel_id in (h, other);
+  delete from laundry_short_lines where hotel_id in (h, other);
   delete from laundry_back_lines where hotel_id in (h, other);
   delete from laundry_back_notes where hotel_id in (h, other);
   delete from laundry_bills where hotel_id in (h, other);

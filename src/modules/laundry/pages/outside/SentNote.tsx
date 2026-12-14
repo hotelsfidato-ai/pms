@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { Printer } from "lucide-react";
-import { dateShort } from "@/lib/format";
+import { dateShort, dateTime } from "@/lib/format";
 import { printPage } from "@/lib/printPage";
 import {
   Page, PageHeader, Card, Button, Skeleton, ErrorState, Dialog, DialogContent, Input,
@@ -10,7 +10,7 @@ import {
   DocFooter, DOC_TH, DOC_TD,
 } from "@/components/ui";
 import {
-  getSentNote, receiveLinen, cancelNote, type SentNoteDetail,
+  getSentNote, receiveLinen, cancelNote, closeShort, type SentNoteDetail, type SentLine,
 } from "@/modules/laundry/data/outside";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -19,12 +19,15 @@ import {
 
    A short item stays pending: only counts are recorded, and what is
    still out is the difference. Nothing comes back that was not sent.
+   Linen that will not come back is closed short on its line, with how
+   many and why (migration 337); it then stops being pending.
    ══════════════════════════════════════════════════════════════════ */
 
 export default function SentNotePage() {
   const { code = "", id = "" } = useParams<{ code: string; id: string }>();
   const qc = useQueryClient();
   const [receiving, setReceiving] = useState(false);
+  const [closing, setClosing] = useState<SentLine | null>(null);
   const q = useQuery({ queryKey: ["laundry", "outside", "note", code, id], queryFn: () => getSentNote(code, id), enabled: !!code && !!id });
   const refresh = () => void qc.invalidateQueries({ queryKey: ["laundry", "outside"] });
 
@@ -68,7 +71,9 @@ export default function SentNotePage() {
               <thead>
                 <tr className="text-2xs font-semibold uppercase tracking-wide text-grey-500">
                   <th className="py-2 text-left">Linen item</th>
-                  <th className="py-2 text-right">Sent</th><th className="py-2 text-right">Back</th><th className="py-2 text-right">Pending</th>
+                  <th className="py-2 text-right">Sent</th><th className="py-2 text-right">Back</th>
+                  <th className="py-2 text-right">Closed short</th><th className="py-2 text-right">Pending</th>
+                  {open && <th className="py-2"><span className="sr-only">Close short</span></th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-grey-100">
@@ -77,12 +82,18 @@ export default function SentNotePage() {
                     <td className="py-2">{l.itemName}</td>
                     <td className="py-2 text-right tabular">{l.sent}</td>
                     <td className="py-2 text-right tabular">{l.back}</td>
+                    <td className="py-2 text-right tabular">{l.short || "-"}</td>
                     <td className={`py-2 text-right tabular ${open && l.pending > 0 ? "font-semibold text-ink-900" : "text-grey-500"}`}>{open ? l.pending : 0}</td>
+                    {open && (
+                      <td className="py-2 pl-3 text-right">
+                        {l.pending > 0 && <Button variant="ghost" size="sm" onClick={() => setClosing(l)}>Close short</Button>}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
             </table>
-            {open && n.receipts.length === 0 && (
+            {open && n.receipts.length === 0 && n.shorts.length === 0 && (
               <div className="mt-4">
                 <Button variant="secondary" size="sm" onClick={async () => {
                   const out = await cancelNote(code, id);
@@ -105,6 +116,20 @@ export default function SentNotePage() {
                 ))}
               </ul>
             )}
+            {n.shorts.length > 0 && (
+              <>
+                <p className="text-md font-semibold text-ink-900 mt-4 mb-2">Closed short</p>
+                <ul className="divide-y divide-grey-100 text-sm">
+                  {n.shorts.map((x) => (
+                    <li key={x.id} className="py-2">
+                      <span className="font-medium">{x.itemName} {x.quantity}</span>
+                      <span className="text-grey-600"> · {x.reason}</span>
+                      <span className="text-grey-500"> · {x.by ?? "-"}, {dateTime(x.at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             <p className="text-sm mt-3"><Link className="text-brand-orange-700" to={`/h/${code}/laundry/outside/bills`}>Laundry bills</Link></p>
           </Card>
         </Page>
@@ -116,6 +141,7 @@ export default function SentNotePage() {
       </div>
 
       {receiving && <ReceiveDialog code={code} n={n} onClose={() => setReceiving(false)} onDone={refresh} />}
+      {closing && <CloseShortDialog code={code} noteId={n.id} line={closing} onClose={() => setClosing(null)} onDone={refresh} />}
     </>
   );
 }
@@ -194,6 +220,56 @@ function ReceiveDialog({ code, n, onClose, onDone }: {
                      value={counts[l.id] ?? ""} onChange={(e) => setCounts({ ...counts, [l.id]: e.target.value })} />
             </div>
           ))}
+        </div>
+        {problem && <p role="alert" className="text-sm text-brand-red-700 mt-3">{problem}</p>}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* Close short: these will not come back. How many (at most what is still
+   out) and why, both asked; who and when are kept by the server. */
+function CloseShortDialog({ code, noteId, line, onClose, onDone }: {
+  code: string; noteId: string; line: SentLine; onClose: () => void; onDone: () => void;
+}) {
+  const [count, setCount] = useState(String(line.pending));
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const submit = async () => {
+    setProblem(null);
+    const q = Number(count.trim());
+    if (!Number.isInteger(q) || q < 1) { setProblem("How many will not come back? A whole number, one or more."); return; }
+    if (q > line.pending) { setProblem(`Only ${line.pending} ${line.pending === 1 ? "is" : "are"} still out.`); return; }
+    if (!reason.trim()) { setProblem("Say why they will not come back."); return; }
+    setSaving(true);
+    const out = await closeShort(code, noteId, { lineId: line.id, quantity: q, reason: reason.trim() });
+    setSaving(false);
+    if (!out.ok) { setProblem(out.reason); return; }
+    onDone(); onClose();
+    toast.success(`${line.itemName}: ${q} closed short.`);
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent title={`Close short: ${line.itemName}`}
+        footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" loading={saving} onClick={() => void submit()}>Close short</Button></>}>
+        <p className="text-sm text-grey-600 mb-3">
+          {line.pending} still out. Those closed short stop being pending and are never billed as come back. This cannot be undone.
+        </p>
+        <div className="space-y-3">
+          <label className="flex items-center justify-between gap-3">
+            <span className="text-sm">Will not come back</span>
+            <Input aria-label="Will not come back" inputMode="numeric" className="w-[90px] text-right"
+                   value={count} onChange={(e) => setCount(e.target.value)} />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm">Why</span>
+            <Input aria-label="Why" maxLength={300} value={reason} placeholder="Lost at the laundry, torn and thrown away"
+                   onChange={(e) => setReason(e.target.value)} />
+          </label>
         </div>
         {problem && <p role="alert" className="text-sm text-brand-red-700 mt-3">{problem}</p>}
       </DialogContent>

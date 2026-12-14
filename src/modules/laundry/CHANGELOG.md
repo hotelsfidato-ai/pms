@@ -12,6 +12,20 @@ yet** (`MODULE.md`).
 
 ---
 
+## 2026-12-14 · Close short: linen that will not come back from an outside laundry (lane stores-laundry-gaps, migration 337)
+
+**Asked for:** the master's lane brief: 325's "Left open" said a short item stays pending for ever, with no write-off or close short.
+**Shipped:** migration 337: `laundry_short_lines` (how many, why, who, when; select and insert only for the application); `app.laundry_line_still_out` (sent - back - closed short); 325's receipt check and cancel check patched in place to count it; a test hotel's classes (trading) and the full reset. `POST /:code/laundry/outside/sent/:id/short`; the note, the notes list, Linen pending and Record what came back all use what is still out. The note screen: a Closed short column, **Close short** on a line still out (how many, at most what is out, and why), and a Closed short list with the reason, who and when; Cancel this note is not offered once anything is closed short. Manual A13.6 and A13.7.
+**Decided under the brief's rule (the closest existing rule, nothing asked):**
+- A reason is required, as the Store requires one to close an ask or undo a note (`documents.ts`: "Say why it is closed"). 300 letters at most, as there.
+- Who may: the same people who record what came back (`LINEN_ROLES`: owner, admin, GM, hotel manager, housekeeping), as the Store lets whoever records a movement (`create`) also record waste. Reception is refused, as on every route here.
+- No stock moves: 325 decided linen at a laundry is not counted by the store, so there is no shelf to take it off. The laundry's bill is unchanged: it is checked against what came back, so a piece closed short is never counted as come back.
+- Closed short is final (append-only); there is no undo.
+**Proved:** `bash db/tests/run.sh`: all 2386 assertions passed, outside laundry 34 of 34 (9 new). With the faults put back in a scratch copy of `db/` (blank reason allowed, the closing's count check off, the receipt check not counting closings, the cancel check's new branch off): outside laundry 29 passed, 5 failed ("closing short needs a reason", "no more is closed short than is still out (6 of 5)", "still out is sent less back less closed short", "nothing comes back that was closed short", "a note with linen closed short cannot be cancelled"). API (`with-test-db.sh`): `outside.test.ts` 20 of 20, `roleGate.test.ts` 80 of 80 (the new route needed its line in `api/src/roleGate.ts`: without it the housekeeper was refused, 403). Web: `sentNote.test.tsx` 1 of 1, seen failing with Cancel this note offered again ("expected <button> to be null"); `outside.test.ts` 4 of 4. Web and API typecheck clean.
+**Left open:** the Sent, back and billed report has no Closed short column (the note shows it). The guests' and hotel's own dockets (118) have no close short; nothing asked for one. Pictures A13-26/27 were not retaken (captions say what changed).
+
+---
+
 ## 2026-12-11 · Linen to an outside laundry and back, and the laundry's bill (release 44, migration 325)
 
 **Asked for:** the master's queue item "Laundry" (the owner, 11 December: build all on the recommendations).

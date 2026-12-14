@@ -110,6 +110,30 @@ export async function awaitingDelivery(
   }));
 }
 
+/** What is asked for and not yet ordered: each line of a request still
+    waiting for approval, sent back, or ready to order (`stateOf`), so not
+    refused, cancelled, ordered or delivered. The Store's reorder sheet reads
+    it beside `awaitingDelivery`, so it does not suggest buying again what is
+    already asked for. Read only; its caller has asked its own grant. */
+export async function awaitingOrder(
+  client: Client, hotelId: string,
+): Promise<{ itemId: string; storeId: string; quantity: number; reference: string }[]> {
+  const { rows } = await client.query<{
+    item_id: string; store_id: string; quantity: string; reference: string; status: string; approval: string | null;
+  }>(
+    `select pl.item_id::text, r.store_id::text, pl.quantity::text, r.reference, r.status, a.status as approval
+       from purchase_requests r
+       join purchase_request_lines pl on pl.request_id = r.id
+       left join approvals a on a.id = r.approval_id
+      where r.hotel_id = $1 and r.status = 'requested'
+      order by r.requested_at, r.reference, pl.line_no`,
+    [hotelId]);
+  const open: PurchaseState[] = ["waiting", "sent_back", "ready"];
+  return rows.filter((r) => open.includes(stateOf(r.status, r.approval))).map((r) => ({
+    itemId: r.item_id, storeId: r.store_id, quantity: Number(r.quantity), reference: r.reference,
+  }));
+}
+
 interface RequestRow {
   id: string; reference: string; status: string; reason: string;
   store_id: string; store: string;
