@@ -28,7 +28,17 @@ Work that touches the core or several services still goes in the root
 - OCI-13 (open): the ID photo notice still names Aadhaar and its masking, and the consent notice says nothing is deleted by itself. The lawyer's words; not changed.
 - OCI-14 (fixed): a hotel could leave Aadhaar the only ID.
 
-**Proved** - PROVED_HERE
+**Proved** (14 December, this copy, judged by exit code; logs in `.local/gates/gir-*`)
+- Types: web `npx tsc -b --force` exit 0; `api/ npx tsc --noEmit` exit 0 (after the last code change).
+- DB: `bash db/tests/run.sh` (scratch, 338 migrations): "all 2411 assertions passed", exit 0; online-checkin 55. The run before it failed one: test hotels, "in no class: stay_children" - 338 now classes it as trading. `bash db/tests/rerun.sh`: "all 338 migrations are re-runnable", exit 0.
+- API (`with-test-db.sh` through dbq, 2 workers): guestIdPhoto, idScanCheckIn, guestDataContact (new), guests/companions, front-desk/deskSettings, roleGate, validate, guestDoor, guestDoorBehindTheCode, guestAadhaarQr, admin/ownerReset, admin/staffRecord, front-desk/deskChecks, identity: 14 files, 325 of 327; the two failures were a test pinning the old removal sentence and a future date of birth meeting the under-18 rule first (the date's own check now runs first). Those two files again: 57 passed, exit 0.
+- Web (2 workers): the online-checkin and guests folders, front desk's idScanCheckIn, companionsCheckIn, deskSettings, reservations' onePage, `src/test` (boundaries, manual, migrationNumbers), navigation, primaryAction, repositories: 36 files, 293 passed, exit 0.
+- **Guards seen failing with the fault put back**, then restored (git clean after each):
+  - API (`gir-api-guards.log`, 8 failed of 76): `photoIdProblem` passing everything (the Aadhaar test); Aadhaar by photo allowed at check-in (idScanCheckIn); a child sent with an ID taken; the under-18 rule off; the desk's child-name check off; the ID types rule off (deskSettings); the GM let set the contact; the ID photo sweep left out of the hourly run (the year test).
+  - DB (`gir-db-guards.log`, 6 failed): the sweep at a day instead of a year and a day (5 online-checkin checks), a child of 18 allowed ("a child is under 18").
+  - Web (`gir-web-guards.log`, 7 failed): Aadhaar offered in Which ID (guest and desk), under 18 hiding nothing, the last ID type switch not greyed, the contact not drawn, Aadhaar in the desk's photo way, a child of 18 allowed.
+- Opened on the copy's own servers (web 5211, API 8811 with a made-up ID photo password and the disk store, database fidato_gir from the demo; stopped and dropped after): the guest's page at 375 px for Ganesh Patil - "Questions about your personal data: Privacy Desk, ..." beside the notice before the code; after the code, the QR section's "Aadhaar is your choice..." line, the photo section with "This guest is under 18", the no-Aadhaar line and Which ID (Passport, Driving licence, Voter ID); ticking under 18 took the boxes away with its sentence. As the Owner: Settings, Data protection (the three fields, Save); ID types with Voter ID and Driving licence off: Passport greyed with "Stays on: ..." (and the PATCH turning it off too answered the sentence); the stay panel: "Children in the room", Aarav Patil, 7 added and listed "· 7 years", and the desk's photo box with the Aadhaar line and Which ID.
+- Manual built (`node docs/manual/tools/build.mjs`). Pictures not retaken: A17 has no picture of Data protection; A3's check-in pictures and A17-33 lack the new lines (the master's full retake).
 
 **Left open**
 - OCI-13, the notices' words (the lawyer).
