@@ -151,7 +151,8 @@ describe("the walk-in (FD-1, FD-2, FD-6, FD-7)", () => {
     const [d] = await sql<{ id_type: string; id_number: string }>(
       `select d.id_type, d.id_number from guest_documents d join guests g on g.id = d.guest_id
         where g.full_name = $1`, [`${TAG} Aadhaar kept`]);
-    expect(d).toEqual({ id_type: "aadhaar", id_number: "2345 6789 0124" });
+    /* D14-1: typed whole for its check digit, kept as its last four. */
+    expect(d).toEqual({ id_type: "aadhaar", id_number: "xxxxxxxx0124" });
   });
 
   it("keeps the reason an ID was skipped on the stay", async () => {

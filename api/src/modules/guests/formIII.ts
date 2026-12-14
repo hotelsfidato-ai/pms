@@ -120,7 +120,10 @@ const text = (v?: string | null) => v?.trim() || null;
 
 /** The person's document. Only what was typed is written: a clerk adding
     a date of birth today must not blank the passport recorded last year.
-    Who saw it (026) moves only when a document number is recorded. */
+    Who saw it (026) moves only when a document number is recorded.
+    An Aadhaar is kept as its last four digits only (the owner's D14-1;
+    app.aadhaar_last_four, migration 332) - whether its type was typed now
+    or is the one already on file. */
 export async function saveIdentity(
   client: Client, guestId: string, id: Identity,
 ): Promise<void> {
@@ -131,13 +134,16 @@ export async function saveIdentity(
         passport_issued_on, passport_issue_place, passport_issue_country,
         visa_type, visa_issued_on, visa_issue_place, visa_issue_country,
         captured_by, captured_at)
-     values ($1,$2,$3,$4::date,$5,$6::date,$7,$8,$9,$10,$11::date,
+     values ($1,$2,case when $2::text = 'aadhaar' then app.aadhaar_last_four($3) else $3 end,
+             $4::date,$5,$6::date,$7,$8,$9,$10,$11::date,
              $12::date,$13,$14,$15,$16::date,$17,$18,
              case when $3::text is null then null else app.current_user_id() end,
              case when $3::text is null then null else now() end)
      on conflict (guest_id) do update set
        id_type                = coalesce(excluded.id_type, guest_documents.id_type),
-       id_number              = coalesce(excluded.id_number, guest_documents.id_number),
+       id_number              = case when coalesce(excluded.id_type, guest_documents.id_type) = 'aadhaar'
+                                     then app.aadhaar_last_four(coalesce(excluded.id_number, guest_documents.id_number))
+                                     else coalesce(excluded.id_number, guest_documents.id_number) end,
        passport_expiry        = coalesce(excluded.passport_expiry, guest_documents.passport_expiry),
        visa_number            = coalesce(excluded.visa_number, guest_documents.visa_number),
        visa_expiry            = coalesce(excluded.visa_expiry, guest_documents.visa_expiry),
@@ -165,8 +171,8 @@ export async function saveIdentity(
 }
 
 /** An ID number as it may be shown beyond the register: an Aadhaar is its
-    last four only until the lawyer answers (D25-37), any other whole, as the
-    clerk compares it with the card in their hand. */
+    last four (D25-37; since D14-1 nothing more is kept), any other whole, as
+    the clerk compares it with the card in their hand. */
 export const maskedId = (type: string | null, number: string | null): string | null =>
   number && type === "aadhaar" ? `XXXX XXXX ${number.slice(-4)}` : number;
 

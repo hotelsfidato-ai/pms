@@ -6,7 +6,7 @@ import { withSession } from "../auth.ts";
 import { pool } from "../db.ts";
 import { env } from "../env.ts";
 import { canSend, messageIdFor, send } from "../sending.ts";
-import { idNumberProblem } from "../validate.ts";
+import { idNumberProblem, keptIdNumber } from "../validate.ts";
 import {
   A_UUID, DESK_REFUSED, NOTHING_HERE, ask, deskAt, openedHere, refused, sha256,
   tooOften, unlockOf, type Db, type OpenRow,
@@ -28,6 +28,7 @@ import { preferencesDoor } from "./guestPreferences.ts";
 import { surveyDoor } from "./guestSurvey.ts";
 import { CONSENT_VERSION, NO_CONSENT, consentDoor, consentGiven, consentNotice } from "./guestConsent.ts";
 import { PHONES_FULL, deviceFrom, phonesDesk } from "./guestPhones.ts";
+import { aadhaarQrDesk, aadhaarQrDoor } from "./guestAadhaarQr.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE GUEST'S OWN DOOR — one private page per booking (D18-9, D18-10, D18-13)
@@ -475,6 +476,9 @@ guestDoor.post("/:token/details", async (c) => {
     [door.hash, door.unlock, JSON.stringify({
       ...Object.fromEntries([...TEXTS.map(([k]) => k), ...DATES, "idType", "idNumber",
         "expectedArrival", "gender", "purpose", "employedInIndia"].map((k) => [k, b[k] ?? null])),
+      /* D14-1: an Aadhaar's last four only; the whole number was typed only
+         so its check digit could be checked, above. */
+      idNumber: keptIdNumber(b.idType, b.idNumber as string),
       /* D25-39: the guest's own yes to offers, recorded at once. */
       offersAgreed: b.offersAgreed === true,
     })]);
@@ -800,10 +804,9 @@ function linkFor(token: string): string {
    clerk sees, and these roles decide who may act. Reception does all of it
    at the desk; the floor above it may too. */
 
-/* AADHAAR: THE LAST FOUR, ON EVERY SCREEN (D21-18). The full number is stored
-   (D21-17) and appears only on the printed registration card; it never leaves
-   this API for a screen. A passport is shown whole - the clerk compares it
-   with the passport in their hand. */
+/* AADHAAR: THE LAST FOUR, ON EVERY SCREEN (D21-18) - and since D14-1 the last
+   four are all that is kept. A passport is shown whole - the clerk compares
+   it with the passport in their hand. */
 const shownNumber = (type: string, n: string) =>
   type === "aadhaar" ? `…${n.slice(-4)}` : n;
 
@@ -819,9 +822,17 @@ guestLinks.get("/:code/online-checkin", async (c) => {
       submitted_at: string; more: Record<string, string | boolean | null>;
       photo_id: string | null; photo_sides: string[] | null; photo_at: string | null;
       photos: { id: string; sides: string[]; at: string; person: string }[];
-      consent_at: string | null;
+      consent_at: string | null; status: string; verified_at: string | null; id_name: string | null;
+      kept: { consentedAt: string; withdrawnAt: string | null; deletedAt: string | null } | null;
     }>(
       `select d.id::text, g.full_name as guest, r.reference, d.id_type, d.id_number, d.source,
+              -- D14-6: verified by UIDAI's signature, and the QR's name.
+              d.status, d.verified_at, d.id_name,
+              -- D14-18: the stay's kept Aadhaar QR copy, kept or withdrawn.
+              (select jsonb_build_object('consentedAt', k.consented_at, 'withdrawnAt', k.withdrawn_at,
+                                         'deletedAt', k.deleted_at)
+                 from guest_aadhaar_records k where k.reservation_id = d.reservation_id
+                order by k.consented_at desc limit 1) as kept,
               -- D7-2: when the guest agreed to the notice as it is now.
               (select max(c.agreed_at) from guest_consents c
                 where c.reservation_id = d.reservation_id and c.notice_version = $2) as consent_at,
@@ -864,7 +875,11 @@ guestLinks.get("/:code/online-checkin", async (c) => {
                     'person', coalesce(x.person_name, g.full_name)) order by x.created_at), '[]'::jsonb) as photos
              from guest_id_photos x
             where x.submission_id = d.id and x.status = 'stored') ps
-        where d.hotel_id = $1 and d.status = 'waiting'
+        where d.hotel_id = $1
+          -- Verified ones stay until the desk has seen the guest at the key
+          -- handover (D14-6, D14-12), or the stay is over.
+          and (d.status = 'waiting'
+               or (d.status = 'verified' and r.status not in ('checked_out', 'cancelled', 'no_show', 'void')))
         order by d.submitted_at`, [hotelId, CONSENT_VERSION]);
     const keeps = (await deskAt(client, c.req.param("code"), KEEPER_ROLES)) !== null;
 
@@ -896,6 +911,10 @@ guestLinks.get("/:code/online-checkin", async (c) => {
         idNumber: shownNumber(d.id_type, d.id_number),
         /* D27-247: the desk sees an ID that came from DigiLocker as such. */
         fromDigilocker: d.source === "digilocker",
+        /* D14-2, D14-6: UIDAI's signature checked, when; verified ones were
+           kept without the desk and wait only to be seen at the handover. */
+        fromAadhaarQr: d.source === "aadhaar_qr", verified: d.status === "verified",
+        verifiedAt: d.verified_at, idName: d.id_name, kept: d.kept,
         passportExpiry: d.passport_expiry, visaNumber: d.visa_number,
         visaExpiry: d.visa_expiry, addressLine: d.address_line, city: d.city,
         country: d.country, submittedAt: d.submitted_at, more: d.more,
@@ -1178,7 +1197,7 @@ guestLinks.post("/:code/online-checkin/submissions/:id/confirm", async (c) => {
     const { rows } = await client.query(
       `with d as (
          select * from guest_detail_submissions
-          where id = $1 and hotel_id = $2 and status = 'waiting'
+          where id = $1 and hotel_id = $2 and status in ('waiting', 'verified')
           for update)
        insert into guest_documents
          (guest_id, id_type, id_number, passport_expiry, visa_number,
@@ -1193,13 +1212,11 @@ guestLinks.post("/:code/online-checkin/submissions/:id/confirm", async (c) => {
               visa_issue_country, app.current_user_id(), now()
          from d
        on conflict (guest_id) do update set
-         /* D27-247: DigiLocker gives a masked Aadhaar (182, 'xxxxxxxx' and
-            the last four). It fills in only when no number is on file; a
-            fuller one already there is kept. */
-         id_type         = case when excluded.id_number like 'xxxxxxxx%' and guest_documents.id_number is not null
-                                then guest_documents.id_type else excluded.id_type end,
-         id_number       = case when excluded.id_number like 'xxxxxxxx%' and guest_documents.id_number is not null
-                                then guest_documents.id_number else excluded.id_number end,
+         /* D14-1: every Aadhaar is its last four now, so DigiLocker's
+            (D27-247) is no less than one on file, and the ID confirmed
+            replaces it. */
+         id_type         = excluded.id_type,
+         id_number       = excluded.id_number,
          passport_expiry = coalesce(excluded.passport_expiry, guest_documents.passport_expiry),
          visa_number     = coalesce(excluded.visa_number, guest_documents.visa_number),
          visa_expiry     = coalesce(excluded.visa_expiry, guest_documents.visa_expiry),
@@ -1448,6 +1465,8 @@ guestDoor.route("/", preferencesDoor);   // the guest's own preferences (D27-383
 guestDoor.route("/", surveyDoor);        // the feedback survey after check-out (D27-383 item 10)
 guestDoor.route("/", consentDoor);       // the notice and the yes before any ID (D7-2)
 guestLinks.route("/", phonesDesk);       // the stay's consent and phones; Reset phones (D7-3)
+guestDoor.route("/", aadhaarQrDoor);     // verify with Aadhaar QR, the kept copy (D14-2, D14-6, D14-18)
+guestLinks.route("/", aadhaarQrDesk);
 
 /* Exported for the test that proves a stolen token is not a key to anything
    else: the hash the door computes is the hash the database holds. */

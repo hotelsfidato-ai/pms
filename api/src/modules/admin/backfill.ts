@@ -3,7 +3,7 @@ import { withSession } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { canSend, messageIdFor, send, NOT_CONNECTED, type Message } from "../../sending.ts";
 import { isTestHotelId, NOTHING_SENT } from "../../testHotels.ts";
-import { countryProblem, emailProblem, idNumberProblem, phoneProblem } from "../../validate.ts";
+import { countryProblem, emailProblem, idNumberProblem, keptIdNumber, phoneProblem } from "../../validate.ts";
 import { inr } from "../../reportRender.ts";
 import { isForeign, maskedId } from "../guests/index.ts";
 
@@ -187,7 +187,8 @@ async function stayInput(client: Client, hotelId: string, b: Body, adding: boole
   const guestId = text(b["guestId"]);
   if (guestId && !UUID.test(guestId)) return refuse("No such guest.");
   return {
-    guestId, guestName, phone, email, nationality, idType, idNumber, visaNumber,
+    /* D14-1: an Aadhaar's last four only, once its check digit is checked. */
+    guestId, guestName, phone, email, nationality, idType, idNumber: keptIdNumber(idType, idNumber), visaNumber,
     formCReference: text(b["formCReference"]), roomId, arrival, departure, adults, children,
     rate: money["rate"]!, roomCharges: money["roomCharges"]!, gst: money["gst"]!,
     otherCharges: money["otherCharges"]!, otherChargesFor: money["otherCharges"] === null ? null : otherChargesFor,

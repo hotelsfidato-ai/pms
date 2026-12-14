@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · An Aadhaar's last four only, and the Aadhaar QR at the check-in (lane aadhaar-qr, migration 332)
+
+**Asked for:** the owner's D14-1 (last four only, everywhere; the desk may type all twelve for the check digit) and D14-2 (scan the Aadhaar Secure QR at the desk). **Shipped:** `saveIdentity` (`formIII.ts`) keeps an Aadhaar as 'xxxxxxxx' and its last four (`app.aadhaar_last_four`, also when the type is the one already on file); `guest_documents` refuses a full number (`gd_aadhaar_last_four`, 332, which also cut every one already kept). `GuestIdFields` draws online check-in's `VerifyAadhaarQrAtDesk` for an Indian guest: the server checks UIDAI's signature and the document, the number (last four), gender, date of birth and address fill the form; the QR's name is said for the clerk to compare. `aadhaarProblem` (validate.ts) accepts a number already cut to its last four. **Proved:** see online check-in's entry of the same day. **Left open:** the guests lane's own Form III screens print what is kept (the last four) - nothing to change there.
+
+---
+
 ## 2026-12-03 · Booking sources in Settings (lane R30)
 
 **Shipped:** Booking sources is a Settings page, Lists → Booking sources (`sources.settings.ts`); /h/:code/booking-sources sends whoever has Settings there and stays for the Revenue Manager and the Accountant.

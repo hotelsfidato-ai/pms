@@ -14,6 +14,7 @@ import {
 import { moreLines } from "@/modules/online-checkin/formIII";
 import { KeptPhotos, WaitingPhoto } from "@/modules/online-checkin/pages/IdPhotosAtDesk";
 import { HotelCard } from "@/modules/online-checkin/HotelCard";
+import { QrLines } from "@/modules/online-checkin/AadhaarQrAtDesk";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
 import { printPage } from "@/lib/printPage";
 
@@ -50,6 +51,7 @@ const WAITING_EXPORT: ExportColumn<WaitingDetails>[] = [
   { label: "ID", value: (w) => ID_LABEL[w.idType] ?? w.idType },
   { label: "ID number", value: (w) => w.idNumber, kind: "id" },
   { label: "From DigiLocker", value: (w) => (w.fromDigilocker ? "Yes" : "No") },
+  { label: "Verified by Aadhaar QR", value: (w) => (w.verified ? "Yes" : "No") },
   { label: "Passport expires", value: (w) => w.passportExpiry, kind: "date" },
   { label: "Visa number", value: (w) => w.visaNumber, kind: "id" },
   { label: "Visa expires", value: (w) => w.visaExpiry, kind: "date" },
@@ -136,10 +138,12 @@ function Waiting(
                 <p className="text-sm text-grey-600 mt-0.5" data-consent-at>
                   {d.consentAt ? `Consent given ${dateTime(d.consentAt)}` : "No consent recorded"}
                 </p>
+                {/* D14-2, D14-6, D14-18: the Aadhaar QR, and the kept copy. */}
+                <QrLines d={d} />
                 {/* What they typed, under a hairline: label, then value. */}
                 <dl className="mt-3 border-t border-grey-100 pt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
                   <dt className="text-grey-500">{ID_LABEL[d.idType] ?? d.idType}</dt>
-                  <dd className="font-medium text-ink-900 tabular">{d.idNumber}{d.fromDigilocker && <span className="font-normal text-grey-600"> · from DigiLocker</span>}</dd>
+                  <dd className="font-medium text-ink-900 tabular">{d.idNumber}{d.fromDigilocker && <span className="font-normal text-grey-600"> · from DigiLocker</span>}{d.fromAadhaarQr && <span className="font-normal text-grey-600"> · from the Aadhaar QR</span>}</dd>
                   {d.passportExpiry && <><dt className="text-grey-500">Passport expires</dt>
                     <dd className="font-medium text-ink-900 tabular">{dateShort(d.passportExpiry)}</dd></>}
                   {d.visaNumber && <><dt className="text-grey-500">Visa</dt>
@@ -156,12 +160,21 @@ function Waiting(
                 {/* The photo they sent, to look at beside what they typed. */}
                 {!photosOff && <WaitingPhoto code={code} details={d} onChanged={onChanged} />}
                 <div className="mt-3.5 flex flex-wrap gap-2">
-                  <Button variant="secondary" disabled={busy} onClick={() => confirm.mutate(d)}>
-                    Confirm against the ID
-                  </Button>
-                  <Button variant="ghost" disabled={busy} onClick={() => aside.mutate(d.id)}>
-                    Not right - take them at the desk
-                  </Button>
+                  {/* Verified by the QR (D14-6): already kept; seen at the handover. */}
+                  {d.verified ? (
+                    <Button variant="secondary" disabled={busy} onClick={() => confirm.mutate(d)}>
+                      Seen at the key handover
+                    </Button>
+                  ) : (
+                    <>
+                      <Button variant="secondary" disabled={busy} onClick={() => confirm.mutate(d)}>
+                        Confirm against the ID
+                      </Button>
+                      <Button variant="ghost" disabled={busy} onClick={() => aside.mutate(d.id)}>
+                        Not right - take them at the desk
+                      </Button>
+                    </>
+                  )}
                 </div>
               </CardBody></Card>
             </li>

@@ -621,7 +621,7 @@ describe("the check-in details wait for a clerk", () => {
     const { rows } = await sql(
       `select id_number, status from guest_detail_submissions
         where reservation_id = $1 and status = 'waiting'`, [stayId]);
-    expect(rows[0].id_number, "the full number is kept (D21-17)").toBe(AADHAAR);
+    expect(rows[0].id_number, "the last four only, the whole typed for its check digit (D14-1)").toBe("xxxxxxxx0124");
 
     const after = (await sql(
       "select to_jsonb(d) as row from guest_documents d where guest_id = $1", [guestId])).rows[0]?.row ?? null;
@@ -660,7 +660,7 @@ describe("the check-in details wait for a clerk", () => {
     const { rows: doc } = await sql(
       "select id_type, id_number, address_line, captured_by::text from guest_documents where guest_id = $1",
       [guestId]);
-    expect(doc[0].id_number).toBe(AADHAAR);
+    expect(doc[0].id_number, "the last four only (D14-1)").toBe("xxxxxxxx0124");
     expect(doc[0].address_line).toBe("12 Temple Road");
     expect(doc[0].captured_by, "the clerk who compared it with the ID").toBe(deskId);
 
@@ -672,10 +672,12 @@ describe("the check-in details wait for a clerk", () => {
     expect(again.status, "confirmed once").toBe(409);
   });
 
-  it("keep a fuller number on file when DigiLocker's masked Aadhaar is confirmed, and say where it came from (D27-247)", async () => {
+  /* D14-1: every Aadhaar is its last four, so DigiLocker's (D27-247) is no
+     less than one on file: the ID confirmed replaces it. */
+  it("put DigiLocker's Aadhaar on file once confirmed, replacing the one before, and say where it came from (D27-247, D14-1)", async () => {
     const fromDigilocker = async () => (await sql(
       `insert into guest_detail_submissions (hotel_id, reservation_id, guest_id, id_type, id_number, source)
-       values ($1, $2, $3, 'aadhaar', 'xxxxxxxx0124', 'digilocker') returning id::text`,
+       values ($1, $2, $3, 'aadhaar', 'xxxxxxxx0125', 'digilocker') returning id::text`,
       [hotelId, stayId, guestId])).rows[0].id as string;
     const confirm = (id: string) => asStaff(deskId, `/5EL/online-checkin/submissions/${id}/confirm`, "POST", {});
     const onFile = async () => (await sql(
@@ -686,12 +688,12 @@ describe("the check-in details wait for a clerk", () => {
       { waiting: { id: string; fromDigilocker: boolean }[] };
     expect(list.waiting.find((w) => w.id === id)?.fromDigilocker).toBe(true);
     expect((await confirm(id)).status).toBe(200);
-    expect(await onFile(), "the whole number typed earlier is kept").toBe(AADHAAR);
+    expect(await onFile(), "the ID confirmed replaces the one on file").toBe("xxxxxxxx0125");
 
     await sql("delete from guest_documents where guest_id = $1", [guestId]);
     id = await fromDigilocker();
     expect((await confirm(id)).status).toBe(200);
-    expect(await onFile(), "with nothing on file, the masked number fills in").toBe("xxxxxxxx0124");
+    expect(await onFile(), "with nothing on file, it fills in").toBe("xxxxxxxx0125");
   });
 
   it("write nothing when the clerk sets them aside", async () => {

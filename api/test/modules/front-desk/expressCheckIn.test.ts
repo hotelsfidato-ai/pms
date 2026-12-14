@@ -52,13 +52,16 @@ async function guestStay(reference: string, nationality: string) {
   return { id, guest: g!.id };
 }
 /* The guest's online submission for THIS stay, waiting or confirmed. */
-async function submitted(stay: { id: string; guest: string }, status: "waiting" | "confirmed", type = "aadhaar") {
+async function submitted(stay: { id: string; guest: string }, status: "waiting" | "confirmed" | "verified", type = "aadhaar") {
+  /* 'verified': UIDAI's signature on the Aadhaar QR, no clerk (D14-6). */
   await sql(
     `insert into guest_detail_submissions (hotel_id, reservation_id, guest_id, id_type, id_number,
-                                           status, handled_by, handled_at)
-     values ($1, $2, $3, $4, '123456789012', $5,
-             case when $5 = 'waiting' then null else (select id from staff where email = 'owner@fidato.in') end,
-             case when $5 = 'waiting' then null else now() end)`,
+                                           status, handled_by, handled_at, source, verified_at)
+     values ($1, $2, $3, $4, 'xxxxxxxx9012', $5,
+             case when $5 in ('waiting', 'verified') then null else (select id from staff where email = 'owner@fidato.in') end,
+             case when $5 in ('waiting', 'verified') then null else now() end,
+             case when $5 = 'verified' then 'aadhaar_qr' else 'typed' end,
+             case when $5 = 'verified' then now() end)`,
     [hotelId, stay.id, stay.guest, type, status]);
 }
 const express = async (id: string) =>
@@ -121,6 +124,13 @@ describe("express check-in", () => {
     expect(r).toEqual({ status: "checked_in", notes: null });
   });
 
+  it("lets a guest verified by their Aadhaar QR for THIS stay just collect the key (D14-6)", async () => {
+    const stay = await guestStay(`${CODE}-QR`, "IN");
+    await submitted(stay, "verified");
+    expect(await express(stay.id)).toMatchObject({
+      express: true, document: { type: "aadhaar", number: "••••••••9012" } });
+  });
+
   it("is not for a submission still waiting for the desk", async () => {
     const stay = await guestStay(`${CODE}-WAIT`, "IN");
     await submitted(stay, "waiting");
@@ -132,7 +142,7 @@ describe("express check-in", () => {
     const stay = await guestStay(`${CODE}-OLD`, "IN");
     await sql(
       `insert into guest_documents (guest_id, id_type, id_number)
-       values ($1, 'aadhaar', '123456789012')`, [stay.guest]);
+       values ($1, 'aadhaar', 'xxxxxxxx9012')`, [stay.guest]);
     expect(await express(stay.id)).toMatchObject({ express: false });
     expect((await checkIn(stay.id, "103")).status).toBe(409);
   });

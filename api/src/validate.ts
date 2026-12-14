@@ -63,17 +63,34 @@ function verhoeffOk(digits: string): boolean {
   return c === 0;
 }
 
+/** An Aadhaar already cut to its last four ('xxxxxxxx1234', D14-1): what the
+    record and the Aadhaar QR hold. */
+const LAST_FOUR = /^[xX]{8}\d{4}$/;
+
 /** Twelve digits (spaces allowed), never starting 0 or 1, with UIDAI's
-    check digit right. */
+    check digit right - or one already cut to its last four. */
 export function aadhaarProblem(number: Text): string | null {
   if (blank(number)) return null;
   const n = number.replace(/\s/g, "");
+  if (LAST_FOUR.test(n)) return null;
   if (!/^[2-9]\d{11}$/.test(n)) {
     return "An Aadhaar number is 12 digits and does not start with 0 or 1.";
   }
   return verhoeffOk(n)
     ? null
     : "That Aadhaar number is not right - a digit is mistyped. Check it against the card.";
+}
+
+/** THE AADHAAR'S LAST FOUR, NEVER THE WHOLE NUMBER (the owner's D14-1,
+    14 December). The number as it may be KEPT: an Aadhaar becomes
+    'xxxxxxxx' and its last four digits (182's DigiLocker shape) - typed in
+    full only so its check digit is checked; any other document as typed.
+    Every saver of a guest's document calls this, and the tables refuse a
+    full Aadhaar anyway (migration 332). */
+export function keptIdNumber(type: Text, number: Text): string | null {
+  if (blank(number)) return null;
+  const digits = number.replace(/\D/g, "");
+  return type === "aadhaar" && digits.length > 4 ? `xxxxxxxx${digits.slice(-4)}` : number.trim();
 }
 
 /** The number on the document, by its type: Aadhaar as above; a passport

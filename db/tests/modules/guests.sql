@@ -170,7 +170,7 @@ begin
   perform test.ok('guests', 'the lead counts; a companion with no number on record does not, whatever else is',
     app.stay_recorded(r) = 1, 'recorded ' || app.stay_recorded(r));
   insert into guest_documents (guest_id, id_type, id_number)
-  values (bo, 'passport', 'B1234567'), (ind, 'aadhaar', '999941057058');
+  values (bo, 'passport', 'B1234567'), (ind, 'aadhaar', 'xxxxxxxx7058');
   perform test.ok('guests', 'each companion with a document number is recorded',
     app.stay_recorded(r) = 3, 'recorded ' || app.stay_recorded(r));
 

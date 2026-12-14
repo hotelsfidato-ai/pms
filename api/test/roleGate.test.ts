@@ -73,6 +73,8 @@ describe("every write the server mounts", () => {
     const doors = mounted.filter((k) => isDoor(k.split(" ")[1]!)).sort();
     expect(doors).toEqual([
       "POST /api/channel/su/reservations",
+      "POST /api/guest/:token/aadhaar-qr",          // verify with Aadhaar QR (D14-2)
+      "POST /api/guest/:token/aadhaar-qr/withdraw", // the kept copy withdrawn (D14-18)
       "POST /api/guest/:token/code",
       "POST /api/guest/:token/consent",             // the yes to the notice before any ID (D7-2)
       "POST /api/guest/:token/details",

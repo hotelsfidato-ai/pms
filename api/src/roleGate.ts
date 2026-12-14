@@ -320,6 +320,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
 
   /* front-desk */
   [`POST ${H}/stays/:id/check-in`]: CHECK_IN,
+  /* D14-2: an Aadhaar Secure QR checked for the ID step - whoever checks in. */
+  [`POST ${H}/aadhaar-qr`]: CHECK_IN,
   [`POST ${H}/stays/:id/check-out`]: CHECK_OUT,
   [`POST ${H}/stays/:id/assign`]: ROOMING,
   [`POST ${H}/stays/:id/move`]: ROOMING,

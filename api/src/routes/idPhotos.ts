@@ -182,10 +182,19 @@ export interface About {
 export async function put(
   about: About, photos: readonly Photo[], at: Date = new Date(),
 ): Promise<{ driveFileId: string; store: PhotoStore; sha256: string; bytes: number } | null> {
-  const password = passwordFor(about.hotelCode);
-  if (!password || photos.length === 0) return null;
+  return putFiles(about, photos.map((p) => ({ name: `${p.side}.${EXT[p.type]}`, bytes: p.bytes })), at);
+}
 
-  const names = photos.map((p) => `${p.side}.${EXT[p.type]}`);
+/** Any files as that one encrypted bundle, stored as `put` stores photos:
+    the kept Aadhaar QR record (D14-18, guestAadhaarQr.ts) is the second
+    thing kept this way. */
+export async function putFiles(
+  about: About, files: readonly { name: string; bytes: Buffer }[], at: Date = new Date(),
+): Promise<{ driveFileId: string; store: PhotoStore; sha256: string; bytes: number } | null> {
+  const password = passwordFor(about.hotelCode);
+  if (!password || files.length === 0) return null;
+
+  const names = files.map((f) => f.name);
   /* Inside the encryption, so a bundle explains itself to whoever opens it
      with the password - and to nobody else. */
   const words = [
@@ -201,7 +210,7 @@ export async function put(
   ].join("\r\n");
   const bundle = seal([
     { name: "about.txt", bytes: Buffer.from(words, "utf8") },
-    ...photos.map((p, i) => ({ name: names[i]!, bytes: p.bytes })),
+    ...files,
   ], password, at);
 
   const sha256 = createHash("sha256").update(bundle).digest("hex");

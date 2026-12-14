@@ -41,6 +41,27 @@ emails it; the page opens on at most two phones per booking, and the desk's
 now or later, and the departure day shows "Check-out today at …" by itself.
 Rules 9 and 10 below.
 
+**14 December (the owner's D14-1, D14-2, D14-6, D14-18; migration 332):**
+an Aadhaar is kept as its LAST FOUR DIGITS ONLY, everywhere
+('xxxxxxxx1234': `keptIdNumber` in `api/src/validate.ts`, `app.aadhaar_last_four`
+in the database, a check on `guest_documents`, `guest_detail_submissions` and
+`backfill_stays`; 332 cuts every full number already kept, the audit log's
+copies too). **Verify with Aadhaar QR**: the browser reads the Secure QR to its
+text (`ReadQr.tsx`: BarcodeDetector, else jsQR loaded with `import()`), the
+server checks UIDAI's RSA-SHA256 signature (`api/src/aadhaarQr.ts`, keys from
+`api/certs/uidai-offline-*.cer`; none: "Aadhaar QR checking is not set up
+yet", never a pass). On the guest's page (`AadhaarQrSection.tsx`, one line in
+`Behind`) a QR whose name is the booking's is `verified`: written to
+`guest_documents` without the desk (rule 6's one exception); another name
+waits for the desk. The desk's card marks it, says the QR's photo is not
+shown (JPEG 2000) and has "Seen at the key handover" (the confirm). The
+check-in's ID step has "Verify with Aadhaar QR" (`VerifyAadhaarQrAtDesk`,
+drawn by guests' `GuestIdFields`). **The kept copy (D14-18)**: only on the
+guest's tick, the signed QR and its details as one encrypted bundle where the
+hotel's ID photos go (`putFiles`, idPhotos.ts); `guest_aadhaar_records` keeps
+where, the words ticked and when; "Withdraw my consent and delete the copy"
+deletes the file and shows when; the desk's card shows it kept or withdrawn.
+
 ```
 src/modules/online-checkin/        the guest's page, the desk's screen, their data and tests
 api/src/routes/guestDoor.ts        the door, and the desk's routes (the brief gives this lane that file)
@@ -48,6 +69,9 @@ api/src/routes/idPhotos.ts         everything that touches a photo: the checks, 
 api/src/routes/guestConsent.ts     THE NOTICE'S WORDS AND VERSION (one place), and the yes behind the code
 api/src/routes/guestPhones.ts      the phone's device secret; the stay's consent and phones; Reset phones
 api/src/aesZip.ts                  the encrypted zip 7-Zip opens, written and read here
+api/src/aadhaarQr.ts               the Aadhaar Secure QR read and UIDAI's signature checked (D14-2)
+api/src/routes/guestAadhaarQr.ts   verify with Aadhaar QR: the guest's, the kept copy, the desk's check
+db/migrations/332_aadhaar_last_four_and_qr.sql   the last four only; verified submissions; the kept copy
 deploy/n8n/pms-id-photos-crs.json  the Drive workflow: store, fetch, delete - ciphertext only
 db/migrations/121_…, 124_…, 167_…  everything behind the code; the guest's bill; the three ways in; where a photo is
 db/migrations/241_guest_proforma   the guest's bill is the desk's whole proforma (D27-365 (5))
@@ -57,7 +81,9 @@ OWNER-STEPS.md                     the owner's clicks: the email code, the Googl
 Server settings, names only: `GOOGLE_CLIENT_ID` (public; unset, no Google
 button). `ID_PHOTO_N8N_URL`, `ID_PHOTO_N8N_SECRET` and one
 `ID_PHOTO_PASSWORD_<CODE>` per hotel (secrets; without them that hotel's
-upload is not offered). Codes need the sending settings
+upload is not offered, nor the kept Aadhaar QR copy). UIDAI's public key:
+the files `api/certs/uidai-offline-*.cer`, placed by hand (`AADHAAR_QR_CERTS`
+names another folder; the tests use it). Codes need the sending settings
 (`deploy/n8n/IMPORT.md`).
 
 ---
@@ -113,7 +139,9 @@ put back (CHANGELOG, 21 September).
 5. **Every refusal takes the same shape** — behind the code, a refused call
    answers what an unknown link answers: 404 and one sentence.
 6. **Nothing a guest types reaches the legal register without a person
-   (D21-8).** Their details are a submission; a clerk confirms them against
+   (D21-8)** - except details UIDAI signed: an Aadhaar QR whose name is the
+   booking's is written at once (D14-6, `app.guest_aadhaar_qr_submit`), and the
+   desk still marks it seen at the key handover. Their details are a submission; a clerk confirms them against
    the ID and only then are they written to `guest_documents`, under the
    clerk's own session. The ID photo is a submission too: it never reaches
    `guest_documents`, Form C or Form III.
@@ -348,6 +376,10 @@ list each unread message has "Reply", to its booking's list.
 | POST | `/api/hotels/:code/online-checkin/id-photos/:id/remove` | staff | remove with a reason (the desk's three while waiting; a keeper's own words once kept); also "Try again" for a Drive delete that failed |
 | GET | `/api/hotels/:code/online-checkin/id-photos` | staff | "ID photos kept": owner, Admin, GM |
 | POST | `/api/hotels/:code/stays/:id/id-photo` | staff | the desk adds one at check-in (D27-210): desk roles, the same checks and the same `put` |
+| GET | `/api/guest/:token/aadhaar-qr` | **refused** | whether UIDAI's key is on the server (`ready`), whether a copy can be kept, the tick's words, the kept copy (D14-18) |
+| POST | `/api/guest/:token/aadhaar-qr` | **refused** | `{qr, keep}`: the notice's yes first; UIDAI's signature checked; the booking's name: verified and on the record now, else waiting; `keep`: the encrypted copy (D14-2, D14-6) |
+| POST | `/api/guest/:token/aadhaar-qr/withdraw` | **refused** | the kept copy withdrawn and its file deleted; answers when |
+| POST | `/api/hotels/:code/aadhaar-qr` | staff | the check-in's ID step (roleGate CHECK_IN): `{qr}` → the details and `xxxxxxxx` + the last four; nothing kept |
 | GET/POST | `/api/guest/:token/consent` | **refused** | whether this stay agreed to the notice as it is now / `{agreed: true, version}`, the yes (D7-2, `guestConsent.ts`) |
 | GET | `/api/hotels/:code/stays/:id/guest-page` | staff | the stay's consent (time, way) and how many phones (D7-3, `guestPhones.ts`) |
 | POST | `/api/hotels/:code/stays/:id/guest-phones/reset` | staff | signs both phones out (D7-3) |
@@ -388,7 +420,8 @@ signature, MEMORY 317).
 | `guest_links` | a booking's link OR a room's card (`room_id`, one live card per room); the token as a hash |
 | `guest_link_codes` | the six digits, hashed, and the stay they were sent for |
 | `guest_unlocks` | this phone's unlock, hashed, for one link and one stay, an hour |
-| `guest_detail_submissions` | what a guest typed, waiting for a clerk; Aadhaar whole (D21-17) |
+| `guest_detail_submissions` | what a guest typed, waiting for a clerk; an Aadhaar as its last four (D14-1, 332). `source` 'aadhaar_qr' with `verified_at`; status `verified` (kept without the desk, D14-6) until the desk confirms it seen |
+| `guest_aadhaar_records` (332) | the kept Aadhaar QR copy (D14-18): the stay, the submission, the words ticked and when, WHERE the encrypted bundle is (never what), withdrawn / deleted when. One kept per stay |
 | `guest_requests` | a spa or laundry request, or a message to the desk (kind `desk`, 132), open / done / declined; open is unread |
 | `guest_id_photos` (167) | WHERE a guest's ID photo is, never the photo: one row per encrypted bundle - hotel and its code, stay, guest, submission, who added it (the guest's link or a clerk), sides, the notice version agreed to, `pending` / `stored` / `removed`, the Drive file id, the ciphertext's sha256 and size, who removed it and why, `drive_delete_failed_at`. Only a `pending` row can be deleted |
 | `guest_id_photo_views` (167) | one row each time a member of staff opens a photo: who, when |
