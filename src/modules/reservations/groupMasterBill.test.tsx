@@ -104,6 +104,18 @@ describe("the host's account on the group's page", () => {
     });
   });
 
+  it("addresses a bill billed to nobody to the group's organiser (D14-33)", async () => {
+    const api = vi.mocked(apiModule.api);
+    const shared = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: RequestInit) => path.includes("rooming-list")
+      ? { group: { id: "grp-1", name: "MBL Wedding", blockCode: null, company: null,
+                   organiser: { name: "MBL Planner", phone: null } }, rows: [] } as never
+      : shared(path, init));
+    const g = group(6300, "checked_in");
+    open({ ...g, master: { ...g.master!, company: null } });
+    expect(await screen.findByText("Billed to MBL Planner. Every line says which room it is for.")).toBeTruthy();
+  });
+
   it("sends it to the city ledger past the credit limit only with the GM's reason", async () => {
     refusal = { reason: SAID, needs: "credit-limit" };
     open(group(5000, "checked_in"));

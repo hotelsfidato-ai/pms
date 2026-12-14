@@ -418,8 +418,9 @@ export async function stayRecipient(
 
 /* A GROUP'S MASTER BILL (the owner's D27-305 (10)): its tax invoice through
    the same door and series. Addressed as a stay's: the company the master is
-   billed to, else the person who leads the group (D22-52), else the group's
-   own name. Not sent by itself (D27-284): app.guest_invoices_owed reads only
+   billed to, else the group's organiser (D14-33: a group booking's rooms
+   start unnamed, GB-1), else the person who leads the group (D22-52), else
+   the group's own name. Not sent by itself (D27-284): app.guest_invoices_owed reads only
    a stay's bills. */
 invoices.post("/:code/groups/:id/invoice", async (c) => {
   const result = await withSession(c.get("subject"), async (client) => {
@@ -432,11 +433,13 @@ invoices.post("/:code/groups/:id/invoice", async (c) => {
       id: string; name: string; gstin: string | null; address: string | null;
     }>(
       `select f.id::text,
-              coalesce(co.name, gu.full_name, g.name) as name,
+              coalesce(co.name, g.organiser_name, gu.full_name, g.name) as name,
               nullif(co.gstin, '') as gstin,
               case when co.id is not null
                    then nullif(concat_ws(', ', nullif(co.address_line, ''),
                                                nullif(co.city, '')), '')
+                   -- The organiser's: none on file (Rule 46(e), one party).
+                   when g.organiser_name is not null then null
                    else gd.address_line end as address
          from folios f
          join reservation_groups g on g.id = f.group_id

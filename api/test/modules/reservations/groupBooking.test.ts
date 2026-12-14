@@ -150,6 +150,30 @@ describe("a group booking", () => {
       [body.groupId])).rows[0]).toEqual({ organiser_name: `${TAG} Sharma`, organiser_phone: "98765 43210" });
   });
 
+  /* D14-33 (a): the group's one voucher goes to the organiser until room 1 is named. */
+  it("sends the group's voucher to the organiser until room 1 is named, then to its guest", async () => {
+    const res = await call("POST", "/bookings", booking({
+      groupName: `${TAG} Voucher`, whatsappAgreed: true, checkIn: "2031-05-10", checkOut: "2031-05-11",
+      lines: [{ roomTypeId: typeId, mealPlan: "EP", adults: 2, rooms: 2, agreedRate: 3000 }] }));
+    const body = (await res.json()) as { groupId: string };
+    expect(res.status, JSON.stringify(body)).toBe(200);
+    groups.push(body.groupId);
+    const [first] = await rooms(body.groupId);
+    const owed = async () => (await sql(
+      `select reservation_id::text as id, guest_name, guest_phone, channel
+         from app.guest_messages_owed(null, 3, '09:00', '09:00', '21:00', $1)
+        where reservation_id in (select id from reservations where group_id = $2)`,
+      [hotelId, body.groupId])).rows;
+    expect(await owed()).toEqual([
+      { id: first!.id, guest_name: `${TAG} Planner`, guest_phone: "91234 56789", channel: "whatsapp" }]);
+
+    const named = await call("PUT", `/groups/${body.groupId}/rooming-list`, {
+      rows: [{ reservationId: first!.id, guestName: `${TAG} Ravi`, phone: "98765 22222" }] });
+    expect(named.status, await named.clone().text()).toBe(200);
+    expect(await owed()).toEqual([
+      { id: first!.id, guest_name: `${TAG} Ravi`, guest_phone: "98765 22222", channel: "whatsapp" }]);
+  });
+
   /* GB-3 (D14-30): an unnamed room's own stay shows the organiser's phone as its contact. */
   it("shows the organiser's phone on an unnamed room's stay, and not once it is named", async () => {
     const [first] = await rooms(groups[0]!);

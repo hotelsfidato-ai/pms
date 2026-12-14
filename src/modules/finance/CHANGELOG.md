@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · A host-pays group's invoice in the organiser's name (D14-33 (b))
+
+**Asked for:** the owner's D14-33 (b): a host-pays group billed to nobody is invoiced in its organiser's name, not its lead room's guest (since GB-1 "Guest 1 · …"); issued invoices never changed.
+**Shipped:** `invoices.ts POST /groups/:id/invoice`: the recipient is the company, else `reservation_groups.organiser_name`, else the lead guest, else the group's name; with an organiser, no address (none of theirs is kept). A group from before 308 has no organiser and is addressed as before. Reservations' CHANGELOG has the lane.
+**Proved:** api `masterBill.test.ts` 10/10 (new: "MBL Planner" on the invoice); with the old recipient back it failed ("to match object").
+**Left open:** the organiser's address and GSTIN are not asked anywhere; a host who wants a GST invoice is billed as a company.
+**Commits:** branch worktree-agent-a8ac512adda88755d.
+
+---
+
 ## 2026-12-14 · Lane card-machine-picker: the card machine at Change how it was paid, Unsettled bills and the owner's allowance (FIN-42)
 
 **Asked for:** the master: lane FIN2's "Left open" - the card machine picker (330) in "Change how it was paid", the restaurant's batch settle (Unsettled bills) and the owner's allowance dialog, with the same rules; then no card payment left that the switch refuses with no way to answer.

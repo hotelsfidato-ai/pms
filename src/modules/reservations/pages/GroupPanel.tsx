@@ -186,8 +186,9 @@ export default function GroupPanelPage() {
   const g = group.data;
   const routedCount = g.rooms.filter((r) => r.routed).length;
   /* Who the master bill is addressed to - the server's own order: its
-     company, else the guest who leads the group, else the group. */
-  const billTo = g.master?.company
+     company, else the organiser (D14-33), else the guest who leads the
+     group, else the group. */
+  const billTo = g.master?.company ?? list.data?.group.organiser?.name
     ?? g.rooms.find((r) => r.reservationId === g.leadId)?.guest ?? g.name;
   /* Invoiced as a departed stay is (Invoices): every room gone, and nothing
      owed either way. */
