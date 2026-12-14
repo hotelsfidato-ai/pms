@@ -160,6 +160,7 @@ migrations that made or changed them:
 | `room_assignments` | which room a stay holds, night by night: assign, move, exchange, unassign, release | created `011_model_additions.sql` (`ra_no_double_booking`); `015_edge_cases.sql` (an assignment stays inside its booking), `054_room_move.sql`, `065_exchange_and_inclusions.sql`, `070_vacating_dirties.sql`, `072_room_tonight.sql` (`app.room_on`, `app.room_for`), `073_no_show_releases_rooms.sql`, `074_nobody_slept_there.sql`, `086_stay_room.sql` (`app.stay_room`), `130_moved_out_room_is_dirty.sql` (a move dirties the room left, FD-9) |
 | `rooms` (`occupancy_status`) | NOT written here any more (22 September, FD-8): set from `app.in_house` by the one in-house rule's triggers, on every assignment and every status change | `003_rooms.sql`; `043_indicators.sql` (smoking, connected rooms); `070_vacating_dirties.sql`; the one in-house rule (`app.in_house`, `app.house_now`, `app.sync_room_occupancy`) |
 | `inclusions`, `reservation_inclusions` | what a rate includes, its price snapshotted onto the stay | `065_exchange_and_inclusions.sql` |
+| `hotel_holidays` | Settings › Lists › Holidays (`lists.ts`, `settings/ListPages.tsx`): day, name, colour (shading); and `uplift_pct`, the GM's % for the suggested rates only, blank = none, 0.01 to 100 (D14-30 RM-1), changed in place by `PATCH /:code/holidays/:id` | `192_front_desk_settings_and_lists.sql`; `340` (the uplift) |
 
 It also writes into other services' tables, directly in SQL: `guests`
 (nationality at check-in) and `guest_documents` (the ID recorded at check-in,

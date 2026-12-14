@@ -764,6 +764,7 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`PATCH ${H}/lists/:kind/:id`]: SETUP_CHANGE,
   [`DELETE ${H}/lists/:kind/:id`]: SETUP_CHANGE,
   [`POST ${H}/holidays`]: SETUP_CHANGE,
+  [`PATCH ${H}/holidays/:id`]: SETUP_CHANGE,
   [`DELETE ${H}/holidays/:id`]: SETUP_CHANGE,
   [`POST ${H}/vip-levels`]: SETUP_CHANGE,
   [`PATCH ${H}/vip-levels/:id`]: SETUP_CHANGE,

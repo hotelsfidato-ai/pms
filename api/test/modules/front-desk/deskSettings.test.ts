@@ -104,6 +104,36 @@ describe("the hotel's lists", () => {
   });
 });
 
+describe("a holiday's uplift (D14-30 RM-1)", () => {
+  it("is blank unless typed, refused outside 0.01 to 100, and changed or taken off in place", async () => {
+    try { await upliftChecks(); } finally {
+      await sql("delete from hotel_holidays where hotel_id = $1", [hotelId]);
+    }
+  });
+});
+
+async function upliftChecks() {
+  const added = await call("/holidays", "POST", { day: "2026-11-08", name: "Diwali" });
+  expect(added.status).toBe(200);
+  const id = ((await added.json()) as { id: string }).id;
+  const read = async () => ((await (await call("/holidays")).json()) as Array<{ id: string; upliftPct: number | null }>)
+    .find((h) => h.id === id)!.upliftPct;
+  expect(await read()).toBeNull();
+  for (const upliftPct of [0, -5, 101, "20"]) {
+    const res = await call(`/holidays/${id}`, "PATCH", { upliftPct });
+    expect(res.status, String(upliftPct)).toBe(409);
+    expect(await reason(res)).toBe("An uplift is a % from 0.01 to 100, or blank for none.");
+  }
+  expect((await call(`/holidays/${id}`, "PATCH", { upliftPct: 12.5 })).status).toBe(200);
+  expect(await read()).toBe(12.5);
+  expect((await call(`/holidays/${id}`, "PATCH", { upliftPct: null })).status).toBe(200);
+  expect(await read()).toBeNull();
+  const withIt = await call("/holidays", "POST", { day: "2026-11-09", name: "Padwa", upliftPct: 10 });
+  expect(withIt.status).toBe(200);
+  await expect(sql("update hotel_holidays set uplift_pct = 0 where hotel_id = $1", [hotelId]))
+    .rejects.toThrow(/hotel_holidays_uplift_sane/);
+}
+
 describe("the front desk's settings", () => {
   it("refuses a value that is not a choice, and the screens read what is saved", async () => {
     const bad = await call("/desk-settings", "PATCH", { posRoundOff: "sometimes" });

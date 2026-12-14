@@ -420,13 +420,14 @@ export const SHOTS = [
     steps: [
       { waitFor: "label:Day" },
       { eval: "(() => { const i = document.querySelector('input[aria-label=Day]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '2026-11-08'); i.dispatchEvent(new Event('input', { bubbles: true })); })()" },
-      { type: ["label:Name", "Diwali"] }, { wait: 300 },
+      { type: ["label:Name", "Diwali"] }, { type: ["label:Uplift %", "20"] }, { wait: 300 },
     ],
     marks: [
       { n: 1, at: "label:Day", side: "left" },
       { n: 2, at: "label:Name", side: "bottom" },
-      { n: 3, at: "label:Colour", side: "bottom" },
-      { n: 4, at: "text:Add", side: "bottom" },
+      { n: 3, at: "label:Uplift %", side: "bottom" },
+      { n: 4, at: "label:Colour", side: "bottom" },
+      { n: 5, at: "text:Add", side: "bottom" },
     ],
   },
   {

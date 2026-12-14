@@ -11,6 +11,15 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · A person's record: the notice, every ID photo view written down, the Aadhaar tick tested (D14-30 ST-1 to ST-3, migration 340; lane staff-barcode-holiday, branch `worktree-agent-ae05b26bb5b6db0f4`)
+
+**Asked for:** D14-30, "as recommended": ST-1 a short notice on the record page (what is kept, why: employment; who sees it), no consent tick; ST-2 every view of a staff ID photo logged as a guest's is; ST-3 the Aadhaar photo needs the tick that the first 8 digits are covered (check; build if missing).
+**Shipped:** ST-1: `pages/StaffRecord.tsx` shows `STAFF_NOTICE` under the heading, for everybody who opens the record; no tick. Marked in MODULE.md as a draft for the lawyer. ST-2: `staff_id_photo_views` (340): person, viewer, when; read by `app.manages_person`, written only by the viewer for a record they may read, never changed or deleted; test-hotel class `group`. `staffRecord.ts` writes the row in the session that reads the photo's place, before fetching it, so a refused look writes nothing (the person's own look is written too). ST-3: already built (the page's tick and the server's `masked=yes` refusal) but untested; now tested.
+**Proved:** API, the six touched files on a scratch database: 136/136 (staffRecord 13, barcodes 5, engine 12, suggestions 16, deskSettings 10, roleGate 80); web staffRecord + deskSettings + manual 12/12; `bash db/tests/run.sh` from zero: all 2403 assertions; `npx tsc -b --force` and api `tsc --noEmit` clean. On screen (own database, the Test GM): the notice under Agra Clerk's name, no tick. Guards seen failing with the fault put back (14 Dec): the view insert taken out, "expected [] to deeply equal [gm, clerk]"; the masked check taken out, "expected 200 to be 400"; the notice emptied, "expected '' to match /kept for this person's employment/".
+**Left open:** the notice's words for the lawyer. No screen lists the views (as for guests); say if the owner wants one.
+
+---
+
 ## 2026-12-14 · Lane dec14-followups: the stamp is a PNG only; service accounts out of People (D14-27, D14-26, migration 335)
 
 **Asked for:** the owner's D14-27 (the hotel stamp: PNG only) and D14-26 (hide `@service.invalid` accounts from people lists and pickers).

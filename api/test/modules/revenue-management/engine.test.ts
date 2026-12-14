@@ -70,6 +70,15 @@ describe("rate-war outliers", () => {
   });
 });
 
+describe("a holiday's uplift (D14-30 RM-1): the guide's event lift", () => {
+  it("raises the suggestion through pickup and the base, as the guide weighs it", () => {
+    /* uplift 1.2: pickup 12 x 0.63 = 7.56; expected 15.56/20 = 77.8%;
+       (0.55 x 3800 + 0.45 x 4800) x (1 + 0.178 x 0.65) = 4741.71 -> 4600 (the 15% step) */
+    expect(suggestRate({ ...MID, eventUplift: 1.2 })).toMatchObject({ suggested: 4600, expectedPct: 78 });
+    expect(suggestRate({ ...MID, eventUplift: 1.05 }).suggested).toBeGreaterThan(suggestRate(MID).suggested);
+  });
+});
+
 describe("the reason, in one line", () => {
   it("says what moved it", () => {
     expect(reasonLine(suggestRate(MID), 4000, true, null, null))
@@ -78,5 +87,9 @@ describe("the reason, in one line", () => {
   it("says when there was no last year and no rivals, and names a holiday it did not price", () => {
     expect(reasonLine(suggestRate(EMPTY), 4000, false, null, "Diwali"))
       .toBe("18% expected (now 0%, no bookings this far out last year); no nearby prices, left out; Diwali that day, not priced in; -15%");
+  });
+  it("says a holiday's uplift was priced in", () => {
+    expect(reasonLine(suggestRate({ ...MID, eventUplift: 1.2 }), 4000, true, null, "Diwali", 20))
+      .toBe("78% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; Diwali that day, 20% holiday uplift priced in; +15%");
   });
 });

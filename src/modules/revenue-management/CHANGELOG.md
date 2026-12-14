@@ -12,6 +12,16 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · A holiday's uplift in the suggested rates (D14-30 RM-1, migration 340; lane staff-barcode-holiday, branch `worktree-agent-ae05b26bb5b6db0f4`)
+
+**Asked for:** RM-1 as recommended: a holiday may carry a % uplift the GM sets, one % per holiday, blank = none, in Settings where holidays are kept; the suggestions add it on that day and the reason says so. OR-1, OR-2: confirmed, no change.
+**Shipped:** `suggestions.ts` reads `hotel_holidays.uplift_pct` and passes `eventUplift = 1 + % / 100` to the engine (the guide's event lift, already in `suggestRate`); no % means 1.0 as before. `reasonLine` says "Diwali that day, 20% holiday uplift priced in", or "... not priced in" with the % blank. The uplift itself: front desk's Holidays page (see front-desk CHANGELOG).
+**Found:** the guide weighs an event into pickup and the base part of the target only, and the 15% step and the ceiling still hold: a 20% uplift on an empty night moves the suggestion about 12.5% (3,400 to 3,825 in the test), not 20%. Asked in the report.
+**Proved:** API, the six touched files on a scratch database: 136/136 (staffRecord 13, barcodes 5, engine 12, suggestions 16, deskSettings 10, roleGate 80); web staffRecord + deskSettings + manual 12/12; `bash db/tests/run.sh` from zero: all 2403 assertions; `npx tsc -b --force` and api `tsc --noEmit` clean. On screen: Rates, Deluxe 25 Dec with a 20% Christmas uplift: the night's line ends "Christmas that day, 20% holiday uplift priced in; -15%" (an empty night: the 15% step holds it at 3,144 as on the 24th). `engine.test.ts` (uplift 1.2 on MID: 4,600, the step; the line), `suggestions.test.ts` (50% on 10 June: 3,825 against 3,400 the next night; blank: "not priced in"). Guards seen failing: the uplift not passed, "expected 3400 to be 3825"; the line ignoring it, "... not priced in".
+**Left open:** the question on the weighting (report).
+
+---
+
 ## 2026-12-11 · Suggestions inside the Rates calendar (lane RD, third pass)
 
 **Asked for:** the owner approved the rate calendar design

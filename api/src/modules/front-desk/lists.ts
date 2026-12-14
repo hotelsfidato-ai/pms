@@ -7,7 +7,8 @@ import type { PoolClient as Client } from "pg";
    the owner's D27-260; migration 192)
 
    - /:code/lists/:kind    market segments and the four ready-reason lists
-   - /:code/holidays       name, day, colour - shading only
+   - /:code/holidays       name, day, colour - shading; and a % uplift the
+                           suggested rates read (D14-30 RM-1, 340), blank = none
    - /:code/vip-levels     ONE list for the group (a guest is one record)
    - /:code/desk-settings  the hotel's guarantee, bill-to, required fields,
                            housekeeping switches, ID types, status colours,
@@ -34,6 +35,10 @@ const labelProblem = (label: unknown, max = 80) =>
 const colourProblem = (colour: unknown) =>
   colour != null && (typeof colour !== "string" || !COLOUR.test(colour))
     ? "A colour is like #DF6128." : null;
+/* RM-1: blank (null) is none - never a zero standing in for it. */
+const upliftProblem = (pct: unknown) =>
+  pct != null && (typeof pct !== "number" || !(pct > 0 && pct <= 100))
+    ? "An uplift is a % from 0.01 to 100, or blank for none." : null;
 
 /* ── The lists ──────────────────────────────────────────────────────── */
 
@@ -128,24 +133,42 @@ lists.get("/:code/holidays", async (c) => {
     const hotelId = await hotelOf(client, c.req.param("code"));
     if (!hotelId) return null;
     return (await client.query(
-      `select id, to_char(day, 'YYYY-MM-DD') as day, name, colour from hotel_holidays
-        where hotel_id = $1 order by day`, [hotelId])).rows;
+      `select id, to_char(day, 'YYYY-MM-DD') as day, name, colour, uplift_pct::float8 as "upliftPct"
+         from hotel_holidays where hotel_id = $1 order by day`, [hotelId])).rows;
   });
   return rows ? c.json(rows) : c.json({ error: "No such property." }, 404);
 });
 
 lists.post("/:code/holidays", async (c) => {
-  const b = await c.req.json<{ day?: string; name?: string; colour?: string | null }>().catch(() => ({}) as never);
+  const b = await c.req.json<{ day?: string; name?: string; colour?: string | null; upliftPct?: number | null }>()
+    .catch(() => ({}) as never);
   const wrong = (typeof b.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(b.day) ? "Choose the day." : null)
-    ?? labelProblem(b.name) ?? colourProblem(b.colour);
+    ?? labelProblem(b.name) ?? colourProblem(b.colour) ?? upliftProblem(b.upliftPct);
   if (wrong) return c.json(no(wrong), 409);
   const out = await withSession(c.get("subject"), async (client) => {
     const hotelId = await hotelOf(client, c.req.param("code"));
     if (!hotelId) return null;
     const { rows } = await client.query<{ id: string }>(
-      `insert into hotel_holidays (hotel_id, day, name, colour) values ($1, $2::date, trim($3), $4)
-       on conflict do nothing returning id::text`, [hotelId, b.day, b.name, b.colour ?? null]);
+      `insert into hotel_holidays (hotel_id, day, name, colour, uplift_pct) values ($1, $2::date, trim($3), $4, $5)
+       on conflict do nothing returning id::text`, [hotelId, b.day, b.name, b.colour ?? null, b.upliftPct ?? null]);
     return rows[0] ? { ok: true as const, id: rows[0].id } : no("That day is a holiday already.");
+  });
+  if (!out) return c.json({ error: "No such property." }, 404);
+  return c.json(out, out.ok ? 200 : 409);
+});
+
+/* The uplift alone is changed in place (RM-1); null takes it off. */
+lists.patch("/:code/holidays/:id", async (c) => {
+  const b = await c.req.json<{ upliftPct?: number | null }>().catch(() => ({}) as never);
+  const wrong = upliftProblem(b.upliftPct);
+  if (wrong) return c.json(no(wrong), 409);
+  const out = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelOf(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const { rowCount } = await client.query(
+      "update hotel_holidays set uplift_pct = $3 where hotel_id = $1 and id = $2::uuid",
+      [hotelId, c.req.param("id"), b.upliftPct ?? null]);
+    return rowCount ? { ok: true as const } : no("That is not a holiday here.");
   });
   if (!out) return c.json({ error: "No such property." }, 404);
   return c.json(out, out.ok ? 200 : 409);

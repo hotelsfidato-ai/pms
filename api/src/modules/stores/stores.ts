@@ -1571,14 +1571,16 @@ stores.patch("/:code/stores/items/:id", async (c) => {
 
 /* A USB scanner types the code and Enter. Adding or taking one off is
    changing an item, so `edit` (the owner, 6 December: the store keeper and
-   the GM, as for editing items). One code names one item at a property. */
-const BARCODE = /^[A-Za-z0-9]{1,64}$/;
+   the GM, as for editing items). One code names one item at a property.
+   Digits, letters and Code 128's "-", "/" and "." (D14-30 BC-1, 340), with
+   at least one digit or letter; the database's check is the same. */
+const BARCODE = /^(?=.*[A-Za-z0-9])[A-Za-z0-9./-]{1,64}$/;
 
 stores.post("/:code/stores/items/:id/barcodes", async (c) => {
   const input = await c.req.json<{ code?: unknown }>().catch(() => ({}) as { code?: unknown });
   const code = typeof input.code === "string" ? input.code.trim() : "";
   if (!BARCODE.test(code)) {
-    return c.json(refuse("A barcode is the digits and letters the scanner reads, up to 64."), 409);
+    return c.json(refuse("A barcode is the digits, letters, \"-\", \"/\" and \".\" the scanner reads, up to 64."), 409);
   }
 
   const result = await withSession(c.get("subject"), async (client, session) => {

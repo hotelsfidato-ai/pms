@@ -11,6 +11,15 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · Barcodes take "-", "/" and "." (D14-30 BC-1, migration 340; lane staff-barcode-holiday, branch `worktree-agent-ae05b26bb5b6db0f4`)
+
+**Asked for:** D14-30, BC-1 as recommended: supplier labels in Code 128 may carry "-", "/" or "."; allow them everywhere a barcode is typed or scanned and in the database check. BC-2 (the two scan buttons): confirmed, no change.
+**Shipped:** `stores.ts` `BARCODE` and 340's `stock_item_barcodes_code_sane`: digits, letters, "-", "/" and ".", 1 to 64, with at least one digit or letter (a code of marks alone, such as "..", would be a path in the take-off address, not a code). The refusal: "A barcode is the digits, letters, "-", "/" and "." the scanner reads, up to 64." The web had no check of its own: the scan boxes match the code exactly, and `removeBarcode` already encodes it, so "/" stays one segment (tested).
+**Proved:** `barcodes.test.ts` (a code with all three marks added, listed and taken off; "12 34", "..", "-/." refused); `stores.sql` "store barcodes" 8/8. API, the six touched files on a scratch database: 136/136 (staffRecord 13, barcodes 5, engine 12, suggestions 16, deskSettings 10, roleGate 80); web staffRecord + deskSettings + manual 12/12; `bash db/tests/run.sh` from zero: all 2403 assertions; `npx tsc -b --force` and api `tsc --noEmit` clean. Guards seen failing: the server's old pattern, "expected 409 to be 200"; the database check without its digit-or-letter half, "a code of marks alone is refused | expected a failure, statement succeeded"; with its old pattern, the suite stopped at stores.sql:663 (the Code 128 insert refused by `stock_item_barcodes_code_sane`).
+**Left open:** none.
+
+---
+
 ## 2026-12-14 · The reorder sheet counts what is already asked for (lane stores-laundry-gaps)
 
 **Asked for:** the master's lane brief: the reorder sheet's "on order" ignored Ask to buy requests not yet ordered, so it suggested buying again what was already asked for (including what the sheet itself had just sent).

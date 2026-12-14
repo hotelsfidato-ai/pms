@@ -53,6 +53,15 @@ describe("a person's record", () => {
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
   });
 
+  it("says what is kept, why and who sees it, and asks for no tick (ST-1)", async () => {
+    open(true);
+    await screen.findByText("Sunita Kulkarni");
+    const notice = document.querySelector("[data-staff-notice]")!;
+    expect(notice.textContent).toMatch(/kept for this person's employment/);
+    expect(notice.textContent).toMatch(/seen only by this person, the manager of the property they work at, and the owner/);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
   it("offers Edit to their manager, and the Aadhaar box keeps four digits", async () => {
     const sent = open(true);
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));

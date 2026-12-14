@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import { rmSync } from "node:fs";
 import pg from "pg";
 import { app } from "../../../src/server.ts";
 import { closePool } from "../../../src/db.ts";
@@ -11,6 +12,16 @@ import { closePool } from "../../../src/db.ts";
    their own, under the app's database role - and that an Aadhaar number
    is never kept beyond its last four digits.
    ══════════════════════════════════════════════════════════════════ */
+
+/* The photos (ST-2, ST-3): the file store, a folder of this run's own, and a
+   made-up password for AGR - set before storage.ts reads UPLOAD_DIR. */
+const STORE_DIR = vi.hoisted(() => {
+  const dir = `${process.env["TEMP"] ?? process.env["TMPDIR"] ?? "/tmp"}/fidato-staffphoto-test-${process.pid}`;
+  process.env["UPLOAD_DIR"] = dir;
+  process.env["ID_PHOTO_STORE"] = "disk";
+  process.env["ID_PHOTO_PASSWORD_AGR"] = "MadeUpStaffPassword0123456789";
+  return dir;
+});
 
 const SUPER = process.env["SUPER_DATABASE_URL"] ?? "postgres://postgres:pw@127.0.0.1:55432/fidato";
 const APP = process.env["DATABASE_URL"] ?? "postgres://pms_app:CHANGE_ME_app@127.0.0.1:55432/fidato";
@@ -65,7 +76,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const ids = [gm, clerk, colleague, pune];
+  await sql("delete from staff_id_photo_views where person_id = any($1)", [ids]);
   await sql("delete from staff_records where id = any($1)", [ids]);
+  rmSync(STORE_DIR, { recursive: true, force: true });
   await sql("delete from staff_hotels where staff_id = any($1)", [ids]);
   await sql("update staff set is_active = false where id = any($1)", [ids]);
   await closePool();
@@ -171,5 +184,68 @@ describe("Add person: a property and a role, always (the owner, 6 December)", ()
     expect(res.status).toBe(409);
     expect((await res.json() as { reason: string }).reason).toBe("Which role at that property? Choose one.");
     expect(await sql("select 1 from staff where email = $1", [email])).toEqual([]);
+  });
+});
+
+/* ══ The ID photo: masked if Aadhaar (ST-3), every view written down (ST-2) ══ */
+
+/* A made-up JPEG: its own segments, nothing decoded. */
+const segment = (marker: number, body: Buffer) => {
+  const head = Buffer.alloc(4);
+  head[0] = 0xff; head[1] = marker; head.writeUInt16BE(body.length + 2, 2);
+  return Buffer.concat([head, body]);
+};
+const JPEG = Buffer.concat([
+  Buffer.from([0xff, 0xd8]),
+  segment(0xe0, Buffer.from("JFIF\0\x01\x01\0\0\x01\0\x01\0\0", "latin1")),
+  segment(0xdb, Buffer.alloc(65, 7)),
+  segment(0xda, Buffer.from("made-up-staff-id", "latin1")),
+  Buffer.alloc(2000, 9), Buffer.from([0xff, 0xd9]),
+]);
+
+async function upload(who: string, person: string, masked: boolean) {
+  const form = new FormData();
+  form.append("front", new File([JPEG], "id.jpg", { type: "image/jpeg" }));
+  if (masked) form.append("masked", "yes");
+  const shaped = new Request("http://form.test/", { method: "POST", body: form });
+  const body = Buffer.from(await shaped.arrayBuffer());
+  return app.request(`/api/admin/staff/${person}/record/id-photo`, {
+    method: "POST",
+    headers: { "x-dev-staff-id": who, "content-type": shaped.headers.get("content-type")!,
+               "content-length": String(body.length) },
+    body,
+  });
+}
+const views = async (person: string) =>
+  (await sql<{ by: string }>(
+    "select viewed_by::text as by from staff_id_photo_views where person_id = $1 order by viewed_at", [person]))
+    .map((r) => r.by);
+
+describe("a member of staff's ID photo", () => {
+  it("⚠ an Aadhaar is kept only with the tick that the first 8 digits are covered (ST-3)", async () => {
+    expect((await as(gm, `/admin/staff/${clerk}/record`, "PUT", { ...RECORD, idType: "aadhaar", idNumber: "0123" })).status)
+      .toBe(200);
+    const refused = await upload(gm, clerk, false);
+    expect(refused.status).toBe(400);
+    expect((await refused.json() as { reason: string }).reason).toMatch(/first 8 digits of the Aadhaar number are covered/);
+    expect((await sql<{ k: unknown }>("select id_photo as k from staff_records where id = $1", [clerk]))[0]!.k).toBeNull();
+    const kept = await upload(gm, clerk, true);
+    expect(kept.status, await kept.clone().text()).toBe(200);
+  });
+
+  it("⚠ every view is written down, the person's own too, and a refused one is not (ST-2)", async () => {
+    expect(await views(clerk)).toEqual([]);
+    const seen = await as(gm, `/admin/staff/${clerk}/record/id-photo`);
+    expect(seen.status, await seen.clone().text()).toBe(200);
+    expect((await as(clerk, `/admin/staff/${clerk}/record/id-photo`)).status).toBe(200);
+    expect((await as(colleague, `/admin/staff/${clerk}/record/id-photo`)).status).toBe(403);
+    expect(await views(clerk)).toEqual([gm, clerk]);
+    /* The log: read by whoever manages the person, never changed. */
+    expect((await asApp(gm, "select 1 from staff_id_photo_views where person_id = $1", [clerk])).length).toBe(2);
+    expect(await asApp(colleague, "select 1 from staff_id_photo_views where person_id = $1", [clerk])).toEqual([]);
+    await expect(asApp(gm, "update staff_id_photo_views set viewed_by = $1 where person_id = $1", [clerk]))
+      .rejects.toThrow(/permission denied/);
+    await expect(asApp(colleague, "insert into staff_id_photo_views (person_id, viewed_by) values ($1, $2)", [clerk, colleague]))
+      .rejects.toThrow(/row-level security/);
   });
 });

@@ -545,12 +545,13 @@
   </div>
 
   <h3>A person's record</h3>
-  <p>Click a person's name on People. Their record opens: <b>Details</b> (designation, date of birth, joining date, address), <b>Photo</b>, <b>In an emergency</b> (whom to call, their relation, their phone) and <b>ID</b> (its kind, its number, and a photo of it). A dash is something not filled in yet.</p>
+  <p>Click a person's name on People. Their record opens: <b>Details</b> (designation, date of birth, joining date, address), <b>Photo</b>, <b>In an emergency</b> (whom to call, their relation, their phone) and <b>ID</b> (its kind, its number, and a photo of it). A dash is something not filled in yet. A short note at the top says what is kept and why: <span class="msg">“These details are kept for this person's employment: who works here, whom to call in an emergency, and proof of identity. They are seen only by this person, the manager of the property they work at, and the owner. Every view of the ID photo is recorded.”</span> Nobody is asked to tick anything.</p>
   <ul>
     <li><b>Who sees it.</b> The person themselves (account menu, <span class="ui">My record</span>), the GM or the hotel's Admin for the people of their own property, and the owner for everybody. Anybody else is refused, and the server refuses it too.</li>
     <li><b>Who changes it.</b> The GM or the hotel's Admin, for their own property's people, and the owner. Click <span class="ui">Edit</span>, change what is needed, and <span class="ui">Save</span>. A person reads their own record and cannot change it: <span class="msg">“Your record. To change anything on it, ask your manager.”</span></li>
     <li><b>Aadhaar: the last 4 digits only.</b> With <span class="ui">Kind</span> Aadhaar the box is <span class="ui">Last 4 digits</span>, and the record shows <span class="msg">“XXXX XXXX 0123”</span>. The server keeps no more, whatever is typed.</li>
     <li><b>The photos.</b> <span class="ui">Show the photo</span> and <span class="ui">Show the ID photo</span> fetch them when asked. To add one, choose the file and click <span class="ui">Keep this photo</span> (<span class="ui">Replace</span> once there is one). The ID takes a front and, if it has one, a back, as a photo or a PDF scan. An Aadhaar card is kept only with the first 8 digits covered: tick <span class="msg">“The first 8 digits of the Aadhaar number are covered in the photo”</span>.</li>
+    <li>Every time somebody opens <span class="ui">Show the ID photo</span>, the server writes down who and when, as it does for a guest's ID photo; the person's own look too.</li>
     <li>The photos are kept as a guest's ID photo is: locked with the hotel's own password and stored outside this server. Where none of the person's properties has that set up, the record says <span class="msg">“Photos cannot be kept for this person: …”</span> and offers none.</li>
   </ul>
 

@@ -123,6 +123,23 @@ describe("the suggestions", () => {
     expect((await call(gm, "PUT", "/revenue/comp-set", { names: [] })).status).toBe(200);
   });
 
+  it("⚠ prices a holiday's uplift in on its day, and only where the GM typed one (D14-30 RM-1)", async () => {
+    await sql(`insert into hotel_holidays (hotel_id, day, name, uplift_pct)
+               values ($1, '2029-06-10', 'Test Diwali', 50), ($1, '2029-06-12', 'Test Fair', null)`, [hotel]);
+    try {
+      const { body } = await call(gm, "GET", "/revenue/suggestions");
+      const on = (d: string) => body.nights.find((n: any) => n.roomTypeId === deluxe && n.date === d);
+      /* Empty, no rivals: 3,400 (the 15% step) without; 4,900 x 0.780625 = 3,825 with 50%. */
+      expect(on("2029-06-11").suggested).toBe(3400);
+      expect(on("2029-06-10").suggested).toBe(3825);
+      expect(on("2029-06-10").line).toContain("Test Diwali that day, 50% holiday uplift priced in");
+      expect(on("2029-06-12").suggested).toBe(3400);
+      expect(on("2029-06-12").line).toContain("Test Fair that day, not priced in");
+    } finally {
+      await sql("delete from hotel_holidays where hotel_id = $1", [hotel]);
+    }
+  });
+
   it("a revenue manager reads them and is told Approve is not theirs", async () => {
     const { status, body } = await call(rm, "GET", "/revenue/suggestions");
     expect(status).toBe(200);
