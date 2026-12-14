@@ -24,3 +24,5 @@ export { stateOf, STATE_WORDS, type PurchaseState } from "./purchasing.ts";
 /* What is on order and not yet delivered: the Store's "Awaiting delivery"
    tile (D27-238). */
 export { awaitingDelivery } from "./purchasing.ts";
+/* What is asked for and not yet ordered or refused: the Store's reorder sheet. */
+export { awaitingOrder } from "./purchasing.ts";

@@ -95,6 +95,20 @@ September (`41c0990`): one `SWITCHABLE` list, read by both ends; proved by
 
 ---
 
+## LAU-5 · A short item at an outside laundry stayed pending for ever - FIXED 14 December (not live yet)
+
+**Found** - 325's own "Left open" (11 December): a line that never fully came back could not be closed, so Linen
+pending and the note's pending count carried it for ever.
+
+**What was done** - migration 337: close short, a row of its own with how many, why, who and when; still out is
+sent - back - closed short, kept by the database (a receipt is refused past it, a note with any is not cancelled).
+`CHANGELOG.md`, 14 December. The new route also needed its line in `api/src/roleGate.ts`: a route the gate does not
+know is refused (403) even for the roles the route lets in.
+
+**The rule it leaves** - a count that can only go one way needs a way to end it, written as a record, not an edit.
+
+---
+
 ## Open, and why
 
 Nothing, 25 September. The three that were listed here are fixed:

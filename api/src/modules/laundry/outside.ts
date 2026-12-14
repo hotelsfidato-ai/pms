@@ -22,6 +22,12 @@ import type { PoolClient as Client } from "pg";
 
    NOTHING MOVES STOCK. The linen items are the store's (read here, never
    written); what is out at a laundry is counted on these notes only.
+
+   CLOSED SHORT (migration 337): linen that will not come back is closed
+   on its line with how many, why, who and when - a row of its own, never
+   an edit. Still out is sent - back - closed short
+   (`app.laundry_line_still_out`). A bill is still checked against what came
+   back, so a piece closed short is never billed as returned.
    ══════════════════════════════════════════════════════════════════ */
 
 export const outside = new Hono<{ Variables: { subject: string } }>();
@@ -183,7 +189,9 @@ const NOTE_FIELDS = `
   n.laundry_id::text as "laundryId", l.name as laundry,
   (select coalesce(sum(sl.quantity), 0)::int from laundry_sent_lines sl where sl.note_id = n.id) as sent,
   (select coalesce(sum(bl.quantity), 0)::int from laundry_back_lines bl
-     join laundry_sent_lines sl on sl.id = bl.sent_line_id where sl.note_id = n.id) as back`;
+     join laundry_sent_lines sl on sl.id = bl.sent_line_id where sl.note_id = n.id) as back,
+  (select coalesce(sum(sh.quantity), 0)::int from laundry_short_lines sh
+     join laundry_sent_lines sl on sl.id = sh.sent_line_id where sl.note_id = n.id) as short`;
 
 outside.get("/:code/laundry/outside/sent", (c) => door(c, async (client, hotelId) => {
   const { rows } = await client.query(
@@ -192,7 +200,7 @@ outside.get("/:code/laundry/outside/sent", (c) => door(c, async (client, hotelId
       where n.hotel_id = $1 order by n.sent_on desc, n.number desc limit 500`, [hotelId]);
   return {
     businessDate: await businessDateFor(client, hotelId),
-    notes: rows.map((r) => ({ ...r, pending: r.status === "cancelled" ? 0 : r.sent - r.back })),
+    notes: rows.map((r) => ({ ...r, pending: r.status === "cancelled" ? 0 : r.sent - r.back - r.short })),
   };
 }));
 
@@ -250,7 +258,8 @@ outside.get("/:code/laundry/outside/sent/:id", (c) => door(c, async (client, hot
   if (!note) return refuse("No such note.");
   const { rows: lines } = await client.query(
     `select sl.id::text, sl.item_name as "itemName", sl.quantity as sent,
-            coalesce((select sum(bl.quantity) from laundry_back_lines bl where bl.sent_line_id = sl.id), 0)::int as back
+            coalesce((select sum(bl.quantity) from laundry_back_lines bl where bl.sent_line_id = sl.id), 0)::int as back,
+            app.laundry_line_still_out(sl.id) as pending
        from laundry_sent_lines sl where sl.note_id = $1::uuid order by lower(sl.item_name)`,
     [c.req.param("id")]);
   const { rows: receipts } = await client.query(
@@ -262,13 +271,19 @@ outside.get("/:code/laundry/outside/sent/:id", (c) => door(c, async (client, hot
               where bl.back_note_id = b.id) as lines
        from laundry_back_notes b where b.sent_note_id = $1::uuid order by b.number`,
     [c.req.param("id")]);
+  const { rows: shorts } = await client.query(
+    `select sh.id::text, sl.item_name as "itemName", sh.quantity, sh.reason,
+            app.colleague_name(sh.created_by, sh.hotel_id) as "by", app.hotel_clock(sh.hotel_id, sh.created_at) as "at"
+       from laundry_short_lines sh join laundry_sent_lines sl on sl.id = sh.sent_line_id
+      where sl.note_id = $1::uuid order by sh.created_at`,
+    [c.req.param("id")]);
   return {
     ok: true as const,
     data: {
       ...note,
-      pending: note.status === "cancelled" ? 0 : note.sent - note.back,
-      lines: lines.map((x) => ({ ...x, pending: x.sent - x.back })),
-      receipts,
+      pending: note.status === "cancelled" ? 0 : note.sent - note.back - note.short,
+      lines: lines.map((x) => ({ ...x, short: x.sent - x.back - x.pending })),
+      receipts, shorts,
     },
   };
 }));
@@ -300,13 +315,12 @@ outside.post("/:code/laundry/outside/sent/:id/back", (c) => door(c, async (clien
   for (const l of counted) {
     const q = countOf(l.quantity);
     if (!l.lineId || q === null) return refuse("Every count is a whole number, one or more.");
-    const { rows } = await client.query<{ item_name: string; quantity: number; back: string }>(
-      `select sl.item_name, sl.quantity,
-              (select coalesce(sum(bl.quantity), 0) from laundry_back_lines bl where bl.sent_line_id = sl.id)::text as back
+    const { rows } = await client.query<{ item_name: string; out: number }>(
+      `select sl.item_name, app.laundry_line_still_out(sl.id) as out
          from laundry_sent_lines sl where sl.id = $1::uuid and sl.note_id = $2::uuid`,
       [l.lineId, c.req.param("id")]);
     if (!rows[0]) return refuse("That item is not on this note.");
-    const out = rows[0].quantity - Number(rows[0].back);
+    const out = rows[0].out;
     if (q > out) {
       return refuse(`${rows[0].item_name}: ${q} came back but only ${out} ${out === 1 ? "is" : "are"} still out.`);
     }
@@ -326,10 +340,37 @@ outside.post("/:code/laundry/outside/sent/:id/back", (c) => door(c, async (clien
       [hotelId, made[0]!.id, w.lineId, w.quantity]);
   }
   const { rows: [left] } = await client.query<{ pending: string }>(
-    `select (coalesce(sum(sl.quantity), 0) - coalesce(sum((select coalesce(sum(bl.quantity), 0)
-              from laundry_back_lines bl where bl.sent_line_id = sl.id)), 0))::text as pending
+    `select coalesce(sum(app.laundry_line_still_out(sl.id)), 0)::text as pending
        from laundry_sent_lines sl where sl.note_id = $1::uuid`, [c.req.param("id")]);
   return { ok: true as const, data: { ...made[0]!, pending: Number(left!.pending) } };
+}));
+
+/* Close short: these will not come back. How many (at most what is still
+   out), and why - both required, as the Store asks why an ask is closed.
+   Who and when are the row's. The table refuses the same, under a lock. */
+outside.post("/:code/laundry/outside/sent/:id/short", (c) => door(c, async (client, hotelId) => {
+  const input = (await c.req.json().catch(() => ({}))) as { lineId?: string; quantity?: unknown; reason?: string };
+  const reason = input.reason?.trim() ?? "";
+  const q = countOf(input.quantity);
+  if (!input.lineId) return refuse("Choose the linen item.");
+  if (q === null) return refuse("How many will not come back? A whole number, one or more.");
+  if (!reason) return refuse("Say why they will not come back.");
+  if (reason.length > 300) return refuse("A reason is 300 letters at most.");
+  const { rows } = await client.query<{ item_name: string; out: number; status: string }>(
+    `select sl.item_name, app.laundry_line_still_out(sl.id) as out, n.status
+       from laundry_sent_lines sl join laundry_sent_notes n on n.id = sl.note_id
+      where n.hotel_id = $1 and n.id = $2::uuid and sl.id = $3::uuid`,
+    [hotelId, c.req.param("id"), input.lineId]);
+  if (!rows[0]) return refuse("That item is not on this note.");
+  if (rows[0].status === "cancelled") return refuse("That note was cancelled, so nothing on it is closed short.");
+  if (q > rows[0].out) {
+    return refuse(`${rows[0].item_name}: only ${rows[0].out} ${rows[0].out === 1 ? "is" : "are"} still out.`);
+  }
+  await client.query(
+    `insert into laundry_short_lines (hotel_id, sent_line_id, quantity, reason, created_by)
+     values ($1, $2::uuid, $3, $4, app.current_user_id())`,
+    [hotelId, input.lineId, q, reason]);
+  return { ok: true as const };
 }));
 
 
@@ -343,7 +384,7 @@ outside.get("/:code/laundry/outside/pending", (c) => door(c, async (client, hote
     `select * from (
        select n.id::text as "noteId", n.number, n.sent_on::text as "sentOn", l.name as laundry,
               sl.item_name as "itemName", sl.quantity as sent,
-              sl.quantity - coalesce((select sum(bl.quantity) from laundry_back_lines bl where bl.sent_line_id = sl.id), 0)::int as pending,
+              app.laundry_line_still_out(sl.id) as pending,
               ($2::date - n.sent_on) as "daysOut"
          from laundry_sent_lines sl
          join laundry_sent_notes n on n.id = sl.note_id and n.status = 'open'

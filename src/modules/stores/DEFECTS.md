@@ -322,6 +322,18 @@ cell by cell.
 
 **The rule it leaves** - a row that ends in a balance shows every move that makes it.
 
+### STO-14 · The reorder sheet suggested buying again what was already asked for - FIXED 14 December (not live yet)
+
+**Found** - the master's lane brief, 14 December: "On order" read Purchasing's `awaitingDelivery` only (orders
+sent), so an Ask to buy waiting for the GM, sent back or ready to order counted for nothing, including the one the
+sheet had just made.
+
+**What was done** - Purchasing's door `awaitingOrder` (the requests `stateOf` calls waiting, sent back or ready);
+`GET /stores` sends each item's `requested`; the sheet shows **Asked for** beside **On order** and takes both off its
+suggestion. `doors.test.ts`, `reorder.test.tsx`.
+
+**The rule it leaves** - a suggestion to buy subtracts every open step of buying, not only the last one.
+
 ## Project-wide entries about this service
 
 Their bodies are in the root `MEMORY.md`; where the entry ends in a rule,

@@ -11,6 +11,15 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · The reorder sheet counts what is already asked for (lane stores-laundry-gaps)
+
+**Asked for:** the master's lane brief: the reorder sheet's "on order" ignored Ask to buy requests not yet ordered, so it suggested buying again what was already asked for (including what the sheet itself had just sent).
+**Shipped:** Purchasing's door `awaitingOrder` (each line of a request waiting for approval, sent back or ready to order, by Purchasing's own `stateOf`; never refused, cancelled, ordered or delivered). `GET /stores` carries each item's `requested` by store beside `onOrder`. The reorder sheet shows **Asked for** before **On order**, and the suggestion is Fill up to less held, asked for and on order. Manual A9.14.
+**Proved:** `api/test/modules/stores/doors.test.ts` 3 of 3 (the new door: ready, waiting and sent back listed; refused, cancelled and ordered not), seen failing with `stateOf`'s filter taken out (5 references where 4 were expected: the refused one listed); `src/modules/stores/reorder.test.tsx` 1 of 1, seen failing with the suggestion's old sum put back ("Unable to find ... To buy, 45 suggested"). Web and API typecheck clean.
+**Left open:** picture A9-56 was not retaken (the caption says a column was added).
+
+---
+
 ## 2026-12-11 · Room amenities, preparations, parcel-only recipe lines, last-cost valuation (release 44, lane STORE2, migrations 326-327)
 
 **Asked for:** the owner, 11 December: "build all based on your recommendations, continue building" - the "After

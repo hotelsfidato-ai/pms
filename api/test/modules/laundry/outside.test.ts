@@ -10,7 +10,7 @@ import { differencesOf, expectedPaise, LINEN_ROLES } from "../../../src/modules/
      WHO MAY: housekeeping and its managers; reception is refused.
      A BLANK OR ZERO RATE is refused - on the list and on a bill.
      NOTHING COMES BACK THAT WAS NOT SENT: more than is out is refused.
-     A SHORT ITEM STAYS PENDING.
+     A SHORT ITEM STAYS PENDING, until it is closed short with a reason.
      A RECEIPT IS BILLED ONCE.
      THE BILL IS COMPARED, and the differences come back in words.
      MONEY IS PAISE, exact.
@@ -67,7 +67,7 @@ afterAll(async () => {
   const db = await admin();
   await db.query("select set_config('app.user_id', $1, false)", [ownerId]);
   /* Children first: the store's items are referenced by the notes (no cascade on purpose). */
-  for (const t of ["laundry_bill_lines", "laundry_back_lines", "laundry_back_notes", "laundry_bills",
+  for (const t of ["laundry_bill_lines", "laundry_short_lines", "laundry_back_lines", "laundry_back_notes", "laundry_bills",
                    "laundry_sent_lines", "laundry_sent_notes", "outside_laundry_rates", "outside_laundries"]) {
     await db.query(`delete from ${t} where hotel_id = $1`, [hotelId]);
   }
@@ -171,6 +171,31 @@ describe("sent, back and pending", () => {
     expect(pending.rows.map((p: { itemName: string; pending: number }) => [p.itemName, p.pending]))
       .toEqual(expect.arrayContaining([["Bedsheet", 2], ["Pillow cover", 4]]));
     expect(pending.rows.some((p: { itemName: string }) => p.itemName === "Towel")).toBe(false);
+  });
+
+  it("closes short what will not come back: how many and why, who and when; then it is not pending", async () => {
+    const short = (body: unknown, who = housekeeperId) => post(`/sent/${noteId}/short`, body, who);
+    const noWhy = await short({ lineId: sheetLine, quantity: 2, reason: "  " });
+    expect(noWhy.status).toBe(409);
+    expect((await json(noWhy)).reason).toMatch(/Say why/);
+    const tooMany = await short({ lineId: sheetLine, quantity: 3, reason: "Lost" });
+    expect(tooMany.status).toBe(409);
+    expect((await json(tooMany)).reason).toMatch(/Bedsheet: only 2 are still out/);
+    expect((await short({ lineId: sheetLine, quantity: 2, reason: "Lost" }, deskId)).status).toBe(403);
+
+    expect((await short({ lineId: sheetLine, quantity: 2, reason: "Lost at the laundry" })).status).toBe(200);
+    const note = (await json(await get(`/sent/${noteId}`))).data;
+    const sheet = note.lines.find((l: { itemName: string }) => l.itemName === "Bedsheet");
+    expect([sheet.back, sheet.short, sheet.pending]).toEqual([8, 2, 0]);
+    expect(note.pending).toBe(0);
+    expect(note.shorts).toEqual([expect.objectContaining({
+      itemName: "Bedsheet", quantity: 2, reason: "Lost at the laundry", by: "housekeeping" })]);
+    expect(note.shorts[0].at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    const pending = await json(await get("/pending"));
+    expect(pending.rows.some((p: { itemName: string }) => p.itemName === "Bedsheet")).toBe(false);
+    /* Nothing comes back that was closed short, and nothing is closed twice. */
+    expect((await post(`/sent/${noteId}/back`, { lines: [{ lineId: sheetLine, quantity: 1 }] })).status).toBe(409);
+    expect((await short({ lineId: sheetLine, quantity: 1, reason: "Again" })).status).toBe(409);
   });
 
   it("will not cancel a note with linen back, but cancels one with none", async () => {

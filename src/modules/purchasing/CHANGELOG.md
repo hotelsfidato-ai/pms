@@ -8,6 +8,14 @@ proved until it has refused something; "Left open" is the handover.
 
 ---
 
+## 2026-12-14 · A door for what is asked for and not yet ordered (lane stores-laundry-gaps)
+
+**Asked for:** the Store's reorder sheet suggested buying again what was already asked for (stores STO-14).
+**Shipped:** `awaitingOrder` on the front door, read only: each line of a request `stateOf` calls waiting, sent back or ready (never refused, cancelled, ordered or delivered). Nothing else changed here.
+**Proved:** `api/test/modules/stores/doors.test.ts` 3 of 3; seen failing with the `stateOf` filter taken out.
+
+---
+
 ## 2026-12-11 · The supplier bill as one document, its return, the purchase register (release 43, lane STORE, 319)
 
 **Asked for:** the master's decisions 1, 4 and 7 of `.local/r43/lane-store.md` (the owner: "go with your

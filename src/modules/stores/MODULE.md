@@ -406,7 +406,10 @@ delivery's GST and expiry, which Purchasing asks before its first write.
 
 Since D27-238 the server reads three other doors, read only:
 - **purchasing**: `awaitingDelivery` - lines on orders sent and not delivered
-  (the Awaiting delivery tile).
+  (the Awaiting delivery tile, and the reorder sheet's On order); `awaitingOrder` -
+  lines of requests waiting for approval, sent back or ready to order (Purchasing's
+  `stateOf`), not yet ordered, refused or cancelled: each item's `requested` by
+  store, the reorder sheet's **Asked for**, taken off its suggestion (14 December).
 - **pos**: `outletSales` - each outlet's settled sales per day before GST, room
   and function bills included (the Outlet grouping).
 - **reports**: `dailyFigures` - rooms occupied per day, the one definition.

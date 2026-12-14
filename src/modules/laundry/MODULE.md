@@ -40,6 +40,14 @@ Beside the dockets, never inside them. `api/src/modules/laundry/outside.ts`, `pa
 managers only (`LINEN_ROLES`; `roleGate.ts` calls the routes `own`). Counted by Store item, money in whole paise, a rate
 never blank or zero, nothing moves stock. The decisions are in CHANGELOG.md, 2026-12-11.
 
+**Closed short** (14 December, migration 337): linen that will not come back is closed on its line of the note
+(`POST …/laundry/outside/sent/:id/short`, `{ lineId, quantity, reason }`), a row of its own in
+`laundry_short_lines` with how many, why (required), who and when; the application may add one, never change or
+delete it. Still out is sent - back - closed short (`app.laundry_line_still_out`), so it leaves Linen pending and
+the note's pending count; a receipt is refused past it, a note with any is not cancelled, a cancelled note takes
+none. Who may: the same people as everything else here (`LINEN_ROLES`). The bill is still checked against what
+came back. Nothing moves stock: linen at a laundry is not counted by the store.
+
 ---
 
 ## What is built
