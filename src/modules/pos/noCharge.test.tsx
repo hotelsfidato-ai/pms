@@ -290,3 +290,29 @@ describe("the Till - the owner's allowance (D27-366)", () => {
     expect(within(menu).queryByRole("menuitem", { name: "Owner's allowance" })).toBeNull();
   });
 });
+
+describe("the Till - Change how it was paid (D27-363)", () => {
+  it("a payment changed to card names its card machine (330)", async () => {
+    as("gm");
+    const paid = () => open({ status: "settled", paymentMethod: "cash", settledBy: "Owner", settledAt: "21:10",
+      tenders: [{ id: "t1", method: "cash", amount: 672, tendered: null, change: null, reference: null }] as never });
+    const calls = tillWith(paid, {
+      [`GET ${API}/card-machines`]: () => ({ machines: [{ id: "m-1", name: "HDFC counter", bank: "HDFC Bank", commissionPct: 1.8, isActive: true, used: false },
+      { id: "m-2", name: "Old one", bank: null, commissionPct: null, isActive: false, used: true }], required: true }),
+      [`POST ${API}/till/orders/o-5/tenders/change`]: () => ({ ok: true, changed: 1, afterDayEnd: false }),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Change how it was paid" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByLabelText(/Card machine/), "not for cash").toBeNull();
+    fireEvent.change(within(dialog).getByLabelText(/Paid by/), { target: { value: "card" } });
+    const picker = await within(dialog).findByLabelText(/Card machine/) as HTMLSelectElement;
+    expect([...picker.options].map((o) => o.textContent), "only machines switched on").toEqual(["Choose", "HDFC counter · HDFC Bank"]);
+    fireEvent.change(picker, { target: { value: "m-1" } });
+    fireEvent.change(within(dialog).getByLabelText(/Why/), { target: { value: "Paid by card, keyed as cash" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Change it" }));
+    await vi.waitFor(() => expect(calls.find((c) => c.path.endsWith("/tenders/change"))).toMatchObject({
+      method: "POST",
+      body: { changes: [{ tenderId: "t1", method: "card", cardMachineId: "m-1" }], reason: "Paid by card, keyed as cash" },
+    }));
+  });
+});

@@ -602,17 +602,20 @@ function ModeChange({ order, hotelId, onDone }: { order: Order; hotelId: string;
   const simple = order.tenders.filter((t) => t.method in METHOD_WORD);
   const [methods, setMethods] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");
+  /* Which card machine took a payment changed to card (330): one for all. */
+  const [machine, setMachine] = useState("");
   const [busy, setBusy] = useState(false);
   if (simple.length === 0) return null;
   const changes = simple.filter((t) => (methods[t.id] ?? t.method) !== t.method)
-    .map((t) => ({ tenderId: t.id, method: methods[t.id]! }));
+    .map((t) => ({ tenderId: t.id, method: methods[t.id]!,
+      ...(methods[t.id] === "card" && machine ? { cardMachineId: machine } : {}) }));
   const save = async () => {
     setBusy(true);
     const res = await changePaymentMode(hotelId, order.id, changes, reason.trim());
     setBusy(false);
     if (!res.ok) return toast.error("Not changed", res.reason);
     toast.success("Payment mode changed", "The day end lists it.");
-    setOpen(false); setMethods({}); setReason("");
+    setOpen(false); setMethods({}); setReason(""); setMachine("");
     onDone();
   };
   return (
@@ -639,6 +642,8 @@ function ModeChange({ order, hotelId, onDone }: { order: Order; hotelId: string;
                 </NativeSelect>
               </div>
             ))}
+            <CardMachineField hotelId={hotelId} forCard={changes.some((x) => x.method === "card")}
+              value={machine} onChange={setMachine} />
             <Field label="Why" required>
               {(f) => <Input {...fieldProps(f)} value={reason} placeholder="Paid by card, keyed as cash"
                 onChange={(e) => setReason(e.target.value)} />}

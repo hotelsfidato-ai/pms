@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · Lane till-tender-card-machine: a payment changed to card names its card machine (POS-41)
+
+**Asked for:** the master: lanes FIN2's and card-machine-picker's "Left open" here, the Till's own "Change how it was paid" (`ModeChange`, `tenderChanges.ts`) to take the card machine and be refused with the hotel's switch on, the same as the desk's Settle, finance's Change how it was paid and the batch settle.
+**Shipped:** `POST …/orders/:id/tenders/change` takes `cardMachineId` on each change to card, checked by finance's `cardMachineFor` before anything is written (with the switch on and none named, refused in its words: "Say which card machine took this payment. This hotel asks for it on every card payment."), and kept on the tender's `card_machine_id`; a change away from card still drops it. Web: `changePaymentMode`'s change carries `cardMachineId`; the dialog shows finance's `CardMachineField` once a payment is changed to card, one machine for every part changed to card. No migration. Manual A8 ("Changing how a paid bill was paid"), built; Figure A8-42 unchanged (the demo has no machine, so no picker shows). MODULE.md, DEFECTS.md POS-41.
+**Proved:** API on a scratch database: `finance/cardMachines.test.ts` (new: a UPI tender changed to card with the switch on is refused without a machine and with a switched-off one, nothing written, no change kept; with a machine, kept on the tender) and `pos/sentToTheGm.test.ts`: 18/18. Web: `noCharge.test.tsx` (new: the picker appears on a change to card, only machines switched on, the change sends `cardMachineId`), `batchBills.test.tsx`, `manual.test.ts`, `boundaries.test.ts`: 21/21. `npx tsc -b --force` and the API's `npx tsc --noEmit` exit 0. Guards seen failing with the fault put back: the server's refusal (200 where 409 was expected), the server keeping the machine (`m: null`), and the dialog's pass-through (the request without `cardMachineId`); restored, green.
+**Left open:** `pos_tender_changes` (237) records from and to, not the machine; the tender carries it, which is what the reconciliation reads.
+**Commits:** branch `worktree-agent-a1d87161acfbef554`.
+
 ## 2026-12-14 · Lane card-machine-picker (finance's lane, pos screens only): the card machine at Unsettled bills and the owner's allowance
 
 **Asked for:** the master: lane FIN2's "Left open" here, the card machine picker on Tables' Unsettled bills and in the owner's allowance dialog.

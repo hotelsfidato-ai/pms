@@ -176,6 +176,31 @@ describe("a card payment names its machine", () => {
       .toEqual([{ method: "cash", card_machine_id: null }]);
   });
 
+  it("a tender changed to card names its machine, refused without one while the switch is on", async () => {
+    const c = await bill("CMX-3");
+    expect((await call("dev-owner", `/till/orders/${c}/settle`, "POST", { method: "upi" })).status).toBe(200);
+    const [t] = await sql<{ id: string }>("select id::text from pos_order_tenders where order_id = $1", [c]);
+    const change = (body: Record<string, unknown>) => call("dev-owner", `/till/orders/${c}/tenders/change`, "POST",
+      { changes: [{ tenderId: t!.id, method: "card", ...body }], reason: "Paid by card, keyed as UPI" });
+    await call("dev-owner", "/card-machine-rules", "PATCH", { required: true });
+    const no = await change({});
+    expect(no.status).toBe(409);
+    expect(await reason(no)).toBe("Say which card machine took this payment. This hotel asks for it on every card payment.");
+    expect(await reason(await change({ cardMachineId: other }))).toContain("switched off");
+    expect(await sql("select method, card_machine_id from pos_order_tenders where order_id = $1", [c]))
+      .toEqual([{ method: "upi", card_machine_id: null }]);
+    expect(await sql("select 1 from pos_tender_changes where order_id = $1", [c])).toEqual([]);
+    const yes = await change({ cardMachineId: machine });
+    expect(yes.status, await yes.clone().text()).toBe(200);
+    expect(await sql<{ method: string; m: string }>(
+      "select method, card_machine_id::text as m from pos_order_tenders where order_id = $1", [c]))
+      .toEqual([{ method: "card", m: machine }]);
+    await call("dev-owner", "/card-machine-rules", "PATCH", { required: false });
+    /* Back to UPI, so the reconciliation below sums what it did. */
+    expect((await call("dev-owner", `/till/orders/${c}/tenders/change`, "POST",
+      { changes: [{ tenderId: t!.id, method: "upi" }], reason: "UPI after all" })).status).toBe(200);
+  });
+
   it("a machine that took money is not deleted", async () => {
     expect(await reason(await call("dev-owner", `/card-machines/${machine}`, "DELETE"))).toContain("Switch it Off");
   });
