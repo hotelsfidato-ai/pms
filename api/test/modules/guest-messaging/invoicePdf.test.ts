@@ -241,4 +241,17 @@ describe("the e-mailed tax invoice, as printed (D27-343)", () => {
     expect(images(pdf)).toBe(0);
     expect(pdfText(pdf)).toContain("5 ELEMENTS AKKALKOT");
   });
+
+  /* THE HOTEL'S STAMP (the owner's D14-14 to D14-16): the one the invoice was
+     issued with (invoiceFacts' `stamp`), over the signatory's line; drawn
+     over what is there, so nothing moves. A PNG only, as the logo. */
+  it("prints the stamp it was issued with, moves nothing, and the worst ordinary bill stays one page (D14-15)", async () => {
+    const pdf = await invoicePdf({ ...eight, stamp: { type: "image/png", data: PNG } } as typeof facts, false, BRAND);
+    expect(images(pdf), "the logo and the stamp").toBe(2);
+    expect(pages(pdf)).toBe(1);
+    expect(placed(pdf), "every word where it was").toEqual(placed(await invoicePdf(eight, false, BRAND)));
+    expect(images(await invoicePdf({ ...eight, stamp: null } as typeof facts, false, BRAND)), "none: the logo alone").toBe(1);
+    expect(images(await invoicePdf({ ...eight, stamp: { type: "image/svg+xml", data: "PHN2Zy8+" } } as typeof facts, false, BRAND)),
+      "an SVG stamp is not drawn").toBe(1);
+  });
 });

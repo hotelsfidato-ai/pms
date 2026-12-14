@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · Lane hotel-stamp: the hotel's stamp over the signatory's line (D14-14 to D14-16, migration 334)
+
+**Asked for:** the owner's D14-14 to D14-16 (admin's CHANGELOG has the whole lane): the hotel's stamp, about 30 mm, bottom right over the authorised-signatory line on the tax invoice, the proforma bill and the VAT bill; an issued bill prints the stamp in force when it was issued, none if none.
+**Shipped:** `invoiceFacts` and `GET /vat-bills/:number` answer `stamp` (`app.hotel_stamp_at(hotel, issued_at)`); `InvoiceDetail.stamp`, `VatBillDetail.stamp`. `StampMark` (pages/Invoice.tsx, exported by the door): an `<img>` 30 mm wide, at most 30 mm tall, its foot at the label's, 4 mm in from the right, absolutely placed in a `relative` box. `InvoiceSheet` (the tax invoice, its credit note, the proforma bill, Settings' samples): an issued sheet its own `data.stamp`, a proforma today's `group.stamp`. `VatBill.tsx` the same over its "For ... Authorised signatory". With no stamp the markup is byte for byte as before: the `relative` box is drawn only when there is a stamp (`testHotel.test.tsx`'s three snapshots unchanged and passing).
+**Found:** a first cut wrapped the hotel's signature in the box always; `testHotel.test.tsx`'s byte-for-byte snapshots of a real hotel's bill, invoice and VAT bill failed on it. An issued invoice "never changes how it prints", so the box is now drawn only with a stamp.
+**Proved:** web `invoiceLayout.test.tsx` (the issued invoice's own stamp over the hotel's line and not the guest's; none for one issued before any though one is in force; today's on a proforma) - broke the choice to always today's: it failed, restored. Opened on this copy's servers: invoice 5EL/2026-27/00001 issued after the stamp shows it over the signatory line (113 x 113 px = 30 mm), the sheet 1076.8 px tall with and without it; an invoice issued the day before shows none; a VAT bill and a checked-in stay's proforma show it.
+**Commits:** branch `worktree-agent-a44a905c167ca7e57`.
+
+---
+
 ## 2026-12-11 · Release 44, lane FIN2: Bill it to the company instead hidden once moved; card machines and the card reconciliation (migration 330)
 
 **Asked for:** the master's queue for release 44 ("After FIN", the owner's "build all based on your recommendations", 11 December). (1) Hide "Bill it to the company instead" on a payment already moved; the bill lines API says "moved". (2) Card machines (HotelMate gap 9): machines with a bank and a commission %; a card payment names its machine (optional; a hotel switch "The machine is compulsory for card", off); a card reconciliation per day and machine; nothing posts to the ledger; downloadable.

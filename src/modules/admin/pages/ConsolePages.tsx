@@ -6,7 +6,7 @@ import { useDocumentIdentity } from "@/lib/documentIdentity";
 import { Page, PageHeader, Skeleton } from "@/components/ui";
 import { getPropertyDetail } from "@/modules/admin/data/admin";
 import { switchesModules } from "@/modules/admin/moduleSwitchRoles";
-import { GroupCard, HotelLogoCard } from "@/modules/admin/components/GroupCard";
+import { GroupCard, HotelLogoCard, HotelStampCard } from "@/modules/admin/components/GroupCard";
 import { HotelGalleryCard } from "@/modules/admin/components/HotelGalleryCard";
 import { SigningIn } from "@/modules/admin/components/SigningIn";
 import { TwoStepRequiredCard } from "@/modules/admin/components/TwoStep";
@@ -64,6 +64,7 @@ export function PhotosSettings() {
   return (
     <ConsolePage title="Logo and photos">
       <HotelLogoCard hotelCode={hotelId} />
+      <HotelStampCard hotelCode={hotelId} />
       <HotelGalleryCard hotelCode={hotelId} />
     </ConsolePage>
   );

@@ -11,7 +11,8 @@ import { CreditNoteFlow } from "@/modules/finance/flows/CreditNoteFlow";
 import { getVatBill } from "@/modules/finance/data/billing";
 import { placeLine } from "@/modules/finance/place";
 import { useDocumentTitle } from "@/lib/documentTitle";
-import { useGroupSettings } from "@/modules/admin";
+import { useGroupSettings, logoSrc } from "@/modules/admin";
+import { StampMark } from "@/modules/finance/pages/Invoice";
 import { useIsTestHotel } from "@/lib/testHotel";
 import { TestDocumentMark } from "@/components/app/TestHotel";
 import { printPage } from "@/lib/printPage";
@@ -63,6 +64,7 @@ export default function VatBillPage() {
   /* The place once: this printed "…Maharashtra 413216, Akkalkot, MH" (the
      print samples, 28 September). */
   const place = placeLine(data.supplier.address, data.supplier.city, data.supplier.state);
+  const stamp = logoSrc(data.stamp ?? null);
 
   return (
     <DocPage
@@ -176,7 +178,11 @@ export default function VatBillPage() {
       </section>
 
       <div className="mt-10 flex justify-end">
-        <div className="text-center">
+        {/* The hotel's stamp over the line (D14-15), the one in force when
+            this bill was issued (D14-16); placed over, so nothing moves. With
+            none, drawn exactly as before: byte for byte. */}
+        <div className={stamp ? "relative text-center" : "text-center"}>
+          <StampMark src={stamp} />
           <div className="h-12" />
           <div className="border-t border-ink-700 pt-1 px-8">
             <p className="text-xs">For {data.supplier.name}</p>

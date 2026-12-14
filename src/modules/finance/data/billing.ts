@@ -241,9 +241,12 @@ export interface InvoiceDetail {
   masterBill?: boolean;
   /** The hotel's UPI ID and payee for the QR while it is owed (migration 275); null: none. */
   upi?: Upi | null;
+  /** The hotel's stamp in force when it was issued (D14-16, migration 334),
+      as a file: { type, data base64 }. Null or absent: none prints. */
+  stamp?: { type: string; data: string } | null;
 }
 
-/* ── VAT bills for alcohol (D22-44) ─────────────────────────────────
+/* ── VAT bills for alcohol (D22-44)─────────────────────────────────
    Issued beside the GST document of the same sale, from their own series,
    and cancelled like a credit note. */
 
@@ -277,6 +280,8 @@ export interface VatBillDetail {
   cancelsNumber: string | null;
   reason: string | null;
   cancelledBy: string | null;
+  /** The hotel's stamp in force when it was issued (D14-16), as a file; null: none. */
+  stamp?: { type: string; data: string } | null;
 }
 
 export async function listVatBills(hotelId: string): Promise<IssuedVatBill[]> {

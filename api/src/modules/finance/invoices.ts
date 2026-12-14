@@ -536,6 +536,9 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
             app.hotel_upi(i.hotel_id) as upi,
             -- "Printed" at the foot (lane I, 2 December): now, on the hotel's clock.
             app.hotel_clock(i.hotel_id, now(), 'DD Mon YYYY, HH24:MI') as printed_at,
+            -- THE HOTEL'S STAMP IN FORCE WHEN IT WAS ISSUED (D14-16, 334): none
+            -- for one issued before the hotel had a stamp - it prints as it did.
+            app.hotel_stamp_at(i.hotel_id, i.issued_at) as stamp,
             -- THE FACTS THE HOTEL'S eZee INVOICE ADDS (lane I, the owner's 2
             -- December), read from the bill's stay; null on a group's or a
             -- function's bill:
@@ -698,6 +701,8 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
        which reads a stay's bills only (D27-307 (4)). */
     masterBill: (i["master_bill"] as unknown) === true,
     upi: i["upi"] as unknown as { id: string; payee: string } | null,
+    /* Over the authorised-signatory line (D14-15): { type, data } or null. */
+    stamp: i["stamp"] as unknown as { type: string; data: string } | null,
   };
 }
 
@@ -1113,7 +1118,9 @@ invoices.get("/:code/vat-bills/:number{.+}", async (c) => {
               i.number as invoice_number, po.order_no,
               h.name as hotel_name, h.address_line as hotel_address,
               h.city as hotel_city, h.state as hotel_state,
-              s.full_name as issued_by
+              s.full_name as issued_by,
+              -- The stamp in force when it was issued (D14-16, 334).
+              app.hotel_stamp_at(v.hotel_id, v.issued_at) as stamp
          from vat_bills v
          left join vat_bills o on o.id = v.cancels_id
          left join invoices i on i.id = coalesce(v.invoice_id, o.invoice_id)
@@ -1189,6 +1196,8 @@ invoices.get("/:code/vat-bills/:number{.+}", async (c) => {
       cancelsNumber: v["cancels_number"],
       reason: v["reason"],
       cancelledBy: v["cancelled_by"],
+      /* Over the authorised-signatory line (D14-15): { type, data } or null. */
+      stamp: v["stamp"] as unknown as { type: string; data: string } | null,
     };
   });
 

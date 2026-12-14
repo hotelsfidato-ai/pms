@@ -20,6 +20,10 @@ import type { Client } from "../../db.ts";
                                  footer (D27-215): the same three
      PUT     /:code/logo         THIS hotel's own logo (D27-214): the owner, an
      DELETE  /:code/logo         administrator or the GM AT that hotel
+     PUT     /:code/stamp        THIS hotel's stamp on its bills (D14-14): the
+     DELETE  /:code/stamp        logo's people and picture rules, and a PNG at
+                                 least 500 px on its shorter side. Never
+                                 rewritten (D14-16, migration 334)
 
    WHO is the role gate's (roleGate.ts, GROUP_SETTINGS), before this route
    runs, and the database's (`app.sets_group_settings`) behind it. The
@@ -67,11 +71,12 @@ const SVG_SHAPE =
 const SVG_ACTIVE =
   /<script|<foreignObject|<iframe|<embed|<object|<!ENTITY|javascript:|\son[a-z]+\s*=|&#|\bhref\s*=\s*["'](?!#|data:image\/(?:png|jpeg|gif|webp);base64,)/i;
 
-/** What the file IS, read from its bytes, or why it is refused. */
-function readLogo(bytes: Buffer): { type: LogoType } | { reason: string } {
+/** What the file IS, read from its bytes, or why it is refused. `what` names
+    it in the refusal: the logo, or the stamp (D14-14). */
+function readLogo(bytes: Buffer, what = "logo"): { type: LogoType } | { reason: string } {
   if (bytes.length === 0) return { reason: "No file was sent." };
   if (bytes.length > LOGO_LIMIT) {
-    return { reason: `The logo is ${Math.ceil(bytes.length / 1024)} KB. The most is 200 KB.` };
+    return { reason: `The ${what} is ${Math.ceil(bytes.length / 1024)} KB. The most is 200 KB.` };
   }
   if (bytes.subarray(0, 8).equals(PNG_SIGNATURE)) return { type: "image/png" };
 
@@ -79,9 +84,9 @@ function readLogo(bytes: Buffer): { type: LogoType } | { reason: string } {
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^﻿/, "");
   } catch {
-    return { reason: "The logo must be a PNG or an SVG picture." };
+    return { reason: `The ${what} must be a PNG or an SVG picture.` };
   }
-  if (!SVG_SHAPE.test(text)) return { reason: "The logo must be a PNG or an SVG picture." };
+  if (!SVG_SHAPE.test(text)) return { reason: `The ${what} must be a PNG or an SVG picture.` };
   if (SVG_ACTIVE.test(text)) {
     return { reason: "This SVG carries a script or an embedded page, so it cannot go on a bill. "
       + "Save it again without them, or use a PNG." };
@@ -126,9 +131,13 @@ groupSettings.get("/:code/group", async (c) => {
     /* Postgres wraps base64 every 76 characters; a data: URL wants none. */
     const picture = (row: Picture | undefined) =>
       row?.logo && row.logo_type ? { type: row.logo_type, data: row.logo.replace(/\s/g, "") } : null;
+    /* The hotel's stamp in force now (D14-14, migration 334): the proforma
+       bill and Settings print it; an issued bill asks for its own moment. */
+    const { rows: stamp } = await client.query<{ stamp: { type: LogoType; data: string } | null }>(
+      "select app.hotel_stamp_at(id, now()) as stamp from hotels where code = upper($1)", [c.req.param("code")]);
     const g = rows[0];
     return {
-      name: g?.name ?? null, logo: picture(g), hotelLogo: picture(own[0]),
+      name: g?.name ?? null, logo: picture(g), hotelLogo: picture(own[0]), stamp: stamp[0]?.stamp ?? null,
       /* The group's office (D27-215), for the voucher's footer: null until typed. */
       office: {
         address: g?.office_address ?? null, phone: g?.phone ?? null, email: g?.email ?? null,
@@ -255,6 +264,64 @@ groupSettings.delete("/:code/logo", async (c) => {
     const hotelId = await managedHotel(client, c.req.param("code"));
     if (!hotelId) return false;
     await client.query("delete from hotel_logos where hotel_id = $1", [hotelId]);
+    return true;
+  });
+  return done ? c.json({ ok: true }) : c.json(NO_SUCH, 404);
+});
+
+/* ── A hotel's stamp on its bills (D14-14 to D14-17, migration 334) ───
+   The logo's picture rules (readLogo) and people (managedHotel, and the
+   table's policies behind it), and a PNG at least 500 px on its shorter
+   side, so 30 mm on paper prints sharp. NEVER REWRITTEN (D14-16): a new
+   stamp ends the one in force and starts at the same moment; Remove ends it.
+   Each issued bill prints the stamp in force when it was issued. */
+const STAMP_MIN_PX = 500;
+
+/** A PNG's width and height, from its IHDR chunk; null when it has none. */
+function pngSize(bytes: Buffer): { width: number; height: number } | null {
+  if (bytes.length < 24 || bytes.toString("latin1", 12, 16) !== "IHDR") return null;
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+function readStamp(bytes: Buffer): { type: LogoType } | { reason: string } {
+  const read = readLogo(bytes, "stamp");
+  if ("reason" in read || read.type !== "image/png") return read;
+  const size = pngSize(bytes);
+  if (!size) return { reason: "The stamp must be a PNG or an SVG picture." };
+  if (Math.min(size.width, size.height) < STAMP_MIN_PX) {
+    return { reason: `The stamp is ${size.width} x ${size.height} px. A PNG stamp must be at least `
+      + `${STAMP_MIN_PX} px on its shorter side, so it prints sharp. Scan the stamp again at a higher resolution.` };
+  }
+  return read;
+}
+
+groupSettings.put("/:code/stamp", async (c) => {
+  const { data } = await c.req.json<{ data?: unknown }>().catch(() => ({}) as { data?: unknown });
+  const bytes = Buffer.from(typeof data === "string" ? data : "", "base64");
+  const read = readStamp(bytes);
+  if ("reason" in read) return c.json(refuse(read.reason), 409);
+
+  const done = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await managedHotel(client, c.req.param("code"));
+    if (!hotelId) return false;
+    await client.query(
+      `update hotel_stamps set until_at = now(), ended_by = app.current_user_id()
+        where hotel_id = $1 and until_at is null`, [hotelId]);
+    await client.query(
+      `insert into hotel_stamps (hotel_id, stamp_type, stamp, set_by)
+       values ($1, $2, $3, app.current_user_id())`, [hotelId, read.type, bytes]);
+    return true;
+  });
+  return done ? c.json({ ok: true, type: read.type }) : c.json(NO_SUCH, 404);
+});
+
+groupSettings.delete("/:code/stamp", async (c) => {
+  const done = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await managedHotel(client, c.req.param("code"));
+    if (!hotelId) return false;
+    await client.query(
+      `update hotel_stamps set until_at = now(), ended_by = app.current_user_id()
+        where hotel_id = $1 and until_at is null`, [hotelId]);
     return true;
   });
   return done ? c.json({ ok: true }) : c.json(NO_SUCH, 404);

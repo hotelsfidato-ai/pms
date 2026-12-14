@@ -308,6 +308,15 @@ types, `BUSINESS_DATE` and `PTD_FROM`.
   voucher template are **ask first** (`HANDOVER.md` § 3.5).
 - **Payment gateway: excluded for now** (owner, 8 September; CHANGELOG
   2026-09-08 (phase 1); PENDING § 3).
+- **The hotel's stamp prints as it was when the bill was issued** (the owner's
+  D14-14 to D14-17, 14 December; migration 334). About 30 mm, bottom right over
+  the authorised-signatory line (`StampMark` in `pages/Invoice.tsx`, placed
+  absolutely so nothing moves) on the tax invoice and its credit note, the VAT
+  bill and the proforma bill - never the till's slips. An issued bill prints the
+  stamp in force at its `issued_at` (`invoiceFacts`' and the VAT bill route's
+  `stamp`, `app.hotel_stamp_at`), none if none; the proforma prints today's
+  (`group.stamp`). With no stamp the sheet's markup is byte for byte as before
+  (`testHotel.test.tsx`'s snapshots). The emailed PDF draws a PNG stamp only.
 - **E-invoicing (IRN) is not required — the group is under ₹5 crore**
   (`PROGRESS.md`, "What the owner has decided"; undated there).
 - **No default prices; a null is a dash, never a zero; money in tabular

@@ -9,7 +9,7 @@ import { api, apiBase, authHeaders, getSession } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { useUi } from "@/lib/ui";
 import { getPropertyDetail } from "@/modules/admin/data/admin";
-import { useGroupSettings } from "@/modules/admin/data/groupSettings";
+import { getGroupSettings, groupSettingsKey, useGroupSettings } from "@/modules/admin/data/groupSettings";
 import { SettingHeader } from "@/modules/admin/pages/Admin";
 import { InvoiceSheet, proformaOf, useInvoiceCopies, type InvoiceDetail, type StayBill } from "@/modules/finance";
 import { RegistrationCardSheet, type RegistrationCard } from "@/modules/front-desk";
@@ -80,6 +80,9 @@ export default function Documents() {
   const detail = useQuery({ queryKey: ["property-detail", code], queryFn: () => getPropertyDetail(code), enabled: Boolean(code) });
   const rules = useSession((s) => s.hotels.find((h) => h.code === code || h.id === code))?.deskRules;
   const group = useGroupSettings(code);
+  /* The stamp as a file, for the sample tax invoice: as it would be issued now (D14-16). */
+  const stampNow = useQuery({ queryKey: groupSettingsKey(code), queryFn: () => getGroupSettings(code), enabled: Boolean(code) })
+    .data?.stamp ?? null;
   const copies = useInvoiceCopies(code);
   const [doc, setDoc] = useState<Doc>("invoice");
   const [mail, setMail] = useState(false);
@@ -115,6 +118,7 @@ export default function Documents() {
     taxableValue: 6000, cgst: { rate: 2.5, amount: 150 }, sgst: { rate: 2.5, amount: 150 }, taxTotal: 300, total: 6300,
     creditsInvoiceId: null, creditsNumber: null, reason: null, creditedBy: null, vatBill: null,
     stay, payments: [{ date: leave.iso, description: "Received - UPI", amount: 6300 }],
+    stamp: stampNow,
   };
   const bill: StayBill = {
     hotel: { ...hotel, email: p.email, website: p.website, pan: p.pan },

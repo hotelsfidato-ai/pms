@@ -198,6 +198,9 @@ const GROUP_LOGO = grant("room_config", "edit", "Changing the group's logo");
 /* A hotel's OWN logo (D27-214): the same three, at the hotel in the address;
    the table's policy asks app.manages_hotel behind it (migration 168). */
 const HOTEL_LOGO = grant("room_config", "edit", "Changing the hotel's logo");
+/* A hotel's stamp on its bills (D14-14): the logo's three, at that hotel; the
+   table's policies ask app.manages_hotel behind it (migration 334). */
+const HOTEL_STAMP = grant("room_config", "edit", "Changing the hotel's stamp");
 /* A hotel's photo gallery (D27-243): the logo's three, at that hotel. */
 const HOTEL_GALLERY = grant("room_config", "edit", "Changing the hotel's photos");
 /* The property's profile (D27-257): the logo's three; the amenities LIST is
@@ -670,6 +673,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`DELETE ${H}/group/logo`]: GROUP_LOGO,
   [`PUT ${H}/logo`]: HOTEL_LOGO,
   [`DELETE ${H}/logo`]: HOTEL_LOGO,
+  [`PUT ${H}/stamp`]: HOTEL_STAMP,
+  [`DELETE ${H}/stamp`]: HOTEL_STAMP,
   [`POST ${H}/gallery`]: HOTEL_GALLERY,
   [`PATCH ${H}/gallery/:id`]: HOTEL_GALLERY,
   [`PUT ${H}/gallery/order`]: HOTEL_GALLERY,
