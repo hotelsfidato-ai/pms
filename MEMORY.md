@@ -6561,6 +6561,16 @@ copy will see of theirs.**
 
 ---
 
+### 513 · A database test read a row in the same statement as the function that wrote it (14 December)
+
+**What happened.** The dec14-followups lane's first `db/tests/run.sh` failed on its own new check: one SQL
+statement called the kept-copy sweep and selected the row it changed. A statement sees the data as it was when the
+statement began, so the select saw the row before the sweep. Split into two statements, the next run was clean.
+
+**The rule.** In a database test, call the function in one statement and read its effect in the next.
+
+---
+
 ### 512 · MINE: I told the owner Kyadou "cannot" verify Aadhaar for hotels from one clause, while a rival does exactly that (14 December)
 
 **What happened.** In `.local/dec14/self-checkin-kyadou.html` I read UIDAI regulation 16A(2) ("No entity shall
