@@ -221,7 +221,8 @@ export interface Details {
 
 export interface DetailsState {
   sent: {
-    status: "waiting" | "confirmed" | "set_aside";
+    /** "verified": by UIDAI's signature on the Aadhaar QR, kept without the desk (D14-6). */
+    status: "waiting" | "verified" | "confirmed" | "set_aside";
     submittedAt: string;
     idType: string;
     /** The last four digits only, on this screen as on every other (D21-18). */

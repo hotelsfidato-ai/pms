@@ -101,7 +101,100 @@ begin
   select count(*) into n from app.guest_desk_thread('ocx-link', 'nope');
   perform test.ok('online-checkin', 'the thread is not read with the link alone', n = 0, n || ' rows');
 
+  -- ---------- Aadhaar: the last four only (D14-1) ----------------------------
+  -- Refers to its migration by what it does: "Aadhaar: the last four digits
+  -- only, and the Secure QR".
+  perform test.ok('online-checkin', 'an Aadhaar is cut to its last four, and a cut one is left alone',
+    app.aadhaar_last_four('2345 6789 0123') = 'xxxxxxxx0123'
+    and app.aadhaar_last_four('xxxxxxxx0123') = 'xxxxxxxx0123', app.aadhaar_last_four('2345 6789 0123'));
+  begin
+    insert into guest_detail_submissions (hotel_id, reservation_id, guest_id, id_type, id_number, status, handled_by, handled_at)
+    values (h, other_stay, guest, 'aadhaar', '2345 6789 0123', 'set_aside', clerk, now());
+    v := 'kept';
+  exception when check_violation then v := 'refused';
+  end;
+  perform test.ok('online-checkin', 'a whole Aadhaar number is refused by the submissions', v = 'refused', v);
+  begin
+    insert into guest_documents (guest_id, id_type, id_number) values (guest, 'aadhaar', '234567890123');
+    v := 'kept';
+  exception when check_violation then v := 'refused';
+  end;
+  perform test.ok('online-checkin', 'and by the guest''s record', v = 'refused', v);
+  begin
+    insert into guest_documents (guest_id, id_type, id_number) values (guest, 'passport', 'Z1234567');
+    update guest_documents set id_type = 'aadhaar', id_number = '234567890123' where guest_id = guest;
+    v := 'kept';
+  exception when check_violation then v := 'refused';
+  end;
+  perform test.ok('online-checkin', 'and by a correction of the guest''s record', v = 'refused', v);
+
+  -- ---------- the Secure QR, behind the code (D14-2, D14-6) -------------------
+  -- The waiting voter ID above becomes the QR's Aadhaar.
+  perform test.ok('online-checkin', 'the QR''s details are not taken with the link alone',
+    app.guest_aadhaar_qr_submit('ocx-link', 'nope', '{"lastFour":"0123","name":"Consent Guest"}', true) is null
+    and not exists (select 1 from guest_detail_submissions where reservation_id = stay and source = 'aadhaar_qr')
+    and not exists (select 1 from guest_documents where guest_id = guest and id_type = 'aadhaar'), null);
+  perform test.ok('online-checkin', 'nor without four digits',
+    app.guest_aadhaar_qr_submit('ocx-link', repeat('9', 64), '{"lastFour":"12","name":"Consent Guest"}', true) is null, null);
+  t := now();
+  select app.guest_aadhaar_qr_submit('ocx-link', repeat('9', 64),
+    '{"lastFour":"0123","name":"Consent Guest","gender":"female","dateOfBirth":"1990-04-01","addressLine":"12 MG Road","city":"Pune","country":"India"}',
+    true)::text into v;
+  perform test.ok('online-checkin', 'a QR with the booking''s name is verified, the waiting submission its own',
+    (select count(*) from guest_detail_submissions where reservation_id = stay) = 1
+    and exists (select 1 from guest_detail_submissions where id = v::uuid and status = 'verified'
+                  and source = 'aadhaar_qr' and verified_at >= t and id_number = 'xxxxxxxx0123'
+                  and handled_by is null), v);
+  perform test.ok('online-checkin', 'and is on the guest''s record without the desk, the last four only',
+    exists (select 1 from guest_documents where guest_id = guest and id_type = 'aadhaar'
+              and id_number = 'xxxxxxxx0123' and captured_by is null and city = 'Pune'), null);
+  select app.guest_aadhaar_qr_submit('ocx-link', repeat('9', 64), '{"lastFour":"4567","name":"Someone Else"}', false)::text into v;
+  perform test.ok('online-checkin', 'a second scan, another name: the same card, waiting for the desk',
+    exists (select 1 from guest_detail_submissions where id = v::uuid and status = 'waiting' and source = 'aadhaar_qr')
+    and (select count(*) from guest_detail_submissions where reservation_id = stay) = 1
+    and (select id_number from guest_documents where guest_id = guest) = 'xxxxxxxx0123', v);
+  begin
+    update guest_detail_submissions set status = 'verified' where reservation_id = stay and source = 'typed';
+    insert into guest_detail_submissions (hotel_id, reservation_id, guest_id, id_type, id_number, status)
+    values (h, other_stay, guest, 'voter', 'ABC1234567', 'verified');
+    v := 'kept';
+  exception when check_violation then v := 'refused';
+  end;
+  perform test.ok('online-checkin', 'only the QR makes a submission verified', v = 'refused', v);
+
+  -- ---------- the kept signed record (D14-18) --------------------------------
+  select id::text into v from guest_detail_submissions where reservation_id = stay and source = 'aadhaar_qr'
+   order by submitted_at desc limit 1;
+  perform test.ok('online-checkin', 'a copy is not kept with the link alone',
+    app.guest_aadhaar_kept('ocx-link', 'nope', gen_random_uuid(), v::uuid, 'the words', 'disk', 'f-1', 'aa', 1) is null, null);
+  perform test.ok('online-checkin', 'nor for another stay''s submission',
+    app.guest_aadhaar_kept('ocx-other', repeat('9', 64), gen_random_uuid(), v::uuid, 'the words', 'disk', 'f-1', 'aa', 1) is null, null);
+  perform test.ok('online-checkin', 'kept with the unlock, with nothing replaced',
+    app.guest_aadhaar_kept('ocx-link', repeat('9', 64), gen_random_uuid(), v::uuid, 'the words', 'disk', 'f-1', 'aa', 1)
+      = '{"replaced": []}'::jsonb, null);
+  perform test.ok('online-checkin', 'a second copy replaces the first, handed back for deleting',
+    app.guest_aadhaar_kept('ocx-link', repeat('9', 64), gen_random_uuid(), v::uuid, 'the words', 'disk', 'f-2', 'bb', 1)
+      -> 'replaced' -> 0 ->> 'fileId' = 'f-1'
+    and (select count(*) from guest_aadhaar_records where reservation_id = stay and withdrawn_at is null) = 1, null);
+  select count(*) into n from app.guest_aadhaar_state('ocx-link', 'nope');
+  perform test.ok('online-checkin', 'the kept copy is not read with the link alone', n = 0, n || ' rows');
+  select count(*) into n from app.guest_aadhaar_withdraw('ocx-link', 'nope');
+  perform test.ok('online-checkin', 'nor withdrawn with it',
+    n = 0 and exists (select 1 from guest_aadhaar_records where reservation_id = stay and withdrawn_at is null), n || ' rows');
+  select count(*) into n from app.guest_aadhaar_withdraw('ocx-link', repeat('9', 64));
+  perform test.ok('online-checkin', 'withdrawn with the unlock: both files handed back for deleting',
+    n = 2 and not exists (select 1 from guest_aadhaar_records where reservation_id = stay and withdrawn_at is null), n || ' files');
+  perform test.ok('online-checkin', 'a delete is not recorded with the link alone',
+    not app.guest_aadhaar_deleted('ocx-link', 'nope', (select id from guest_aadhaar_records where file_id = 'f-2'), true), null);
+  perform app.guest_aadhaar_deleted('ocx-link', repeat('9', 64), (select id from guest_aadhaar_records where file_id = 'f-2'), true);
+  perform test.ok('online-checkin', 'deleted: the row keeps when, and no longer where',
+    exists (select 1 from app.guest_aadhaar_state('ocx-link', repeat('9', 64)) s
+             where s.withdrawn_at is not null and s.deleted_at is not null)
+    and not exists (select 1 from guest_aadhaar_records where file_id = 'f-2'), null);
+
   -- ---------- clean up -------------------------------------------------------
+  delete from guest_aadhaar_records where hotel_id = h;
+  delete from guest_documents where guest_id = guest;
   delete from guest_desk_replies where hotel_id = h;
   delete from guest_detail_submissions where hotel_id = h;
   delete from guest_unlocks where link_id in (link, other_link);

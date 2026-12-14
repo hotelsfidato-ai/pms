@@ -128,6 +128,10 @@ guest; none of the visa for Nepal or Bhutan or an ID skipped), the savers
 (`saveIdentity`, `saveVisit`, `saveCompanionsDeparture`) and `maskedId` (an
 Aadhaar's last four, the registration card's rule too), exported through
 `index.ts` for front desk's check-in, walk-in and check-out.
+**An Aadhaar is kept as its last four only (D14-1, migration 332):**
+`saveIdentity` writes 'xxxxxxxx' and the last four, and `guest_documents`
+refuses more (`gd_aadhaar_last_four`). The check-in's ID step has "Verify with
+Aadhaar QR" (online check-in's `VerifyAadhaarQrAtDesk`, D14-2).
 
 13 endpoints. The old `directory.ts`'s other endpoints went to inventory
 (`roomTypesAndPlans.ts`: room types, rate plans) and administration

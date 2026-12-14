@@ -6,6 +6,7 @@ import {
   ID_TYPES, NO_PARTICULARS, type Particulars,
 } from "./ForeignGuestFields";
 import { idAtCheckInProblem } from "../../../../api/src/validate.ts";
+import { VerifyAadhaarQrAtDesk } from "@/modules/online-checkin";
 
 /* ══════════════════════════════════════════════════════════════════
    THE GUEST'S ID, ASKED ONCE (D27-158, D27-163)
@@ -166,6 +167,21 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
                 </p>
               )}
             </div>
+          )}
+          {/* D14-2: an Indian guest's Aadhaar Secure QR, checked by the
+              server against UIDAI's key, fills the document and the person's
+              details; the number as its last four only (D14-1). */}
+          {!s.foreign && !idsOff.includes("aadhaar") && (
+            <VerifyAadhaarQrAtDesk onRead={(d) => set({
+              idType: "aadhaar", idNumber: d.idNumber, way: "number",
+              particulars: {
+                ...value.particulars,
+                ...Object.fromEntries(Object.entries({
+                  gender: d.gender, dateOfBirth: d.dateOfBirth, addressLine: d.addressLine,
+                  city: d.city, country: d.country,
+                }).filter(([, v]) => v)) as Record<string, string>,
+              },
+            })} />
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Document">

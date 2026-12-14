@@ -271,7 +271,8 @@ async function expressDocument(
     `select s.id_type as type, s.id_number as number, g.nationality
        from reservations r
        join guests g on g.id = r.guest_id
-       join guest_detail_submissions s on s.reservation_id = r.id and s.status = 'confirmed'
+       -- D14-6: or verified by UIDAI's signature on the Aadhaar QR.
+       join guest_detail_submissions s on s.reservation_id = r.id and s.status in ('confirmed', 'verified')
       where r.hotel_id = $1 and r.id = $2
         and nullif(trim(s.id_type), '') is not null
         and nullif(trim(s.id_number), '') is not null

@@ -27,6 +27,7 @@ import { QuickChoices, hasQuickChoices } from "@/modules/online-checkin/QuickCho
 import { TableBookingSection } from "@/modules/online-checkin/TableBooking";
 import { DigiLockerButton } from "@/modules/online-checkin/DigiLockerButton";
 import { ConsentSection } from "@/modules/online-checkin/ConsentSection";
+import { AadhaarQrSection } from "@/modules/online-checkin/AadhaarQrSection";
 import { WakeUpSection } from "@/modules/online-checkin/WakeUpSection";
 import { GallerySection } from "@/modules/online-checkin/GallerySection";
 import { AboutTheHotel } from "@/modules/online-checkin/AboutTheHotel";
@@ -370,6 +371,7 @@ function Behind(
       ) : (
         /* D7-2: the notice and the yes before any ID. */
         <ConsentSection token={token} notice={view.notice} onUnlockGone={onUnlockGone}>
+          <AadhaarQrSection token={token} onUnlockGone={onUnlockGone} />
           <DetailsSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
           <IdPhotoSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
         </ConsentSection>
@@ -453,6 +455,8 @@ function DetailsSection(
             <p className="mt-1">
               {sent.status === "confirmed"
                 ? "Checked by the desk. Nothing more is needed."
+                : sent.status === "verified"
+                ? "Verified by your Aadhaar QR. Nothing more is needed."
                 : `Sent ${dateTime(sent.submittedAt)}. The desk will check them against your ID when you arrive.`}
             </p>
             {sent.status === "waiting" && (

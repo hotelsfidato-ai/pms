@@ -30,3 +30,9 @@ export { shrinkPhoto } from "./shrinkPhoto";
 
 /* A plain Google Maps link to a hotel's map point; Settings' Profile uses it too (D27-257). */
 export { mapLink } from "./AboutTheHotel";
+
+/* D14-2: the check-in's ID step scans the guest's Aadhaar Secure QR; the
+   server checks UIDAI's signature and the details fill the form (guests'
+   GuestIdFields draws it). The number comes back as its last four only. */
+export { VerifyAadhaarQrAtDesk } from "./AadhaarQrAtDesk";
+export type { AadhaarQrDetails } from "./data/aadhaarQr";
