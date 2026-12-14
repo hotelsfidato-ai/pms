@@ -345,14 +345,18 @@ describe("what a stay does, with people on it", () => {
   });
 
   it("a room move and a longer stay carry them along", async () => {
-    const a = await arrival("GB");
+    /* One adult from the start: a changed party is repriced from Rates since
+       release 42 (refused here, where Pune's calendar has no price), so the
+       longer stay is a later departure, kept at the booking's one rate. */
+    const a = await arrival("GB", 1);
     await checkIn(a, "GB");
     const bo = await addOk(a.stay, "Mover", "BR");
     const target = await freeRoom();
     const [d] = await sql<{ d: string }>("select app.business_date($1)::text as d", [puneId]);
     const moved = await call(`/stays/${a.stay}/move`, "POST", { roomNumber: target.number, from: d!.d });
     expect(moved.status, await moved.clone().text()).toBe(200);
-    const stretched = await call(`/stays/${a.stay}`, "PATCH", { adults: 1 });
+    const later = new Date(Date.parse(`${d!.d}T00:00:00Z`) + 3 * 86_400_000).toISOString().slice(0, 10);
+    const stretched = await call(`/stays/${a.stay}`, "PATCH", { checkOut: later });
     expect(stretched.status, await stretched.clone().text()).toBe(200);
 
     const row = (await register()).rows.find((r) => r.guestId === bo);
