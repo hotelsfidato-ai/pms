@@ -78,6 +78,11 @@ const guestDoor = (photo: unknown, more: Record<string, Answer> = {}) => ({
 const aPhoto = (name = "IMG_0001.jpg") => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], name, { type: "image/jpeg" });
 const choose = (label: string, file: File) =>
   fireEvent.change(screen.getByLabelText(label), { target: { files: [file] } });
+/** Which ID the photo is (K-7, D14-30): never an Aadhaar. */
+const which = (value = "passport") =>
+  fireEvent.change(screen.getByLabelText("Which ID is this?"), { target: { value } });
+const idChoices = () => [...(screen.getByLabelText("Which ID is this?") as HTMLSelectElement).options]
+  .map((o) => o.value).filter(Boolean);
 
 beforeEach(() => {
   try { sessionStorage.clear(); localStorage.clear(); } catch { /* jsdom without storage */ }
@@ -130,6 +135,12 @@ describe("the guest's own page", () => {
     choose("Front of the ID", aPhoto());
     expect(button.disabled, "a photo, and still no tick").toBe(true);
     fireEvent.click(screen.getByLabelText("I agree to 5 Elements Akkalkot keeping this photo of my ID."));
+    expect(button.disabled, "and still which ID").toBe(true);
+    /* K-7: never an Aadhaar by photo, and where to go instead. */
+    expect(idChoices()).toEqual(["passport", "driving_licence", "voter"]);
+    expect(screen.getByText("An Aadhaar is not taken as a photo. Verify it with the Aadhaar QR, "
+      + "or send a passport, driving licence or voter ID.")).toBeTruthy();
+    which("voter");
     expect(button.disabled).toBe(false);
 
     stored = true;
@@ -139,9 +150,26 @@ describe("the guest's own page", () => {
     expect(sent[0]!.url).toBe(`${OPEN}/id-photo`);
     expect(sent[0]!.headers["authorization"], "with this phone's unlock").toBe(`Guest ${UNLOCK}`);
     expect(sent[0]!.form.get("agreed")).toBe("yes");
+    expect(sent[0]!.form.get("document")).toBe("voter");
     expect(sent[0]!.form.get("front")).toBeInstanceOf(Blob);
     expect(sent[0]!.form.get("back"), "no back chosen, none sent").toBeNull();
     expect(screen.queryByLabelText("Front of the ID"), "and the form is put away").toBeNull();
+  });
+
+  it("takes no ID from a guest under 18: the photo boxes go, and nothing can be sent (K-10)", async () => {
+    const sent = uploads();
+    server(guestDoor(PHOTO));
+    openGuest();
+    await screen.findByLabelText("Front of the ID");
+    fireEvent.click(screen.getByLabelText("This guest is under 18"));
+    expect(screen.getByText("No ID is taken from a guest under 18. The desk notes their name and age when you arrive."))
+      .toBeTruthy();
+    expect(screen.queryByLabelText("Front of the ID")).toBeNull();
+    expect(screen.queryByLabelText("Which ID is this?")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send the photo" })).toBeNull();
+    fireEvent.click(screen.getByLabelText("This guest is under 18"));
+    expect(screen.getByLabelText("Front of the ID"), "an adult again: the boxes are back").toBeTruthy();
+    expect(sent).toHaveLength(0);
   });
 
   it("is not drawn where the hotel takes none, nor before the details are sent", async () => {
@@ -159,8 +187,8 @@ describe("the guest's own page", () => {
   });
 
   it("says why the desk removed one, in the door's words, and asks again", async () => {
-    const why = "The front desk removed your photo because the Aadhaar number was not covered. "
-      + "Send it again with the first 8 digits hidden.";
+    const why = "The front desk removed your photo because it was an Aadhaar, which is not taken "
+      + "as a photo. Verify it with the Aadhaar QR, or send a passport, driving licence or voter ID.";
     server(guestDoor({ ...PHOTO, removed: why }));
     openGuest();
     expect(await screen.findByText(why)).toBeTruthy();
@@ -190,6 +218,7 @@ describe("the guest's own page", () => {
     openGuest();
     await screen.findByLabelText("Front of the ID");
     choose("Front of the ID", aPhoto());
+    which();
     fireEvent.click(screen.getByLabelText("I agree to 5 Elements Akkalkot keeping this photo of my ID."));
     fireEvent.click(screen.getByRole("button", { name: "Send the photo" }));
     expect(await screen.findByText("That file is not a photo we can take. Send a JPEG or a PNG.")).toBeTruthy();
@@ -324,7 +353,8 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
     server(desk({ on: true, off: null, keeper: false }));
     openAt();
 
-    expect(await screen.findByText(/cover the first 8 digits before you take the photo/)).toBeTruthy();
+    expect(await screen.findByText(/^An Aadhaar is not kept as a photo: verify it with the Aadhaar QR/)).toBeTruthy();
+    expect(idChoices(), "K-7: never an Aadhaar").toEqual(["passport", "driving_licence", "voter"]);
     const front = screen.getByLabelText("Front of the ID") as HTMLInputElement;
     expect(front.getAttribute("capture"), "the clerk photographs the ID in their hand").toBe("environment");
     expect(front.accept, "a phone's camera: a photo").toBe("image/jpeg,image/png");
@@ -333,6 +363,8 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
     choose("Back, if it has one", aPhoto("IMG_0002.jpg"));
     expect(button.disabled, "not without the guest's yes").toBe(true);
     fireEvent.click(screen.getByLabelText("The guest agreed to the hotel keeping this photo"));
+    expect(button.disabled, "nor without which ID").toBe(true);
+    which("driving_licence");
     fireEvent.click(button);
 
     expect(await screen.findByText(/Added. It is kept, encrypted, for the owner/)).toBeTruthy();
@@ -344,6 +376,7 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
     expect(sent[0]!.form.get("agreed")).toBe("yes");
     expect(sent[0]!.form.get("back")).toBeInstanceOf(Blob);
     expect(sent[0]!.form.get("name"), "empty: the guest the booking is in the name of").toBe("");
+    expect(sent[0]!.form.get("document")).toBe("driving_licence");
     expect(document.querySelector("[data-add-id-photo] img"), "it is not fetched back").toBeNull();
   });
 
@@ -361,6 +394,7 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
     const scan = new File([new TextEncoder().encode("%PDF-1.7 made-up scan")], "scan.pdf", { type: "application/pdf" });
     choose("Front of the ID", scan);
     expect(screen.getByText("scan.pdf (PDF scan)")).toBeTruthy();
+    which();
     fireEvent.click(screen.getByLabelText("The guest agreed to the hotel keeping this photo"));
     fireEvent.click(screen.getByRole("button", { name: "Add the photo" }));
     await screen.findByText(/Added. It is kept/);
@@ -375,6 +409,7 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
     openAt();
     fireEvent.change(await screen.findByLabelText("Whose ID is this?"), { target: { value: "Asha Rao" } });
     choose("Front of the ID", aPhoto());
+    which();
     fireEvent.click(screen.getByLabelText("The guest agreed to the hotel keeping this photo"));
     fireEvent.click(screen.getByRole("button", { name: "Add the photo" }));
     await screen.findByText(/Added. It is kept/);
@@ -423,6 +458,7 @@ describe("an ID for each person staying (the owner, 2 December)", () => {
     const whose = screen.getByLabelText("Whose ID is this?") as HTMLInputElement;
     expect(whose.value, "another person: no name yet").toBe("");
     choose("Front of the ID", aPhoto());
+    which();
     fireEvent.click(screen.getByLabelText(AGREE));
     const button = screen.getByRole("button", { name: "Send the photo" }) as HTMLButtonElement;
     expect(button.disabled, "whose, first").toBe(true);
@@ -455,6 +491,7 @@ describe("an ID for each person staying (the owner, 2 December)", () => {
     fireEvent.change(screen.getByLabelText("Whose ID is this?"), { target: { value: "Someone Else" } });
     expect(screen.getByText("There is already an ID for the one guest on this booking.")).toBeTruthy();
     choose("Front of the ID", aPhoto());
+    which();
     fireEvent.click(screen.getByLabelText(AGREE));
     expect((screen.getByRole("button", { name: "Send the photo" }) as HTMLButtonElement).disabled, "no room for one more").toBe(true);
   });

@@ -189,3 +189,33 @@ describe("adults in the room", () => {
     expect(vi.mocked(apiModule.api).mock.calls.filter(([p]) => String(p).endsWith("/companions"))).toEqual([]);
   });
 });
+
+/* ── Children: a name and an age, never an ID (the owner's D14-30, K-10) ── */
+describe("children in the room", () => {
+  it("lists each by name and age, with no ID boxes, and adds one with only those two", async () => {
+    people = { ...PEOPLE, children: [{ id: "c-1", name: "Tara", age: 6 }] } as typeof PEOPLE;
+    block();
+    expect(await screen.findByText("Children in the room")).toBeTruthy();
+    expect(screen.getByText("Name and age only: no ID is taken from anybody under 18.")).toBeTruthy();
+    expect(screen.getByText("Tara")).toBeTruthy();
+    expect(screen.getByText("· 6 years")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add a child" }));
+    const children = document.querySelector("[data-stay-children]")!;
+    expect(children.querySelector("select"), "no document to choose").toBeNull();
+    expect(screen.queryByLabelText(/^Number/), "no number to type").toBeNull();
+    const add = screen.getByRole("button", { name: "Add" }) as HTMLButtonElement;
+    type(/^Child's name/, "Ravi");
+    type(/^Age/, "18");
+    expect(add.disabled, "18 is an adult").toBe(true);
+    expect(screen.getByText("Their age, 0 to 17. At 18 they are an adult, with an ID.")).toBeTruthy();
+    type(/^Age/, "9");
+    fireEvent.click(add);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({ method: "POST", path: "/api/hotels/5EL/stays/stay-1/children", body: { fullName: "Ravi", age: 9 } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Tara" }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ method: "DELETE", path: "/api/hotels/5EL/stays/stay-1/children/c-1" });
+  });
+});

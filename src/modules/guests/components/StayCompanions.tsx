@@ -4,7 +4,8 @@ import { Button, Dialog, DialogContent, Field, Input, StatusPill, fieldProps, to
 import { can } from "@/lib/permissions";
 import { useCurrentHotel, useRole } from "@/lib/session";
 import {
-  addCompanion, getCompanions, removeCompanion, saveCompanion, type Companion,
+  addChild, addCompanion, getCompanions, removeChild, removeCompanion, saveCompanion,
+  type Companion, type StayChild,
 } from "@/modules/guests/data/companions";
 import { ID_TYPES, particularsPayload, sameVisit, type Particulars } from "./ForeignGuestFields";
 import { GuestIdFields, deskGuestId, guestIdState, noGuestId, type GuestId } from "./GuestIdFields";
@@ -107,6 +108,7 @@ export function StayCompanions({ hotelId, stayId, today, adults, leadAnswers }: 
           </li>
         ))}
       </ul>
+      <StayChildren hotelId={hotelId} stayId={stayId} open={open} list={q.data.children ?? []} />
       {editing && (
         <CompanionDialog hotelId={hotelId} stayId={stayId} today={today}
           person={editing === "new" ? null : editing} nationality={leadNationality}
@@ -189,5 +191,88 @@ function CompanionDialog({ hotelId, stayId, today, person, nationality, leadVisi
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/* ── CHILDREN IN THE ROOM: A NAME AND AN AGE (the owner's D14-30, K-10) ──
+   No ID is taken from anybody under 18, so there are no ID boxes here at
+   all, and the server refuses a child sent with anything more. */
+function StayChildren({ hotelId, stayId, open, list }: {
+  hotelId: string; stayId: string; open: boolean; list: StayChild[];
+}) {
+  const qc = useQueryClient();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [age, setAge] = useState("");
+  const [busy, setBusy] = useState(false);
+  const years = Number(age);
+  const wrong = !name.trim() ? "A child has a name."
+    : age === "" || !Number.isInteger(years) || years < 0 || years > 17
+      ? "Their age, 0 to 17. At 18 they are an adult, with an ID." : null;
+
+  const add = async () => {
+    setBusy(true);
+    const r = await addChild(hotelId, stayId, { fullName: name.trim(), age: years });
+    setBusy(false);
+    if (!r.ok) return toast.error("Not added", r.reason);
+    setAdding(false); setName(""); setAge("");
+    void qc.invalidateQueries({ queryKey: ["companions", hotelId, stayId] });
+  };
+  const remove = async (c: StayChild) => {
+    const r = await removeChild(hotelId, stayId, c.id);
+    if (!r.ok) return toast.error("Not removed", r.reason);
+    void qc.invalidateQueries({ queryKey: ["companions", hotelId, stayId] });
+  };
+
+  if (!open && list.length === 0) return null;
+  return (
+    <div className="pt-2 space-y-2" data-stay-children>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-sm font-medium text-ink-900">Children in the room</h3>
+        <span className="text-sm text-grey-600">Name and age only: no ID is taken from anybody under 18.</span>
+        {open && !adding && (
+          <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setAdding(true)}>
+            Add a child
+          </Button>
+        )}
+      </div>
+      {list.length > 0 && (
+        <ul className="divide-y divide-grey-100">
+          {list.map((c) => (
+            <li key={c.id} className="py-2 flex items-center gap-3">
+              <p className="text-base text-ink-900">
+                {c.name} <span className="text-sm text-grey-600 tabular">· {c.age === 1 ? "1 year" : `${c.age} years`}</span>
+              </p>
+              {open && (
+                <Button size="sm" variant="ghost" className="ml-auto" aria-label={`Remove ${c.name}`}
+                  onClick={() => void remove(c)}>
+                  Remove
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {adding && (
+        <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2 items-end">
+          <Field label="Child's name">
+            {(f) => <Input {...fieldProps(f)} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />}
+          </Field>
+          <Field label="Age">
+            {(f) => (
+              <Input {...fieldProps(f)} inputMode="numeric" value={age} maxLength={2}
+                onChange={(e) => setAge(e.target.value.replace(/\D/g, ""))} />
+            )}
+          </Field>
+          <div className="col-span-2 flex items-center gap-2 justify-end">
+            {name.trim() && age !== "" && wrong && <p className="text-sm text-brand-red-700 mr-auto">{wrong}</p>}
+            <Button size="sm" variant="secondary" onClick={() => setAdding(false)}>Cancel</Button>
+            <Button size="sm" variant="primary" loading={busy} disabled={wrong !== null} onClick={() => void add()}>
+              Add
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

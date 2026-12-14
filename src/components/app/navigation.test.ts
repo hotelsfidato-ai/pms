@@ -551,7 +551,8 @@ describe("the modules", () => {
         "Logo and photos", "Highlights", "Amenities", "Cancellation terms", "Group", "Policies", "Documents"],
       "Rooms": ["Room types"],
       "Messages": ["Guest messages on/off", "Daily report emails", "Scheduled reports"],
-      "People and security": ["People", "Roles and permissions", "Audit log", "Activity", "Sign-ins and devices", "Signing in"],
+      "People and security": ["People", "Roles and permissions", "Audit log", "Activity", "Sign-ins and devices", "Signing in",
+        "Data protection"],
       "Modules and connections": ["Modules", "CRS connection", "Integrations", "Connection health", "System health"],
       "System": ["Design system", "Room systems"],
     });

@@ -11,10 +11,11 @@ import {
 } from "@/components/ui";
 import {
   dropUnlock, getBill, getDetails, getIdPhoto, getRequests, logoAddress, makeRequest, openGuestPage,
-  sendCode, sendDetails, sendIdPhoto, verifyCode, type Details, type GuestPageView,
+  sendCode, sendDetails, sendIdPhoto, verifyCode, type DataContact, type Details, type GuestPageView,
 } from "@/modules/online-checkin/data/guestPage";
 import { continueWithGoogle } from "@/modules/online-checkin/googleRedirect";
-import { IdPhotoInputs, type ChosenPhotos } from "@/modules/online-checkin/IdPhotoInputs";
+import { IdPhotoInputs, WhichPhotoId, type ChosenPhotos } from "@/modules/online-checkin/IdPhotoInputs";
+import { AADHAAR_NO_PHOTO } from "../../../../api/src/validate.ts";
 import { idPhotoNotice } from "@/modules/online-checkin/idPhotoNotice";
 import { shrinkPhoto } from "@/modules/online-checkin/shrinkPhoto";
 import { GENDERS, LABELS, PURPOSES } from "@/modules/online-checkin/formIII";
@@ -219,15 +220,29 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 /* ── The privacy notice, BEFORE THE FIRST QUESTION (D21-61) ──────────
    A place for the advisor's words; empty until they are approved
    (`privacyNotice.ts`). */
-function Notice({ hotel, className }: { hotel: string; className?: string }) {
+function Notice(
+  { hotel, contact, className }: { hotel: string; contact?: DataContact | null; className?: string },
+) {
   const notice = privacyNoticeFor(hotel);
-  if (!notice) return null;
+  /* K-12 (D14-30): the guests' data protection contact, beside the notice;
+     nothing while the owner has set none. */
+  const who = contact ? [contact.name, contact.email, contact.phone].filter(Boolean) : [];
+  if (!notice && who.length === 0) return null;
   /* A flat grey-100 tile: it reads on the page and inside a card alike,
      and it is not a card in a card. */
   return (
     <section data-privacy-notice className={cn("rounded-lg bg-grey-100 px-3.5 py-3", className)}>
-      <h2 className="text-base font-medium text-ink-900">{notice.heading}</h2>
-      <p className="text-sm text-grey-600 mt-1 whitespace-pre-line">{notice.body}</p>
+      {notice && (
+        <>
+          <h2 className="text-base font-medium text-ink-900">{notice.heading}</h2>
+          <p className="text-sm text-grey-600 mt-1 whitespace-pre-line">{notice.body}</p>
+        </>
+      )}
+      {who.length > 0 && (
+        <p className={cn("text-sm text-grey-600", notice && "mt-2")} data-data-contact>
+          Questions about your personal data: {who.join(", ")}
+        </p>
+      )}
     </section>
   );
 }
@@ -265,7 +280,7 @@ function ProveIt(
 
   return (
     <section className={SECTION}>
-      <Notice hotel={view.hotel.name} className="mb-5" />
+      <Notice hotel={view.hotel.name} contact={view.dataContact} className="mb-5" />
       <h2 className={H2}>
         {view.onlineCheckIn === false ? "Your booking is behind a code" : "Your check-in details are behind a code"}
       </h2>
@@ -372,7 +387,7 @@ function Behind(
         /* D7-2: the notice and the yes before any ID. */
         <ConsentSection token={token} notice={view.notice} onUnlockGone={onUnlockGone}>
           <AadhaarQrSection token={token} onUnlockGone={onUnlockGone} />
-          <DetailsSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
+          <DetailsSection token={token} hotel={view.hotel.name} contact={view.dataContact} onUnlockGone={onUnlockGone} />
           <IdPhotoSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
         </ConsentSection>
       )}
@@ -406,8 +421,8 @@ const idLabel = (type: string) => ID_TYPES.find((t) => t.value === type)?.label 
 
 /* ── Their details: a SUBMISSION the desk confirms (D21-8, D21-19) ──── */
 function DetailsSection(
-  { token, hotel, onUnlockGone }:
-  { token: string; hotel: string; onUnlockGone: () => void },
+  { token, hotel, contact, onUnlockGone }:
+  { token: string; hotel: string; contact?: DataContact | null; onUnlockGone: () => void },
 ) {
   const qc = useQueryClient();
   const state = useQuery({
@@ -472,7 +487,7 @@ function DetailsSection(
             onSubmit={(e) => { e.preventDefault(); send.mutate(); }}
             className="flex flex-col gap-3"
           >
-            {!sent && <Notice hotel={hotel} />}
+            {!sent && <Notice hotel={hotel} contact={contact} />}
             <p className="text-sm text-grey-600">
               The desk checks these against your ID when you arrive, so you do not
               have to wait while they are typed. You sign at the desk as usual.
@@ -590,16 +605,21 @@ function IdPhotoSection(
 
   const [chosen, setChosen] = useState<ChosenPhotos>({ front: null, back: null });
   const [agreed, setAgreed] = useState(false);
+  /* K-7: which ID (never an Aadhaar); K-10: no ID from a guest under 18. */
+  const [idKind, setIdKind] = useState("");
+  const [child, setChild] = useState(false);
   /* AN ID FOR EACH PERSON STAYING (the owner, 2 December), one person at a
      time. Whose ID the form is for: null until the guest opens it - and
      while nothing is sent, it is open for the booker. */
   const [whose, setWhose] = useState<string | null>(null);
-  const close = () => { setWhose(null); setChosen({ front: null, back: null }); setAgreed(false); };
+  const close = () => {
+    setWhose(null); setChosen({ front: null, back: null }); setAgreed(false); setIdKind(""); setChild(false);
+  };
   const send = useMutation({
     mutationFn: async (name: string) => sendIdPhoto(token, {
       front: await shrinkPhoto(chosen.front!),
       back: chosen.back ? await shrinkPhoto(chosen.back) : null,
-    }, name),
+    }, name, idKind),
     onSuccess: async () => {
       close();
       await qc.invalidateQueries({ queryKey: ["guest-behind", token, "id-photo"] });
@@ -694,18 +714,39 @@ function IdPhotoSection(
               )}
             </Field>
             {noRoom && <p className="text-sm text-brand-red-700">{allSent}</p>}
-            <IdPhotoInputs value={chosen} onChange={setChosen} disabled={send.isPending} />
-            <label className="flex items-start gap-2.5 text-sm text-ink-900 pointer-coarse:min-h-11 cursor-pointer">
+            {/* K-10 (D14-30): ID only from adults; a child is a name and an age. */}
+            <label className="flex items-center gap-2.5 text-sm text-ink-900 pointer-coarse:min-h-11 cursor-pointer">
               <input
-                type="checkbox" className="mt-0.5 size-4 accent-brand-orange cursor-pointer"
-                checked={agreed} onChange={(e) => setAgreed(e.target.checked)}
+                type="checkbox" className="size-4 accent-brand-orange cursor-pointer"
+                checked={child} onChange={(e) => setChild(e.target.checked)} disabled={send.isPending}
               />
-              {notice.agree}
+              This guest is under 18
             </label>
-            <Button type="submit" variant="secondary"
-              disabled={send.isPending || !chosen.front || !agreed || (kept.size > 0 && !typed.trim()) || noRoom}>
-              {send.isPending ? "Sending…" : "Send the photo"}
-            </Button>
+            {child ? (
+              <p className="text-sm text-grey-600" data-id-photo-child>
+                No ID is taken from a guest under 18. The desk notes their name and age when you arrive.
+              </p>
+            ) : (
+              <>
+                {/* K-7 (D14-30): where to go instead of an Aadhaar photo. */}
+                <p className="text-sm text-grey-600" data-id-photo-no-aadhaar>{AADHAAR_NO_PHOTO}</p>
+                <WhichPhotoId value={idKind} onChange={setIdKind} off={details.data?.idTypesOff ?? []}
+                  disabled={send.isPending} />
+                <IdPhotoInputs value={chosen} onChange={setChosen} disabled={send.isPending} />
+                <label className="flex items-start gap-2.5 text-sm text-ink-900 pointer-coarse:min-h-11 cursor-pointer">
+                  <input
+                    type="checkbox" className="mt-0.5 size-4 accent-brand-orange cursor-pointer"
+                    checked={agreed} onChange={(e) => setAgreed(e.target.checked)}
+                  />
+                  {notice.agree}
+                </label>
+                <Button type="submit" variant="secondary"
+                  disabled={send.isPending || !idKind || !chosen.front || !agreed
+                    || (kept.size > 0 && !typed.trim()) || noRoom}>
+                  {send.isPending ? "Sending…" : "Send the photo"}
+                </Button>
+              </>
+            )}
             {kept.size > 0 && (
               <Button type="button" variant="ghost" onClick={close}>Cancel</Button>
             )}

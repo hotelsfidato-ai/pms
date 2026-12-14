@@ -20,6 +20,18 @@ Nothing.
 
 ## Fixed
 
+### GUE-8 · A child could be recorded only as an adult, with the ID boxes - FIXED 14 December (K-10)
+
+**Found** - 14 December (lane guest-id-rules, the owner's D14-30 K-10). A
+stay knew its children only as a count; to name a child the desk had to "Add
+an adult", whose dialog asks for a document and number, and nothing refused
+an ID for somebody under 18 (DPDP s.9: a child's data needs a parent's
+verifiable consent). **Fixed:** "Children in the room" (`StayCompanions`):
+a name and an age, `stay_children` (338) with no column for an ID, the route
+refusing any other key; an adult's ID with a date of birth under 18 is refused;
+a desk ID photo named for a child on the stay is refused. **Rule:** an ID is
+taken from adults only; a child is a name and an age.
+
 ### GUE-6 · A companion in the room is never on the register - FIXED 30 October (D27-382)
 
 **Found** - 27 September (D27-25). A booking knows its lead guest only; Rule

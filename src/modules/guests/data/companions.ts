@@ -27,7 +27,12 @@ export interface StayPeople {
   /** False for a booking that did not go ahead: nobody can be added. */
   open: boolean;
   companions: Companion[];
+  /** K-10 (D14-30): children on the stay, a name and an age, never an ID.
+      Absent from an older server. */
+  children?: StayChild[];
 }
+
+export interface StayChild { id: string; name: string; age: number }
 
 export interface CompanionInput {
   fullName: string;
@@ -61,3 +66,10 @@ export const saveCompanion = (hotelId: string, stayId: string, guestId: string, 
 
 export const removeCompanion = (hotelId: string, stayId: string, guestId: string) =>
   send(`/api/hotels/${hotelId}/stays/${stayId}/companions/${guestId}`, "DELETE");
+
+/** K-10: a child is a name and an age; the server refuses anything more. */
+export const addChild = (hotelId: string, stayId: string, child: { fullName: string; age: number }) =>
+  send(`/api/hotels/${hotelId}/stays/${stayId}/children`, "POST", child);
+
+export const removeChild = (hotelId: string, stayId: string, childId: string) =>
+  send(`/api/hotels/${hotelId}/stays/${stayId}/children/${childId}`, "DELETE");

@@ -10,6 +10,7 @@ import { registered, problems, addressOf } from "@/components/app/settingsConsol
 import { ReadyReasons } from "@/modules/front-desk";
 import { GuestIdFields, noGuestId } from "@/modules/guests";
 import FrontDeskPage from "@/modules/front-desk/settings/FrontDeskPage";
+import { IdTypesPage } from "@/modules/front-desk/settings/ListPages";
 import type { DeskRules } from "@/lib/api";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -76,6 +77,31 @@ describe("the IDs a hotel does not take", () => {
     const options = [...(screen.getByLabelText("Document") as HTMLSelectElement).options].map((o) => o.text);
     expect(options).toContain("Aadhaar");
     expect(options).not.toContain("Voter ID");
+  });
+
+  /* K-7 (the owner's D14-30): never an Aadhaar by photo or scan. */
+  it("offers no Aadhaar by photo, and says where to go instead", () => {
+    const photo = { on: true, off: null, kept: false, boxes: <div /> };
+    wrap(<GuestIdFields value={{ ...noGuestId("IN"), way: "photo" }} onChange={() => {}} today="2026-08-25" photo={photo} />);
+    const options = [...(screen.getByLabelText("Document") as HTMLSelectElement).options].map((o) => o.text);
+    expect(options).toEqual(["Not recorded", "Passport", "Driving licence", "Other"]);
+    cleanup();
+    wrap(<GuestIdFields value={{ ...noGuestId("IN"), way: "photo", idType: "aadhaar" }} onChange={() => {}}
+      today="2026-08-25" photo={photo} />);
+    expect(screen.getByText(/^An Aadhaar is not kept as a photo: verify it with the Aadhaar QR or type its number/))
+      .toBeTruthy();
+  });
+
+  /* K-8 (the owner's D14-30): Aadhaar is never the only choice. */
+  it("keeps the last of passport, driving licence and voter ID on, and says why", async () => {
+    useSession.setState((s) => ({
+      hotels: s.hotels.map((h) => ({ ...h, deskRules: { ...RULES, idTypesOff: ["voter", "driving_licence"] } })),
+    }));
+    wrap(<IdTypesPage />);
+    expect((screen.getByLabelText("Passport on") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Aadhaar on") as HTMLInputElement).disabled).toBe(false);
+    expect((screen.getByLabelText("Voter ID on") as HTMLInputElement).disabled).toBe(false);
+    expect(screen.getByText(/^Stays on: a guest is always offered a passport/)).toBeTruthy();
   });
 });
 

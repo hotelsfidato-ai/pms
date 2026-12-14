@@ -325,6 +325,11 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/stays/:id/check-in`]: CHECK_IN,
   /* D14-2: an Aadhaar Secure QR checked for the ID step - whoever checks in. */
   [`POST ${H}/aadhaar-qr`]: CHECK_IN,
+  /* K-12 (D14-30): the guests' data protection contact, one for the group. */
+  [`PUT ${H}/data-protection-contact`]: own("routes/guestDataContact.ts: the owner or an administrator (app.keeps_amenities)"),
+  /* K-10 (D14-30): a child on a stay, a name and an age; Form III's people. */
+  [`POST ${H}/stays/:id/children`]: FORM_C,
+  [`DELETE ${H}/stays/:id/children/:childId`]: FORM_C,
   [`POST ${H}/stays/:id/check-out`]: CHECK_OUT,
   [`POST ${H}/stays/:id/assign`]: ROOMING,
   [`POST ${H}/stays/:id/move`]: ROOMING,
@@ -1086,6 +1091,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/reports/c-form`]: GUEST_ID,
   /* D27-382: a companion's ID, as a lead guest's. */
   [`GET ${H}/stays/:id/companions`]: GUEST_ID,
+  [`GET ${H}/data-protection-contact`]: own("routes/guestDataContact.ts: whoever works at the hotel; the Settings page reads it"),
   /* The details guests sent from their own page: asked in the route. */
   [`GET ${H}/online-checkin`]: own("routes/guestDoor.ts: DESK_ROLES"),
   [`GET ${H}/online-checkin/messages`]: own("routes/guestDoor.ts: DESK_ROLES"),

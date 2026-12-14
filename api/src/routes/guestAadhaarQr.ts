@@ -155,17 +155,29 @@ aadhaarQrDoor.post("/:token/aadhaar-qr/withdraw", async (c) => {
    year since the guest's consent is withdrawn, 'kept a year', and every
    withdrawn record whose file is not yet deleted - by the guest, replaced,
    or this - has its file deleted and the row says when. Run by the API's
-   hourly timer (admin/ownerReset.ts jobs), never under the tests. */
+   hourly timer (admin/ownerReset.ts jobs), never under the tests.
+
+   THE ID PHOTOS TOO (K-9, the owner's D14-30; migration 338), in the same
+   hour: every ID photo a year and a day after its stay's departure is
+   removed, 'kept a year after the stay', and its file deleted; a removed
+   photo whose delete failed is tried again. The register line stays. */
 export async function deleteKeptAfterAYear(): Promise<{ deleted: number; notDeleted: number }> {
-  const files = await ask<{ id: string; hotel_code: string; store: PhotoStore; file_id: string }>(
-    "select * from app.guest_aadhaar_year_sweep()", []);
   let deleted = 0;
-  for (const f of files) {
-    const ok = await remove(f.hotel_code, f.file_id, f.store);
-    await ask("select app.guest_aadhaar_swept($1, $2)", [f.id, ok]);
-    if (ok) deleted += 1;
+  let notDeleted = 0;
+  for (const [sweep, swept] of [
+    ["app.guest_aadhaar_year_sweep", "app.guest_aadhaar_swept"],
+    ["app.id_photo_year_sweep", "app.id_photo_swept"],
+  ] as const) {
+    const files = await ask<{ id: string; hotel_code: string; store: PhotoStore; file_id: string }>(
+      `select * from ${sweep}()`, []);
+    for (const f of files) {
+      const ok = await remove(f.hotel_code, f.file_id, f.store);
+      await ask(`select ${swept}($1, $2)`, [f.id, ok]);
+      if (ok) deleted += 1;
+      else notDeleted += 1;
+    }
   }
-  return { deleted, notDeleted: files.length - deleted };
+  return { deleted, notDeleted };
 }
 
 /* THE DESK'S IDENTITY CAPTURE: the same check, the details back to fill the

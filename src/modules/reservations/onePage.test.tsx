@@ -779,7 +779,7 @@ describe("a walk-in's ID by photo or scan", () => {
     /* The form upload goes by fetch, not api(). */
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
       const form = init.body as FormData;
-      calls.push({ method: "UPLOAD", path: new URL(url, "http://x").pathname, body: { name: form.get("name"), agreed: form.get("agreed") } });
+      calls.push({ method: "UPLOAD", path: new URL(url, "http://x").pathname, body: { name: form.get("name"), agreed: form.get("agreed"), document: form.get("document") } });
       return new Response(JSON.stringify({ added: true }), { status: 200 });
     });
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -797,7 +797,9 @@ describe("a walk-in's ID by photo or scan", () => {
     await waitFor(() => expect(reasons()).toContain("Record the ID document - a photo or scan of it"));
     expect(screen.queryByLabelText(/^Number/), "Photo or scan, first: no number").toBeNull();
 
-    pick(/^Document/, "aadhaar");
+    /* K-7 (the owner's D14-30): never an Aadhaar by photo or scan. */
+    pick(/^Document/, "passport");
+    pick(/^Which ID is this\?/, "passport");
     fireEvent.change(screen.getByLabelText("Front of the ID"),
       { target: { files: [new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])], "scan.pdf", { type: "application/pdf" })] } });
     expect(button("Check in now").disabled, "not without the guest's yes").toBe(true);
@@ -806,7 +808,8 @@ describe("a walk-in's ID by photo or scan", () => {
     fireEvent.click(button("Check in now"));
 
     await waitFor(() => expect(calls.map((c) => c.path.split("/").slice(-1)[0])).toEqual(["bookings", "id-photo", "check-in"]));
-    expect(calls[1]).toMatchObject({ path: "/api/hotels/5EL/stays/r-1/id-photo", body: { name: "", agreed: "yes" } });
-    expect(calls[2]!.body).toMatchObject({ identity: { nationality: "IN", idType: "aadhaar" } });
+    expect(calls[1]).toMatchObject({ path: "/api/hotels/5EL/stays/r-1/id-photo",
+      body: { name: "", agreed: "yes", document: "passport" } });
+    expect(calls[2]!.body).toMatchObject({ identity: { nationality: "IN", idType: "passport" } });
   });
 });

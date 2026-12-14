@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRole } from "@/lib/session";
+import { useCurrentHotel, useRole } from "@/lib/session";
 import { Button, Field, fieldProps, Input } from "@/components/ui";
 import { addIdPhotoAtDesk, getDesk } from "@/modules/online-checkin/data/desk";
-import { IdPhotoInputs, type ChosenPhotos } from "@/modules/online-checkin/IdPhotoInputs";
-import { AADHAAR_MASKED } from "@/modules/online-checkin/idPhotoNotice";
+import { IdPhotoInputs, WhichPhotoId, type ChosenPhotos } from "@/modules/online-checkin/IdPhotoInputs";
+import { AADHAAR_NO_PHOTO_DESK } from "../../../api/src/validate.ts";
 import { DESK_ROLES } from "@/modules/online-checkin/nav";
 import { shrinkPhoto } from "@/modules/online-checkin/shrinkPhoto";
 
@@ -15,8 +15,8 @@ import { shrinkPhoto } from "@/modules/online-checkin/shrinkPhoto";
    For a guest who did not send one from their own page, so there is a
    copy for every guest. The clerk photographs the ID in their hand; the
    guest's yes is the clerk's tick, and the server records the clerk's
-   name with it. The same rule as online: an Aadhaar only with its first
-   8 digits hidden.
+   name with it. The same rule as online: a passport, a driving licence or
+   a voter ID, never an Aadhaar (K-7, D14-30: the QR replaces it).
 
    The photo is shown FROM THIS DEVICE before it goes, and never fetched
    back: once added it is kept for the owner, an administrator and the GM
@@ -53,8 +53,8 @@ export function useIdPhotos(): { on: boolean; off: string | null } | null {
   return desk ? q.data?.idPhotos ?? null : null;
 }
 
-export interface ChosenId extends ChosenPhotos { agreed: boolean }
-export const NO_ID_CHOSEN: ChosenId = { front: null, back: null, agreed: false };
+export interface ChosenId extends ChosenPhotos { agreed: boolean; document: string }
+export const NO_ID_CHOSEN: ChosenId = { front: null, back: null, agreed: false, document: "" };
 
 /** The photo or scan chosen, the Aadhaar rule and the guest's yes - nothing
     sent. The walk-in sends it once its booking is made, before the check-in. */
@@ -62,9 +62,12 @@ export function ChooseIdPhoto(
   { value, onChange, disabled = false }:
   { value: ChosenId; onChange: (next: ChosenId) => void; disabled?: boolean },
 ) {
+  const off = useCurrentHotel()?.deskRules?.idTypesOff ?? [];
   return (
     <>
-      <p className="text-sm text-grey-600">{AADHAAR_MASKED}</p>
+      <p className="text-sm text-grey-600">{AADHAAR_NO_PHOTO_DESK}</p>
+      <WhichPhotoId value={value.document} off={off} disabled={disabled}
+        onChange={(document) => onChange({ ...value, document })} />
       <IdPhotoInputs value={value} onChange={(p) => onChange({ ...value, ...p })} camera scan disabled={disabled} />
       <label className="flex items-start gap-2.5 text-sm text-ink-900 pointer-coarse:min-h-11 cursor-pointer">
         <input
@@ -78,12 +81,12 @@ export function ChooseIdPhoto(
 }
 
 /** Sent as the desk sends one: an image made small, a PDF as it is. */
-export async function sendIdPhoto(code: string, stayId: string, chosen: ChosenPhotos, whose = "") {
+export async function sendIdPhoto(code: string, stayId: string, chosen: ChosenId, whose = "") {
   const small = (f: File) => (f.type === "application/pdf" ? f : shrinkPhoto(f));
   return addIdPhotoAtDesk(code, stayId, {
     front: await small(chosen.front!),
     back: chosen.back ? await small(chosen.back) : null,
-  }, whose);
+  }, whose, chosen.document);
 }
 
 export default function AddIdPhotoAtDesk({ stayId }: { stayId: string }) {
@@ -135,7 +138,7 @@ export default function AddIdPhotoAtDesk({ stayId }: { stayId: string }) {
           {/* A new key empties the file buttons after a send or a replace. */}
           <ChooseIdPhoto key={round} value={chosen} onChange={setChosen} disabled={add.isPending} />
           <div>
-            <Button type="button" variant="secondary" disabled={add.isPending || !chosen.front || !chosen.agreed}
+            <Button type="button" variant="secondary" disabled={add.isPending || !chosen.front || !chosen.agreed || !chosen.document}
               onClick={() => add.mutate()}>
               {add.isPending ? "Adding…" : "Add the photo"}
             </Button>

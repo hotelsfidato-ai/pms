@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
-import { Field } from "@/components/ui";
+import { Field, NativeSelect, fieldProps } from "@/components/ui";
 
 /* The two photos of an ID - the front, and the back if it has one - chosen
    on the device and shown FROM the device before anything is sent. Used by
@@ -66,5 +66,27 @@ export function IdPhotoInputs(
       {input("front", "Front of the ID", pdf ? "A photo, or a PDF scan - one PDF may hold both sides." : undefined)}
       {input("back", "Back, if it has one")}
     </>
+  );
+}
+
+/* WHICH ID THE PHOTO IS (the owner's D14-30, K-7): a passport, a driving
+   licence or a voter ID - never an Aadhaar, which the Aadhaar QR and
+   DigiLocker replace. The server refuses anything else (validate.ts,
+   photoIdProblem); `off` are the IDs this hotel does not take. */
+const PHOTO_IDS = [["passport", "Passport"], ["driving_licence", "Driving licence"], ["voter", "Voter ID"]] as const;
+
+export function WhichPhotoId(
+  { value, onChange, off = [], disabled = false }:
+  { value: string; onChange: (next: string) => void; off?: readonly string[]; disabled?: boolean },
+) {
+  return (
+    <Field label="Which ID is this?">
+      {(f) => (
+        <NativeSelect {...fieldProps(f)} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+          <option value="" disabled>Choose one</option>
+          {PHOTO_IDS.filter(([v]) => !off.includes(v)).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </NativeSelect>
+      )}
+    </Field>
   );
 }

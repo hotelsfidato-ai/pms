@@ -8,6 +8,7 @@ import { closePool } from "../src/db.ts";
 import { open as openBundle } from "../src/aesZip.ts";
 import { forgetKnocksForTests, hashForTests } from "../src/routes/guestDoor.ts";
 import { CONSENT_VERSION } from "../src/routes/guestConsent.ts";
+import { deleteKeptAfterAYear } from "../src/routes/guestAadhaarQr.ts";
 
 /* The file store, for ID_PHOTO_STORE=disk (2 December): a folder of this
    run's own, set before storage.ts reads UPLOAD_DIR. */
@@ -113,7 +114,11 @@ const asGuest = (path: string, method = "GET", body?: unknown, held: string | nu
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 
-type Parts = { front?: Buffer | null; back?: Buffer | null; agreed?: boolean; type?: string; name?: string };
+type Parts = {
+  front?: Buffer | null; back?: Buffer | null; agreed?: boolean; type?: string; name?: string;
+  /** Which ID (K-7): a passport unless said; null sends none. */
+  document?: string | null;
+};
 
 /** A form upload as a browser sends it: the form's own bytes, and the
     length it declares. In-process there is no browser to count them. */
@@ -123,6 +128,7 @@ async function formRequest(url: string, parts: Parts, headers: Record<string, st
   if (parts.back) form.append("back", new File([parts.back], "IMG_0002.jpg", { type: parts.type ?? "image/jpeg" }));
   if (parts.agreed !== false) form.append("agreed", "yes");
   if (parts.name !== undefined) form.append("name", parts.name);
+  if (parts.document !== null) form.append("document", parts.document ?? "passport");
   const shaped = new Request("http://form.test/", { method: "POST", body: form });
   const body = Buffer.from(await shaped.arrayBuffer());
   return app.request(url, {
@@ -1011,5 +1017,71 @@ describe("the store for the encrypted bundle: Drive unless ID_PHOTO_STORE=disk",
     delete process.env["ID_PHOTO_STORE"];
     const off = (await (await asGuest(`/${link}/id-photo`, "GET", undefined, unlock)).json()) as { offered: boolean };
     expect(off.offered, "Drive by default, and Drive is not set").toBe(false);
+  });
+});
+
+/* ══ The guest's ID rules of 14 December (the owner's D14-30) ═══════════ */
+
+describe("no Aadhaar as a photo (K-7), no ID from a child (K-10)", () => {
+  it("refuses an Aadhaar, or no ID named, from the guest and from the desk, and keeps nothing", async () => {
+    for (const document of ["aadhaar", null, "other", "pan"]) {
+      const guest = await send(link, unlock, { front: jpeg(), document });
+      expect(guest.status, String(document)).toBe(400);
+      expect(await said(guest)).toMatch(document === "aadhaar" ? /^An Aadhaar is not taken as a photo/ : /^Choose which ID/);
+      expect((await deskAdds(deskId, otherStayId, { front: jpeg(), document })).status, String(document)).toBe(400);
+    }
+    expect(await rowsOf(), "nothing for the guest's").toEqual([]);
+    expect(await rowsOf(otherStayId), "nothing for the desk's").toEqual([]);
+    expect(files.size).toBe(0);
+    for (const document of ["passport", "driving_licence", "voter"]) {
+      expect((await deskAdds(deskId, otherStayId, { front: jpeg(document), document, name: document })).status, document)
+        .toBe(document === "passport" ? 200 : 409);
+    }
+  });
+
+  it("refuses the desk a photo named for a child on the stay", async () => {
+    const child = await asStaff(deskId, `/5EL/stays/${otherStayId}/children`, "POST", { fullName: "Tara Rao", age: 6 });
+    expect(child.status, await child.clone().text()).toBe(200);
+    const res = await deskAdds(deskId, otherStayId, { front: jpeg(), name: " tara rao " });
+    expect(res.status).toBe(409);
+    expect(await said(res)).toBe("tara rao is a child on this booking: no ID is taken from anybody under 18.");
+    expect(await rowsOf(otherStayId)).toEqual([]);
+    await sql("delete from stay_children where reservation_id = $1", [otherStayId]);
+  });
+});
+
+describe("a photo goes a year after the stay (K-9)", () => {
+  it("is removed by the hourly sweep, says why, and its file is deleted; one under a year stays", async () => {
+    const past = async (daysAgo: number, status: string) => (await sql(
+      `insert into reservations (hotel_id, guest_id, room_type_id, reference, check_in, check_out, adults, status, source, agreed_rate)
+       select $1, $2, (select id from room_types where hotel_id = $1 limit 1), $3,
+              current_date - $4::int - 1, current_date - $4::int, 1, $5, 'direct', 1000
+       returning id::text as id`, [hotelId, guestId, `GIP-Y${daysAgo}`, daysAgo, status])).rows[0].id as string;
+    const old = await past(400, "checked_out");
+    const young = await past(300, "checked_out");
+    for (const [stay, file] of [[old, "drive-file-old"], [young, "drive-file-young"]] as const) {
+      files.set(file, Buffer.from("made-up ciphertext"));
+      await sql(
+        `insert into guest_id_photos (hotel_id, hotel_code, reservation_id, guest_id, uploaded_by, sides, notice_version,
+                                      status, stored_at, drive_file_id, cipher_sha256, cipher_bytes)
+         values ($1, '5EL', $2, $3, $4, array['front'], '2026-09-30', 'stored', now(), $5, repeat('b', 64), 18)`,
+        [hotelId, stay, guestId, deskId, file]);
+    }
+    try {
+      deleteRefused = true;
+      await deleteKeptAfterAYear();
+      expect((await rowsOf(old))[0], "removed, the delete owed").toMatchObject({
+        status: "removed", removed_reason: "kept a year after the stay", removed_by: null, delete_failed: true });
+      expect(files.has("drive-file-old")).toBe(true);
+      deleteRefused = false;
+      await deleteKeptAfterAYear();
+      expect((await rowsOf(old))[0], "tried again the next hour").toMatchObject({ status: "removed", delete_failed: false });
+      expect(files.has("drive-file-old")).toBe(false);
+      expect((await rowsOf(young))[0]).toMatchObject({ status: "stored" });
+      expect(files.has("drive-file-young")).toBe(true);
+    } finally {
+      await sql("delete from guest_id_photos where reservation_id = any($1::uuid[])", [[old, young]]);
+      await sql("delete from reservations where id = any($1::uuid[])", [[old, young]]);
+    }
   });
 });
