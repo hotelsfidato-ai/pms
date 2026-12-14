@@ -50,6 +50,47 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-14 · Self check-in with Aadhaar, room service from the guest's page, the hotel stamp (release 45 work, on cp6)
+
+**Asked for:** the owner, 13-14 December: audit what is pending; every way to verify an Aadhaar; how we compete
+with YCS (eZee) and Opera; self check-in where the guest verifies their own Aadhaar and the hotel keeps a copy;
+Kyadou as the software company; a hotel stamp on bills. Then "all yes as recommended, start building".
+
+**Shipped**
+- Papers for the owner: `.local/dec13/audit-kyc-questions.html`, `.local/dec14/self-checkin-kyadou.html` (UIDAI
+  regulations 13A, 16A, 16B, 16C read from UIDAI's own text; Opera, YCS, Djubo, Stayflexi, Hotelogix, Mews, Duve,
+  Canary compared; running cost per guest), `.local/dec14/steps-kyadou-uidai.html` (UIDAI registration, the letter
+  to UIDAI, API Setu). Decisions D14-1 to D14-18: `docs/briefs/decisions-2026-12-14.md`.
+- Four lanes, merged and recycled: **digilocker** (Meri Pehchaan spec v2.4: `purpose`, `service_name`; no Aadhaar
+  refused; OWNER-STEPS Part 4 for Kyadou), **room-service** (migration 333; the guest orders from their page,
+  rung through the Terminal's own Send code; POS-40), **hotel-stamp** (migration 334; append-only stamps, printed as
+  in force at issue on the tax invoice, proforma and VAT bill), **aadhaar-qr** (migration 332; last four only
+  everywhere incl. the audit log's copies; UIDAI Secure QR checked on our server, keys from
+  `api/certs/uidai-offline-*.cer`; verified guests skip the desk; the kept copy with consent; jsQR added).
+- `release/r44` merged into cp6 (its four gate fixes were missing here).
+
+**Found**
+- MEMORY 512: I told the owner Kyadou could not register as YCS did, from one clause; corrected the same day.
+- Production (read-only): all 71 Aadhaar records hold the full number (migration 332 cuts them when released).
+- Our desk took Aadhaar without checking the QR's signature (regulation 16C(1)); the QR scan closes it.
+
+**Proved**
+- cp6 after the merges: web `tsc -b --force` exit 0, API `tsc --noEmit` exit 0, migrationNumbers 1/1.
+- API: roleGate, guestDigilocker, guestAadhaarQr, roomDining, companions, guestDoorBehindTheCode: after the r44
+  merge companions passed; guestDoorBehindTheCode failed once on "Body has already been read" and passed 54/54 alone
+  (`.local/gates/dec14-merge-check*.log`). Each lane's own runs are in its module CHANGELOG.
+- No full gate run yet on cp6 for this work.
+
+**Left open**
+- UIDAI's certificate in `api/certs/` (the owner's yes to download it); the QR's photo is JPEG 2000 and not shown.
+- The owner's answers: DigiLocker guests skipping the desk; NeGD's approval (clause 17); Kyadou's domain and
+  email; room-service and stamp questions; the audit-log cut in 332; the kept copy's period; the A3 pictures.
+- Release 44 still waits for a quiet PC (Adobe Creative Cloud, Parsec) for its full gate run.
+
+**Commits:** `dfbc9e67 … 4e988bf4`
+
+---
+
 ## 2026-12-11 · pan-old-soft release 1 (HotelMate against Fidato); releases 42, 43 and 44 built in thirteen lanes
 
 **Asked for:**

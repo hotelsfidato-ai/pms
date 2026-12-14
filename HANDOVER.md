@@ -48,6 +48,13 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **14 December: cp6 carries release 45's work (not released): Aadhaar last four + Secure QR + verified guests skip
+> the desk + the kept copy (332), room service from the guest's page (333), the hotel stamp (334), DigiLocker at spec
+> 2.4; release/r44 merged in. RELEASE 44 (`release/r44`, copy `.claude/worktrees/release-r44`) still needs one clean
+> full gate run on a quiet PC (the owner quits Adobe Creative Cloud and Parsec, says "done"; restart Postgres first,
+> MEMORY 511).** Owner papers: `.local/dec14/`. Decisions D14-1 to D14-18. Kyadou registers with UIDAI and API Setu
+> (the owner's steps); UIDAI's certificate for `api/certs/` waits on the owner's yes.
+
 > **10 December: RELEASE 39 IS LIVE (c9e3d26f, checked read-only). RELEASE 40 READY (5f478881, all green,
 > `.local/LAUNCH-r40.md` sent). RELEASE 41 = 1c180e3e (BTC bills, TDS, migration 312; carries r40), its full gates
 > re-running after one flaky test (MEMORY 507); `.local/LAUNCH-r41.md` drafted.** See § 3.
@@ -1050,6 +1057,11 @@ npx vitest run          197 passed, 13 files
 ---
 
 ## 3 · What to do next, in order
+
+> **14 December.** 1) On "done": pause any helper, restart Postgres, gate run 7 in the release-r44 copy, then
+> `node scripts/release.mjs release/r44`, `.local/LAUNCH-r44.md`. 2) Release 45 from cp6 after 44 is out: full gates
+> (332 cuts live Aadhaar and the audit log's copies: the owner's yes on the audit-log part first), A3 pictures
+> retaken, UIDAI certificate placed. 3) The owner's open answers are listed in the 14 December CHANGELOG entry.
 
 > **11 December, evening. RELEASE 44 = `release/r44` 05f07aea** carries 42, 43 and 44: thirteen lanes, all merged and
 > their copies recycled. Migrations 313-331 (314, 318, 321-324 are "not used"). Full gates `r44-release` were running
