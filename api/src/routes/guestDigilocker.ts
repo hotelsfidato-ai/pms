@@ -15,10 +15,13 @@ import { PHONES_FULL, deviceFrom } from "./guestPhones.ts";
    never confirmed by itself. Only the masked Aadhaar number and the name are
    kept; the eAadhaar XML is never fetched (D27-207).
 
-   DigiLocker's own words: Authorized Partner API Specification v2.2
-   (October 2022, MeitY/NeGD) - "Get Authorization Code" (PKCE, S256,
-   scope openid, acr aadhaar) and "Get Access Token (openid connect)", whose
-   id_token carries masked_aadhaar, given_name and phone_number.
+   DigiLocker's own words: Requester - Meri Pehchaan API Specification v2.4
+   (9 September 2026, MeitY/NeGD; apisetu.gov.in/digilocker) - "Get
+   Authorization Code" (PKCE S256, scope openid, acr aadhaar, and since 2.4
+   the required purpose and service_name, shown on DigiLocker's consent
+   screen) and "Get Access Token (openid connect protocol)", whose id_token
+   carries masked_aadhaar, given_name and phone_number. No call fetches the
+   eAadhaar XML (oauth2/3/xml/eaadhaar) or the user details.
 
      GET  /api/guest/:token/digilocker   {offered} - false while it is off
      POST /api/guest/:token/digilocker   {url}: DigiLocker's sign-in, with a
@@ -46,6 +49,14 @@ const TOKEN_URL = "https://digilocker.meripehchaan.gov.in/public/oauth2/2/token"
 
 const NOT_THIS_DIGILOCKER = "That DigiLocker account is not the one on this booking. "
   + "Use the DigiLocker with the booking's mobile number, or ask for a code.";
+const NO_AADHAAR = "DigiLocker gave no Aadhaar for that account. "
+  + "Add your Aadhaar in DigiLocker and try again, or ask for a code.";
+
+/* Spec 2.4: purpose and service_name are letters, digits, spaces and
+   underscores only. "verification" is also one of 2.3's fixed purposes. */
+const PURPOSE = "verification";
+const serviceName = (hotel: string) =>
+  `${hotel.replace(/[^A-Za-z0-9 _]+/g, " ").replace(/\s+/g, " ").trim() || "Hotel"} online check in`;
 
 function settings() {
   const clientId = process.env["DIGILOCKER_CLIENT_ID"]?.trim();
@@ -106,11 +117,14 @@ digilocker.post("/:token/digilocker", async (c) => {
     "select app.guest_digilocker_begin($1, $2, $3) as ok", [hash, sha256(state), verifier]);
   if (!rows[0]?.ok) return refused(c);
 
+  const hotel = (await ask<{ hotel_name: string | null }>(
+    "select hotel_name from app.guest_link_open($1)", [hash]))[0]?.hotel_name ?? "";
   const url = new URL(AUTHORIZE);
   url.search = new URLSearchParams({
     response_type: "code", client_id: s.clientId, redirect_uri: s.redirectUri, state,
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     code_challenge_method: "S256", scope: "openid", acr: "aadhaar",
+    purpose: PURPOSE, service_name: serviceName(hotel),
   }).toString();
   return c.json({ url: url.toString() });
 });
@@ -151,6 +165,12 @@ digilocker.post("/digilocker/finish", async (c) => {
   const aud = claims.aud;
   if (aud !== undefined && aud !== s.clientId && !(Array.isArray(aud) && aud.includes(s.clientId))) {
     return c.json({ verified: false, error: NOT_THIS_DIGILOCKER }, 401);
+  }
+
+  /* acr=aadhaar: the masked number is there only if the guest's Aadhaar
+     checked out at DigiLocker. Without it there is nothing for the desk. */
+  if (!/[0-9]{4}$/.test(text(claims.masked_aadhaar))) {
+    return c.json({ verified: false, error: NO_AADHAAR }, 401);
   }
 
   const unlock = randomBytes(32).toString("base64url");

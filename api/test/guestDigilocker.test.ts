@@ -10,8 +10,8 @@ import { CONSENT_VERSION } from "../src/routes/guestConsent.ts";
 
    OFF while any of its three settings is missing: nothing offered, every
    route answers like an unknown link. ON (here, with a stand-in for
-   DigiLocker's token endpoint - the Authorized Partner API v2.2's
-   /oauth2/2/token): the guest is sent to DigiLocker with PKCE, comes back
+   DigiLocker's token endpoint - Requester - Meri Pehchaan API
+   Specification v2.4's /oauth2/2/token): the guest is sent to DigiLocker with PKCE, comes back
    with a code and the state, and the door unlocks this phone only when the
    DigiLocker account's mobile is the booking's - and leaves the masked
    Aadhaar and the name waiting for the desk. Never confirmed by itself.
@@ -76,7 +76,7 @@ beforeAll(async () => {
   const owner = (await sql("select id::text from staff where email = 'owner@fidato.in'")).rows[0].id as string;
   const db = new (await import("pg")).default.Pool({ connectionString: SUPER });
   await db.query("select set_config('app.user_id', $1, false)", [owner]);
-  hotelId = (await db.query("select app.provision_property_unchecked($1,'DigiLocker API','Nowhere')::text as id",
+  hotelId = (await db.query("select app.provision_property_unchecked($1,'DigiLocker-API & Co.','Nowhere')::text as id",
     [CODE])).rows[0].id;
   const guest = (await db.query("insert into guests (full_name, phone) values ('DLTEST Guest', '+91 90000 11122') returning id::text"))
     .rows[0].id;
@@ -139,6 +139,8 @@ describe("DigiLocker, switched on (a stand-in DigiLocker)", () => {
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
       response_type: "code", client_id: "TESTCLIENT", redirect_uri: SETTINGS.DIGILOCKER_REDIRECT_URI,
       code_challenge_method: "S256", scope: "openid", acr: "aadhaar",
+      /* Required since spec 2.4; letters, digits, spaces and underscores only. */
+      purpose: "verification", service_name: "DigiLocker API Co online check in",
     });
     expect(url.searchParams.get("state")).toHaveLength(43);
     expect(await (await call("/no-such-link/digilocker")).json()).toEqual({ offered: false });
@@ -190,6 +192,17 @@ describe("DigiLocker, switched on (a stand-in DigiLocker)", () => {
     const res = await call("/digilocker/finish", "POST", { code: "c", state: url.searchParams.get("state") });
     expect(res.status).toBe(401);
     expect((await res.json() as { verified: boolean }).verified).toBe(false);
+    const kept = await sql("select count(*)::int as n from guest_detail_submissions where reservation_id = $1", [stay]);
+    expect(kept.rows[0].n).toBe(0);
+  });
+
+  it("refuses a DigiLocker that gave no Aadhaar, and keeps nothing", async () => {
+    tokenAnswer = () => Response.json({ access_token: "t",
+      id_token: idToken({ phone_number: "9000011122", given_name: "DL Guest" }) });
+    const url = await start();
+    const res = await call("/digilocker/finish", "POST", { code: "c", state: url.searchParams.get("state") });
+    expect([res.status, await res.json()]).toEqual([401, { verified: false,
+      error: "DigiLocker gave no Aadhaar for that account. Add your Aadhaar in DigiLocker and try again, or ask for a code." }]);
     const kept = await sql("select count(*)::int as n from guest_detail_submissions where reservation_id = $1", [stay]);
     expect(kept.rows[0].n).toBe(0);
   });

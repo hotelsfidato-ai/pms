@@ -41,6 +41,17 @@ emails it; the page opens on at most two phones per booking, and the desk's
 now or later, and the departure day shows "Check-out today at …" by itself.
 Rules 9 and 10 below.
 
+**14 December (D14-5, D14-3; lane digilocker):** DigiLocker (still off) now
+follows *Requester - Meri Pehchaan API Specification* v2.4 (9 September
+2026): the sign-in sends the required `purpose` ("verification") and
+`service_name` ("<hotel> online check in", letters, digits and spaces only),
+and a DigiLocker that hands back no masked Aadhaar is refused with "DigiLocker
+gave no Aadhaar for that account..." (401) before anything is kept. Only the
+id_token is read (name, mobile, masked number); never the eAadhaar XML or the
+user-details call. Kyadou registers on API Setu itself (`OWNER-STEPS.md`
+Part 4). DigiLocker's masked number is signed by DigiLocker, not by UIDAI:
+it is not "verified by UIDAI's signature" (D14-6) and still waits for the desk.
+
 ```
 src/modules/online-checkin/        the guest's page, the desk's screen, their data and tests
 api/src/routes/guestDoor.ts        the door, and the desk's routes (the brief gives this lane that file)

@@ -12,6 +12,32 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · DigiLocker brought to spec 2.4, Kyadou's API Setu steps (lane digilocker)
+
+**Asked for:** D14-5 (direct on API Setu, no integrator) and D14-3 (Kyadou is the registered party): check the DigiLocker door against the current official specification, bring it up to date with tests, say whether its Aadhaar data is UIDAI-signed (for D14-6), and write the owner's registration steps.
+
+**Shipped**
+- The door now follows *Requester - Meri Pehchaan API Specification* v2.4 (9 September 2026, apisetu.gov.in/digilocker). Since 2.4 the sign-in requires `purpose` and `service_name` (letters, digits, spaces, underscores; shown on DigiLocker's consent screen): `purpose=verification` (also one of 2.3's fixed values), `service_name="<hotel name, cleaned> online check in"`. PKCE, the token call (`/oauth2/2/token`, credentials in the form body) and the id_token claims (`masked_aadhaar`, `given_name`, `phone_number`) were already as the spec says.
+- A DigiLocker that hands back no masked Aadhaar is refused at the door with "DigiLocker gave no Aadhaar for that account. Add your Aadhaar in DigiLocker and try again, or ask for a code." (401), not the misleading "not the one on this booking"; nothing is kept.
+- `OWNER-STEPS.md` Part 4 rewritten for Kyadou: what to have ready (blanks for Kyadou's legal details and the authorised person), the official-domain email rule, the Indian mobile, the server-in-India rule (the Oracle region to be confirmed by the owner), the Terms' duties, the sign-up fields, the client, the redirect URI and where the three keys go, each step labelled with where it runs.
+
+**Found**
+- The FAQ's "Aadhaar login flow - we do not support this anymore" is about signing a person in by their Aadhaar number (sign-up through Aadhaar details removed in 2.3; `amr aadhaar` is sign-up only in 2.4). Fetching the masked Aadhaar with `acr aadhaar` is still in 2.4. No effect on us.
+- The masked number comes in DigiLocker's id_token (signed by DigiLocker, read straight from its token endpoint over TLS), not in a UIDAI-signed document; only the eAadhaar XML carries UIDAI's signature, and we never fetch it.
+- Terms of Use clause 17: use by affiliated entities needs NeGD's prior written approval. Kyadou registers, Fidato uses it: put to the owner.
+
+**Proved (run 14 December)**
+- API, `with-test-db.sh test/guestDigilocker.test.ts --maxWorkers=2`: 1 file, 7 of 7 passed (1 new: no Aadhaar refused; the sign-in test now checks `purpose` and `service_name` from a hotel name with `-`, `&` and `.`). The first run stopped at "018_api_access.sql failed" with no error line; the second, unchanged, migrated 331 files and passed.
+- API `npx tsc --noEmit`: clean. No web file touched.
+
+**Left open**
+- Whether DigiLocker shows "verification" well as the purpose; the 2.4 text allows free words such as "Hotel guest check in" but 2.3 had a fixed list. Kept the value valid under both.
+- The new refusal was not seen failing with the check taken out (its test expects the new words, which the old path never gave).
+
+**Commits:** branch `worktree-agent-affcabbbcc76c9ebc`.
+
+---
+
 ## 2026-12-07 · Consent before the ID, two phones only, messages to the room (lane GP, migration 302)
 
 **Asked for:** the owner's D7-2 and D7-3 (`.local/dec07/guest-page.md`): a notice and an "I agree" before any ID, recorded with time, version and how the guest came in, and the door refusing without it; "We have your ID" with a reference, by email too; DigiLocker kept off, with the owner's API Setu steps; the page on two phones at most, the desk's Reset phones; the desk's messages to the room now or later, and a departure-day reminder.
