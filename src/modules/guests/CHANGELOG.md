@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · ID only from adults, children by name and age; no Aadhaar by photo (lane guest-id-rules, D14-30 K-10, K-7; migration 338)
+
+**Shipped:** `stay_children` (338: a name and an age 0 to 17, no column for an ID, row security by hotel, insert and delete only, audited, a test hotel's trade, cascades with the stay). `POST /:code/stays/:id/children` takes `{fullName, age}` and refuses any other key ("No ID is taken from a child under 18: only their name and age."); `DELETE .../children/:childId`; the companions GET lists `children`. `StayCompanions` draws "Children in the room" under the adults (check-in window, stay panel, New booking's card). A companion's ID with a date of birth under 18 is refused ("This person is under 18: no ID is taken from a child. Add them under Children, with their age."). The tell: the age the desk records for a child, and a date of birth where one is typed; IDs stay capped at the booking's adults as before. `GuestIdFields`: no Aadhaar in Document by photo or scan, and the line where to go instead (K-7). GUE-8. **Proved:** see online check-in's entry of the same day. **Left open:** a foreign child's Form III (see the report's question).
+
+---
+
 ## 2026-12-14 · An Aadhaar's last four only, and the Aadhaar QR at the check-in (lane aadhaar-qr, migration 332)
 
 **Asked for:** the owner's D14-1 (last four only, everywhere; the desk may type all twelve for the check digit) and D14-2 (scan the Aadhaar Secure QR at the desk). **Shipped:** `saveIdentity` (`formIII.ts`) keeps an Aadhaar as 'xxxxxxxx' and its last four (`app.aadhaar_last_four`, also when the type is the one already on file); `guest_documents` refuses a full number (`gd_aadhaar_last_four`, 332, which also cut every one already kept). `GuestIdFields` draws online check-in's `VerifyAadhaarQrAtDesk` for an Indian guest: the server checks UIDAI's signature and the document, the number (last four), gender, date of birth and address fill the form; the QR's name is said for the clerk to compare. `aadhaarProblem` (validate.ts) accepts a number already cut to its last four. **Proved:** see online check-in's entry of the same day. **Left open:** the guests lane's own Form III screens print what is kept (the last four) - nothing to change there.

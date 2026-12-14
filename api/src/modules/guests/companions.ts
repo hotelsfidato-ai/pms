@@ -45,13 +45,13 @@ function typedProblem(b: Body, today: string): string | null {
   if (b.fullName.trim().length > 120) return "A name is at most 120 characters.";
   if (!b.nationality?.trim()) return "Nationality is a two-letter country code, e.g. IN.";
   const id = b.identity ?? {};
+  if (id.idType?.trim() && !id.idNumber?.trim()) return `A ${id.idType} needs its number.`;
+  const wrong = identityProblem({ ...id, nationality: b.nationality }, b.visit, today);
+  if (wrong) return wrong;
   /* K-10 (D14-30): no ID from anybody under 18, told by the date of birth
      where one is typed; a child is recorded under Children, a name and an age. */
-  if (id.dateOfBirth && under18(id.dateOfBirth, today)) {
-    return "This person is under 18: no ID is taken from a child. Add them under Children, with their age.";
-  }
-  if (id.idType?.trim() && !id.idNumber?.trim()) return `A ${id.idType} needs its number.`;
-  return identityProblem({ ...id, nationality: b.nationality }, b.visit, today);
+  return id.dateOfBirth && under18(id.dateOfBirth, today)
+    ? "This person is under 18: no ID is taken from a child. Add them under Children, with their age." : null;
 }
 
 /** Born less than 18 years before `today` (both YYYY-MM-DD). */

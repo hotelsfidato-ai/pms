@@ -12,6 +12,33 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · Lane guest-id-rules: no Aadhaar photo, the alternatives always offered, ID photos a year, children by name and age, the data protection contact (D14-30 K-7 to K-10, K-12; migration 338)
+
+**Asked for:** the owner's D14-30, as recommended in `.local/dec13/audit-kyc-questions.html`: K-7 (no Aadhaar as a photo once the QR works; passport, licence and voter ID photos stay), K-8 (Aadhaar never the only choice), K-9 (ID photos deleted a year after check-out; the register line stays), K-10 (ID only from adults; children by name and age), K-12 (one data protection contact on the guest's page), through the master.
+
+**Shipped**
+- **K-7.** Both photo routes take `document` (passport, driving_licence or voter) and refuse anything else before a byte of the photo is read; an Aadhaar reads "An Aadhaar is not taken as a photo. Verify it with the Aadhaar QR, or send a passport, driving licence or voter ID." (`photoIdProblem`, `PHOTO_IDS`, `api/src/validate.ts`). "Which ID is this?" (`WhichPhotoId`, `IdPhotoInputs.tsx`) on the guest's page, the desk's add (`ChooseIdPhoto`, `AddIdPhotoAtDesk`) and so the check-in, the stay panel and the walk-in; the page's line says where to go instead. The check-in by photo refuses the type Aadhaar (`idAtCheckInProblem`, the server's and the screen's one rule; guests' `GuestIdFields` leaves Aadhaar out of Document in the photo way). The desk's removal reason "Aadhaar not masked" reads "An Aadhaar (not taken as a photo)" and the guest is told to use the QR. Aadhaar photos already kept are not deleted (K-9 takes them). A member of staff's own ID photo (304) is not a guest's: unchanged.
+- **K-8.** Checked every place that asks for an ID: the guest's details form, the guest's photo, the check-in (Document, Photo or scan, the Aadhaar QR), the other adults, New booking's walk-in, Form III's Complete details. Each offers passport, driving licence and voter ID unless the hotel switched them off, and that setting could switch all three off (OCI-14): front desk's `lists.ts` now refuses it ("Keep a passport, a driving licence or a voter ID on: a guest is always offered one instead of an Aadhaar."), and Settings, ID types greys the last switch with the reason. The QR section says "Aadhaar is your choice: you can give a passport, driving licence or voter ID below instead." (s.8A(3)(c)).
+- **K-9.** `app.id_photo_year_sweep` / `app.id_photo_swept` (338), run by `deleteKeptAfterAYear` in the same hour as the kept Aadhaar copies (no change to admin's timer): every stored photo a year and a day after its stay's `check_out` is `removed`, 'kept a year after the stay', `removed_by` empty, its file deleted; a failed delete (anybody's) is tried again each hour. A no-show or a cancellation counts from its booked departure (the same column); a stay still checked in is never swept. `guest_documents` untouched.
+- **K-10.** The guest's page: "This guest is under 18" per person takes the photo boxes away ("No ID is taken from a guest under 18. The desk notes their name and age when you arrive."). The desk's photo route refuses a name that is a child on the stay (guests' `stay_children`). The rest is guests' (their entry).
+- **K-12.** `group_settings.data_contact_name / _email / _phone` (338); Settings, People and security, **Data protection** (`dataContact.settings.ts`, `pages/DataContact.tsx`; owner and Admin), `GET/PUT /api/hotels/:code/data-protection-contact` (`routes/guestDataContact.ts`, `app.keeps_amenities()` for the write, roleGate lines); the opening answer's `dataContact` (`app.guest_data_contact`, the link alone) drawn in the privacy notice's tile: "Questions about your personal data: ...". Nothing while blank.
+- Manual: A3.3 (no Aadhaar by photo, Which ID, a year, children), A3.8 (the guest's page), A2 (the walk-in), A17.10 (ID types), A17.13 (Data protection), B2 (security). Built.
+
+**Found**
+- OCI-13 (open): the ID photo notice still names Aadhaar and its masking, and the consent notice says nothing is deleted by itself. The lawyer's words; not changed.
+- OCI-14 (fixed): a hotel could leave Aadhaar the only ID.
+
+**Proved** - PROVED_HERE
+
+**Left open**
+- OCI-13, the notices' words (the lawyer).
+- New booking's walk-in enables "Check in now" without "Which ID is this?"; the server then refuses the photo in its own words and the booking stands. One condition in reservations' `BookingPage.tsx` (`idFrom`): asked of reservations, not done here (claimed by another lane).
+- The activity log names the new table by its raw name (`stay_children`): admin's `activity.ts` label list (claimed by another lane).
+
+**Commits:** branch `worktree-agent-a0ebd248849076bb1`.
+
+---
+
 ## 2026-12-14 · Lane dec14-followups: DigiLocker skips the desk; the kept copy goes after a year (D14-24, D14-22, migration 335)
 
 **Asked for:** the owner's D14-24 (a guest verified through DigiLocker skips the desk too, as a QR-verified one) and D14-22 (the kept Aadhaar copy is kept 1 year, then deleted), through the master.

@@ -719,8 +719,8 @@ describe("at the desk, while the details wait", () => {
 
     const state = (await (await asGuest(`/${link}/id-photo`, "GET", undefined, unlock)).json()) as { sent: unknown; removed: string; maySend: boolean };
     expect(state.sent).toBeNull();
-    expect(state.removed).toBe("The front desk removed your photo because the Aadhaar number was not covered. "
-      + "Send it again with the first 8 digits hidden.");
+    expect(state.removed).toBe("The front desk removed your photo because it was an Aadhaar, which is not taken "
+      + "as a photo. Verify it with the Aadhaar QR, or send a passport, driving licence or voter ID.");
     expect(state.maySend, "and they may send another").toBe(true);
   });
 });
