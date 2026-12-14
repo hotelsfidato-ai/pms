@@ -73,6 +73,16 @@ hotel's ID photos go (`putFiles`, idPhotos.ts); `guest_aadhaar_records` keeps
 where, the words ticked and when; "Withdraw my consent and delete the copy"
 deletes the file and shows when; the desk's card shows it kept or withdrawn.
 
+**14 December (D14-3, D14-12; lane aadhaar-app): the Aadhaar App (OVSE) is
+NOT built.** UIDAI's public developer docs (docs.uidai.gov.in) do not publish
+the key that signs the Aadhaar credential, contradict themselves on its shape,
+leave the QR flow's callback "to be looked into" and say nothing of where a
+passed face check shows. `docs/architecture/aadhaar-app.md` has the sources,
+the gaps, the questions for UIDAI after Kyadou's approval, and the build
+(about 6 to 7 days, migration 338). Also found: the certificate Kyadou
+registers must sign every request on the server, so its key cannot live only
+on a USB token.
+
 ```
 src/modules/online-checkin/        the guest's page, the desk's screen, their data and tests
 api/src/routes/guestDoor.ts        the door, and the desk's routes (the brief gives this lane that file)
