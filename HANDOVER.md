@@ -48,6 +48,11 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **14 December, late: D14-34 (the owner, "all yes as recommended"): migration 342, an optional organiser's email on a
+> group booking (the booker's when empty) so the voucher also goes by email; the voucher names the organiser while room 1
+> is unnamed; the invoice stays in the organiser's name. Merged 6e7094be; 2413 database assertions, tests and typechecks green;
+> screens not opened. Open: fill the voucher's Email and Phone rows with the organiser's too (recommended).**
+>
 > **14 December, night: D14-33 (the owner, "all yes as recommended"): "paid ahead" on the stay lists and its own
 > column in their files; the holiday uplift "counted"; migration 341: a group's voucher to the organiser until room 1
 > is named, the host's invoice in the organiser's name. Lawyer brief LW-1 to LW-6 in `.local/dec14/lawyer-brief.html`

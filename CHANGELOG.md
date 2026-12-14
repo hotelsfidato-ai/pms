@@ -50,6 +50,19 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-14, late · The owner's "all yes as recommended" on the group voucher's follow-ups (D14-34)
+
+- Migration 342: `reservation_groups.organiser_email`, taken on New booking's new "Organiser's email" box, the booker's
+  email when left empty; `app.guest_messages_owed` sends the group voucher by email to it while room 1 is unnamed.
+- The voucher (PDF, email and WhatsApp) names the organiser as its guest while room 1 is unnamed (`app.voucher_organiser`).
+- The organiser's email shows on the Group panel and the rooming list, withheld from roles without guests' details
+  (`roleGate.ts`).
+- The host-pays invoice stays in the organiser's name after room 1 is named: no change.
+- Checks: API 162/162, web 51/51, `db/tests/run.sh` 2413 assertions, both typechecks clean; each new test failed with
+  the old behaviour. Screens not opened.
+- Open for the owner: the voucher's Email and Phone rows still come from room 1 (empty until named); recommendation:
+  the organiser's too.
+
 ## 2026-12-14, night · The owner's "all yes as recommended" on the evening's questions (D14-33)
 
 **Asked for:** the owner: "all yes as recommended" on QB-1, the group voucher and invoice, "paid ahead", the holiday
