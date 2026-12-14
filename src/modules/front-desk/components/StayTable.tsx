@@ -60,7 +60,8 @@ export type StayColumn =
   | "arrival" | "departure" | "nights" | "status" | "rate" | "balance";
 
 /* The same columns in a file (D27-383 item 1): raw values, the reference its
-   own column, a balance signed (negative is owed to the guest). */
+   own column. Money paid beyond the bill is its own "Paid ahead" column, not
+   a minus Balance (D14-33), so each column still adds up. */
 const EXPORT: Record<StayColumn, Array<ExportColumn<StayRow>>> = {
   room: [{ label: "Room", value: (s) => s.roomNumber }],
   guest: [{ label: "Guest", value: (s) => s.guest }, { label: "Reference", value: (s) => s.reference }],
@@ -72,7 +73,10 @@ const EXPORT: Record<StayColumn, Array<ExportColumn<StayRow>>> = {
   nights: [{ label: "Nights", value: (s) => (s.isDayUse ? "Day use" : s.nights), kind: "count" }],
   status: [{ label: "Status", value: (s) => LABEL[s.status] ?? s.status }],
   rate: [{ label: "Rate", value: (s) => (s.isComplimentary ? "Comp" : s.offeredTariff), kind: "money" }],
-  balance: [{ label: "Balance", value: (s) => s.balance, kind: "money" }],
+  balance: [
+    { label: "Balance", value: (s) => (s.balance === undefined ? undefined : Math.max(s.balance, 0)), kind: "money" },
+    { label: "Paid ahead", value: (s) => (s.balance === undefined ? undefined : Math.max(-s.balance, 0)), kind: "money" },
+  ],
 };
 
 const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
@@ -154,7 +158,7 @@ const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
           {money(Math.abs(s.balance))}
           {/* A real space, not only a margin: it read "₹784over" (QA FI-18). */}
           {s.balance < 0 && (
-            <span className="text-2xs font-normal text-grey-500">{" "}over</span>
+            <span className="text-2xs font-normal text-grey-500">{" "}paid ahead</span>
           )}
         </span>
       ),

@@ -88,8 +88,8 @@ describe("the reason, in one line", () => {
     expect(reasonLine(suggestRate(EMPTY), 4000, false, null, "Diwali"))
       .toBe("18% expected (now 0%, no bookings this far out last year); no nearby prices, left out; Diwali that day, not priced in; -15%");
   });
-  it("says a holiday's uplift was priced in", () => {
+  it("says a holiday's uplift was counted", () => {
     expect(reasonLine(suggestRate({ ...MID, eventUplift: 1.2 }), 4000, true, null, "Diwali", 20))
-      .toBe("78% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; Diwali that day, 20% holiday uplift priced in; +15%");
+      .toBe("78% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; Diwali that day, 20% holiday uplift counted; +15%");
   });
 });

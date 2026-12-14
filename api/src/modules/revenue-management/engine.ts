@@ -128,7 +128,7 @@ export function reasonLine(
   const parts = [`${o.expectedPct}% expected (now ${o.nowPct}%, ${pace})`, comp];
   if (holiday) {
     parts.push(upliftPct != null
-      ? `${holiday} that day, ${upliftPct.toLocaleString("en-IN")}% holiday uplift priced in`
+      ? `${holiday} that day, ${upliftPct.toLocaleString("en-IN")}% holiday uplift counted`
       : `${holiday} that day, not priced in`);
   }
   parts.push(change === 0 ? "no change" : `${change > 0 ? "+" : ""}${change}%`);

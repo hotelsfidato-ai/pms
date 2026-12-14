@@ -132,7 +132,7 @@ describe("the suggestions", () => {
       /* Empty, no rivals: 3,400 (the 15% step) without; 4,900 x 0.780625 = 3,825 with 50%. */
       expect(on("2029-06-11").suggested).toBe(3400);
       expect(on("2029-06-10").suggested).toBe(3825);
-      expect(on("2029-06-10").line).toContain("Test Diwali that day, 50% holiday uplift priced in");
+      expect(on("2029-06-10").line).toContain("Test Diwali that day, 50% holiday uplift counted");
       expect(on("2029-06-12").suggested).toBe(3400);
       expect(on("2029-06-12").line).toContain("Test Fair that day, not priced in");
     } finally {
