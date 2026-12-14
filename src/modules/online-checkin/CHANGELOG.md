@@ -12,6 +12,31 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · The Aadhaar App (OVSE): researched, not built (lane aadhaar-app)
+
+**Asked for:** the master's brief for D14-3, D14-6, D14-12, D14-18, D14-20, D14-22: the Aadhaar App flow YCS has, behind a switch that stays off until Kyadou's OVSE registration is approved; built only if UIDAI's public specification is specific enough, else a design document and the list of what to ask UIDAI.
+
+**Shipped**
+- `docs/architecture/aadhaar-app.md`: every public source with its address and date (UIDAI's developer docs at docs.uidai.gov.in, the OVSE page and FAQ, an integrator, OpenID4VP 1.0, RFC 9901), ten gaps, thirteen questions for UIDAI, the build (about 6 to 7 days, migration 338, reusing the Aadhaar QR lane's pieces) and three questions for the owner. No code, no migration.
+
+**Found**
+- UIDAI publishes no address or file for the key that signs the Aadhaar credential ("the JWKS endpoint"; "available at www.uidai.gov.in"); the certificate details page answers 404.
+- UIDAI's SD-JWT spec and its own sample disagree (ES256 `vc+sd-jwt` `iss` https://uidai.gov.in with `kid`, `cnf`, `exp`, against RS256 `sd-JWT` `issuer` "UIDAI" with none). The spec's digest formula is not RFC 9901's; the sample is (its disclosure hashes to an entry of its `_sd`, checked here with node).
+- Two request protocols are published (OpenID4VP cross-device, UIDAI's own `credential-req+jwt`); the second's callback reads "to be looked into". An integrator's QR uses a third address.
+- No field in the credential says the face check passed (D14-12 needs one); `MaskedUID` (the last four) has no bit in the request's claim bitmap.
+- The request is signed per guest with the registered certificate's private key, so the key must be usable by the server; the owner's steps (`.local/dec14/steps-kyadou-uidai.html`) say "send me the public part only", right for the form, not enough for the build. Put to the owner with a recommendation.
+- A printed desk standee cannot carry a request that expires in minutes; the desk shows a live QR instead (proposed).
+
+**Proved**
+- Nothing to run: no code changed. The sample-digest check above was run with node on UIDAI's published sample.
+
+**Left open**
+- UIDAI's answers (section 5 of the document); the owner's three questions (section 7). The OVSE Playbook PDF, OVSE Handbook and TSP list were not read (downloads).
+
+**Commits:** branch `worktree-agent-a1aadd48e6f1a4101`.
+
+---
+
 ## 2026-12-14 · Aadhaar: the last four only, and Verify with Aadhaar QR (lane aadhaar-qr, migration 332)
 
 **Asked for:** the owner's D14-1 (an Aadhaar's last four only, everywhere; the 71 full numbers on live cut by a migration), D14-2 (scan the Aadhaar Secure QR on the guest's page and at the desk; UIDAI's signature checked on our server), D14-6 (a guest verified by the signature skips the desk's confirm; the desk still sees them and the QR's photo at the key handover) and D14-18 (the signed record kept encrypted only with the guest's consent; withdrawn, deleted with an acknowledgement).
