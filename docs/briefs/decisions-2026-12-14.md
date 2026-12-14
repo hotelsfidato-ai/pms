@@ -23,3 +23,13 @@ start building".
 | D14-16 | The stamp on invoices issued before it was set | **No.** Each invoice prints the stamp in force when it was issued, none if none; an issued invoice never changes |
 | D14-17 | A second upload for the signatory's signature image | **No, for now**; an image is not a legal signature. A real digital signature on the PDF may come later |
 | D14-18 | The kept copy (16A(3), (4)) | **The signed record, not a photocopy**, kept encrypted with the guest's consent; deleted verifiably with an acknowledgement when the guest withdraws |
+| D14-19 | The QR's photo (JPEG 2000) at the key handover | **Look at the guest's card** for now; no decoder library |
+| D14-20 | Name match for a verified QR to skip the desk | **Keep the rule**: every word of the shorter name in the longer, titles ignored, an initial does not count |
+| D14-21 | Migration 332 also cuts the full numbers in the audit log | **Yes** |
+| D14-22 | How long the kept copy is kept | **1 year**, then deleted; the lawyer checks the consent words |
+| D14-23 | Rewording the guest notice ("only the last 4 digits are kept") | **Wait for the lawyer's review** (rewording asks every guest again) |
+| D14-24 | A guest verified through DigiLocker | **Skips the desk too**, as a QR-verified guest (D14-6) |
+| D14-25 | NeGD's written approval for Fidato to use Kyadou's DigiLocker registration (Terms clause 17) | **Yes**: the master drafts, the owner sends |
+| D14-26 | Room service: charged to the room at delivery; "The guest's page" account; open orders; hours | **At delivery, as built; hide `@service.invalid` accounts from staff lists; no limit on open orders; no hours for now** |
+| D14-27 | Hotel stamp: format; credit notes; the guest's page; the samples | **PNG only; credit notes stamped as in force at issue; none on the guest's page; samples show the real stamp** |
+| D14-28 | UIDAI's public certificate for the QR check | **Downloaded** by the master from UIDAI's Aadhaar Paperless Offline e-KYC page (backend.uidai.gov.in, okyc-publickey.cer, 1,281 bytes) into `api/certs/` |
