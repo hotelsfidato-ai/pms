@@ -506,6 +506,52 @@ describe("a group booking", () => {
     expect((sent["lines"] as { rooms: number }[])[0]!.rooms).toBe(16);
     expect(calls.some((c) => c.path.includes("/payments"))).toBe(false);
   });
+
+  /* A hidden advance box takes no advance, as Quick booking (lane small-fixes-dec14). */
+  const saveTakesNoAdvance = async () => {
+    expect(screen.queryByLabelText(/^Amount/, { selector: "input" })).toBeNull();
+    await waitFor(() => expect(button("Save booking").disabled).toBe(false));
+    fireEvent.click(button("Save booking"));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith("/bookings"))).toBe(true));
+    await screen.findByText(/FH-5EL-2608-0002/);
+    expect(calls.some((c) => c.path.includes("/payments"))).toBe(false);
+  };
+
+  it("takes no advance typed before Host pays all hid the box", async () => {
+    modules = { group_bookings: true };
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    const groupSwitch = await screen.findByRole("switch", { name: /Group booking/ });
+    fireEvent.click(groupSwitch);
+    type(/^Full name/, "Anna Smith");
+    pick(/^Booking source/, "src-1");
+    type(/^Rooms/, "2");
+    fireEvent.click(within(document.querySelector("[data-group-pays]")!).getByRole("tab", { name: "Host pays all" }));
+    fireEvent.click(groupSwitch);
+    type(/^Amount/, "1000");
+    fireEvent.click(groupSwitch);
+    expect(document.querySelector("[data-host-pays]")).toBeTruthy();
+    await saveTakesNoAdvance();
+  });
+
+  it("takes no advance typed before the entire bill went to the company", async () => {
+    modules = { group_bookings: true };
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    fireEvent.click(await screen.findByRole("switch", { name: /Group booking/ }));
+    type(/^Full name/, "Anna Smith");
+    pick(/^Booking source/, "src-1");
+    type(/^Rooms/, "2");
+    fireEvent.click(screen.getAllByRole("tab", { name: "Bill to company" })[0]!);
+    fireEvent.click(screen.getByLabelText(/^Company/, { selector: "button" }));
+    fireEvent.click(await screen.findByRole("option", { name: /^Tata Motors/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "Entire bill" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Advance" }));
+    type(/^Amount/, "1000");
+    fireEvent.click(within(document.querySelector("[data-group-pays]")!).getByRole("tab", { name: "Bill to company" }));
+    expect(document.querySelector("[data-btc-words]")!.textContent).toMatch(/^One bill, the company's/);
+    await saveTakesNoAdvance();
+  });
 });
 
 /* "Book this lead" (D27-170): the leads view's token fills the guest, the
@@ -816,11 +862,14 @@ describe("a walk-in's ID by photo or scan", () => {
 
     /* K-7 (the owner's D14-30): never an Aadhaar by photo or scan. */
     pick(/^Document/, "passport");
-    pick(/^Which ID is this\?/, "passport");
     fireEvent.change(screen.getByLabelText("Front of the ID"),
       { target: { files: [new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])], "scan.pdf", { type: "application/pdf" })] } });
     expect(button("Check in now").disabled, "not without the guest's yes").toBe(true);
     fireEvent.click(screen.getByLabelText("The guest agreed to the hotel keeping this photo"));
+    /* The server refuses a photo with no ID type, after the booking is made. */
+    await waitFor(() => expect(reasons()).toContain("Choose which ID the photo is of."));
+    expect(button("Check in now").disabled, "not before Which ID is this?").toBe(true);
+    pick(/^Which ID is this\?/, "passport");
     await waitFor(() => expect(button("Check in now").disabled).toBe(false));
     fireEvent.click(button("Check in now"));
 

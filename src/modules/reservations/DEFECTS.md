@@ -27,6 +27,35 @@ confirms the whole group, so it cannot happen from the desk today.
 
 ## Fixed
 
+### RES-17 · New booking took an advance from a box it had hidden - FIXED 14 December (lane small-fixes-dec14)
+
+**Found** 14 December, reviewing lane bookings-answers: on New booking,
+Host pays all and Bill to company "Entire bill" hide the advance box and clear
+it when chosen, but the advance was still worked out from the box. An amount
+typed before the box was hidden some other way (Group booking switched off,
+typed, switched on again with Host pays all; or Entire bill kept from before
+and Bill to company picked again under Who pays) was posted to the first
+room's bill. **Fixed** in `pages/BookingPage.tsx`: one `paying` (no Host pays
+all; the guest pays, or the company pays Room + taxes, with or without travel)
+draws the box and gates the amount and its problem, as Quick booking's
+`paying` does. **Proved** by `onePage.test.tsx` ("takes no advance typed
+before Host pays all hid the box", "... before the entire bill went to the
+company"), both seen failing with the old amount put back.
+**Rule:** a box that is not drawn sends nothing; gate the value by the same
+condition that draws the box, not by clearing it on the way in.
+
+### RES-18 · Check in now went with an ID photo whose type was not chosen - FIXED 14 December (lane small-fixes-dec14)
+
+**Found** 14 December, reviewing lane guest-id-rules (K-7): a walk-in's photo
+with "Which ID is this?" left at "Choose one" let Check in now go; the booking
+was made, then the server refused the photo ("Choose which ID the photo is
+of: ..."). **Fixed** in `pages/BookingPage.tsx`: with a photo to be sent,
+Check in now is grey until the type is chosen, "Choose which ID the photo is
+of.", as the check-in window's Add is. **Proved** by `onePage.test.tsx` ("a
+walk-in's ID by photo or scan"), seen failing with the condition taken out.
+**Rule:** what the server refuses after the booking is made, the page asks
+before.
+
 ### RES-16 · The Booked message's Balance counted the company's part - FIXED 14 December (QB-1, the owner's D14-30)
 
 **Found** 8 December by lane QB (`.local/dec08/decisions.md`, QB-1): after a

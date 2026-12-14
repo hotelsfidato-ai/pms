@@ -40,6 +40,18 @@ day it goes.
 
 ## Fixed — the solution is here; do not work it out again
 
+### ADM-25 · The activity log showed `stay_children` by its raw name, and the child's name - FIXED 14 December (lane small-fixes-dec14)
+
+**Found** 14 December, after migration 338 (K-10): the new table had no word
+in `activity.ts`'s KINDS, so it read "Stay children"; and it was not among
+the GUEST_RECORDS, so a child's name was the entry's record and its changes
+were shown, where an adult companion's are "changed". **Fixed:** "Child on a
+stay" in KINDS and `stay_children` in GUEST_RECORDS. **Proved** by
+`api/test/modules/admin/activity.test.ts` ("names a child on a stay in words,
+never the child's name"), seen failing with each part put back.
+**Rule:** a new table of a guest's details goes in KINDS and GUEST_RECORDS in
+the same commit as its migration.
+
 ### ADM-24 · Opening a member of staff's ID photo was not written down (a guest's is) - FIXED 14 December (D14-30 ST-2, 340)
 
 **Found** - 7 December, by lane ST building the person's record (304): a

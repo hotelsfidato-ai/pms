@@ -33,7 +33,7 @@ const KINDS: Record<string, string> = {
   rooms: "Room", room_types: "Room type", staff: "Person", staff_hotels: "Access",
   staff_records: "Person's record",
   guests: "Guest", guest_documents: "Guest's ID", form_iii_stays: "Form III",
-  stay_companions: "Adult in the room",
+  stay_companions: "Adult in the room", stay_children: "Child on a stay",
   companies: "Company", invoices: "Invoice", invoice_series: "Invoice numbers",
   payments: "Payment", night_audit_runs: "Night audit", hotels: "Hotel settings",
   hotel_modules: "Module switch", reservation_groups: "Group booking",
@@ -52,8 +52,8 @@ const kindOf = (table: string) =>
 
 /* A guest's own records: every field "changed" - and a person's own record (304). */
 const GUEST_RECORDS = new Set([
-  "guests", "guest_documents", "form_iii_stays", "stay_companions", "offer_opt_ins", "offer_opt_outs",
-  "staff_records",
+  "guests", "guest_documents", "form_iii_stays", "stay_companions", "stay_children", "offer_opt_ins",
+  "offer_opt_outs", "staff_records",
 ]);
 /* Elsewhere: a guest's (or anybody's) name on a booking, phone, email,
    address or ID - and a booking site's whole message, and the CRS's copy (seen). */

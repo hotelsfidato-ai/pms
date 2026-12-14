@@ -110,6 +110,21 @@ describe("across the group (Q-A)", () => {
     expect(by?.to).toBe("ACT gm");
   });
 
+  it("names a child on a stay in words, never the child's name (K-10, 338)", async () => {
+    const child = `ACT Child ${RUN}`;
+    const row = (await sql(
+      `insert into stay_children (hotel_id, reservation_id, full_name, age)
+       select r.hotel_id, r.id, $1, 7 from reservations r join hotels h on h.id = r.hotel_id
+        where h.code = '5EL' order by r.created_at limit 1 returning id`, [child])).rows[0].id;
+    await sql("delete from stay_children where id = $1", [row]);
+    const text = await (await read(owner, "?kind=stay_children&limit=50")).text();
+    expect(text).not.toContain(child);
+    const body = JSON.parse(text) as { entries: Entry[]; kinds: Array<{ key: string; label: string }> };
+    expect(body.entries.length).toBeGreaterThan(0);
+    expect(body.entries.every((e) => e.kind === "Child on a stay")).toBe(true);
+    expect(body.kinds).toContainEqual({ key: "stay_children", label: "Child on a stay" });
+  });
+
   it("pages", async () => {
     const res = await read(owner, "?limit=1");
     expect((await res.json() as { entries: Entry[] }).entries).toHaveLength(1);
