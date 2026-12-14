@@ -121,6 +121,14 @@ function HeaderLine({ stay }: { stay: Stay }) {
           {stay.phone}
         </a>
       )}
+      {/* GB-3 (D14-30): a group room not named yet is reached through its organiser. */}
+      {!stay.phone && stay.organiser?.phone && (
+        <a href={`tel:${stay.organiser.phone}`} data-organiser-phone
+           className={cn(item, "hover:text-ink-900 tabular")}>
+          <Phone className="size-3.5" aria-hidden />
+          Organiser {stay.organiser.phone}
+        </a>
+      )}
       {stay.email && (
         <a href={`mailto:${stay.email}`}
            className={cn(item, "hover:text-ink-900 min-w-0 break-all")}>

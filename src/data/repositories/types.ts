@@ -109,6 +109,9 @@ export interface Stay {
       read by something older than the header that shows them has none. */
   phone?: string | null;
   email?: string | null;
+  /** A group room with no guest's name yet (GB-3, D14-30): the group's
+      organiser, its contact. Absent otherwise. */
+  organiser?: { phone: string | null };
   /** NOT NULL in the database with a default of 'IN', so it is on every
       guest — the panel shows it only when it is not 'IN'. */
   nationality?: string;

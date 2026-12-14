@@ -67,6 +67,8 @@ interface StayRow {
   notes: string | null;
   phone: string | null;
   email: string | null;
+  /** A group room with no guest's name yet (308): the organiser's phone. */
+  organiser_phone: string | null;
   /** NOT NULL, default 'IN' — present on every guest. */
   nationality: string;
   group_id: string | null;
@@ -147,6 +149,9 @@ const SELECT = `
             booking form has captured these since it was written and no
             screen that shows a stay ever asked for them. */
          gu.phone, gu.email::text as email, gu.nationality,
+         /* GB-3 (D14-30): a group room with no guest's name yet is reached
+            through the group's organiser (D8-3). */
+         case when r.awaiting_name then g.organiser_phone end as organiser_phone,
          /* A DAY USE'S HOURS (301, the owner's D7-1): booked, and the real
             in and out from the audit trail, as the registration card reads
             them. Asked of a day use only, so no other booking pays for it. */
@@ -311,6 +316,8 @@ function toStay(row: StayRow, hotelCode: string, businessDate: string) {
        placeholder -- a made-up number in a header gets dialled. */
     phone: row.phone,
     email: row.email,
+    /* GB-3: under the key "phone", so the gate withholds it as the guest's. */
+    ...(row.organiser_phone ? { organiser: { phone: row.organiser_phone } } : {}),
     nationality: row.nationality,
   };
 }

@@ -8,6 +8,20 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · The owner's answers QB-1, GB-1 to GB-4, DU-1 (lane bookings-answers, D14-30)
+
+**Asked for:** the owner's D14-30, "go with recommended": QB-1 (the Booked message's Balance counts only the guest's own share after Bill to company plus a guest advance, both screens together); GB-1 (every room of a group booking starts unnamed, the booker only the group's contact); GB-2 (host pays all: confirm); GB-3 (an unnamed room's stay shows the organiser's phone); GB-4 (unnamed placeholders out of the Guests list until named); DU-1 (a day use at or after its booked From is never early).
+**Shipped:**
+- QB-1 (RES-16): `flows/QuickBooking.tsx` and `pages/BookingPage.tsx` give `paidWords` no total when a company is billed: "Advance of ₹… taken, held as the guest's credit." and no Balance (Room + taxes puts the booking's whole known total on the company's bill; the guest's own share is their extras, not known at booking).
+- GB-1: `book.ts makeBooking` with `unnamedRooms`: EVERY room is `Guest <n> · <group>` from Guest 1, `awaiting_name`; no guest record is made for the booker (they stay in no room) and no address is kept for them; the group's organiser name and phone fall back to the booker's when none is typed. New booking's Group booking switch and organiser hints say so.
+- GB-2: confirmed as built, no change; the three parts are already tested: no advance on New booking with Host pays all (`onePage.test.tsx` "sends the rooms unnamed, the organiser and Host pays all, with no advance"), the host's advance on the group page's master bill (`api masterBill.test.ts` "takes a payment in one of the hotel's ways"), a routed room's first night on the host's bill at check-in (`api firstNight.test.ts` "puts a room routed to its group on the group's bill").
+- GB-3 (stay panel) is front desk's entry; GB-4 (Guests list) is guests'; DU-1 is front desk's (FD-37).
+**Proved:** web `quickBooking.test.tsx` + `onePage.test.tsx` (new QB-1 tests, each failing with the old `total` back); api `groupBooking.test.ts` 7/7 (Guest 1-4, no booker record, organiser falls back to the booker, GB-3, GB-4; the GB-1 fault put back: 5 failed). Web, 15 files (the reservations and front desk check-in neighbours, `src/test/manual.test.ts`): 97 passed. Api, 14 files (`groupBooking`, `feesAndDayUse`, `roomingList`, `firstNight`, `masterBill`, `directoryNextStay`, `oneGuestOneRecord`, `blockedRoom`, `inHouseRule`, `dayAndRoom`, `idScanCheckIn`, `apiGate`, `roleGate`, `guards`): 267 passed. `tsc -b --force` and api `tsc --noEmit` clean.
+**Left open:** a group's one voucher goes to its lead room's guest, now "Guest 1 · …" with no phone until named; a host-pays group billed to nobody is invoiced to its lead room's guest. Both asked of the owner. Pictures: the group booking section of New booking (A2) shows the old switch words if retaken.
+**Commits:** branch worktree-agent-a7ed16bc309c793c4.
+
+---
+
 ## 2026-12-11 · Each night at its own price (lane STAY, release 42, D17-82, migration 313)
 
 **Asked for:** P1 for Hill Top Panhala (`.local/r42/P1-LANES.md`, lane STAY item 1): a booking takes the Rates calendar's price for EACH night and keeps it night by night; the audit charges each night its own; changing dates prices only the new nights; the booking and the bill show the price night by night; existing bookings keep their single rate; the GM's Change rate still works; a night with no price refuses the booking, naming it.

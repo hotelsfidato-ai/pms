@@ -184,3 +184,29 @@ describe("checking in more than a day before the booking's arrival", () => {
     await waitFor(() => expect(sent).toMatchObject({ confirmMove: true, earlyReason: "Came early" }));
   });
 });
+
+/* DU-1 (the owner's D14-30): a day use checked in at or after its booked From
+   is never early. The window asks the server with the day use's From, and
+   asks no reason when the server says it is not early. */
+describe("a day use at or after its booked From", () => {
+  it("asks the server with its From, and asks no reason", async () => {
+    vi.mocked(operations.earlyArrival).mockImplementation(async (_h, from) => ({
+      isEarly: !from, checkInTime: "14:00", checkOutTime: "11:00", charge: 500, lateCharge: null, mayWaive: false,
+    }));
+    const dayUse = { ...STAY, departure: STAY.arrival, nights: 0, isDayUse: true,
+      dayUse: { from: "11:00", to: "17:00", inAt: null, outAt: null } } as unknown as Stay;
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <CheckInFlow hotelId="5EL" stay={dayUse} businessDate="2026-08-25" />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Check in/ }));
+    await screen.findByText("Room 204");
+    await waitFor(() => expect(operations.earlyArrival).toHaveBeenCalledWith("5EL", "11:00"));
+    fireEvent.change(screen.getByLabelText(/Reason for skipping/), { target: { value: "Scanner offline" } });
+    expect(screen.queryByLabelText(/Why the room is being given early/)).toBeNull();
+  });
+});

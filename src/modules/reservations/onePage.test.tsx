@@ -445,6 +445,23 @@ describe("Bill to company, three ways (292, the owner 3 December)", () => {
     expect(calls.some((c) => c.path.endsWith("/payments"))).toBe(false);
   });
 
+  /* QB-1 (D14-30): the Balance counts the guest's own share only, never the company's part. */
+  it("says no balance against the company's part after a guest's own advance", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Guest" });
+    type(/^Full name/, "Anna Smith");
+    pick(/^Booking source/, "src-1");
+    fireEvent.click(screen.getByRole("tab", { name: "Bill to company" }));
+    fireEvent.click(screen.getByLabelText(/^Company/, { selector: "button" }));
+    fireEvent.click(await screen.findByRole("option", { name: /^Tata Motors/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "Room + taxes" }));
+    type("Guest's own advance", "1000");
+    await waitFor(() => expect(button("Save booking").disabled).toBe(false));
+    fireEvent.click(button("Save booking"));
+    const said = await screen.findByText(/Advance of ₹1,000.00 taken, held as the guest's credit\./);
+    expect(said.textContent).not.toContain("Balance");
+  });
+
   it("is not offered where the hotel's Company section is off", async () => {
     modules = { booking_company: false };
     open();

@@ -146,9 +146,10 @@ export interface BookingRequest {
   /** Booked for this waitlist entry (268), which then says "booked". */
   waitlistId?: string;
   /** A GROUP BOOKING (D8-2, D8-3), where the hotel's Group bookings switch is
-      on: the first room is the booker's, every other room waits for its
-      guest's name - "Guest 3 · Sharma Wedding" - with the organiser's name
-      and phone, both optional, on the group. The desk's only. */
+      on: EVERY room waits for its guest's name - "Guest 3 · Sharma Wedding"
+      (GB-1, D14-30) - and the booker is only the group's contact: the
+      organiser's name and phone, both optional, else the booker's. The
+      desk's only. */
   unnamedRooms?: boolean;
   organiserName?: string;
   organiserPhone?: string;
@@ -857,7 +858,10 @@ export async function makeBooking(
     /* One guest for the whole booking. A block belongs to whoever made it;
        individual names are filled in as the rooming list arrives, which is
        usually days later and often never for a wedding. */
-    if (!guestId) {
+    /* GB-1 (D14-30): a group booking's booker is no room's guest, so no
+       record is made for them; they are the group's contact. */
+    const allUnnamed = request.unnamedRooms === true;
+    if (!guestId && !allUnnamed) {
       const { rows: guest } = await client.query<{ id: string }>(
         `insert into guests (full_name, phone, email, title, nationality)
          values ($1, nullif($2,''), nullif($3,''), $4, coalesce($5, 'IN'))
@@ -880,8 +884,8 @@ export async function makeBooking(
         `insert into reservation_groups (name, block_code, lead_hotel_id, organiser_name, organiser_phone)
          values ($1, nullif($2,''), $3, $4, $5) returning id::text`,
         [groupName, request.blockCode?.trim() ?? "", hotelId,
-         request.unnamedRooms === true ? text(request.organiserName) : null,
-         request.unnamedRooms === true ? text(request.organiserPhone) : null]);
+         allUnnamed ? text(request.organiserName) ?? guestName : null,
+         allUnnamed ? text(request.organiserPhone) ?? text(request.phone) : null]);
       groupId = g[0]!.id;
     }
 
@@ -913,8 +917,8 @@ export async function makeBooking(
         /* A GROUP BOOKING'S ROOM WITH NO NAME YET (D8-3): a guest of its own,
            "Guest 3 · Sharma Wedding", numbered in the booking's order, with no
            phone or email - so every list shows it by that name and nothing is
-           ever sent to it. The first room stays the booker's. */
-        const unnamed = request.unnamedRooms === true && groupId !== null && made.length > 0;
+           ever sent to it. Every room, the first too (GB-1, D14-30). */
+        const unnamed = allUnnamed && groupId !== null;
         let roomGuest = guestId;
         if (unnamed) {
           const { rows: placeholder } = await client.query<{ id: string }>(
@@ -1069,7 +1073,7 @@ export async function makeBooking(
        on file is overwritten - the check-in is where it is corrected. */
     const a = request.address ?? {};
     const address = [a.addressLine, a.city, a.state, a.pincode, a.country].map(text);
-    if (address.some((v) => v !== null)) {
+    if (guestId && !allUnnamed && address.some((v) => v !== null)) {
       await client.query(
         `insert into guest_documents (guest_id, address_line, city, state, pincode, country)
          values ($1, $2, $3, $4, $5, $6)

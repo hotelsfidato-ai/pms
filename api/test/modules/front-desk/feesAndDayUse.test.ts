@@ -320,3 +320,36 @@ describe("D27-227 · a day use from New booking", () => {
       .toBe("A day use stays a day use: its price is the day's. To stay the night, book the nights.");
   });
 });
+
+/* DU-1 (the owner's D14-30): a day use checked in at or after its booked From
+   is never an early check-in - no reason asked, no fee - whatever hour the
+   hotel's rooms are ready. Before its From, or with no From, the hotel's rule. */
+describe("DU-1 · a day use at or after its booked From is not early", () => {
+  it("checks in without a reason and posts no early fee; the screen's read says the same", async () => {
+    /* Rooms from 23:59: any hour of the test is early by the hotel's clock. */
+    await sql("update hotels set check_in_time = '23:59' where id = $1", [hotelId]);
+    try {
+      const noFrom = await booking(`${CODE}-DU1-NOFROM`, TODAY, 1800);
+      const refused = await checkIn(noFrom, "105");
+      expect(refused.status).toBe(409);
+      expect(await reasonOf(refused)).toMatch(/^Rooms are ready from 23:59/);
+
+      const id = await booking(`${CODE}-DU1`, TODAY, 1800);
+      /* Booked from 00:00 on its day, which has begun. */
+      await sql("update reservations set expected_arrival = '00:00' where id = $1", [id]);
+      const res = await checkIn(id, "106");
+      expect(res.status, await res.clone().text()).toBe(200);
+      expect((await lines(id)).filter((l) => l.source === "early_checkin")).toEqual([]);
+      const [r] = await sql<{ at: string | null }>("select early_checkin_at::text as at from reservations where id = $1", [id]);
+      expect(r!.at).toBeNull();
+
+      const asked = async (q: string) =>
+        ((await (await call(`/early-arrival${q}`)).json()) as { isEarly: boolean }).isEarly;
+      expect(await asked("")).toBe(true);
+      expect(await asked("?from=00:00")).toBe(false);
+      expect(await asked("?from=99:99")).toBe(true);
+    } finally {
+      await sql("update hotels set check_in_time = '00:00' where id = $1", [hotelId]);
+    }
+  });
+});

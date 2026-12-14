@@ -7,9 +7,10 @@ import { closePool } from "../../../src/db.ts";
 
      the switch       Group bookings, per hotel, OFF until turned on: off,
                       a group booking is refused
-     unnamed rooms    the first room is the booker's; every other room is
-                      "Guest 2 · <group>", with no phone or email, marked
-                      awaiting its name; the organiser kept on the group
+     unnamed rooms    EVERY room is "Guest 1 · <group>", "Guest 2 · ..."
+                      (GB-1, D14-30), with no phone or email, marked
+                      awaiting its name; the booker is no room's guest, only
+                      the group's contact: the organiser, else the booker
      check-in         an unnamed room is refused by the server, and by the
                       database itself; named on the group's rooming list,
                       it is the same guest record, renamed, and the mark goes
@@ -105,7 +106,7 @@ describe("a group booking", () => {
     expect(((await res.json()) as { reason: string }).reason).toMatch(/^Group bookings are off at this hotel/);
   });
 
-  it("holds every room; the first is the booker's, the others wait for their names", async () => {
+  it("holds every room, each waiting for its guest's name; the booker is only the contact", async () => {
     await switchGroups(true);
     expect(((await (await call("POST", "/bookings", booking({
       lines: [{ roomTypeId: typeId, mealPlan: "EP", adults: 2, rooms: 1, agreedRate: 3000 }],
@@ -118,7 +119,7 @@ describe("a group booking", () => {
 
     const got = await rooms(body.groupId);
     expect(got.map((r) => [r.guest, r.awaiting_name, r.phone, r.email])).toEqual([
-      [`${TAG} Sharma`, false, "98765 43210", null],
+      [`Guest 1 · ${TAG} Wedding`, true, null, null],
       [`Guest 2 · ${TAG} Wedding`, true, null, null],
       [`Guest 3 · ${TAG} Wedding`, true, null, null],
       [`Guest 4 · ${TAG} Wedding`, true, null, null],
@@ -134,7 +135,33 @@ describe("a group booking", () => {
     const list = (await (await call("GET", `/groups/${body.groupId}/rooming-list`)).json()) as
       { group: { organiser: unknown }; rows: { awaitingName: boolean }[] };
     expect(list.group.organiser).toEqual({ name: `${TAG} Planner`, phone: "91234 56789" });
-    expect(list.rows.filter((r) => r.awaitingName)).toHaveLength(3);
+    expect(list.rows.filter((r) => r.awaitingName)).toHaveLength(4);
+    /* GB-1: no guest record for the booker - they stay in no room. */
+    expect((await sql("select count(*)::int as n from guests where full_name = $1", [`${TAG} Sharma`])).rows[0].n).toBe(0);
+  });
+
+  it("keeps the booker as the group's contact when no organiser is typed (GB-1)", async () => {
+    const res = await call("POST", "/bookings", booking({
+      groupName: `${TAG} No Organiser`, organiserName: undefined, organiserPhone: undefined }));
+    const body = (await res.json()) as { groupId: string };
+    expect(res.status, JSON.stringify(body)).toBe(200);
+    groups.push(body.groupId);
+    expect((await sql("select organiser_name, organiser_phone from reservation_groups where id = $1",
+      [body.groupId])).rows[0]).toEqual({ organiser_name: `${TAG} Sharma`, organiser_phone: "98765 43210" });
+  });
+
+  /* GB-3 (D14-30): an unnamed room's own stay shows the organiser's phone as its contact. */
+  it("shows the organiser's phone on an unnamed room's stay, and not once it is named", async () => {
+    const [first] = await rooms(groups[0]!);
+    const stay = (await (await call("GET", `/stays/${first!.id}`)).json()) as { phone: string | null; organiser?: { phone: string } };
+    expect(stay.phone).toBeNull();
+    expect(stay.organiser).toEqual({ phone: "91234 56789" });
+  });
+
+  /* GB-4 (D14-30): a placeholder guest is not in the Guests list until named. */
+  it("keeps unnamed rooms' placeholder guests out of the Guests list", async () => {
+    const list = (await (await call("GET", "/guests")).json()) as { name: string }[];
+    expect(list.filter((g) => g.name.includes(`${TAG} Wedding`))).toEqual([]);
   });
 
   it("an unnamed room is not checked in until its guest is named; named, it is the same record", async () => {
@@ -158,6 +185,11 @@ describe("a group booking", () => {
     const after = (await rooms(groupId))[1]!;
     expect([after.guest, after.phone, after.awaiting_name, after.guest_id])
       .toEqual([`${TAG} Asha Rao`, "98765 11111", false, unnamed.guest_id]);
+    /* Named: in the Guests list (GB-4), and the stay's contact is the guest's own (GB-3). */
+    const list = (await (await call("GET", "/guests")).json()) as { name: string }[];
+    expect(list.map((g) => g.name)).toContain(`${TAG} Asha Rao`);
+    const stay = (await (await call("GET", `/stays/${unnamed.id}`)).json()) as { phone: string; organiser?: unknown };
+    expect([stay.phone, stay.organiser]).toEqual(["98765 11111", undefined]);
 
     /* Named, the check-in is refused for its own reasons now, not the name. */
     const next = await call("POST", `/stays/${unnamed.id}/check-in`, { roomNumber: "101" });
