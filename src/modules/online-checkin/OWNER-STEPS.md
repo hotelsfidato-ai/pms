@@ -236,70 +236,174 @@ for that booking's record id, which is the file's name.
 
 ---
 
-## Part 4 · DigiLocker: registering as a partner on API Setu (D7-2, 7 December)
+## Part 4 · DigiLocker: Kyadou registers as a requester on API Setu (D14-5, D14-3; 14 December)
 
-**DigiLocker stays OFF** until you have the partner keys AND the lawyer's
-answer (D7-2). It is built and waiting: with any of its three settings
-empty, the guest's page does not offer it.
+**Who registers:** Kyadou, the software company, in its own name, directly on
+API Setu with no integrator (D14-5). Fidato Hotels is Kyadou's first customer
+(D14-3). You sign for Kyadou as its authorised person, unless you name
+somebody else in 4a.
+
+**DigiLocker stays OFF** until you have the keys AND the lawyer's answer
+(D7-2). It is built and waiting: with any of its three settings empty, the
+guest's page does not offer it.
 
 **What the PMS will never do (D7-2):** run an Aadhaar OTP check or an
-Aadhaar e-KYC itself. Only bodies licensed by UIDAI may; a hotel may not.
-DigiLocker is the one Aadhaar way in, the guest signs in at DigiLocker
-themselves, and the PMS keeps only the masked number (`xxxxxxxx1234`) and
-the name, for the desk to check like any other ID. The guest ticks the
-notice before they are sent there; the yes is recorded when they come back.
+Aadhaar e-KYC itself, or fetch the eAadhaar XML. The guest signs in at
+DigiLocker themselves, and the PMS keeps only the last four digits of the
+Aadhaar (`xxxxxxxx1234`, D14-1) and the name, for the desk to check like any
+other ID. The guest ticks the notice before they are sent there; the yes is
+recorded when they come back.
 
-### 4a · Before you start
+**The rules these steps follow** (read 14 December 2026; if API Setu's own
+pages say otherwise, they win and the master updates this part):
+- *Requester - Meri Pehchaan API Specification*, version 2.4, 9 September
+  2026 (apisetu.gov.in/digilocker). The PMS follows it.
+- *Partner Organisation Onboarding SOP for DigiLocker*, 5 June 2024.
+- *Terms of Use - Requester*, 2 June 2025.
+- DigiLocker's onboarding FAQ, updated to 24 March 2025.
 
-- **The lawyer's answer first**: whether the hotel may receive a masked
-  Aadhaar from DigiLocker for its guest register, and the words of the
-  notice the guest agrees to (the PMS shows them on the guest's page;
-  `api/src/routes/guestConsent.ts` holds them, version `2026-12-07`).
-- The company's papers: its legal name, PAN, GSTIN and certificate of
-  incorporation, and the name, email and mobile of the person who signs for
-  it. API Setu asks for these; have them as PDFs.
+> **"Aadhaar login flow - we do not support this anymore"** (that FAQ). It
+> means a partner can no longer sign a person in by their Aadhaar number:
+> the old sign-up through Aadhaar details was taken out of the specification
+> in version 2.3 (September 2023), and in 2.4 "aadhaar" is a sign-up method
+> only. It does NOT stop what the PMS asks for: the guest signs in at
+> DigiLocker with their mobile as usual, and DigiLocker hands over the masked
+> Aadhaar it holds (the `acr aadhaar` request, still in 2.4). Nothing to
+> change for us.
 
-### 4b · Register the company on API Setu (on your PC, in a browser)
+### 4a · Before you start (on paper; nothing is typed anywhere yet)
 
-1. Open **https://apisetu.gov.in** and choose to sign up as a partner (a
-   "requester" of APIs). Use the company's official email, not a personal one.
-2. Fill in the company's details and upload the papers from 4a. API Setu
-   checks them; this can take days. Wait for the email saying the account is
-   approved.
-3. Signed in, look for **DigiLocker** among the APIs and ask for access to
-   its **"Authorized Partner" (OAuth 2.0) sign-in** - the one where the guest
-   signs in at DigiLocker and DigiLocker sends them back. Ask for the
-   **openid** answer with the **masked Aadhaar**; do NOT ask for the eAadhaar
-   XML or any document: the PMS does not fetch them.
-4. When it asks for the **redirect (callback) address**, type exactly:
-   `https://pms.fidatohotels.com/g-digilocker`
-5. Say what it is for in plain words: "Hotel guests prove who they are and
-   give a masked Aadhaar for the hotel's guest register, with their consent,
-   from the hotel's own guest page."
+Have each of these ready. The blanks are yours to fill; the master does not
+hold Kyadou's legal details.
+
+| What | For Kyadou |
+|---|---|
+| Legal name, exactly as on the certificate of incorporation | ______ |
+| Organisation type (as incorporated, e.g. private limited company) | ______ |
+| CIN | ______ |
+| PAN | ______ |
+| GSTIN | ______ (API Setu checks it; a wrong one stops the sign-up with "GSTN verification failed") |
+| Udyam number, if Kyadou has one | ______ |
+| Registered address: state, district, PIN code | ______ |
+| Kyadou's website, working and describing its online service | ______ (the SOP requires one) |
+| **The authorised person** (the SOP: a senior authorised representative) | Name ______, designation ______ |
+| Their **own DigiLocker account**, made with their own Aadhaar and mobile | yes / no |
+| Their **Indian mobile number** | ______ (an Indian number is mandatory) |
+| **An official email at Kyadou's own domain** (`name@<kyadou's domain>`) | ______ |
+| Kyadou's digital signature certificate (DSC) | yes / no |
+
+- **The email rule.** API Setu takes only an address at the organisation's
+  own domain. Gmail, Yahoo, Outlook and the like "are liable to be
+  rejected", and so is an address at `fidatohotels.com`, which is the hotels'
+  domain, not Kyadou's. If Kyadou has no domain with mail yet, that comes
+  first.
+- **The server must be in India.** DigiLocker's FAQ: "a server located in
+  India" is mandatory, and the Terms (clause 18) forbid storing or sending
+  the data outside India. The PMS server is on Oracle Cloud and its region
+  is **not yet confirmed**. **Where: your PC, a browser, signed in to the
+  Oracle Cloud Console.** The region's name is at the top right. It must be
+  an Indian one (for example "India West (Mumbai)" or "India South
+  (Hyderabad)"). If it is anything else, stop here and tell the master.
+- **The lawyer's answer first**: whether a hotel may receive the masked
+  Aadhaar through Kyadou for its guest register, and the words of the notice
+  the guest agrees to (`api/src/routes/guestConsent.ts`, version
+  `2026-12-07`).
+- **What Kyadou promises by signing the Terms** (read them before you tick):
+  an annual audit of the integration by a CERT-In empanelled auditor
+  (clause 15); a report of any data breach to DigiLocker within 24 hours
+  (clause 13); a privacy notice before any data is taken (clause 12);
+  DigiLocker's name and look kept on the button (clause 3); a usage report
+  every quarter and a demo of the flow before going live (SOP).
+- **Fidato uses what Kyadou registers.** Clause 17 of the Terms lets the
+  requester extend the integration to affiliated entities "only upon prior
+  written approval by NeGD". Say in the use case (4b, step 4) that Kyadou
+  runs the PMS for its hotel customers, Fidato Hotels first, and ask for
+  that approval in writing. The master drafts the email; you send it.
+
+### 4b · Sign up as a requester (your PC, a browser, as the authorised person)
+
+1. Open **https://partners.apisetu.gov.in/signin** and press **Continue
+   with DigiLocker - MeriPehchaan**. Sign in with the authorised person's
+   own DigiLocker (mobile and PIN). No DigiLocker yet: **Sign up** there
+   with the same mobile, set a PIN, then sign in.
+2. Tick the consent to the Terms of Use, and press **Allow** on DigiLocker's
+   consent page.
+3. **Personal information:**
+   - **Name:** the authorised person's, as on their Aadhaar.
+   - **Want to become:** the requester choice (one guide calls it
+     **Consumer**). Not "Issuer".
+   - **Organization Name:** Kyadou's legal name from 4a.
+   - **Designation:** from 4a.
+   - **Mobile Number:** the Indian mobile from 4a.
+   - **Official Email:** the Kyadou address from 4a.
+   Press **Submit**.
+4. **Organisation details:**
+   - **Organization Type**, **State**, **District**, **Pin Code**: from 4a.
+   - **Website URL:** Kyadou's website.
+   - **Specific Use Case:** type this, or the lawyer's version of it:
+     "Kyadou provides hotel management software. A hotel guest, before
+     arriving, opens their booking's page and chooses to prove who they are
+     with DigiLocker. With the guest's consent we receive only the name and
+     the masked Aadhaar (last four digits) from the OpenID token, for the
+     hotel's guest register. We do not fetch the eAadhaar XML or any
+     document. Our first customer is Fidato Hotels; we ask NeGD's written
+     approval for use by our hotel customers (Terms of Use clause 17)."
+   - **About the Organization:** two lines on Kyadou: what it is and since
+     when. ______
+   Press **Submit**.
+5. **Entity verification:** API Setu sends you to Entity Locker. The
+   authorised person confirms with an OTP on their Aadhaar's mobile; CIN,
+   GSTIN, PAN and Udyam are checked there.
+6. **Services:** from the list, choose DigiLocker's **Meri Pehchaan Auth**
+   (the sign-in where the guest signs in at DigiLocker and is sent back).
+   Submit the application. An email confirms it.
+7. **Wait for DigiLocker's call.** Their team telephones the authorised
+   person to check the details, and may ask for the demo flow; a committee
+   then approves. There is no test environment and no "temporary access for
+   testing": the first keys are the real ones.
 
 The portal's own menus and words may differ from these; if a step does not
 match what you see, stop and tell the master what the screen shows.
 
-### 4c · The keys, and where they go (names only)
+### 4c · The client (your PC, a browser, in the partner portal once approved)
 
-When DigiLocker access is approved you get a **client ID** and a **client
-secret**. They go in the server's settings (`api/.env` on the server) and
-nowhere else - not in a chat, an email or a file in the project:
+1. Open the client's settings (**Meri Pehchaan Auth**).
+2. **Callback (redirect) URL:** type exactly
+   `https://pms.fidatohotels.com/g-digilocker`
+   (no slash at the end). Changing it later is only by email to DigiLocker,
+   with the client ID.
+3. **What to ask for:** **OpenID** (the id_token) with **Aadhaar** (the
+   masked number). Nothing else: not the eAadhaar XML, not issued or
+   uploaded documents, not PAN, driving licence or APAAR. DigiLocker's FAQ
+   warns that ticking everything makes the sign-in fail with "invalid
+   scope".
+4. Copy the **client ID** (not a secret; you may tell it to the master) and
+   the **client secret** straight into your password manager. Never into a
+   chat, an email or a file: DigiLocker blocks a client whose secret appears
+   in public.
+
+### 4d · The keys on the server (the PMS server, on a release day)
+
+The master gives you each command, labelled with where it runs. You type
+the values yourself into the server's settings (`api/.env` on the server)
+and restart the API:
 
 | Setting | What |
 |---|---|
-| `DIGILOCKER_CLIENT_ID` | the client ID |
-| `DIGILOCKER_CLIENT_SECRET` | the client secret (a secret: from your password manager to the server only) |
-| `DIGILOCKER_REDIRECT_URI` | `https://pms.fidatohotels.com/g-digilocker`, exactly as registered in 4b |
+| `DIGILOCKER_CLIENT_ID` | the client ID from 4c |
+| `DIGILOCKER_CLIENT_SECRET` | the client secret (from your password manager to the server only) |
+| `DIGILOCKER_REDIRECT_URI` | `https://pms.fidatohotels.com/g-digilocker`, exactly as in 4c |
 
-They are put on the server on a release day, by you, with the master
-guiding. Leave any one empty and DigiLocker stays off.
+Leave any one empty and DigiLocker stays off.
 
-### 4d · Try it
+### 4e · Try it (your phone)
 
 DigiLocker is never offered at a test hotel (D27-296). Try it on a real
 booking of your own whose mobile number is your DigiLocker's: open its
-guest page, tick the notice, **Continue with DigiLocker**, sign in at
-DigiLocker. You come back to your page, and the desk's Online check-in
-shows an Aadhaar ending in your last four, "from DigiLocker", waiting to be
-checked. A DigiLocker with another mobile is refused.
+guest page, tick the notice, **Continue with DigiLocker**, sign in.
+DigiLocker's consent screen names Kyadou, "<the hotel> online check in"
+and the purpose "verification". You come back to your page, and the desk's
+Online check-in shows an Aadhaar ending in your last four, "from
+DigiLocker", waiting to be checked. A DigiLocker with another mobile is
+refused; one with no Aadhaar in it is refused with "DigiLocker gave no
+Aadhaar for that account".
