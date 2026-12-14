@@ -48,6 +48,11 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **14 December, night: D14-33 (the owner, "all yes as recommended"): "paid ahead" on the stay lists and its own
+> column in their files; the holiday uplift "counted"; migration 341: a group's voucher to the organiser until room 1
+> is named, the host's invoice in the organiser's name. Lawyer brief LW-1 to LW-6 in `.local/dec14/lawyer-brief.html`
+> for the owner to send. Asked: an organiser email, the voucher PDF's "Guest 1", the invoice name after room 1 is named.**
+
 > **14 December, evening: also on cp6, migrations 338 and 340 (339 unused): guest ID rules (K-7 to K-12), bookings
 > (QB-1, GB-1 to GB-4, DU-1), staff notice and photo log, barcodes, holiday uplift. db/tests 2413 green. Lawyer
 > points listed in the evening CHANGELOG entry; they are the owner's to send.**

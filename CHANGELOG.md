@@ -50,6 +50,36 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-14, night · The owner's "all yes as recommended" on the evening's questions (D14-33)
+
+**Asked for:** the owner: "all yes as recommended" on QB-1, the group voucher and invoice, "paid ahead", the holiday
+uplift's weighting and wording, and the lawyer points.
+
+**Shipped (cp6)**
+- D14-33 recorded in `docs/briefs/decisions-2026-12-14.md`.
+- Stay lists: "₹… paid ahead" instead of "over"; their files carry Balance (owed) and Paid ahead as two columns, no
+  minus (`StayTable.tsx`). The holiday line says the uplift was "counted" (`engine.ts`, manual A15).
+- Group lane (migration 341): a group's voucher goes to the organiser's name and phone until room 1 is named
+  (`app.guest_messages_owed`); a host-pays group billed to no company is invoiced in the organiser's name, issued
+  invoices untouched (`finance/invoices.ts`, GroupPanel's "Billed to"); manual a2, a10, b5, b7.
+- `.local/dec14/lawyer-brief.html`: LW-1 to LW-6 for the owner's lawyer (notices, a foreign child's Form III,
+  retention, the staff notice, the contact label, the kept copy's consent words).
+
+**Proved**
+- API engine 12/12 and suggestions; web front-desk set 33/33; group lane: API groupBooking + masterBill 18/18 (the
+  two new tests failed with the old behaviour), web groupMasterBill 7/7, manual + migrationNumbers 4/4; both
+  typechecks 0. `bash db/tests/run.sh` on cp6 after the merge, from zero with 341: all 2413 assertions passed
+  (`.local/gates/dec14-db-d1433.log`).
+
+**Left open**
+- The owner: an organiser email on the group (none is kept since GB-1, so the voucher goes by WhatsApp only); the
+  voucher PDF still names "Guest 1 · …" until room 1 is named; the invoice stays in the organiser's name after room 1
+  is named. The lawyer's answers. Release 44's "done".
+
+**Commits:** `6f09b9c8 … da18de40`
+
+---
+
 ## 2026-12-14, evening · The owner's "go with recommended": guest ID rules, bookings, staff, barcodes, holidays, YCS comparison
 
 **Asked for:** the owner: everything as recommended (D14-30), the payment gateway left open for Su's own (D14-31),
