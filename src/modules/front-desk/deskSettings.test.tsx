@@ -112,6 +112,11 @@ describe("a holiday's uplift (D14-30 RM-1)", () => {
     fireEvent.change(diwali, { target: { value: "20" } });
     fireEvent.blur(diwali);
     await waitFor(() => expect(set).toHaveBeenCalledWith("AGR", "h1", 20));
+    /* Refused: the box goes back to what is saved (blank). */
+    set.mockResolvedValueOnce({ ok: false, reason: "An uplift is a % from 0.01 to 100, or blank for none." });
+    fireEvent.change(diwali, { target: { value: "0" } });
+    fireEvent.blur(diwali);
+    await waitFor(() => expect(diwali.value).toBe(""));
 
     fireEvent.change(screen.getByLabelText("Day"), { target: { value: "2026-12-25" } });
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Christmas" } });

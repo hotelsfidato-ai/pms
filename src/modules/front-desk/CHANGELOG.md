@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · Holidays carry an uplift % for the suggested rates (D14-30 RM-1, migration 340; lane staff-barcode-holiday, branch `worktree-agent-ae05b26bb5b6db0f4`)
+
+**Asked for:** RM-1: one % per holiday, the GM's, blank = none, where holidays are kept.
+**Shipped:** `hotel_holidays.uplift_pct` (340; null or 0.01 to 100, a check). `lists.ts`: `GET` returns `upliftPct`; `POST` takes it; `PATCH /:code/holidays/:id` changes it alone (null takes it off); refused in words outside the range: "An uplift is a % from 0.01 to 100, or blank for none." roleGate: the PATCH is `SETUP_CHANGE`, as POST and DELETE (a line in the shared `api/src/roleGate.ts`). `settings/ListPages.tsx` Holidays: an "Uplift %" box beside the name on Add, and a box on each holiday's line saved when you click away; blank shows "-". The page's note no longer says "No price reads them". Manual A17.10 (picture A17-32 retaken with the uplift box and five arrows) and A15.3.
+**Found and fixed on screen:** a % refused on a line (0) left "0" in the box while 20 stayed saved; the box now goes back to what is saved (web test; it failed without the fix, "expected '0' to be ''").
+**Proved:** API, the six touched files on a scratch database: 136/136 (staffRecord 13, barcodes 5, engine 12, suggestions 16, deskSettings 10, roleGate 80); web staffRecord + deskSettings + manual 12/12; `bash db/tests/run.sh` from zero: all 2403 assertions; `npx tsc -b --force` and api `tsc --noEmit` clean. On screen: Christmas added with 20%, shown on its line; 0 refused with "Not changed". API `deskSettings.test.ts` (blank unless typed; 0, -5, 101 and "20" refused; 12.5 set and taken off; the database refuses 0); web `deskSettings.test.tsx` (typed on a line, blank on Add). Guards seen failing: the server's check taken out, "0: expected 500 to be 409"; the line's save taken out, "expected setHolidayUplift to be called".
+**Left open:** none.
+
+---
+
 ## 2026-12-11 · Amenities given on the stay panel (lane REP3, release 44)
 
 **Asked for:** the master, release 44 lane REP3: a short read-only list of the room amenities given on the stay.

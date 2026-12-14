@@ -156,10 +156,14 @@ export function HolidaysPage() {
                   defaultValue={h.upliftPct ?? ""} placeholder="-" aria-label={`${h.name} uplift %`}
                   trailingSlot="%" className="w-24"
                   onBlur={async (e) => {
-                    const upliftPct = upliftOf(e.target.value);
+                    const box = e.currentTarget;
+                    const upliftPct = upliftOf(box.value);
                     if (upliftPct === (h.upliftPct ?? null)) return;
-                    if (upliftPct === undefined) return toast.error("Not changed", UPLIFT_WRONG);
-                    await after(await setHolidayUplift(hotelId, h.id, upliftPct), "changed");
+                    /* Refused: the box goes back to what is saved. */
+                    const ok = upliftPct !== undefined
+                      ? await after(await setHolidayUplift(hotelId, h.id, upliftPct), "changed")
+                      : (toast.error("Not changed", UPLIFT_WRONG), false);
+                    if (!ok) box.value = String(h.upliftPct ?? "");
                   }} />
                 <button type="button" aria-label={`Delete ${h.name}`}
                   onClick={async () => after(await removeHoliday(hotelId, h.id), "deleted")}

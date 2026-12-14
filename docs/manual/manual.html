@@ -6645,7 +6645,7 @@ figure.shot.phone img { max-width: 72mm; }
   </div>
 
   <h3>With a barcode scanner</h3>
-  <p>A USB barcode scanner types the code and presses Enter, like a keyboard. Plug it into the computer; nothing to set up.</p>
+  <p>A USB barcode scanner types the code and presses Enter, like a keyboard. Plug it into the computer; nothing to set up. A barcode is digits and letters, and may carry <b>-</b>, <b>/</b> and <b>.</b> as some suppliers' labels do (up to 64 characters).</p>
   <ol class="steps">
     <li>On the Store, tap <span class="ui">Scan to receive</span>. The window waits with the cursor in <span class="ui">Barcode</span>.</li>
     <li>Scan the item. Its <span class="ui">Receive</span> window opens with the cursor on <span class="ui">How many</span>.</li>
@@ -10669,7 +10669,7 @@ figure.shot.phone img { max-width: 72mm; }
   <p>Each night's suggestion is worked out when the page opens, for each room type for the next ninety nights, from how full the night is and is expected to be, the nearby hotels' prices and the rate now <span class="d">D7-4</span>. A suggestion moves at most 15% from the rate now and never leaves the room type's floor and ceiling. Approving changes only Fidato's Rates: <b>nothing is sent to the booking sites</b>.</p>
   <ol class="steps">
     <li><b>Floor and ceiling first</b> (the Owner, an Admin or the GM). Tap the pencil under the room type's name, type <span class="ui">Floor (₹)</span> and <span class="ui">Ceiling (₹)</span>, tap <span class="ui">Save</span>. Without them the room type has no suggestion.</li>
-    <li>Tap a night. It opens beside the calendar (on a phone, from the foot of the screen): <span class="ui">Now</span>, <span class="ui">Suggested</span> and how far off, <span class="ui">Rivals' lowest</span>, and the reason in one line, for example <span class="msg">“72% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; +5%”</span>.</li>
+    <li>Tap a night. It opens beside the calendar (on a phone, from the foot of the screen): <span class="ui">Now</span>, <span class="ui">Suggested</span> and how far off, <span class="ui">Rivals' lowest</span>, and the reason in one line, for example <span class="msg">“72% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; +5%”</span>. On a holiday the line names it: <span class="msg">“Diwali that day, 20% holiday uplift priced in”</span> where the GM set an uplift in Holidays (A17.10), <span class="msg">“Diwali that day, not priced in”</span> where the uplift is blank. The uplift raises the expected pickup and the base part of the rate, as the guide weighs an event; the 15% step and the ceiling still hold.</li>
     <li>The suggested rate is filled in. Change it if you wish, and tap <span class="ui">Approve</span>. The rate on Rates for that night and room type changes, and nothing else.</li>
   </ol>
   <figure class="shot" id="fig-A15-21">
@@ -11714,12 +11714,13 @@ figure.shot.phone img { max-width: 72mm; }
   </div>
 
   <h3>A person's record</h3>
-  <p>Click a person's name on People. Their record opens: <b>Details</b> (designation, date of birth, joining date, address), <b>Photo</b>, <b>In an emergency</b> (whom to call, their relation, their phone) and <b>ID</b> (its kind, its number, and a photo of it). A dash is something not filled in yet.</p>
+  <p>Click a person's name on People. Their record opens: <b>Details</b> (designation, date of birth, joining date, address), <b>Photo</b>, <b>In an emergency</b> (whom to call, their relation, their phone) and <b>ID</b> (its kind, its number, and a photo of it). A dash is something not filled in yet. A short note at the top says what is kept and why: <span class="msg">“These details are kept for this person's employment: who works here, whom to call in an emergency, and proof of identity. They are seen only by this person, the manager of the property they work at, and the owner. Every view of the ID photo is recorded.”</span> Nobody is asked to tick anything.</p>
   <ul>
     <li><b>Who sees it.</b> The person themselves (account menu, <span class="ui">My record</span>), the GM or the hotel's Admin for the people of their own property, and the owner for everybody. Anybody else is refused, and the server refuses it too.</li>
     <li><b>Who changes it.</b> The GM or the hotel's Admin, for their own property's people, and the owner. Click <span class="ui">Edit</span>, change what is needed, and <span class="ui">Save</span>. A person reads their own record and cannot change it: <span class="msg">“Your record. To change anything on it, ask your manager.”</span></li>
     <li><b>Aadhaar: the last 4 digits only.</b> With <span class="ui">Kind</span> Aadhaar the box is <span class="ui">Last 4 digits</span>, and the record shows <span class="msg">“XXXX XXXX 0123”</span>. The server keeps no more, whatever is typed.</li>
     <li><b>The photos.</b> <span class="ui">Show the photo</span> and <span class="ui">Show the ID photo</span> fetch them when asked. To add one, choose the file and click <span class="ui">Keep this photo</span> (<span class="ui">Replace</span> once there is one). The ID takes a front and, if it has one, a back, as a photo or a PDF scan. An Aadhaar card is kept only with the first 8 digits covered: tick <span class="msg">“The first 8 digits of the Aadhaar number are covered in the photo”</span>.</li>
+    <li>Every time somebody opens <span class="ui">Show the ID photo</span>, the server writes down who and when, as it does for a guest's ID photo; the person's own look too.</li>
     <li>The photos are kept as a guest's ID photo is: locked with the hotel's own password and stored outside this server. Where none of the person's properties has that set up, the record says <span class="msg">“Photos cannot be kept for this person: …”</span> and offers none.</li>
   </ul>
 
@@ -12916,16 +12917,18 @@ figure.shot.phone img { max-width: 72mm; }
 
   <h3>Holidays, ID types, VIP levels</h3>
   <figure class="shot" id="fig-A17-32">
-    <img src="img/A17-32.png" alt="Holidays: a day 08-11-2026, the name Diwali, a colour and Add">
+    <img src="img/A17-32.png" alt="Holidays: a day 08-11-2026, the name Diwali, an uplift of 20%, a colour and Add">
     <figcaption><b>Figure A17-32.</b> A holiday, before Add (not added).</figcaption>
     <ol class="callouts">
       <li>Day</li>
       <li>Name</li>
+      <li>Uplift %: blank for none</li>
       <li>Colour</li>
       <li>Add</li>
     </ol>
   </figure>
-  <p>Holidays are shaded on the Calendar and Rates like a weekend, with the holiday's name on the Calendar. No price reads them. The bin beside one deletes it.</p>
+  <p>Holidays are shaded on the Calendar and Rates like a weekend, with the holiday's name on the Calendar. The bin beside one deletes it.</p>
+  <p><b>An uplift</b> (the GM's, one % per holiday) raises that day's <b>suggested</b> rate (A15.3); blank is none. Type it with the holiday, or in the box on its line and click away; empty the box to take it off. It is refused outside 0.01 to 100: <span class="msg">“An uplift is a % from 0.01 to 100, or blank for none.”</span> No price on Rates changes by itself: a suggestion still waits for Approve.</p>
 
   <figure class="shot" id="fig-A17-33">
     <img src="img/A17-33.png" alt="ID types: Aadhaar, Passport, Driving licence, Voter ID and Other, each ticked on">
@@ -12946,7 +12949,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Reservation types as colours only for today's states; VIP levels one group list; ID types Off also leave the guest's online form; holidays shaded, with no effect on a price: <span class="d">D27-260</span>.</p>
+    <p>Reservation types as colours only for today's states; VIP levels one group list; ID types Off also leave the guest's online form; holidays shaded, with no effect on a price: <span class="d">D27-260</span>. A holiday's uplift in the suggested rates, one % per holiday, blank for none: <span class="d">D14-30</span> (RM-1).</p>
   </div>
 
   <!-- A17.11 -->
