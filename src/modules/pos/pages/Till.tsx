@@ -665,10 +665,13 @@ function AllowanceDialog({ order, hotelId, onClose, onDone }: {
   const p = plan.data;
   /* The card's approval or the UPI reference for the part paid (317). */
   const [reference, setReference] = useState("");
+  /* Which card machine took the rest, paid by card (330). */
+  const [machine, setMachine] = useState("");
   const pay = async (method: "cash" | "card" | "upi") => {
     setBusy(true);
     const res = await settleToAllowance(hotelId, order.id,
-      { method, ...(method !== "cash" && reference.trim() ? { reference: reference.trim() } : {}) });
+      { method, ...(method !== "cash" && reference.trim() ? { reference: reference.trim() } : {}),
+        ...(method === "card" && machine ? { cardMachineId: machine } : {}) });
     setBusy(false);
     if (!res.ok) return toast.error("Not settled", res.reason);
     toast.success("On the owner's allowance", allowanceWords(res.order.tenders) ?? money(res.order.payable));
@@ -700,6 +703,7 @@ function AllowanceDialog({ order, hotelId, onClose, onDone }: {
                     onChange={(e) => setReference(e.target.value)} />}
                 </Field>
               )}
+              {p.rest > 0 && <CardMachineField hotelId={hotelId} forCard value={machine} onChange={setMachine} />}
               {p.rest > 0 ? (
                 <div className="grid grid-cols-3 gap-2">
                   {(["cash", "card", "upi"] as const).map((m) => (

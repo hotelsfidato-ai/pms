@@ -8,6 +8,7 @@ import { can, type Role } from "@/lib/permissions";
 import { dateShort } from "@/lib/format";
 import { askTheGm, undoCheckIn, type AskKind } from "@/modules/front-desk/data/operations";
 import { ReadyReasons } from "@/modules/front-desk/components/ReadyReasons";
+import { CardMachineField, cardMachinePayload } from "@/modules/finance";
 import type { Stay } from "@/data/repositories";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -109,6 +110,8 @@ export function AskGmDialog({ hotelId, stay, kind, open, onOpenChange, postingId
 }) {
   const [reason, setReason] = useState("");
   const [value, setValue] = useState("");
+  /* A card's machine (330): the GM's approval cannot name it, so it is asked here. */
+  const [machine, setMachine] = useState("");
   const [busy, setBusy] = useState(false);
   const { title, field } = ASKED[kind];
 
@@ -118,12 +121,12 @@ export function AskGmDialog({ hotelId, stay, kind, open, onOpenChange, postingId
       kind, reason: reason.trim(),
       ...(field === "date" ? { checkIn: value } : {}),
       ...(field === "rate" ? { rate: Number(value) } : {}),
-      ...(field === "method" ? { postingId: postingId ?? "", method: value } : {}),
+      ...(field === "method" ? { postingId: postingId ?? "", method: value, ...cardMachinePayload(machine) } : {}),
     });
     setBusy(false);
     if (!res.ok) return toast.error("Not sent", res.reason);
     onOpenChange(false);
-    setReason(""); setValue("");
+    setReason(""); setValue(""); setMachine("");
     toast.success("Sent to the GM", "It waits in their Approvals. Approved, it is done.");
   };
 
@@ -170,6 +173,9 @@ export function AskGmDialog({ hotelId, stay, kind, open, onOpenChange, postingId
                 </NativeSelect>
               )}
             </Field>
+          )}
+          {field === "method" && (
+            <CardMachineField hotelId={hotelId} methods={[value]} value={machine} onChange={setMachine} />
           )}
           <Field label="Why" required hint="The GM reads it before approving.">
             {(f) => (

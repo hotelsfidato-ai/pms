@@ -11,6 +11,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · Lane card-machine-picker (finance's lane, pos screens only): the card machine at Unsettled bills and the owner's allowance
+
+**Asked for:** the master: lane FIN2's "Left open" here, the card machine picker on Tables' Unsettled bills and in the owner's allowance dialog.
+**Shipped:** finance's `CardMachineField` above Unsettled bills' Settle buttons (every ticked bill settled by card names the one machine; `settleOrder`'s `cardMachineId`) and in the allowance dialog when there is a rest to pay (`settleToAllowance`'s `rest.cardMachineId`). The server already took both (`till.ts`, 330). Finance's CHANGELOG has the whole lane (FIN-42).
+**Left open:** the Till's "Change how it was paid" (`ModeChange`) names no machine on a tender changed to card.
+**Commits:** branch `worktree-agent-a01cf6dc667a23016`.
+
 ## 2026-12-14 · Lane dec14-followups: "The guest's page" is nobody's name in a list (D14-26, migration 335)
 
 **Asked for:** the owner's D14-26: hide `@service.invalid` accounts from staff lists.

@@ -3,6 +3,7 @@ import { Card, CardBody, Button, Checkbox, toast } from "@/components/ui";
 import { moneyPrecise } from "@/lib/format";
 import { settleOrder } from "@/modules/pos/data/till";
 import { AskDialog, type Ask } from "@/modules/pos/components/AskDialog";
+import { CardMachineField } from "@/modules/finance";
 
 /* ══════════════════════════════════════════════════════════════════
    UNSETTLED BILLS, SETTLED TOGETHER (release 44; HotelMate's Table
@@ -33,6 +34,8 @@ export function UnsettledBills({ hotelId, bills, onDone }: {
 }) {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [ask, setAsk] = useState<Ask | null>(null);
+  /* Which card machine took them, settled by card (330): the same one on each. */
+  const [machine, setMachine] = useState("");
   /* A bill settled elsewhere since leaves the tick with it. */
   const chosen = bills.filter((b) => ticked.has(b.orderId));
   const sum = (list: OpenBill[]) => Math.round(list.reduce((a, b) => a + b.payable * 100, 0)) / 100;
@@ -47,7 +50,8 @@ export function UnsettledBills({ hotelId, bills, onDone }: {
     let settled = 0;
     for (const b of chosen) {
       try {
-        const res = await settleOrder(hotelId, b.orderId, method, undefined, undefined, {}, null, reference || undefined);
+        const res = await settleOrder(hotelId, b.orderId, method, undefined, undefined, {}, null, reference || undefined,
+          machine || undefined);
         if (res.ok) settled += 1;
         else refused.push(`${b.label}: ${res.reason}`);
       } catch {
@@ -101,6 +105,10 @@ export function UnsettledBills({ hotelId, bills, onDone }: {
             </span>
             <span className="tabular" data-unsettled-total>All open: {moneyPrecise(sum(bills))}</span>
           </p>
+          {/* WHICH CARD MACHINE (330): for Settle by Card; optional unless the hotel asks. */}
+          <div className="mb-3 empty:hidden">
+            <CardMachineField hotelId={hotelId} forCard value={machine} onChange={setMachine} />
+          </div>
           <div className="flex gap-2 flex-wrap">
             {WAYS.map((w) => (
               <Button key={w.method} variant="secondary" disabled={chosen.length === 0}

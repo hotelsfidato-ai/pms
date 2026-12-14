@@ -899,6 +899,8 @@ function MethodButton({
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState("");
   const [reason, setReason] = useState("");
+  /* Which card machine took it (330), when it was really paid by card. */
+  const [machine, setMachine] = useState("");
   const [busy, setBusy] = useState(false);
   const ways = (useCurrentHotel()?.deskRules?.paymentMethods ?? [])
     .filter((w) => w.kind !== "city_ledger").map((w) => w.label);
@@ -908,11 +910,12 @@ function MethodButton({
   const why = posting.dayClosed ? "This day is closed by the Night audit. Its payments are not changed." : null;
   const save = async () => {
     setBusy(true);
-    const res = await changePaymentMethod(hotelId, stay.id, posting.id, { method, reason: reason.trim() });
+    const res = await changePaymentMethod(hotelId, stay.id, posting.id,
+      { method, reason: reason.trim(), ...cardMachinePayload(machine) });
     setBusy(false);
     if (!res.ok) return toast.error("Not changed", res.reason);
     toast.success("Changed", "The payment is reversed with the reason and taken again the new way, the same day.");
-    setOpen(false); setMethod(""); setReason("");
+    setOpen(false); setMethod(""); setReason(""); setMachine("");
     onDone();
   };
   const label = ask ? "Ask the GM to change how it was paid" : "Change how it was paid";
@@ -968,6 +971,7 @@ function MethodButton({
                   </NativeSelect>
                 )}
               </Field>
+              <CardMachineField hotelId={hotelId} methods={[method]} value={machine} onChange={setMachine} />
               <Field label="Why" required hint="Kept on the reversed line. The guest's bill never shows it.">
                 {(f) => (
                   <Textarea {...fieldProps(f)} rows={2} value={reason}
