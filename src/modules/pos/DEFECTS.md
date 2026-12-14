@@ -20,6 +20,17 @@ Nothing open (25 October audit).
 
 ## Fixed
 
+### POS-40 · A guest's room order could ring above the price the guest saw - FIXED 14 December (lane room-service, 333)
+**What happened:** found reading the code for D14-7. The guest's page priced dishes by
+`app.guest_dish_price` (the menu's own price), and Accept compared the stored basket with
+that same rule; but the order it made has no table, so `addOneLine` rings it on the
+OUTLET's price list (329). An outlet set to Home delivery would have put the delivery
+price on the room's bill, above what the guest was shown. Never seen live (the demo and
+5EL ring the standard list).
+**Done:** `app.guest_dining_outlet` (333) offers room service only at an outlet on the
+standard list, and Restaurant setup refuses to switch it on at one on Home delivery, in
+words. **Rule:** a price shown to a guest and the price rung must come from the same list.
+
 ### POS-18 · A typed address kept the role of the property chosen at sign-in — FIXED 26 September (the shell's)
 
 **Found** — 25 September, proving Restaurant setup end to end. The Reception test sign-in was rostered as a Waiter (`pos`) at a second property and opened `/h/SEC/floor` by its address: the page was that property's (the tab read "Tables · Second Hotel (test)"), but the sidebar was Reception's and Restaurant setup refused them "signed in as Reception". `PropertyScope` sets the property in view (`useUi.hotelId`, the code), while `useRole` reads `useSession.hotelId`, the property chosen at sign-in or in the switcher (`src/lib/session.ts`, `roleFor`). The server asks the role at the property in the address (`roleGate.ts`), so it rang the order as a waiter - nothing wrong was written; the website showed another property's role.

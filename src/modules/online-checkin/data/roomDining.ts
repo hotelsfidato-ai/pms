@@ -17,7 +17,11 @@ export interface GuestFoodLine {
 
 export interface GuestFoodOrder {
   id: string; lines: Required<Pick<GuestFoodLine, "name" | "qty" | "unitPrice">>[];
-  note: string | null; status: "waiting" | "accepted" | "declined" | "cancelled";
+  /** Straight to the kitchen since D14-7 (333): sent, preparing (the kitchen
+      started it), delivered, cancelled (with the reason; none when the
+      guest took it back). Waiting and declined: orders of before 333. */
+  note: string | null;
+  status: "sent" | "preparing" | "delivered" | "cancelled" | "waiting" | "declined" | "accepted";
   reason: string | null; createdAt: string;
 }
 

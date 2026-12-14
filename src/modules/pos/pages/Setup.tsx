@@ -8,12 +8,12 @@ import { useRole } from "@/lib/session";
 import { mayReach } from "@/components/app/navigation";
 import {
   Page, PageHeader, Section, Card, CardBody, Button, Skeleton, toast,
-  Dialog, DialogContent, Field, fieldProps, Input, Segmented, ReadFailed, Switch, Textarea,
+  Dialog, DialogContent, Field, fieldProps, Input, NativeSelect, Segmented, ReadFailed, Switch, Textarea,
 } from "@/components/ui";
 import { getModules, setModule } from "@/data/repositories";
 import { TaxRulesCard } from "@/modules/finance";
 import {
-  getTillSetup, getMenu, nameRestaurant, setPackingCharge, setServiceChargeRate, setPaymentReferenceRequired, setRestaurantReasons, setReprintReasons, setOutletPriceList, setSectionPriceList, addSection, renameSection, takeSectionAway,
+  getTillSetup, getMenu, nameRestaurant, setPackingCharge, setServiceChargeRate, setPaymentReferenceRequired, setRoomService, setRestaurantReasons, setReprintReasons, setOutletPriceList, setSectionPriceList, addSection, renameSection, takeSectionAway,
   addTables, changeTable, takeTableAway, getOwnerAllowance, setOwnerAllowance,
   type TillSetup, type SetupTable, type MenuCategory, type PriceList,
 } from "@/modules/pos/data/till";
@@ -113,6 +113,7 @@ export default function SetupPage() {
           {setup.data.restaurant && <Packing hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <ServiceCharge hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <PaymentReference hotelId={hotelId} setup={setup.data} run={run} />}
+          {setup.data.restaurant && <RoomService hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <Reasons hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <ReprintReasons hotelId={hotelId} setup={setup.data} run={run} />}
           {setup.data.restaurant && <PriceLists hotelId={hotelId} setup={setup.data} run={run} />}
@@ -379,6 +380,47 @@ function PaymentReference({ hotelId, setup, run }: { hotelId: string; setup: Til
             onCheckedChange={(on) => void change(on)}
             label="A reference is compulsory for UPI and bank"
             description="On: a UPI payment with no reference is refused, and the cashier is told why. Off: it may be left blank." />
+        </CardBody>
+      </Card>
+    </Section>
+  );
+}
+
+/* ── Room service from the guest's page (D14-7, 333) ──────────────
+   Off until switched on here. A checked-in guest orders from their own
+   page; it goes straight to the kitchen as a KOT and the waiter charges it
+   to the room on delivery. Which outlet's menu, when the hotel has more
+   than one. */
+function RoomService({ hotelId, setup, run }: { hotelId: string; setup: TillSetup; run: Run }) {
+  const outlets = setup.roomService?.outlets ?? [];
+  const on = setup.roomService?.outlet ?? null;
+  const [busy, setBusy] = useState(false);
+  const change = async (outlet: string | null) => {
+    setBusy(true);
+    await run(setRoomService(hotelId, outlet),
+      outlet ? "Guests can order room service from their page" : "Room service from the guest's page is off");
+    setBusy(false);
+  };
+  if (outlets.length === 0) return null;
+  return (
+    <Section title="Room service from the guest's page"
+      description="A guest staying here orders from their own page. The order goes straight to the kitchen as a KOT, like a waiter's room-service order, and is charged to the room on delivery.">
+      <Card>
+        <CardBody className="space-y-3">
+          <Switch checked={on !== null} disabled={busy}
+            onCheckedChange={(yes) => void change(yes ? on ?? outlets[0]!.code : null)}
+            label="Take room-service orders from guests' pages"
+            description="Off: the guest's page shows no menu. On: dishes with a price and a GST rate, no alcohol, while the restaurant is open." />
+          {on !== null && outlets.length > 1 && (
+            <Field label="Whose menu and kitchen">
+              {(f) => (
+                <NativeSelect {...fieldProps(f)} value={on} disabled={busy}
+                  onChange={(e) => void change(e.target.value)}>
+                  {outlets.map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}
+                </NativeSelect>
+              )}
+            </Field>
+          )}
         </CardBody>
       </Card>
     </Section>

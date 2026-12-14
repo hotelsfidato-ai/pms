@@ -162,6 +162,43 @@ describe("Taxes in Restaurant setup (D27-368)", () => {
   });
 });
 
+describe("room service from the guest's page (D14-7)", () => {
+  const renderWith = (outlet: string | null) => {
+    as("gm");
+    const posted: { url: string; body: unknown }[] = [];
+    vi.spyOn(apiModule, "api").mockImplementation(async (url: string, init?: RequestInit) => {
+      const path = url.split("?")[0]!;
+      if (init?.method === "POST") { posted.push({ url: path, body: JSON.parse(String(init.body)) }); return {} as never; }
+      if (path === `/api/hotels/${HOTEL}/till/setup`) {
+        return { ...SET_UP, roomService: { outlet, outlets: [{ code: "REST", name: "Garden Restaurant" }] } } as never;
+      }
+      if (path === `/api/hotels/${HOTEL}/till/menu`) return menu(dish("Dal Tadka", 5)) as never;
+      if (path === `/api/hotels/${HOTEL}/till/access`) return { ok: true } as never;
+      throw new ApiError(500, "Request failed (500).");
+    });
+    renderAt(`/pos/${HOTEL}/setup`, "/pos/:code/setup", <SetupPage />);
+    return posted;
+  };
+
+  it("is off until switched on, and switching on names the restaurant", async () => {
+    const posted = renderWith(null);
+    const sw = await screen.findByRole("switch", { name: /Take room-service orders from guests' pages/ });
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(sw);
+    await vi.waitFor(() => expect(posted).toEqual(
+      [{ url: `/api/hotels/${HOTEL}/till/setup/room-service`, body: { outlet: "REST" } }]));
+  });
+
+  it("switched off sends null", async () => {
+    const posted = renderWith("REST");
+    const sw = await screen.findByRole("switch", { name: /Take room-service orders from guests' pages/ });
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(sw);
+    await vi.waitFor(() => expect(posted).toEqual(
+      [{ url: `/api/hotels/${HOTEL}/till/setup/room-service`, body: { outlet: null } }]));
+  });
+});
+
 describe("an empty Tables screen", () => {
   const renderFloor = (role: Role) => {
     as(role);

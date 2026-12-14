@@ -753,4 +753,14 @@ export const SHOTS = [
       { n: 2, at: "text:will only be taken off the menu", side: "left" },
     ],
   },
+  /* Room service from the guest's page (D14-7, 333): switched on at the demo's
+     restaurant first (its Switch, if off), then the card. */
+  {
+    id: "A8-59", title: "Restaurant setup: room service from the guest's page", as: "Owner",
+    path: "/pos/5EL/setup",
+    steps: [{ waitFor: "text:Room service from the guest's page", ms: 30000 },
+            { eval: "(() => { const sw = [...document.querySelectorAll('[role=switch]')].find((x) => x.closest('section')?.innerText.includes('Take room-service orders')); if (sw && sw.getAttribute('aria-checked') !== 'true') sw.click(); return Boolean(sw); })()" },
+            { wait: 1500 }, { scroll: "text:Room service from the guest's page" }, { wait: 600 }],
+    marks: [{ n: 1, at: "text:Take room-service orders from guests' pages", side: "right" }],
+  },
 ];

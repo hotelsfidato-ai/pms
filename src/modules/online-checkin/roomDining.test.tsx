@@ -61,6 +61,26 @@ describe("the guest's room-service order", () => {
     expect(screen.queryByText("Note for the kitchen"), "a per-dish note for the guest").toBeNull();
   });
 
+  it("follows each order from the kitchen, and offers Cancel only before the kitchen starts it (D14-7)", async () => {
+    const line = [{ name: "Dal Tadka", qty: 1, unitPrice: 260 }];
+    const posts = serve([], [
+      { id: "o-1", lines: line, note: null, status: "sent", reason: null, createdAt: "" },
+      { id: "o-2", lines: line, note: null, status: "preparing", reason: null, createdAt: "" },
+      { id: "o-3", lines: line, note: null, status: "delivered", reason: null, createdAt: "" },
+      { id: "o-4", lines: line, note: null, status: "cancelled", reason: "Out of dal tonight.", createdAt: "" },
+      { id: "o-5", lines: line, note: null, status: "cancelled", reason: null, createdAt: "" },
+    ]);
+    expect(await screen.findByText("Sent to the kitchen")).toBeTruthy();
+    expect(screen.getByText("Being prepared")).toBeTruthy();
+    expect(screen.getByText("Delivered")).toBeTruthy();
+    expect(screen.getByText("Out of dal tonight.")).toBeTruthy();
+    expect(screen.getByText("You cancelled this order.")).toBeTruthy();
+    const cancels = screen.getAllByRole("button", { name: "Cancel order" });
+    expect(cancels).toHaveLength(1);
+    fireEvent.click(cancels[0]!);
+    await vi.waitFor(() => expect(posts[0]).toMatchObject({ path: "/api/guest/tok/orders/o-1/cancel" }));
+  });
+
   it("draws nothing when the restaurant is not taking orders and none are waiting", async () => {
     serve([]);
     await new Promise((r) => setTimeout(r, 50));

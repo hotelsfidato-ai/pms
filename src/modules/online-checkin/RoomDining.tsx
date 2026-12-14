@@ -16,9 +16,11 @@ import {
    The restaurant's menu on the guest's own page, behind the code. A tap
    puts a dish in the basket - a dish with choices asks them in the
    waiter's own pop-up (Q2) - and the one note is for the whole order (Q3).
-   Prices are shown with "GST added on your bill" (the owner). The order is
-   a SUBMISSION: the restaurant accepts it, or declines it saying why, and
-   the guest sees which. Charged to the room when it arrives.
+   Prices are shown with "GST added on your bill" (the owner). The order
+   goes STRAIGHT TO THE KITCHEN (D14-7, 333): the guest follows it - sent,
+   being prepared, delivered, or cancelled with the reason - read again
+   every 30 seconds while the page is open, and may cancel it until the
+   kitchen starts it. Charged to the room when it arrives.
 
    HIDES ITSELF when the restaurant is not taking orders and the guest has
    none to follow (MODULE.md, rule 8).
@@ -27,18 +29,25 @@ import {
 type Line = GuestFoodLine & { key: string; item: MenuItem };
 
 const STATUS: Record<string, { label: string; tone: "warning" | "success" | "danger" | "neutral" }> = {
+  sent: { label: "Sent to the kitchen", tone: "warning" },
+  preparing: { label: "Being prepared", tone: "warning" },
+  delivered: { label: "Delivered", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+  /* Orders of before 333, when a person answered each one. */
   waiting: { label: "Waiting for the restaurant", tone: "warning" },
-  accepted: { label: "On its way", tone: "success" },
-  declined: { label: "Declined", tone: "danger" },
-  cancelled: { label: "Taken back", tone: "neutral" },
+  accepted: { label: "Sent to the kitchen", tone: "warning" },
+  declined: { label: "Cancelled", tone: "neutral" },
 };
+/* Until the kitchen starts it, the guest may take it back. */
+const CANCELLABLE = new Set(["sent", "waiting"]);
 
 export default function RoomDining(
   { token, onUnlockGone }: { token: string; onUnlockGone: () => void },
 ) {
   const qc = useQueryClient();
   const menu = useQuery({ queryKey: ["guest-behind", token, "menu"], queryFn: () => getGuestMenu(token), retry: false });
-  const mine = useQuery({ queryKey: ["guest-behind", token, "food"], queryFn: () => getMyFoodOrders(token), retry: false });
+  const mine = useQuery({ queryKey: ["guest-behind", token, "food"], queryFn: () => getMyFoodOrders(token), retry: false,
+    refetchInterval: 30_000 });
   const [basket, setBasket] = useState<Line[]>([]);
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState<MenuItem | null>(null);
@@ -52,7 +61,8 @@ export default function RoomDining(
   });
   const cancel = useMutation({
     mutationFn: (id: string) => cancelFoodOrder(token, id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["guest-behind", token, "food"] }),
+    /* Refused too: the kitchen may have started it since the last read. */
+    onSettled: () => qc.invalidateQueries({ queryKey: ["guest-behind", token, "food"] }),
   });
   useUnlockGone(menu.error ?? mine.error ?? send.error ?? cancel.error, onUnlockGone);
 
@@ -80,7 +90,7 @@ export default function RoomDining(
   return (
     <section className={SECTION}>
       <h2 className={H2}>Order to your room</h2>
-      <p className={cn(LEAD, "mb-3")}>From the restaurant. GST added on your bill, charged to your room when it arrives.</p>
+      <p className={cn(LEAD, "mb-3")}>Straight to the kitchen. GST added on your bill, charged to your room when it arrives.</p>
 
       {sections.length > 0 && (
         <Card><CardBody className="space-y-4">
@@ -143,19 +153,22 @@ export default function RoomDining(
             <li key={o.id}><Card><CardBody className="space-y-1">
               <div className="flex items-center gap-2">
                 <StatusPill tone={STATUS[o.status]?.tone ?? "neutral"}>{STATUS[o.status]?.label ?? o.status}</StatusPill>
-                {o.status === "waiting" && (
+                {CANCELLABLE.has(o.status) && (
                   <Button variant="secondary" size="sm" className="ml-auto" loading={cancel.isPending}
                           onClick={() => cancel.mutate(o.id)}>
-                    Take it back
+                    Cancel order
                   </Button>
                 )}
               </div>
               <p className="text-sm text-ink-900">{o.lines.map((l) => `${l.qty} × ${l.name}`).join(", ")}</p>
-              {o.reason && <p className="text-sm text-grey-600">{o.reason}</p>}
+              {(o.reason || o.status === "cancelled") && (
+                <p className="text-sm text-grey-600">{o.reason ?? "You cancelled this order."}</p>
+              )}
             </CardBody></Card></li>
           ))}
         </ul>
       )}
+      {cancel.error && <p className="mt-2 text-sm text-brand-red-700">{messageFrom(cancel.error)}</p>}
 
       <DishDialog
         item={asking}

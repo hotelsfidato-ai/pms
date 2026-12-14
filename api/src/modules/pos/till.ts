@@ -1933,7 +1933,7 @@ export async function readOrder(client: Client, orderId: string) {
     hotel_fssai: string | null;
     sac_codes: string | null;
     table_ref: string | null; status: string; business_date: string;
-    payment_method: string | null; opened_by_name: string | null;
+    payment_method: string | null; opened_by_name: string | null; from_guest_page: boolean;
     discount_type: string | null; discount_value: string | null;
     discount_reason: string | null;
     promotion_id: string | null; promotion_name: string | null;
@@ -1986,6 +1986,8 @@ export async function readOrder(client: Client, orderId: string) {
             s2.full_name as settled_by_name,
             app.hotel_clock(o.hotel_id, o.settled_at, 'DD Mon, HH24:MI') as settled_at,
             o.abandoned_reason, o.ticket_id::text,
+            /* Ordered by the guest on their own page (D14-7, 333). */
+            exists (select 1 from guest_food_orders g where g.pos_order_id = o.id) as from_guest_page,
             o.event_id::text, e.title as event_title,
             (select v.number from vat_bills v where v.pos_order_id = o.id) as vat_bill,
             o.separate_bills,
@@ -2154,6 +2156,7 @@ export async function readOrder(client: Client, orderId: string) {
     businessDate: h.business_date,
     paymentMethod: h.payment_method,
     openedBy: h.opened_by_name,
+    fromGuestPage: h.from_guest_page,
     settledBy: h.settled_by_name,
     settledAt: h.settled_at,
     abandonedReason: h.abandoned_reason,
@@ -6480,13 +6483,15 @@ type GuestLine = {
 
 async function guestOrderRound(
   client: Client, hotelId: string, id: string,
-): Promise<{ lines: LineInput[]; table: string } | { reason: string }> {
+): Promise<{ lines: LineInput[]; table: string; outlet: string } | { reason: string }> {
   const { rows: g } = await client.query<{
     reservation_id: string; basket: GuestLine[]; note: string | null; status: string;
-    open: boolean; room: string | null;
+    outlet: string | null; room: string | null;
   }>(
     `select f.reservation_id::text, f.basket, f.note, f.status,
-            app.guest_dining_outlet(f.reservation_id) is not null as open,
+            /* The outlet the hotel switched on for room service (333, D14-7). */
+            (select o.code from pos_outlets o
+              where o.id = app.guest_dining_outlet(f.reservation_id)) as outlet,
             (select r.number from room_assignments ra join rooms r on r.id = ra.room_id
               where ra.reservation_id = f.reservation_id and ra.released_at is null
               order by ra.from_date desc, ra.created_at desc limit 1) as room
@@ -6496,7 +6501,7 @@ async function guestOrderRound(
   const order = g[0];
   if (!order) return { reason: "No such guest order." };
   if (order.status !== "waiting") return { reason: `This guest order was already ${order.status}.` };
-  if (!order.open) {
+  if (!order.outlet) {
     return { reason: "The restaurant is not taking room orders now, or the guest has left. Decline it and say why." };
   }
 
@@ -6519,7 +6524,7 @@ async function guestOrderRound(
       ...(i === 0 && order.note ? { note: order.note } : {}),
     });
   }
-  return { lines, table: order.room ? `Room ${order.room}` : "Room service" };
+  return { lines, table: order.room ? `Room ${order.room}` : "Room service", outlet: order.outlet };
 }
 
 /* The guest orders waiting for the restaurant: the room, what, the note. */
@@ -6596,28 +6601,200 @@ class LineRefused extends Error {
   }
 }
 
-till.post("/:code/till/orders/batch", async (c) => {
-  type BatchBody = {
-    outlet?: string;
-    /* An order already open at this table — a second round. Absent
-       means open a new one. */
-    orderId?: string;
-    table?: string;
-    tableId?: string;
-    orderType?: string;
-    lines?: LineInput[];
-    /* Send to the kitchen in the same breath. A waiter who has finished
-       taking an order has finished; making them press twice is a tap
-       they pay for at every table. */
-    send?: boolean;
-    /* The banquet function this order goes on (D17-21), chosen on the
-       pad. Null takes an open order off its function; absent leaves it. */
-    eventId?: string | null;
-    /* A guest's order from their own page (D27-224, D27-225): its stored
-       basket is the round, a room-service order for the stay's room, sent
-       at once; the guest order is accepted in this same transaction. */
-    guestOrderId?: string;
+type BatchBody = {
+  outlet?: string;
+  /* An order already open at this table — a second round. Absent
+     means open a new one. */
+  orderId?: string;
+  table?: string;
+  tableId?: string;
+  orderType?: string;
+  lines?: LineInput[];
+  /* Send to the kitchen in the same breath. A waiter who has finished
+     taking an order has finished; making them press twice is a tap
+     they pay for at every table. */
+  send?: boolean;
+  /* The banquet function this order goes on (D17-21), chosen on the
+     pad. Null takes an open order off its function; absent leaves it. */
+  eventId?: string | null;
+  /* A guest's order from their own page (D27-224, D27-225): its stored
+     basket is the round, a room-service order for the stay's room, sent
+     at once; the guest order is accepted in this same transaction. */
+  guestOrderId?: string;
+};
+
+/* THE ROUND ITSELF, for the Terminal's Send and for a guest's own page
+   (D14-7): one function, so a guest's order is rung exactly as a waiter's.
+   A refusal of a dish THROWS (LineRefused), taking the transaction back. */
+async function ringRound(
+  client: Client, session: { staffId: string }, hotelId: string,
+  input: BatchBody, lines: LineInput[],
+) {
+  let orderId = input.orderId ?? null;
+  let outletId: string;
+  let businessDate: string;
+  let opened = false;
+
+  if (input.guestOrderId) {
+    if (orderId) return refuse("A guest's order is a new room-service order.");
+    const round = await guestOrderRound(client, hotelId, input.guestOrderId);
+    if ("reason" in round) return refuse(round.reason);
+    lines = round.lines;
+    input.outlet = round.outlet;
+    input.table = round.table;
+    delete input.tableId;
+    input.orderType = "room_service";
+    input.send = true;
+  }
+
+  /* The banquet service's rule, before anything is written (D17-21;
+     MEMORY 243). The same rule as the header route's. */
+  if (input.eventId) {
+    const why = await whyNotAttachable(client, hotelId, input.eventId);
+    if (why) return refuse(why);
+  }
+
+  if (orderId) {
+    const { rows } = await client.query<{
+      status: string; outlet_id: string; business_date: string;
+    }>(
+      `select status, outlet_id::text,
+              to_char(business_date,'YYYY-MM-DD') as business_date
+         from pos_orders where id = $1 and hotel_id = $2`,
+      [orderId, hotelId],
+    );
+    if (!rows[0]) return refuse("No such order.");
+    if (rows[0].status !== "open") {
+      return refuse(
+        `That order is ${rows[0].status}. Start a new one for this table.`,
+      );
+    }
+    outletId = rows[0].outlet_id;
+    businessDate = rows[0].business_date;
+
+    if (input.eventId !== undefined) {
+      await client.query(
+        `update pos_orders set event_id = $1, updated_at = now()
+          where id = $2 and hotel_id = $3`,
+        [input.eventId || null, orderId, hotelId],
+      );
+    }
+  } else {
+    const { rows: outlet } = await client.query<{ id: string }>(
+      `select id::text from pos_outlets
+        where hotel_id = $1 and code = $2 and is_active`,
+      [hotelId, input.outlet!.toUpperCase()],
+    );
+    if (!outlet[0]) return refuse("No such outlet.");
+    outletId = outlet[0].id;
+
+    const bd = await businessDateFor(client, hotelId);
+    businessDate = bd;
+    if (await dayClosed(client, outletId, bd)) return refuse(DAY_CLOSED);
+
+    /* A typed table is the floor's table of that name (QA POS-3), and a
+       table with a bill running takes no second one. */
+    const tableId = input.tableId
+      || (await tableNamed(client, outletId, input.table)) || null;
+    const busy = tableId && !input.tableId ? await runningOn(client, tableId) : null;
+    if (busy) return refuse(`${input.table!.trim()} already has ${busy} running on it.`);
+
+    /* THE TABLE'S NAME IS COPIED ONTO THE ORDER, as opening one by
+       itself does (above): the kitchen slip, the bill and the Terminal's
+       list all print `table_ref`. This route kept only `table_id`, so
+       every order taken on Tables printed with no table — found 17
+       September opening the slip Tables now opens (POS-12). The floor's
+       name wins over typed text, the same as there. */
+    const { rows: made } = await client.query<{ id: string }>(
+      `insert into pos_orders
+         (hotel_id, outlet_id, order_no, business_date, opened_by,
+          table_ref, table_id, order_type, event_id)
+       values ($1, $2, app.pos_next_order_no($1, $3::date), $3::date, $4,
+               coalesce((select t.label from pos_tables t where t.id = $6::uuid), $5),
+               $6::uuid, coalesce($7, 'dine_in'), $8::uuid)
+       returning id::text`,
+      [hotelId, outletId, businessDate, session.staffId,
+       input.table?.trim() || null, tableId,
+       input.orderType || null, input.eventId || null],
+    );
+    orderId = made[0]!.id;
+    opened = true;
+  }
+
+  /* Every dish through the SAME function the single-tap route uses.
+     A second copy of the pricing would agree today and price a
+     variation differently in six months. */
+  for (let i = 0; i < lines.length; i++) {
+    const refused = await addOneLine(
+      client, session, hotelId, orderId, lines[i]!);
+    if (refused) throw new LineRefused(refused.reason, i);
+  }
+
+  let kot: { sent: number; kotNo: number } | null = null;
+  if (input.send) {
+    kot = await fireKot(client, outletId, businessDate, orderId, session.staffId);
+  }
+
+  /* Accepted only if it is still waiting: a second Accept, or a Decline
+     between the two, throws and takes this whole order back with it. */
+  if (input.guestOrderId) {
+    const { rowCount } = await client.query(
+      `update guest_food_orders
+          set status = 'accepted', pos_order_id = $2, handled_by = $3, handled_at = now()
+        where id = $1 and status = 'waiting'`,
+      [input.guestOrderId, orderId, session.staffId]);
+    if (!rowCount) {
+      throw new LineRefused("This guest order was already answered. Nothing was sent.", -1);
+    }
+  }
+
+  return {
+    ok: true as const,
+    opened,
+    ...(kot ? { sent: kot.sent, kotNo: kot.kotNo } : {}),
+    ...(await readOrder(client, orderId))!,
   };
+}
+
+/** A thrown LineRefused, said as the Terminal says it; anything else rethrown. */
+function roundRefused(error: unknown) {
+  /* The throw rolled the transaction back, so nothing was written.
+     Said with the dish's position, because "a variation is required"
+     is not actionable when six dishes went up at once. */
+  if (error instanceof LineRefused && error.at < 0) return refuse(error.reason);
+  if (error instanceof LineRefused) {
+    return refuse(
+      `Nothing was sent. Dish ${error.at + 1} could not be added: ` +
+      `${error.reason}`,
+    );
+  }
+  throw error;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   A GUEST'S ORDER, STRAIGHT TO THE KITCHEN (D14-7, migration 333)
+
+   The guest's door stores the basket (app.guest_food_order_make) and then
+   calls this in THE SAME transaction, run as the hotel's guest's-page
+   account (app.guest_page_account - a service account, never a person's
+   login): the round above, exactly as the Terminal's Accept rang it - a
+   room-service order for the stay's room at the outlet switched on, every
+   dish through addOneLine, sent with fireKot. Any refusal throws, so the
+   stored basket goes back with it and the guest is told it cannot be
+   ordered now. The waiter charges it to the room at delivery, as any
+   room-service order (Charge to room).
+   ══════════════════════════════════════════════════════════════════ */
+export async function sendGuestOrder(
+  client: Client, staffId: string, hotelId: string, guestOrderId: string,
+): Promise<void> {
+  const done = await ringRound(client, { staffId }, hotelId, { guestOrderId }, []);
+  if (!done.ok) throw new LineRefused(done.reason, -1);
+}
+
+/** What sendGuestOrder throws when the order is refused (and nothing kept). */
+export const isRoundRefused = (error: unknown): boolean => error instanceof LineRefused;
+
+till.post("/:code/till/orders/batch", async (c) => {
   const input = await c.req.json<BatchBody>().catch(() => ({}) as BatchBody);
 
   if (input.eventId !== undefined && input.eventId !== null
@@ -6625,7 +6802,7 @@ till.post("/:code/till/orders/batch", async (c) => {
     return c.json(refuse("Which function is this order for?"), 409);
   }
 
-  let lines = input.lines ?? [];
+  const lines = input.lines ?? [];
   if (lines.length === 0 && !input.guestOrderId) {
     return c.json(refuse("There is nothing to send."), 409);
   }
@@ -6641,144 +6818,8 @@ till.post("/:code/till/orders/batch", async (c) => {
   const result = await withSession(c.get("subject"), async (client, session) => {
     const hotelId = await hotelFor(client, c.req.param("code"));
     if (!hotelId) return null;
-
-    let orderId = input.orderId ?? null;
-    let outletId: string;
-    let businessDate: string;
-    let opened = false;
-
-    if (input.guestOrderId) {
-      if (orderId) return refuse("A guest's order is a new room-service order.");
-      const round = await guestOrderRound(client, hotelId, input.guestOrderId);
-      if ("reason" in round) return refuse(round.reason);
-      lines = round.lines;
-      input.outlet = "REST";
-      input.table = round.table;
-      delete input.tableId;
-      input.orderType = "room_service";
-      input.send = true;
-    }
-
-    /* The banquet service's rule, before anything is written (D17-21;
-       MEMORY 243). The same rule as the header route's. */
-    if (input.eventId) {
-      const why = await whyNotAttachable(client, hotelId, input.eventId);
-      if (why) return refuse(why);
-    }
-
-    if (orderId) {
-      const { rows } = await client.query<{
-        status: string; outlet_id: string; business_date: string;
-      }>(
-        `select status, outlet_id::text,
-                to_char(business_date,'YYYY-MM-DD') as business_date
-           from pos_orders where id = $1 and hotel_id = $2`,
-        [orderId, hotelId],
-      );
-      if (!rows[0]) return refuse("No such order.");
-      if (rows[0].status !== "open") {
-        return refuse(
-          `That order is ${rows[0].status}. Start a new one for this table.`,
-        );
-      }
-      outletId = rows[0].outlet_id;
-      businessDate = rows[0].business_date;
-
-      if (input.eventId !== undefined) {
-        await client.query(
-          `update pos_orders set event_id = $1, updated_at = now()
-            where id = $2 and hotel_id = $3`,
-          [input.eventId || null, orderId, hotelId],
-        );
-      }
-    } else {
-      const { rows: outlet } = await client.query<{ id: string }>(
-        `select id::text from pos_outlets
-          where hotel_id = $1 and code = $2 and is_active`,
-        [hotelId, input.outlet!.toUpperCase()],
-      );
-      if (!outlet[0]) return refuse("No such outlet.");
-      outletId = outlet[0].id;
-
-      const bd = await businessDateFor(client, hotelId);
-      businessDate = bd;
-      if (await dayClosed(client, outletId, bd)) return refuse(DAY_CLOSED);
-
-      /* A typed table is the floor's table of that name (QA POS-3), and a
-         table with a bill running takes no second one. */
-      const tableId = input.tableId
-        || (await tableNamed(client, outletId, input.table)) || null;
-      const busy = tableId && !input.tableId ? await runningOn(client, tableId) : null;
-      if (busy) return refuse(`${input.table!.trim()} already has ${busy} running on it.`);
-
-      /* THE TABLE'S NAME IS COPIED ONTO THE ORDER, as opening one by
-         itself does (above): the kitchen slip, the bill and the Terminal's
-         list all print `table_ref`. This route kept only `table_id`, so
-         every order taken on Tables printed with no table — found 17
-         September opening the slip Tables now opens (POS-12). The floor's
-         name wins over typed text, the same as there. */
-      const { rows: made } = await client.query<{ id: string }>(
-        `insert into pos_orders
-           (hotel_id, outlet_id, order_no, business_date, opened_by,
-            table_ref, table_id, order_type, event_id)
-         values ($1, $2, app.pos_next_order_no($1, $3::date), $3::date, $4,
-                 coalesce((select t.label from pos_tables t where t.id = $6::uuid), $5),
-                 $6::uuid, coalesce($7, 'dine_in'), $8::uuid)
-         returning id::text`,
-        [hotelId, outletId, businessDate, session.staffId,
-         input.table?.trim() || null, tableId,
-         input.orderType || null, input.eventId || null],
-      );
-      orderId = made[0]!.id;
-      opened = true;
-    }
-
-    /* Every dish through the SAME function the single-tap route uses.
-       A second copy of the pricing would agree today and price a
-       variation differently in six months. */
-    for (let i = 0; i < lines.length; i++) {
-      const refused = await addOneLine(
-        client, session, hotelId, orderId, lines[i]!);
-      if (refused) throw new LineRefused(refused.reason, i);
-    }
-
-    let kot: { sent: number; kotNo: number } | null = null;
-    if (input.send) {
-      kot = await fireKot(client, outletId, businessDate, orderId, session.staffId);
-    }
-
-    /* Accepted only if it is still waiting: a second Accept, or a Decline
-       between the two, throws and takes this whole order back with it. */
-    if (input.guestOrderId) {
-      const { rowCount } = await client.query(
-        `update guest_food_orders
-            set status = 'accepted', pos_order_id = $2, handled_by = $3, handled_at = now()
-          where id = $1 and status = 'waiting'`,
-        [input.guestOrderId, orderId, session.staffId]);
-      if (!rowCount) {
-        throw new LineRefused("This guest order was already answered. Nothing was sent.", -1);
-      }
-    }
-
-    return {
-      ok: true as const,
-      opened,
-      ...(kot ? { sent: kot.sent, kotNo: kot.kotNo } : {}),
-      ...(await readOrder(client, orderId))!,
-    };
-  }).catch((error: unknown) => {
-    /* The throw rolled the transaction back, so nothing was written.
-       Said with the dish's position, because "a variation is required"
-       is not actionable when six dishes went up at once. */
-    if (error instanceof LineRefused && error.at < 0) return refuse(error.reason);
-    if (error instanceof LineRefused) {
-      return refuse(
-        `Nothing was sent. Dish ${error.at + 1} could not be added: ` +
-        `${error.reason}`,
-      );
-    }
-    throw error;
-  });
+    return ringRound(client, session, hotelId, input, lines);
+  }).catch(roundRefused);
 
   if (!result) return c.json({ error: "No such property." }, 404);
   return c.json(result, "ok" in result && result.ok ? 200 : 409);
@@ -7344,7 +7385,17 @@ till.get("/:code/till/setup", async (c) => {
       `select count(*)::int as n
          from staff_hotels sh join staff s on s.id = sh.staff_id
         where sh.hotel_id = $1 and sh.role = 'pos' and s.is_active
-          and not exists (select 1 from pos_outlets o where o.staff_id = s.id)`,
+          and not exists (select 1 from pos_outlets o where o.staff_id = s.id)
+          and s.id is distinct from app.guest_page_account($1)`,
+      [hotelId],
+    );
+
+    /* 333 (D14-7): room service from the guest's page - the hotel's own
+       food outlets (an outside till rings its own menu), the one switched on. */
+    const { rows: rs } = await client.query<{ code: string; name: string; on: boolean }>(
+      `select code, name, guest_room_service as on from pos_outlets
+        where hotel_id = $1 and is_active and category = 'food' and api_key_hash is null
+        order by code`,
       [hotelId],
     );
 
@@ -7364,6 +7415,10 @@ till.get("/:code/till/setup", async (c) => {
         reprintReasons: restaurant.reprint_reasons, priceList: restaurant.price_list } : null,
       sections,
       waiters: w[0]!.n,
+      roomService: {
+        outlet: rs.find((o) => o.on)?.code ?? null,
+        outlets: rs.map((o) => ({ code: o.code, name: o.name })),
+      },
     };
   });
 
@@ -7521,6 +7576,45 @@ till.post("/:code/till/setup/payment-reference", async (c) => {
   });
   if (!result) return c.json({ error: "No such property." }, 404);
   return c.json(result);
+});
+
+/* ROOM SERVICE FROM THE GUEST'S PAGE (D14-7, 333): { outlet } switches it on
+   at that outlet (and off at any other), null switches it off. Off by
+   default. Who: TILL_SETUP, as the outlet's other settings. Switching on
+   makes the hotel's guest's-page account, which rings the orders. */
+till.post("/:code/till/setup/room-service", async (c) => {
+  const input = await c.req.json<{ outlet?: unknown }>().catch(() => ({} as { outlet?: unknown }));
+  const outlet = typeof input.outlet === "string" ? input.outlet.trim().toUpperCase() : null;
+  if (input.outlet !== null && !outlet) return c.json(refuse("Which outlet's menu, or off?"), 409);
+  const result = await withSession(c.get("subject"), async (client) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    if (outlet) {
+      const { rows: [o] } = await client.query<{ price_list: string }>(
+        `select price_list from pos_outlets
+          where hotel_id = $1 and code = $2 and is_active and category = 'food' and api_key_hash is null`,
+        [hotelId, outlet]);
+      if (!o) return refuse("No such restaurant here.");
+      /* The guest is shown the menu's own price; a bill on no table at a
+         Home delivery outlet rings its delivery price (329). */
+      if (o.price_list !== "standard") {
+        return refuse("This outlet rings Home delivery prices on a bill with no table. "
+          + "The guest's page shows the menu's own prices, so choose an outlet on the standard list.");
+      }
+      const { rows: [a] } = await client.query<{ id: string | null }>(
+        "select app.guest_page_account_make($1)::text as id", [hotelId]);
+      if (!a?.id) return refuse("No such property.");
+    }
+    await client.query("update pos_outlets set guest_room_service = false where hotel_id = $1 and guest_room_service",
+      [hotelId]);
+    if (outlet) {
+      await client.query("update pos_outlets set guest_room_service = true where hotel_id = $1 and code = $2",
+        [hotelId, outlet]);
+    }
+    return { ok: true as const };
+  });
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
 });
 
 till.post("/:code/till/setup/sections", async (c) => {

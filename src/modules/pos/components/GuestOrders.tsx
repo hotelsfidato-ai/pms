@@ -34,6 +34,10 @@ export function useGuestOrderAlert(hotelId: string) {
    till answers it. Accept and send makes it a room-service order for the
    guest's room and sends it to the kitchen; Decline asks why, in a line
    the guest reads. Nothing here when nothing waits.
+
+   SINCE D14-7 (migration 333) A GUEST'S ORDER WAITS FOR NOBODY: it goes
+   straight to the kitchen and opens on the Terminal as "ordered by the guest
+   from their page". Only an order placed before 333 can still wait here.
    ══════════════════════════════════════════════════════════════════ */
 export function GuestOrders({ hotelId, onAccepted }: {
   hotelId: string; onAccepted: (orderId: string) => void;
