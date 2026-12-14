@@ -11,6 +11,15 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · The activity log names a child on a stay (lane small-fixes-dec14)
+
+**Asked for:** the master: the activity log showed migration 338's `stay_children` by its raw name; a plain label.
+**Shipped:** `api/src/modules/admin/activity.ts`: "Child on a stay" in KINDS; and `stay_children` among the GUEST_RECORDS, so the child's name is never the entry's record nor shown as a change (found while doing it; as `stay_companions`). ADM-25.
+**Proved:** api `test/modules/admin/activity.test.ts` 6/6 on a scratch database; with the label taken out, "expected false to be true"; with GUEST_RECORDS put back, "expected ... not to contain 'ACT Child ...'". api `tsc --noEmit` clean.
+**Left open:** nothing.
+
+---
+
 ## 2026-12-14 · A person's record: the notice, every ID photo view written down, the Aadhaar tick tested (D14-30 ST-1 to ST-3, migration 340; lane staff-barcode-holiday, branch `worktree-agent-ae05b26bb5b6db0f4`)
 
 **Asked for:** D14-30, "as recommended": ST-1 a short notice on the record page (what is kept, why: employment; who sees it), no consent tick; ST-2 every view of a staff ID photo logged as a guest's is; ST-3 the Aadhaar photo needs the tick that the first 8 digits are covered (check; build if missing).

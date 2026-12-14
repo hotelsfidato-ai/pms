@@ -477,10 +477,13 @@ export default function BookingPage() {
   const ways = [{ method: advanceBy, amount: advance }, ...moreWays];
   /* "1,500" is 1500 (D27-400 wave 2, the money boxes' one reader). */
   const advanceRead = parseAmount(advance);
-  const advanceAmount = moreWays.length ? waysTotal(ways) : advance.trim() === "" ? null : advanceRead;
+  /* The advance box shows: not with Host pays all, nor the entire bill to the
+     company (292). A hidden box takes no advance, as Quick booking. */
+  const paying = !hostPaysAll && (billTo === "guest" || btcType === "room" || btcType === "room_travel");
+  const advanceAmount = !paying ? null : moreWays.length ? waysTotal(ways) : advance.trim() === "" ? null : advanceRead;
   /* No hold on cash (D27-200): the taker's drawer opens by itself on the
      first cash after the night audit, so the payment door never refuses it. */
-  const advanceProblem = moreWays.length ? waysProblem(ways)
+  const advanceProblem = !paying ? null : moreWays.length ? waysProblem(ways)
     : advance.trim() !== "" && !(advanceRead !== null && advanceRead > 0)
     ? "An advance is an amount above 0." : null;
   /* FULL PAYMENT is the booking's total as the summary shows it, tax in; not
@@ -581,6 +584,8 @@ export default function BookingPage() {
             : checkRooms.isError ? "The rooms could not be read. Try again."
               : !picked ? "Checking the room…"
                 : !picked.allowed ? `Room ${picked.number}: ${picked.reason}`
+                  /* The server refuses a photo with no ID type, after the booking is made. */
+                  : idPhoto?.kept && !idChosen.document ? "Choose which ID the photo is of."
                   : idState.blocked
                     ?? (isEarly && !earlyReason.trim() ? "Say why the room is given early." : null);
 
@@ -1129,7 +1134,7 @@ export default function BookingPage() {
               )}
               {/* An advance from the guest for their own bill (292): not with
                   the entire bill to the company. */}
-              {(billTo === "guest" || btcType === "room" || btcType === "room_travel") && <>
+              {paying && <>
                 <div className="grid gap-3 grid-cols-2">
                   <Field label={billTo === "company" ? "Guest's own advance" : "Amount"} error={said("advance")}>
                     {(f) => (

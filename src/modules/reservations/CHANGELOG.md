@@ -8,6 +8,16 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · A hidden advance box, and Check in now before the ID's type (lane small-fixes-dec14)
+
+**Asked for:** the master's three small fixes after lanes bookings-answers and guest-id-rules: (1) New booking takes no advance from a box Host pays all or Entire bill hid; (2) Check in now waits for "Which ID is this?" when a photo is attached.
+**Shipped:** `pages/BookingPage.tsx`: `paying` draws the advance box and gates its amount and problem, as Quick booking (RES-17); Check in now's reason "Choose which ID the photo is of." while a photo to be sent has no type (RES-18). Manual A2 says it (chapter and build).
+**Proved:** web `onePage.test.tsx` 37/37 (two new tests, one extended), and with `src/test/manual.test.ts` 40/40; with the faults put back, 3 failed (both advance tests "expected true to be false", the walk-in "expected '' to contain 'Choose which ID the photo is of.'"). `tsc -b --force` and api `tsc --noEmit` clean.
+**Left open:** not opened on screen (no server started in this lane).
+**Commits:** lane small-fixes-dec14.
+
+---
+
 ## 2026-12-14 · The owner's answers QB-1, GB-1 to GB-4, DU-1 (lane bookings-answers, D14-30)
 
 **Asked for:** the owner's D14-30, "go with recommended": QB-1 (the Booked message's Balance counts only the guest's own share after Bill to company plus a guest advance, both screens together); GB-1 (every room of a group booking starts unnamed, the booker only the group's contact); GB-2 (host pays all: confirm); GB-3 (an unnamed room's stay shows the organiser's phone); GB-4 (unnamed placeholders out of the Guests list until named); DU-1 (a day use at or after its booked From is never early).
