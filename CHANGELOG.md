@@ -50,6 +50,37 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-14, evening · The owner's "go with recommended": guest ID rules, bookings, staff, barcodes, holidays, YCS comparison
+
+**Asked for:** the owner: everything as recommended (D14-30), the payment gateway left open for Su's own (D14-31),
+L-1 to L-10 later (D14-32); and why the FXVM in-house list showed minus balances.
+
+**Shipped (merged on cp6, copies recycled)**
+- guest-id-rules (338): no Aadhaar photos (K-7), alternatives always offered (K-8), ID photos deleted a year and a
+  day after departure by the hourly sweep (K-9), children by name and age only in `stay_children` (K-10), the data
+  protection contact on the group settings, shown on the guest page (K-12).
+- bookings-answers: QB-1 (Booked message: advance held as the guest's credit, no Balance), GB-1, GB-3, GB-4,
+  DU-1; GB-2 confirmed by existing tests.
+- staff-barcode-holiday (340): staff notice, staff ID photo views logged, barcodes with - / ., holiday uplift %.
+- `.local/dec14/ycs-vs-fidato.html` (Y-1). 339 "not used".
+- The minus balances (FXVM, 11 Dec 21:40): read-only on live, rooms 305 and 402 had paid ahead of the nights
+  charged (night audit posts each night); both 0 since. Not a fault.
+
+**Proved (cp6 after every merge)**
+- `bash db/tests/run.sh`: all 2413 assertions passed (`.local/gates/dec14-db-final.log`).
+- API: roleGate, deskSettings, staffRecord, groupBooking, guestDoorBehindTheCode: 165/165
+  (`.local/gates/dec14-api-final.log`). Web: migrationNumbers, deskSettings, navigation 40/40. Both typechecks 0.
+
+**Left open**
+- The lawyer: the ID photo and consent notices are out of date (OCI-13); a foreign child's Form III under K-10; the
+  deletion timing against the police register rules; the staff notice; the contact's label.
+- The owner: QB-1 as built; group voucher and invoice to the organiser; "paid ahead" instead of a minus; the
+  holiday uplift's weighting and wording. Running: small-fixes-dec14 (advance box, walk-in check-in, activity label).
+
+**Commits:** `0d52d4e9 … e7ebd7b2`
+
+---
+
 ## 2026-12-14, afternoon · The remaining builds: follow-ups, card machine everywhere, stores and laundry, item sales filters, the Aadhaar App plan
 
 **Asked for:** the owner: "all yes as recommended, download the certificate"; then "do not register anything ... just

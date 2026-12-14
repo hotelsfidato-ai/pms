@@ -48,6 +48,10 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **14 December, evening: also on cp6, migrations 338 and 340 (339 unused): guest ID rules (K-7 to K-12), bookings
+> (QB-1, GB-1 to GB-4, DU-1), staff notice and photo log, barcodes, holiday uplift. db/tests 2413 green. Lawyer
+> points listed in the evening CHANGELOG entry; they are the owner's to send.**
+
 > **14 December, afternoon: also on cp6 (migrations 335-337, 336 unused): DigiLocker verified, the kept copy a year,
 > service accounts hidden, stamp PNG only, card machine in every card path, reorder "Asked for", laundry Close short,
 > item sales by till and time; the Aadhaar App is design only (docs/architecture/aadhaar-app.md). D14-29: the owner
