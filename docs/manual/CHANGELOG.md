@@ -2,6 +2,7 @@
 
 One line per chapter and picture set, in the order they were committed; the decision numbers are the owner's.
 
+- 14 Dec, A11.4 (lane item-sales-filters): Item sales' Till and Time from / Time to, in words. Picture stale: A11-42 (no Till or time boxes).
 - 11 Dec, A13 (release 44, lane LAUNDRY): A13.6's Linen to an outside laundry (the laundries and rates, Sent to laundry and back with the slip, the laundry's bill and its differences in words, Linen pending and the report); new pictures A13-26, A13-27, A13-28. Pictures stale: A13-03 (the Laundry part of the menu now lists four more screens for housekeeping and its managers).
 - 8 Dec, A0 and A16 (lane SI, SI-1): somebody with both a user ID and an email signs in with either, with the same password (A0.1's step 2; A16's Email (optional) and the User ID hint on Edit). No picture shows the changed words.
 

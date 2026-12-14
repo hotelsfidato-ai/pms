@@ -25,9 +25,11 @@ export function ItemSalesPage() {
   /* Release 44 (pan-old-soft gap 2): HotelMate's item summary - outlet, bill
      type, who took the order and kitchen, by group or every item. The
      pickers' choices come with the report (its `choices`). */
-  const [f, setF] = useState<Pick<ReportQuery, "outlet" | "billType" | "takenBy" | "kitchen">>({});
+  const [f, setF] = useState<Pick<ReportQuery, "outlet" | "billType" | "takenBy" | "kitchen" | "till">>({});
+  /* The time of day (release 45): asked only when both ends are given. */
+  const [clock, setClock] = useState({ from: "", to: "" });
   const [mode, setMode] = useState<"detail" | "group">("detail");
-  const pick = (key: "outlet" | "takenBy" | "kitchen", label: string, choices: Array<{ value: string; label: string }>) => (
+  const pick = (key: "outlet" | "takenBy" | "kitchen" | "till", label: string, choices: Array<{ value: string; label: string }>) => (
     <label className="text-sm text-grey-600 flex flex-col gap-1">
       {label}
       <NativeSelect className="w-44" value={f[key] ?? ""} onChange={(e) => setF({ ...f, [key]: e.target.value || undefined })}>
@@ -37,7 +39,7 @@ export function ItemSalesPage() {
     </label>
   );
   return (
-    <WindowReport report="item-sales" title="Item sales" what="the item sales" extra={{ ...f, mode }}
+    <WindowReport report="item-sales" title="Item sales" what="the item sales" extra={{ ...f, mode, ...(clock.from && clock.to ? { timeFrom: clock.from, timeTo: clock.to } : {}) }}
       more={(doc) => (
         <>
           {pick("outlet", "Outlet", doc?.choices?.["outlet"] ?? [])}
@@ -53,6 +55,15 @@ export function ItemSalesPage() {
           </label>
           {pick("takenBy", "Taken by", doc?.choices?.["takenBy"] ?? [])}
           {pick("kitchen", "Kitchen", doc?.choices?.["kitchen"] ?? [])}
+          {pick("till", "Till", doc?.choices?.["till"] ?? [])}
+          <label className="text-sm text-grey-600 flex flex-col gap-1">
+            Time from
+            <Input type="time" value={clock.from} onChange={(e) => setClock({ ...clock, from: e.target.value })} />
+          </label>
+          <label className="text-sm text-grey-600 flex flex-col gap-1">
+            Time to
+            <Input type="time" value={clock.to} onChange={(e) => setClock({ ...clock, to: e.target.value })} />
+          </label>
           <Segmented<"detail" | "group"> value={mode} onChange={setMode} options={[
             { value: "group", label: "By group" },
             { value: "detail", label: "Detailed" },

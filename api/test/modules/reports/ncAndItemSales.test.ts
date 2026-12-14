@@ -303,6 +303,65 @@ describe("Item sales in depth", () => {
   });
 });
 
+describe("Item sales: till and time of day (release 45)", () => {
+  const read = async (extra: string) => {
+    const res = await call(gm, `/reports/item-sales?from=${day}&asOn=${day}${extra}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    return (await res.json()) as Doc & { choices: Record<string, { value: string; label: string }[]>; facts: { label: string; value: string }[] };
+  };
+  const qty = (d: Doc) => Number(tikkaRow(d)["qty"]);
+  /** When our first bill was paid, on the hotel's clock, and that clock moved by whole hours. */
+  let clk = "";
+  const shift = (hours: number) => {
+    const [h, m] = clk.split(":").map(Number);
+    return `${String((h! + hours + 24) % 24).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  };
+  beforeAll(async () => {
+    const [r] = await sql<{ c: string }>(
+      "select app.hotel_clock(hotel_id, settled_at, 'HH24:MI') as c from pos_orders where id = $1", [sold[0]!.id]);
+    clk = r!.c;
+  });
+
+  it("keeps the bills paid in the window and drops those paid outside it, naming it on the report", async () => {
+    const all = qty(await read(""));
+    const inside = await read(`&timeFrom=${shift(-1)}&timeTo=${shift(1)}`);
+    expect(qty(inside)).toBe(all);
+    expect(inside.facts).toContainEqual({ label: "Time of day", value: `${shift(-1)} to ${shift(1)}`, kind: "text" });
+    expect(qty(await read(`&timeFrom=${shift(2)}&timeTo=${shift(3)}`))).toBe(0);
+  });
+
+  it("runs a window across midnight: the evening and the small hours, not the middle of the day", async () => {
+    /* From an hour on to now: wraps past 24:00 unless now is near the end of the day. */
+    expect(qty(await read(`&timeFrom=${shift(1)}&timeTo=${shift(0)}`))).toBe(qty(await read("")));
+    expect(qty(await read(`&timeFrom=${shift(1)}&timeTo=${shift(-1)}`))).toBe(0);
+  });
+
+  it("filters by till, and offers the cashiers who took a payment", async () => {
+    const all = await read("");
+    expect(all.choices["till"]!.map((c) => c.label)).toContain("NCITEM Manager");
+    const mine = all.choices["till"]!.find((c) => c.label === "NCITEM Manager")!.value;
+    expect(qty(await read(`&till=${mine}`))).toBe(qty(all));
+    expect(qty(await read(`&till=${waiter}`)), "the waiter paid no bill").toBe(0);
+    expect((await read(`&till=${mine}`)).facts).toContainEqual({ label: "Till", value: "NCITEM Manager", kind: "text" });
+  });
+
+  it("refuses a time that is not a clock time, or only one end, in words, on the screen and the file", async () => {
+    for (const bad of ["&timeFrom=25:00&timeTo=26:00", "&timeFrom=9:5&timeTo=10:00", "&till=nobody"]) {
+      expect((await call(gm, `/reports/item-sales?from=${day}&asOn=${day}${bad}`)).status, bad).toBe(400);
+      expect((await call(gm, `/reports/item-sales.csv?from=${day}&asOn=${day}${bad}`)).status, bad).toBe(400);
+    }
+    const one = await call(gm, `/reports/item-sales?from=${day}&asOn=${day}&timeFrom=12:00`);
+    expect(one.status).toBe(400);
+    expect(((await one.json()) as { error: string }).error).toBe("Give both the time to start and the time to end, or neither.");
+  });
+
+  it("the file carries the same filters", async () => {
+    const res = await call(gm, `/reports/item-sales.csv?from=${day}&asOn=${day}&timeFrom=${shift(-1)}&timeTo=${shift(1)}&mode=group`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(await res.text()).toContain(`${shift(-1)} to ${shift(1)}`);
+  });
+});
+
 describe("GST sales register: the restaurant's bills (REP-21)", () => {
   type Row = { number: string; recipient: string | null; gstin: string | null; type: string;
     taxable: number; cgst: number; sgst: number; total: number };

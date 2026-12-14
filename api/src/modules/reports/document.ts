@@ -200,6 +200,12 @@ export interface ReportParams {
   takenBy?: string;
   kitchen?: string;
   mode?: "group" | "detail";
+  /** Item sales, release 45: the till (the cashier who took the payment, an id)
+      and the time of day the bill was paid, "HH:MM" to "HH:MM" on the hotel's
+      clock, each day of the range. */
+  till?: string;
+  timeFrom?: string;
+  timeTo?: string;
 }
 
 export interface ReportDoc {
@@ -227,7 +233,7 @@ export interface ReportDoc {
   chart?: ReportChart;
   footnotes: string[];
   /** What a report's own filters offer, by parameter (Item sales: outlet,
-      takenBy, kitchen); the screen draws its pickers from it. */
+      takenBy, kitchen, till); the screen draws its pickers from it. */
   choices?: Record<string, Array<{ value: string; label: string }>>;
 }
 

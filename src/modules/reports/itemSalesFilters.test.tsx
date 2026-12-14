@@ -22,6 +22,7 @@ const doc = {
     outlet: [{ value: "11111111-1111-1111-1111-111111111111", label: "Peshwa" }],
     takenBy: [{ value: "22222222-2222-2222-2222-222222222222", label: "Ravi" }],
     kitchen: [{ value: "33333333-3333-3333-3333-333333333333", label: "Tandoor" }],
+    till: [{ value: "44444444-4444-4444-4444-444444444444", label: "Meena" }],
   },
 };
 let asked: string[] = [];
@@ -49,5 +50,12 @@ describe("Item sales' filters", () => {
     await waitFor(() => expect(asked.at(-1)).toMatch(/kitchen=33333333-3333-3333-3333-333333333333/));
     expect(asked.at(-1)).toMatch(/billType=parcel/);
     expect(asked.at(-1)).toMatch(/mode=group/);
+    /* Release 45: the till, and a time of day that is asked only when both ends are given. */
+    fireEvent.change(screen.getByRole("combobox", { name: "Till" }), { target: { value: "44444444-4444-4444-4444-444444444444" } });
+    fireEvent.change(screen.getByLabelText("Time from"), { target: { value: "12:00" } });
+    await waitFor(() => expect(asked.at(-1)).toMatch(/till=44444444-4444-4444-4444-444444444444/));
+    expect(asked.at(-1)).not.toMatch(/timeFrom/);
+    fireEvent.change(screen.getByLabelText("Time to"), { target: { value: "15:00" } });
+    await waitFor(() => expect(asked.at(-1)).toMatch(/timeFrom=12%3A00&timeTo=15%3A00/));
   });
 });

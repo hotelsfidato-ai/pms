@@ -175,6 +175,14 @@ GET /:code/reports/balances-by-source   finance's "Company accounts" screen
 room_service), `takenBy`, `kitchen` and `mode` (group or detail) on the report
 question, checked once by `itemSalesQuery` (documents.ts) for the screen, the
 email and the file routes. The document carries `choices` for the pickers.
+**Release 45 (lane item-sales-filters):** `till` (an id: the cashier who took the
+payment, `pos_orders.settled_by`; the POS records no terminal or till of its own)
+and `timeFrom` / `timeTo` ("HH:MM", both or neither, 24-hour) in the same
+`itemSalesQuery`. The time is when the bill was PAID (`settled_at`, on the hotel's
+clock through `app.hotel_clock`), each day of the range; the date stays the
+business day. Both ends count, to the minute; `timeFrom` later than `timeTo` is a
+range across midnight (22:00 to 02:00 = after 22:00 or before 02:00). The heading's
+facts name the Till and the Time of day.
 
 **`buildReport(client, hotelId, key, params)`** is the one door to a report's
 figures, exported from `index.ts` with the `ReportDoc` types. The screens reach
