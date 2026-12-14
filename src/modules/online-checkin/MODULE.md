@@ -90,6 +90,40 @@ hour). `withdrawn_why` says 'the guest', 'replaced' or 'kept a year'. The
 owner's full reset lists the kept files with the ID photos
 (`owner_reset.drive_files`).
 
+**14 December (the owner's D14-30: K-7, K-8, K-9, K-10, K-12; lane
+guest-id-rules, migration 338).** **No Aadhaar as a photo (K-7):** both photo
+routes (the guest's `POST id-photo` and the desk's `POST stays/:id/id-photo`)
+take a `document` field, `passport`, `driving_licence` or `voter`, and refuse
+anything else, an Aadhaar with "An Aadhaar is not taken as a photo. Verify it
+with the Aadhaar QR, or send a passport, driving licence or voter ID."
+(`photoIdProblem`, `api/src/validate.ts`). The guest's page and the desk ask
+"Which ID is this?" (`WhichPhotoId`, `IdPhotoInputs.tsx`); the check-in by
+photo refuses the type Aadhaar (`idAtCheckInProblem`). Aadhaar photos already
+kept are not deleted by this; K-9 takes them in time. Staff ID photos (304)
+are not guests' and are unchanged. **The alternatives said (K-8):** the QR
+section says "Aadhaar is your choice: you can give a passport, driving licence
+or voter ID below instead."; the hotel's ID types setting keeps one of the
+three on (front desk's `lists.ts`, greyed on the page). **A year after the
+stay (K-9):** the same hourly sweep as the kept Aadhaar copies
+(`deleteKeptAfterAYear`, guestAadhaarQr.ts) asks `app.id_photo_year_sweep`:
+every stored ID photo a year and a day after its stay's `check_out` (a
+no-show's or a cancellation's booked departure; never a stay still checked
+in) is `removed`, `removed_reason` 'kept a year after the stay', nobody's,
+its file deleted and `app.id_photo_swept` writes the outcome; a failed delete,
+anybody's, is tried again each hour. `guest_documents` (the register line)
+is untouched. **ID only from adults (K-10):** the guest's page has "This guest
+is under 18" per person, which takes the photo boxes away; the desk's photo
+route refuses a name that is a child on the stay (guests' `stay_children`).
+**The data protection contact (K-12):** one for the GROUP (`group_settings`,
+338), set by the owner or an Admin in Settings, People and security, Data
+protection (`dataContact.settings.ts`, `pages/DataContact.tsx`,
+`routes/guestDataContact.ts`); the opening answer's `dataContact`
+(`app.guest_data_contact`, the link alone, as the logo) is drawn in the
+privacy notice's tile, "Questions about your personal data: ...", and nothing
+while blank. **The notices' words were not changed** (the lawyer's): the ID
+photo notice still names Aadhaar and its masking, and the consent notice says
+nothing is deleted by itself; OCI-13.
+
 **14 December (D14-3, D14-12; lane aadhaar-app): the Aadhaar App (OVSE) is
 NOT built.** UIDAI's public developer docs (docs.uidai.gov.in) do not publish
 the key that signs the Aadhaar credential, contradict themselves on its shape,
@@ -108,9 +142,12 @@ api/src/routes/guestConsent.ts     THE NOTICE'S WORDS AND VERSION (one place), a
 api/src/routes/guestPhones.ts      the phone's device secret; the stay's consent and phones; Reset phones
 api/src/aesZip.ts                  the encrypted zip 7-Zip opens, written and read here
 api/src/aadhaarQr.ts               the Aadhaar Secure QR read and UIDAI's signature checked (D14-2)
-api/src/routes/guestAadhaarQr.ts   verify with Aadhaar QR: the guest's, the kept copy, the desk's check
+api/src/routes/guestAadhaarQr.ts   verify with Aadhaar QR: the guest's, the kept copy, the desk's check;
+                                   the hourly year sweep (kept copies, and ID photos since 338)
+api/src/routes/guestDataContact.ts the guests' data protection contact, set in Settings (K-12)
 db/migrations/332_aadhaar_last_four_and_qr.sql   the last four only; verified submissions; the kept copy
 db/migrations/335_…                DigiLocker verified (D14-24); the kept copy deleted after a year (D14-22)
+db/migrations/338_guest_id_rules   ID photos a year after the stay; children; the data protection contact
 deploy/n8n/pms-id-photos-crs.json  the Drive workflow: store, fetch, delete - ciphertext only
 db/migrations/121_…, 124_…, 167_…  everything behind the code; the guest's bill; the three ways in; where a photo is
 db/migrations/241_guest_proforma   the guest's bill is the desk's whole proforma (D27-365 (5))
@@ -420,11 +457,12 @@ list each unread message has "Reply", to its booking's list.
 | POST | `/api/hotels/:code/online-checkin/rooms/:roomId/card` | staff | a new card for a room; the old one dies |
 | POST | `/api/hotels/:code/online-checkin/cards` | staff | a new card for every room |
 | GET | `/api/guest/:token/id-photo` | **refused** | whether a photo is there and since when, or that the desk removed it and why; whether the hotel takes them. Never the image |
-| POST | `/api/guest/:token/id-photo` | **refused** | a form: `front`, `back` (optional), `agreed=yes`. Checked, encrypted, stored in Drive; replaces the one before |
+| POST | `/api/guest/:token/id-photo` | **refused** | a form: `front`, `back` (optional), `agreed=yes`, `document` (passport, driving_licence or voter; never aadhaar, K-7). Checked, encrypted, stored in Drive; replaces the one before |
 | GET | `/api/hotels/:code/online-checkin/id-photos/:id` | staff | the photo, decrypted in memory: desk roles while its details wait, then owner, Admin, GM. The view is recorded |
 | POST | `/api/hotels/:code/online-checkin/id-photos/:id/remove` | staff | remove with a reason (the desk's three while waiting; a keeper's own words once kept); also "Try again" for a Drive delete that failed |
 | GET | `/api/hotels/:code/online-checkin/id-photos` | staff | "ID photos kept": owner, Admin, GM |
-| POST | `/api/hotels/:code/stays/:id/id-photo` | staff | the desk adds one at check-in (D27-210): desk roles, the same checks and the same `put` |
+| POST | `/api/hotels/:code/stays/:id/id-photo` | staff | the desk adds one at check-in (D27-210): desk roles, the same checks (`document` too) and the same `put`; refused for a child on the stay (K-10) |
+| GET/PUT | `/api/hotels/:code/data-protection-contact` | staff | the guests' data protection contact (K-12): read by whoever works here; set by the owner or an Admin (`app.keeps_amenities`) |
 | GET | `/api/guest/:token/aadhaar-qr` | **refused** | whether UIDAI's key is on the server (`ready`), whether a copy can be kept, the tick's words, the kept copy (D14-18) |
 | POST | `/api/guest/:token/aadhaar-qr` | **refused** | `{qr, keep}`: the notice's yes first; UIDAI's signature checked; the booking's name: verified and on the record now, else waiting; `keep`: the encrypted copy (D14-2, D14-6) |
 | POST | `/api/guest/:token/aadhaar-qr/withdraw` | **refused** | the kept copy withdrawn and its file deleted; answers when |
@@ -474,6 +512,7 @@ signature, MEMORY 317).
 | `guest_requests` | a spa or laundry request, or a message to the desk (kind `desk`, 132), open / done / declined; open is unread |
 | `guest_id_photos` (167) | WHERE a guest's ID photo is, never the photo: one row per encrypted bundle - hotel and its code, stay, guest, submission, who added it (the guest's link or a clerk), sides, the notice version agreed to, `pending` / `stored` / `removed`, the Drive file id, the ciphertext's sha256 and size, who removed it and why, `drive_delete_failed_at`. Only a `pending` row can be deleted |
 | `guest_id_photo_views` (167) | one row each time a member of staff opens a photo: who, when |
+| `group_settings.data_contact_*` (338) | the guests' data protection contact: name, email, phone (K-12). Read on the page by `app.guest_data_contact` (the link alone) |
 
 **The guest's photo functions (167)**, each asking `app.guest_unlocked`
 itself: `guest_id_photo_begin` (the pending row, only while details wait),

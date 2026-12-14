@@ -5,7 +5,7 @@ import {
   ForeignGuestFields, formIIIMissing, idExpired, idProblem, particularsPayload,
   ID_TYPES, NO_PARTICULARS, type Particulars,
 } from "./ForeignGuestFields";
-import { idAtCheckInProblem } from "../../../../api/src/validate.ts";
+import { AADHAAR_NO_PHOTO_DESK, idAtCheckInProblem } from "../../../../api/src/validate.ts";
 import { VerifyAadhaarQrAtDesk } from "@/modules/online-checkin";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -133,6 +133,7 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
   /* The photo way hides the number box; with the hotel keeping no photos
      it says why, and the number is asked as before. */
   const byNumber = !photo || s.foreign || way === "number" || !photo.on;
+  const byPhoto = !byNumber;
   /* A WRONG DOCUMENT IS SAID ONCE A BOX IS LEFT (PAT-22), not at the first
      digit of twelve; the greyed button's own line says it meanwhile. */
   const [left, setLeft] = useState(false);
@@ -191,7 +192,8 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
                   <option value="">Not recorded</option>
                   {/* The IDs this hotel does not take are left out (192, D27-260);
                       one already chosen stays, so nothing is silently changed. */}
-                  {ID_TYPES.filter(([v]) => v === value.idType || !idsOff.includes(v))
+                  {/* K-7 (D14-30): never an Aadhaar by photo or scan - the QR, or its number. */}
+                  {ID_TYPES.filter(([v]) => v === value.idType || (!idsOff.includes(v) && !(byPhoto && v === "aadhaar")))
                     .map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </NativeSelect>
               )}
@@ -206,6 +208,9 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
               </Field>
             )}
           </div>
+          {byPhoto && value.idType === "aadhaar" && (
+            <p className="text-sm text-grey-600" data-id-aadhaar-no-photo>{AADHAAR_NO_PHOTO_DESK}</p>
+          )}
           {/* The photo or scan: the way itself, or a foreign guest's extra. */}
           {photo && photo.on && (!byNumber || s.foreign) && photo.boxes}
           {!s.captured && !s.byPhoto && !companion && (

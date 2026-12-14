@@ -99,12 +99,15 @@ describe("an Indian guest's ID, where the hotel keeps ID photos", () => {
     arrive(STAY, { on: true, off: null }, true);
     await opened();
     await waitFor(() => expect(blockedSays()).toBe("Choose which document the photo or scan is."));
-    fireEvent.change(screen.getByLabelText("Document"), { target: { value: "aadhaar" } });
+    /* K-7 (the owner's D14-30): never an Aadhaar by photo or scan. */
+    expect([...(screen.getByLabelText("Document") as HTMLSelectElement).options].map((o) => o.value))
+      .not.toContain("aadhaar");
+    fireEvent.change(screen.getByLabelText("Document"), { target: { value: "driving_licence" } });
     await waitFor(() => expect(go().disabled).toBe(false));
     expect(screen.queryByLabelText(/Reason for skipping/), "nothing is skipped").toBeNull();
     fireEvent.click(go());
     await waitFor(() => expect(sent).not.toBeNull());
-    expect(sent!.identity).toEqual({ nationality: "IN", idType: "aadhaar" });
+    expect(sent!.identity).toEqual({ nationality: "IN", idType: "driving_licence" });
   });
 });
 

@@ -184,6 +184,9 @@ const ID_TYPES: Array<[string, string]> = [
   ["voter", "Voter ID"], ["other", "Other"],
 ];
 
+const ALTERNATIVES = ["passport", "driving_licence", "voter"];
+const ALWAYS_ONE = "Stays on: a guest is always offered a passport, driving licence or voter ID instead of an Aadhaar.";
+
 export function IdTypesPage() {
   const hotelId = useHotel();
   const hotel = useSession((s) => s.hotels.find((h) => h.code === hotelId || h.id === hotelId));
@@ -203,13 +206,23 @@ export function IdTypesPage() {
       </Explain>
       <Card className="p-0 overflow-hidden" data-id-types>
         <ul>
-          {ID_TYPES.map(([v, l]) => (
-            <li key={v} className="flex items-center gap-3 px-3 py-2.5 border-b border-grey-100 last:border-b-0">
-              <span className="flex-1 text-base text-ink-900">{l}</span>
-              <input type="checkbox" role="switch" aria-label={`${l} on`} checked={!off.includes(v)}
-                onChange={(e) => void set(v, e.target.checked)} className="size-4 accent-brand-orange cursor-pointer" />
-            </li>
-          ))}
+          {ID_TYPES.map(([v, l]) => {
+            /* K-8 (D14-30): the last of passport, licence and voter ID stays on -
+               Aadhaar is never the only choice. The server refuses it too. */
+            const last = ALTERNATIVES.includes(v) && !off.includes(v)
+              && ALTERNATIVES.filter((t) => !off.includes(t)).length === 1;
+            return (
+              <li key={v} className="flex items-center gap-3 px-3 py-2.5 border-b border-grey-100 last:border-b-0">
+                <span className="flex-1 text-base text-ink-900">
+                  {l}
+                  {last && <span className="block text-sm text-grey-600" data-id-type-last>{ALWAYS_ONE}</span>}
+                </span>
+                <input type="checkbox" role="switch" aria-label={`${l} on`} checked={!off.includes(v)} disabled={last}
+                  onChange={(e) => void set(v, e.target.checked)}
+                  className="size-4 accent-brand-orange cursor-pointer disabled:cursor-not-allowed" />
+              </li>
+            );
+          })}
         </ul>
       </Card>
     </Page>

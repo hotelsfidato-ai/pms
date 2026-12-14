@@ -46,8 +46,17 @@ function typedProblem(b: Body, today: string): string | null {
   if (!b.nationality?.trim()) return "Nationality is a two-letter country code, e.g. IN.";
   const id = b.identity ?? {};
   if (id.idType?.trim() && !id.idNumber?.trim()) return `A ${id.idType} needs its number.`;
-  return identityProblem({ ...id, nationality: b.nationality }, b.visit, today);
+  const wrong = identityProblem({ ...id, nationality: b.nationality }, b.visit, today);
+  if (wrong) return wrong;
+  /* K-10 (D14-30): no ID from anybody under 18, told by the date of birth
+     where one is typed; a child is recorded under Children, a name and an age. */
+  return id.dateOfBirth && under18(id.dateOfBirth, today)
+    ? "This person is under 18: no ID is taken from a child. Add them under Children, with their age." : null;
 }
+
+/** Born less than 18 years before `today` (both YYYY-MM-DD). */
+const under18 = (born: string, today: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(born) && `${Number(born.slice(0, 4)) + 18}${born.slice(4)}` > today;
 
 /** Their ID, and for a foreigner this visit's answers. Only what was typed. */
 async function saveDetails(
@@ -107,9 +116,14 @@ companions.get("/:code/stays/:id/companions", async (c) => {
     /* The lead's own row has no guest_id: "Same as the guest" (D27-386). */
     const { rows: lead } = await client.query<Record<string, string | null>>(
       `select ${VISIT_ANSWERS} from form_iii_stays v where v.reservation_id = $1 and v.guest_id is null`, [stayId]);
+    /* K-10: the children, a name and an age - there is nothing else to show. */
+    const { rows: children } = await client.query(
+      `select id::text, full_name as name, age from stay_children
+        where reservation_id = $1 order by added_at, full_name`, [stayId]);
     return {
       ...head[0],
       leadVisit: lead[0] ?? null,
+      children,
       open: !GONE.includes(stay.status),
       companions: rows.map((r) => ({
         ...r, idNumber: maskedId(r["idType"] as string | null, r["idNumber"] as string | null),
@@ -192,4 +206,49 @@ companions.delete("/:code/stays/:id/companions/:guestId", async (c) => {
   });
   if (!result) return c.json({ error: "No such person on this stay." }, 404);
   return c.json(result, result.ok ? 200 : 409);
+});
+
+/* ══════════════════════════════════════════════════════════════════
+   A CHILD ON THE STAY: A NAME AND AN AGE (the owner's D14-30, K-10)
+
+   No ID is taken from anybody under 18 (DPDP s.9: a child's data needs a
+   parent's verifiable consent, so less is collected). stay_children has
+   no column for anything else (migration 338), and a body carrying anything
+   but the name and the age is refused rather than quietly dropped.
+   ══════════════════════════════════════════════════════════════════ */
+export const NO_CHILD_ID = "No ID is taken from a child under 18: only their name and age.";
+
+companions.post("/:code/stays/:id/children", async (c) => {
+  const stayId = c.req.param("id");
+  const b = await c.req.json<Record<string, unknown>>().catch(() => ({}) as Record<string, unknown>);
+  if (Object.keys(b).some((k) => k !== "fullName" && k !== "age")) return c.json(refuse(NO_CHILD_ID), 409);
+  const name = typeof b.fullName === "string" ? b.fullName.trim() : "";
+  if (!name || name.length > 120) return c.json(refuse("A child has a name, at most 120 characters."), 409);
+  if (!Number.isInteger(b.age) || (b.age as number) < 0 || (b.age as number) > 17) {
+    return c.json(refuse("A child's age is a whole number from 0 to 17. At 18 they are an adult, with an ID."), 409);
+  }
+  const result = await withSession(c.get("subject"), async (client) => {
+    const stay = await stayFor(client, c.req.param("code"), stayId);
+    if (!stay) return null;
+    if (GONE.includes(stay.status)) return refuse(NOBODY);
+    const { rows } = await client.query<{ id: string }>(
+      `insert into stay_children (hotel_id, reservation_id, full_name, age, added_by)
+       values ($1, $2, $3, $4, app.current_user_id()) returning id::text`,
+      [stay.hotel_id, stayId, name, b.age]);
+    return { ok: true as const, id: rows[0]!.id };
+  });
+  if (!result) return c.json({ error: "No such stay." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
+});
+
+companions.delete("/:code/stays/:id/children/:childId", async (c) => {
+  const stayId = c.req.param("id");
+  const childId = c.req.param("childId");
+  const gone = await withSession(c.get("subject"), async (client) => {
+    const stay = await stayFor(client, c.req.param("code"), stayId);
+    if (!stay || !A_UUID.test(childId)) return false;
+    return ((await client.query("delete from stay_children where id = $1 and reservation_id = $2",
+      [childId, stayId])).rowCount ?? 0) > 0;
+  });
+  return gone ? c.json({ ok: true }) : c.json({ error: "No such child on this stay." }, 404);
 });

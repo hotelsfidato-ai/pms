@@ -14,7 +14,7 @@ do $$
 declare
   h uuid; guest uuid; stay uuid; other_stay uuid; clerk uuid;
   link uuid; other_link uuid;
-  n int; v text; t timestamptz;
+  n int; v text; t timestamptz; had_group boolean;
 begin
   h := app.provision_property_unchecked('OCX', 'Consent Test', 'Nowhere');
   perform app.bulk_create_rooms(h, 'STD', 1::smallint, 101, 101);
@@ -219,7 +219,70 @@ begin
   select count(*) into n from owner_reset.drive_files(h) f where f.drive_file_id in ('f-1', 'f-young');
   perform test.ok('online-checkin', 'the owner''s full reset lists the kept files still held (335)', n = 2, n || ' files');
 
+  -- ---------- an ID photo goes a year after the stay (K-9, D14-30) -----------
+  -- The departure a year and a day ago: a stay checked out, a no-show (its
+  -- booked departure); the stay still checked in keeps its photo.
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out, agreed_rate, status)
+  values (h, app.next_reference(h), guest, (select id from room_types where hotel_id = h limit 1),
+          current_date - 403, current_date - 401, 2000, 'checked_out'),
+         (h, app.next_reference(h), guest, (select id from room_types where hotel_id = h limit 1),
+          current_date - 403, current_date - 401, 2000, 'no_show'),
+         (h, app.next_reference(h), guest, (select id from room_types where hotel_id = h limit 1),
+          current_date - 300, current_date - 298, 2000, 'checked_out');
+  insert into guest_id_photos (hotel_id, hotel_code, reservation_id, guest_id, uploaded_by, sides, notice_version,
+                               status, stored_at, drive_file_id, cipher_sha256, cipher_bytes, store)
+  select h, 'OCX', r.id, guest, clerk, array['front'], '2026-09-30', 'stored', now(),
+         'p-' || case when r.id = stay then 'now' when r.status = 'no_show' then 'noshow'
+                      when r.check_out < current_date - 365 then 'old' else 'young' end,
+         repeat('a', 64), 10, 'disk'
+    from reservations r where r.hotel_id = h and r.id <> other_stay;
+  select string_agg(s.file_id, ',' order by s.file_id) into v
+    from app.id_photo_year_sweep() s where s.hotel_code = 'OCX';
+  perform test.ok('online-checkin', 'the photo sweep hands back the photos a year after the departure, a no-show''s too',
+    v = 'p-noshow,p-old', v);
+  perform test.ok('online-checkin', 'swept: removed by nobody, kept a year after the stay, not yet deleted',
+    (select count(*) from guest_id_photos where hotel_id = h and status = 'removed' and removed_by is null
+       and removed_reason = 'kept a year after the stay' and drive_delete_failed_at is not null) = 2, null);
+  perform test.ok('online-checkin', 'a stay in house and one under a year keep their photos',
+    (select count(*) from guest_id_photos where hotel_id = h and status = 'stored'
+       and drive_file_id in ('p-now', 'p-young')) = 2, null);
+  perform app.id_photo_swept((select id from guest_id_photos where drive_file_id = 'p-old'), false);
+  perform app.id_photo_swept((select id from guest_id_photos where drive_file_id = 'p-noshow'), true);
+  select string_agg(s.file_id, ',') into v from app.id_photo_year_sweep() s where s.hotel_code = 'OCX';
+  perform test.ok('online-checkin', 'a deleted file is done; a failed delete is tried again next hour', v = 'p-old', v);
+  perform test.ok('online-checkin', 'a photo still kept is never marked deleted by the sweep',
+    app.id_photo_swept((select id from guest_id_photos where drive_file_id = 'p-young'), true) is null
+    and (select drive_delete_failed_at is null and status = 'stored' from guest_id_photos where drive_file_id = 'p-young'), null);
+
+  -- ---------- a child is a name and an age (K-10) ------------------------------
+  insert into stay_children (hotel_id, reservation_id, full_name, age) values (h, stay, 'Little Guest', 7);
+  begin
+    insert into stay_children (hotel_id, reservation_id, full_name, age) values (h, stay, 'Grown Guest', 18);
+    perform test.ok('online-checkin', 'a child is under 18', false, 'an 18-year-old was kept');
+  exception when check_violation then
+    perform test.ok('online-checkin', 'a child is under 18', true, null);
+  end;
+  perform test.ok('online-checkin', 'a child''s row has nowhere to keep an ID',
+    not exists (select 1 from information_schema.columns where table_name = 'stay_children'
+                 and column_name not in ('id', 'hotel_id', 'reservation_id', 'full_name', 'age', 'added_by', 'added_at')), null);
+
+  -- ---------- the guests' data protection contact (K-12) -----------------------
+  had_group := exists (select 1 from group_settings);
+  insert into group_settings (id) values (1) on conflict (id) do nothing;
+  update group_settings set data_contact_name = null, data_contact_email = null, data_contact_phone = null;
+  select count(*) into n from app.guest_data_contact('ocx-link');
+  perform test.ok('online-checkin', 'no contact set, nothing shown', n = 0, n || ' rows');
+  update group_settings set data_contact_name = 'Privacy Person', data_contact_email = 'privacy@example.com';
+  select name || ' ' || email || ' ' || coalesce(phone, '-') into v from app.guest_data_contact('ocx-link');
+  perform test.ok('online-checkin', 'the contact on a link that opens', v = 'Privacy Person privacy@example.com -', v);
+  select count(*) into n from app.guest_data_contact('no-such-link');
+  perform test.ok('online-checkin', 'and nothing on a link that does not', n = 0, n || ' rows');
+  update group_settings set data_contact_name = null, data_contact_email = null, data_contact_phone = null;
+  if not had_group then delete from group_settings; end if;
+
   -- ---------- clean up -------------------------------------------------------
+  delete from stay_children where hotel_id = h;
+  delete from guest_id_photos where hotel_id = h;
   delete from guest_aadhaar_records where hotel_id = h;
   delete from guest_documents where guest_id = guest;
   delete from guest_desk_replies where hotel_id = h;

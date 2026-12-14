@@ -258,6 +258,10 @@ export type DeskSettings = {
   invoiceAtCheckout?: string; invoiceCopies?: number;
 };
 
+const ALTERNATIVES = ["passport", "driving_licence", "voter"];
+const ALWAYS_AN_ALTERNATIVE = "Keep a passport, a driving licence or a voter ID on: "
+  + "a guest is always offered one instead of an Aadhaar.";
+
 function settingsProblem(b: DeskSettings): string | null {
   const one = (v: unknown, of: string[]) => v === undefined || of.includes(v as string);
   const bool = (v: unknown) => v === undefined || typeof v === "boolean";
@@ -269,6 +273,9 @@ function settingsProblem(b: DeskSettings): string | null {
   if (!bool(b.hkDirtyAfterMove) || !bool(b.hkDirtyAfterUnblock) || !bool(b.hkStayoverDirtyAtAudit)
       || !bool(b.kpiDayUseHalf) || !bool(b.kpiCompAsSold) || !bool(b.dayUseOn)) return "A switch is on or off.";
   if (!some(b.idTypesOff, ID_TYPES)) return "That is not an ID type.";
+  /* K-8 (D14-30; Aadhaar Act s.4(3), s.8A(3)(c)): Aadhaar is never the only
+     choice - one of these three always stays on. */
+  if (b.idTypesOff && ALTERNATIVES.every((t) => b.idTypesOff!.includes(t))) return ALWAYS_AN_ALTERNATIVE;
   if (b.statusColours != null && (typeof b.statusColours !== "object"
       || Object.entries(b.statusColours).some(([k, v]) => !STATES.includes(k) || !COLOUR.test(String(v))))) {
     return "A colour is like #DF6128, for a booking state.";

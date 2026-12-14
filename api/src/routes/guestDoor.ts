@@ -6,7 +6,7 @@ import { withSession } from "../auth.ts";
 import { pool } from "../db.ts";
 import { env } from "../env.ts";
 import { canSend, messageIdFor, send } from "../sending.ts";
-import { idNumberProblem, keptIdNumber } from "../validate.ts";
+import { idNumberProblem, keptIdNumber, photoIdProblem } from "../validate.ts";
 import {
   A_UUID, DESK_REFUSED, NOTHING_HERE, ask, deskAt, openedHere, refused, sha256,
   tooOften, unlockOf, type Db, type OpenRow,
@@ -29,6 +29,7 @@ import { surveyDoor } from "./guestSurvey.ts";
 import { CONSENT_VERSION, NO_CONSENT, consentDoor, consentGiven, consentNotice } from "./guestConsent.ts";
 import { PHONES_FULL, deviceFrom, phonesDesk } from "./guestPhones.ts";
 import { aadhaarQrDesk, aadhaarQrDoor } from "./guestAadhaarQr.ts";
+import { dataContactDesk } from "./guestDataContact.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE GUEST'S OWN DOOR — one private page per booking (D18-9, D18-10, D18-13)
@@ -104,6 +105,9 @@ guestDoor.get("/:token", async (c) => {
     "select * from app.guest_link_ways($1)", [hash]);
   const test = await isTestHotelCode(it.hotel_code);
   const checkin = await checkinOn(it.hotel_id);
+  /* K-12 (D14-30): the guests' data protection contact, the group's one. */
+  const contact = (await ask<{ name: string | null; email: string | null; phone: string | null }>(
+    "select * from app.guest_data_contact($1)", [hash]))[0] ?? null;
 
   return c.json({
     kind: it.kind,
@@ -152,6 +156,8 @@ guestDoor.get("/:token", async (c) => {
        words (guestConsent.ts): the page shows exactly what a yes is recorded
        to. Before the code too, for DigiLocker. */
     notice: consentNotice(it.hotel_name),
+    /* Shown near the privacy notice; null while the owner has set none. */
+    dataContact: contact,
   });
 });
 
@@ -602,8 +608,9 @@ const PHOTO_NOT_STORED = "The photo could not be stored just now, and nothing wa
 
 /** What the desk's reason reads as on the guest's own page. */
 const REMOVED_SAYS: Readonly<Record<string, string>> = {
-  not_masked: "The front desk removed your photo because the Aadhaar number was not covered. "
-    + "Send it again with the first 8 digits hidden.",
+  /* An Aadhaar: since K-7 (D14-30) it is not taken as a photo at all. */
+  not_masked: "The front desk removed your photo because it was an Aadhaar, which is not taken "
+    + "as a photo. Verify it with the Aadhaar QR, or send a passport, driving licence or voter ID.",
   not_readable: "The front desk could not read your photo. Send a clearer one.",
   not_an_id: "The photo was not a government photo ID. Send one, or show your ID at the desk.",
 };
@@ -681,6 +688,9 @@ guestDoor.post("/:token/id-photo", async (c) => {
   if (form.get("agreed") !== "yes") {
     return c.json({ error: "Tick the box to agree before sending the photo." }, 400);
   }
+  /* K-7: which ID it is, and never an Aadhaar (the QR replaces it). */
+  const wrongId = photoIdProblem(form.get("document"));
+  if (wrongId) return c.json({ error: wrongId }, 400);
   const photos = await photosFrom(form);
   if (typeof photos === "string") return c.json({ error: photos }, 400);
   const person = personFrom(form);
@@ -1134,6 +1144,9 @@ guestLinks.post("/:code/stays/:id/id-photo", async (c) => {
   if (form.get("agreed") !== "yes") {
     return c.json({ error: "Tick that the guest agreed to the hotel keeping this photo." }, 400);
   }
+  /* K-7: which ID it is, and never an Aadhaar (the QR replaces it). */
+  const wrongId = photoIdProblem(form.get("document"));
+  if (wrongId) return c.json({ error: wrongId }, 400);
   /* The desk takes a PDF scan too (lane V, 2 December); the guest's door does not. */
   const photos = await photosFrom(form, true);
   if (typeof photos === "string") return c.json({ error: photos }, 400);
@@ -1145,6 +1158,11 @@ guestLinks.post("/:code/stays/:id/id-photo", async (c) => {
      per stay as the guest's own upload. Null: no room. */
   const id = await withSession(c.get("subject"), async (client) => {
     await client.query("select pg_advisory_xact_lock(hashtext('guest-id-photo:' || $1::uuid::text))", [stayId]);
+    /* K-10 (D14-30): no ID from a child on this stay - a name and an age only. */
+    const child = await client.query(
+      "select 1 from stay_children where reservation_id = $1 and lower(btrim(full_name)) = lower(btrim($2))",
+      [stayId, person]);
+    if (child.rowCount) return "child" as const;
     const room = await client.query<{ ok: boolean }>("select app.id_photo_room_for($1, $2) as ok", [stayId, person]);
     if (!room.rows[0]?.ok) return null;
     return (await client.query<{ id: string }>(
@@ -1155,6 +1173,9 @@ guestLinks.post("/:code/stays/:id/id-photo", async (c) => {
       [who.hotelId, who.stay!.hotel_code, stayId, who.stay!.guest_id, who.staffId,
        photos.map((p) => p.side), NOTICE_VERSION, person])).rows[0]!.id;
   });
+  if (id === "child") {
+    return c.json({ error: `${person} is a child on this booking: no ID is taken from anybody under 18.` }, 409);
+  }
   if (!id) {
     return c.json({ error: "This booking already has an ID for each of its adults. Add another "
       + "photo under one of their names, or change the number of adults on the booking." }, 409);
@@ -1468,6 +1489,7 @@ guestDoor.route("/", consentDoor);       // the notice and the yes before any ID
 guestLinks.route("/", phonesDesk);       // the stay's consent and phones; Reset phones (D7-3)
 guestDoor.route("/", aadhaarQrDoor);     // verify with Aadhaar QR, the kept copy (D14-2, D14-6, D14-18)
 guestLinks.route("/", aadhaarQrDesk);
+guestLinks.route("/", dataContactDesk);  // the guests' data protection contact, set in Settings (K-12)
 
 /* Exported for the test that proves a stolen token is not a key to anything
    else: the hash the door computes is the hash the database holds. */

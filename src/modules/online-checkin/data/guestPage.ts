@@ -66,7 +66,12 @@ export interface GuestPageView {
   /** The notice the guest agrees to before any ID (D7-2), in the door's own
       words. Absent from an older server. */
   notice?: ConsentNotice;
+  /** The guests' data protection contact (K-12, D14-30): the group's one,
+      shown near the privacy notice. Null or absent while none is set. */
+  dataContact?: DataContact | null;
 }
+
+export interface DataContact { name: string | null; email: string | null; phone: string | null }
 
 export interface ConsentNotice {
   version: string;
@@ -326,9 +331,11 @@ export const getIdPhoto = (token: string) =>
 /** NOT THROUGH `api()`, which always sends JSON: a photo goes as a form.
     It is called only after the guest has ticked the consent, and says so. */
 export async function sendIdPhoto(
-  token: string, photos: { front: Blob; back: Blob | null }, name = "",
+  token: string, photos: { front: Blob; back: Blob | null }, name = "", document = "",
 ): Promise<{ sent: boolean }> {
   const form = new FormData();
+  /* Which ID: a passport, licence or voter ID, never an Aadhaar (K-7). */
+  form.append("document", document);
   form.append("front", photos.front, "front");
   if (photos.back) form.append("back", photos.back, "back");
   /* Whose ID: blank is the booker. */

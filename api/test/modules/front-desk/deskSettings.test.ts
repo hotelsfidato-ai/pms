@@ -152,6 +152,17 @@ describe("the front desk's settings", () => {
     });
   });
 
+  /* K-8 (the owner's D14-30): Aadhaar is never the only ID a guest is offered. */
+  it("keeps a passport, a driving licence or a voter ID on", async () => {
+    const all = await call("/desk-settings", "PATCH", { idTypesOff: ["passport", "driving_licence", "voter", "other"] });
+    expect(all.status).toBe(409);
+    expect(await reason(all)).toBe("Keep a passport, a driving licence or a voter ID on: "
+      + "a guest is always offered one instead of an Aadhaar.");
+    expect((await call("/desk-settings", "PATCH", { idTypesOff: ["passport", "driving_licence", "other"] })).status)
+      .toBe(200);
+    expect((await call("/desk-settings", "PATCH", { idTypesOff: ["voter"] })).status).toBe(200);
+  });
+
   /* D27-344 (229): what check-out does with the tax invoice, and its copies. */
   it("the tax invoice at check-out: printed with 1 copy to begin (291), and changed", async () => {
     const rules = async () => ((await (await app.request("/api/hotels", { headers: { "x-dev-staff-id": "dev-owner" } }))

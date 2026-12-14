@@ -25,7 +25,8 @@ import {
    ══════════════════════════════════════════════════════════════════ */
 
 const REASONS: { value: RemoveReason; label: string }[] = [
-  { value: "not_masked", label: "Aadhaar not masked" },
+  /* K-7 (D14-30): an Aadhaar is not taken as a photo at all now. */
+  { value: "not_masked", label: "An Aadhaar (not taken as a photo)" },
   { value: "not_readable", label: "Cannot be read" },
   { value: "not_an_id", label: "Not an ID" },
 ];

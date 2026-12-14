@@ -191,9 +191,11 @@ export const getKeptIdPhotos = (code: string) =>
 /** The desk adds one at check-in (D27-210), for a guest who sent none.
     The tick is the clerk's: the guest agreed, and the clerk says so. */
 export async function addIdPhotoAtDesk(
-  code: string, stayId: string, photos: { front: Blob; back: Blob | null }, name = "",
+  code: string, stayId: string, photos: { front: Blob; back: Blob | null }, name = "", document = "",
 ): Promise<{ added: boolean }> {
   const form = new FormData();
+  /* Which ID: a passport, licence or voter ID, never an Aadhaar (K-7). */
+  form.append("document", document);
   form.append("front", photos.front, "front");
   if (photos.back) form.append("back", photos.back, "back");
   /* Whose ID: blank is the booker. */
@@ -203,3 +205,12 @@ export async function addIdPhotoAtDesk(
     `/api/hotels/${encodeURIComponent(code)}/stays/${encodeURIComponent(stayId)}`, "/id-photo", form,
     await authHeaders());
 }
+
+/* The guests' data protection contact (K-12, D14-30): one for the group, on
+   the guest's page beside the privacy notice. Blank clears a line. */
+export interface DataContactSetting { name: string | null; email: string | null; phone: string | null; mayChange: boolean }
+export const getDataContact = (code: string) =>
+  api<DataContactSetting>(`/api/hotels/${encodeURIComponent(code)}/data-protection-contact`);
+export const saveDataContact = (code: string, contact: { name: string; email: string; phone: string }) =>
+  api<{ ok: true }>(`/api/hotels/${encodeURIComponent(code)}/data-protection-contact`,
+    { method: "PUT", body: JSON.stringify(contact) });

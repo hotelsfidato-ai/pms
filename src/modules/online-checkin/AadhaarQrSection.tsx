@@ -65,6 +65,8 @@ export function AadhaarQrSection(
       <p className={cn(LEAD, "mb-3")}>
         Scan the QR on your Aadhaar letter, card or e-Aadhaar, or choose a photo of it. UIDAI&apos;s
         signature on it is checked, and only the last 4 digits of your Aadhaar number are kept.
+        {/* K-8 (D14-30; Aadhaar Act s.8A(3)(c)): the alternatives, said. */}
+        {" "}Aadhaar is your choice: you can give a passport, driving licence or voter ID below instead.
       </p>
       <Card><CardBody>
         <div className="flex flex-col gap-3">

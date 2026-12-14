@@ -406,3 +406,48 @@ describe("what a stay does, with people on it", () => {
     expect(out.status, await out.clone().text()).toBe(200);
   });
 });
+
+/* ── A child: a name and an age, never an ID (the owner's D14-30, K-10) ── */
+
+describe("a child on a stay", () => {
+  it("is a name and an age; anything more is refused and nothing is kept", async () => {
+    const a = await arrival("IN");
+    const ok = await call(`/stays/${a.stay}/children`, "POST", { fullName: "Tara", age: 6 });
+    expect(ok.status, await ok.clone().text()).toBe(200);
+
+    for (const [what, body] of [
+      ["an ID", { fullName: "Ravi", age: 9, identity: { idType: "aadhaar", idNumber: AADHAAR } }],
+      ["a nationality", { fullName: "Ravi", age: 9, nationality: "IN" }],
+      ["an ID number", { fullName: "Ravi", age: 9, idNumber: "1234" }],
+    ] as const) {
+      const res = await call(`/stays/${a.stay}/children`, "POST", body);
+      expect(res.status, what).toBe(409);
+      expect(((await res.json()) as { reason: string }).reason, what)
+        .toBe("No ID is taken from a child under 18: only their name and age.");
+    }
+    for (const age of [18, -1, 3.5, "6"]) {
+      expect((await call(`/stays/${a.stay}/children`, "POST", { fullName: "Ravi", age })).status, String(age)).toBe(409);
+    }
+    const listed = await json<{ children: { id: string; name: string; age: number }[] }>(`/stays/${a.stay}/companions`);
+    expect(listed.children.map((c) => [c.name, c.age])).toEqual([["Tara", 6]]);
+
+    expect((await call(`/stays/${a.stay}/children/${listed.children[0]!.id}`, "DELETE")).status).toBe(200);
+    expect((await json<{ children: unknown[] }>(`/stays/${a.stay}/companions`)).children).toEqual([]);
+  });
+
+  it("refuses an adult's ID for somebody whose date of birth says under 18", async () => {
+    const a = await arrival("IN");
+    const [d] = await sql<{ d: string }>("select (app.business_date($1) - interval '10 years')::date::text as d", [puneId]);
+    const res = await add(a.stay, "Young", "IN", { identity: { idType: "aadhaar", idNumber: AADHAAR, dateOfBirth: d!.d } });
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { reason: string }).reason).toMatch(/^This person is under 18/);
+    expect((await people(a.stay)).companions).toHaveLength(0);
+  });
+
+  it("is the check-in roles' alone: both routes have the gate's rule", () => {
+    for (const key of ["POST /api/hotels/:code/stays/:id/children",
+      "DELETE /api/hotels/:code/stays/:id/children/:childId"]) {
+      expect(WRITE_RULES[key], key).toBeTruthy();
+    }
+  });
+});

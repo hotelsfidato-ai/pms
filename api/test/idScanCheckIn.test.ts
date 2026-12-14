@@ -46,7 +46,7 @@ const EARLY = "ID scan fixture - the arrival hour is not what this tests";
 const FORM_III_VISIT = {
   phoneInIndia: "+91 98000 00000", arrivedFrom: "Mumbai", purpose: "business", previousStay: "Hotel in Mumbai",
 };
-const SCAN_TEXT = "made-up-scan-of-an-aadhaar-";
+const SCAN_TEXT = "made-up-scan-of-a-voter-id-";
 const PDF = Buffer.from(`%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n${SCAN_TEXT.repeat(60)}\n%%EOF\n`);
 const JPEG = Buffer.concat([
   Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), Buffer.from("JFIF\0\x01\x01\0\0\x01\0\x01\0\0", "latin1"),
@@ -69,6 +69,8 @@ async function deskAdds(stay: string, front: Buffer, name = "", type = "applicat
   form.append("front", new File([front], "scan.pdf", { type }));
   form.append("name", name);
   form.append("agreed", "yes");
+  /* K-7 (D14-30): which ID, never an Aadhaar. */
+  form.append("document", "voter");
   const shaped = new Request("http://form.test/", { method: "POST", body: form });
   const body = Buffer.from(await shaped.arrayBuffer());
   return app.request(`/api/hotels/PUN/stays/${stay}/id-photo`, {
@@ -144,12 +146,12 @@ afterAll(async () => {
 describe("an Indian guest, by photo or scan", () => {
   it("is refused with the type alone, and checked in once their own scan is kept - no number", async () => {
     const { stay, room, guest } = await arrival();
-    const body = { roomNumber: room, earlyReason: EARLY, identity: { nationality: "IN", idType: "aadhaar" } };
+    const body = { roomNumber: room, earlyReason: EARLY, identity: { nationality: "IN", idType: "voter" } };
 
     const before = await call(`/PUN/stays/${stay}/check-in`, "POST", body);
     expect(before.status).toBe(409);
     expect((await reasonOf(before)).reason, "the screen's rule, word for word").toBe(idAtCheckInProblem({
-      idType: "aadhaar", idNumber: undefined, skipReason: undefined, nationality: "IN", photoKept: false, photoOffered: true,
+      idType: "voter", idNumber: undefined, skipReason: undefined, nationality: "IN", photoKept: false, photoOffered: true,
     }));
     expect(((await (await call(`/PUN/stays/${stay}/express-check-in`)).json()) as { idPhoto: boolean }).idPhoto).toBe(false);
 
@@ -164,6 +166,11 @@ describe("an Indian guest, by photo or scan", () => {
     /* With their scan kept, the type still has to be chosen. */
     const noType = await call(`/PUN/stays/${stay}/check-in`, "POST", { ...body, identity: { nationality: "IN" } });
     expect((await reasonOf(noType)).reason).toBe("Choose which document the photo or scan is.");
+    /* K-7 (D14-30): never an Aadhaar by photo or scan - the QR, or its number. */
+    const aadhaar = await call(`/PUN/stays/${stay}/check-in`, "POST",
+      { ...body, identity: { nationality: "IN", idType: "aadhaar" } });
+    expect(aadhaar.status).toBe(409);
+    expect((await reasonOf(aadhaar)).reason).toMatch(/^An Aadhaar is not kept as a photo/);
 
     const res = await call(`/PUN/stays/${stay}/check-in`, "POST", body);
     expect(res.status, await res.clone().text()).toBeLessThan(400);
@@ -172,7 +179,7 @@ describe("an Indian guest, by photo or scan", () => {
          from reservations r where r.id = $1`, [stay, guest])).rows[0];
     expect(row.status).toBe("checked_in");
     /* The type is kept on the stay; guest_documents takes a type only with its number (026). */
-    expect(row.notes).toContain("ID by photo or scan - aadhaar");
+    expect(row.notes).toContain("ID by photo or scan - voter");
     expect(row.docs).toBe(0);
     /* Eleven calls: 20 s ran out on a busy disk, and the late check-in took
        the next test's room. */

@@ -109,6 +109,23 @@ export function idNumberProblem(type: Text, number: Text): string | null {
     : "A document number is 4 to 40 characters.";
 }
 
+/** NO AADHAAR AS A PHOTO (the owner's D14-30, K-7): the Aadhaar QR and
+    DigiLocker replace it. A guest's ID photo or scan is one of these three,
+    said by whoever sends it (the guest's page, the desk) and refused
+    otherwise. A member of staff's own ID photo is not a guest's (304). */
+export const PHOTO_IDS = ["passport", "driving_licence", "voter"] as const;
+export const AADHAAR_NO_PHOTO = "An Aadhaar is not taken as a photo. Verify it with the Aadhaar QR, "
+  + "or send a passport, driving licence or voter ID.";
+export const AADHAAR_NO_PHOTO_DESK = "An Aadhaar is not kept as a photo: verify it with the Aadhaar QR or "
+  + "type its number, or choose a passport, driving licence or voter ID.";
+
+/** Which ID a guest's photo is: null when it is one of PHOTO_IDS. */
+export function photoIdProblem(document: unknown): string | null {
+  if (typeof document === "string" && (PHOTO_IDS as readonly string[]).includes(document)) return null;
+  return document === "aadhaar" ? AADHAAR_NO_PHOTO
+    : "Choose which ID the photo is of: a passport, a driving licence or a voter ID.";
+}
+
 /** THE GUEST'S ID AT CHECK-IN - one rule for the desk's screen
     (guestIdState) and the server's check-in, which refuses independently.
     The owner, 2 December: "the option to upload each photo or scan - not
@@ -116,7 +133,8 @@ export function idNumberProblem(type: Text, number: Text): string | null {
       · a typed document, its type AND its number;
       · a reason for skipping it (as always);
       · for an INDIAN guest, the document's type and a photo or scan of
-        their ID kept on the stay (`photoKept`) - the number is optional.
+        their ID kept on the stay (`photoKept`) - the number is optional;
+        never an Aadhaar by photo (K-7).
     A FOREIGN guest's passport and visa numbers are still typed: Form C and
     Form III need them, and their scan is kept as well, never instead.
     `photoOffered`: the hotel can keep ID photos - only the words change.
@@ -131,7 +149,10 @@ export function idAtCheckInProblem(id: {
     return "Record the ID document - type and number - or give a reason for skipping it."
       + (id.photoKept || id.photoOffered ? " A foreign guest's passport number is typed for Form C; a scan does not replace it." : "");
   }
-  if (id.photoKept) return blank(id.idType) ? "Choose which document the photo or scan is." : null;
+  if (id.photoKept) {
+    return blank(id.idType) ? "Choose which document the photo or scan is."
+      : id.idType === "aadhaar" ? AADHAAR_NO_PHOTO_DESK : null;
+  }
   return id.photoOffered
     ? "Record the ID document - a photo or scan of it, or its type and number - or give a reason for skipping it."
     : "Record the ID document - type and number - or give a reason for skipping it.";

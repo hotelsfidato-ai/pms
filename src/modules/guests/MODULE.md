@@ -112,6 +112,8 @@ Form C was cut out of the old `invoices.ts` (`1dcf9b7`).
 | POST | `/:code/stays/:id/companions` | a new guest record tied to the stay: name, nationality, ID and, for a foreigner, this visit's answers. The desk's own rules; refused for a stay cancelled, voided or a no-show |
 | PUT | `/:code/stays/:id/companions/:guestId` | correct them, unless their Form III is filed |
 | DELETE | `/:code/stays/:id/companions/:guestId` | `app.remove_companion`: the link, their answers and their ID go; refused once filed; their `guests` row stays, as every guest's does |
+| POST | `/:code/stays/:id/children` | K-10 (D14-30): a child on the stay, `{fullName, age}` (0 to 17) and nothing else - any other key is refused, "No ID is taken from a child under 18: only their name and age." The GET above lists them as `children` |
+| DELETE | `/:code/stays/:id/children/:childId` | the child taken off |
 
 **`api/src/modules/guests/preferences.ts`** (D27-383 item 10; reads `see("reservation", ..., ["pos", "bar"])`, the write roleGate's `GUEST`, customer edit, as Edit guest)
 
@@ -128,6 +130,14 @@ guest; none of the visa for Nepal or Bhutan or an ID skipped), the savers
 (`saveIdentity`, `saveVisit`, `saveCompanionsDeparture`) and `maskedId` (an
 Aadhaar's last four, the registration card's rule too), exported through
 `index.ts` for front desk's check-in, walk-in and check-out.
+**ID only from adults (K-10, D14-30; migration 338).** `StayCompanions` lists
+"Children in the room" under the adults: a name and an age, no ID boxes, and
+the server refuses a child sent with anything more (`stay_children` has no
+column for it). An adult's ID whose date of birth makes them under 18 is
+refused ("This person is under 18: no ID is taken from a child..."). **No
+Aadhaar by photo (K-7):** `GuestIdFields`' photo way leaves Aadhaar out of
+Document and says where to go instead; the server's `idAtCheckInProblem`
+refuses it.
 **An Aadhaar is kept as its last four only (D14-1, migration 332):**
 `saveIdentity` writes 'xxxxxxxx' and the last four, and `guest_documents`
 refuses more (`gd_aadhaar_last_four`). The check-in's ID step has "Verify with
@@ -166,6 +176,7 @@ Tables this service owns, and the migrations that made or changed them:
 | `form_c_filings` | a Form III filing's portal number, arrival or departure, naming the person | created `025_invoices_form_c.sql`; `147_form_iii.sql` (`kind`; unique per stay, kind and number) |
 | `form_iii_stays` | what Form III asks about one visit, per person: arrived from, purpose, previous and next place, reference address in India. `guest_id` null is the lead guest, else the companion | created `147_form_iii.sql`; "every adult in a room" (`guest_id`). `app.form_iii_people` reads it with `guest_documents` and the audit log's check-in and check-out instants |
 | `stay_companions` | the other adults in a room: a stay and a guest record, nothing of the person copied | "every adult in a room" (D27-382): FORCE row security, the app inserts and reads only; `app.stay_recorded`, `app.remove_companion` |
+| `stay_children` | a child on a stay: a name and an age (0 to 17), no column for an ID (K-10, D14-30) | 338: FORCE row security by hotel, insert and delete only, audited; goes with the stay (cascade) |
 | `booking_sources`, `booking_source_rates` | the group's list of sources; one commission per source per property | created `082_booking_sources.sql` (kinds, `channel_code`, `app.booking_source_label`); `085_walk_in_channel.sql` (`app.walk_in_source`) |
 
 Others write into these directly in SQL: front desk inserts the walk-in's

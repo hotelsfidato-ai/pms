@@ -14,11 +14,40 @@ entries stay here: they are the reason the fault does not come back.
 
 ## Open — not fixed
 
-(none)
+### OCI-13 · Two notices a guest reads now say what the system no longer does
+
+14 December (lane guest-id-rules, the owner's D14-30). Found while building
+K-7 and K-9. **The ID photo notice** (`idPhotoNotice.ts`, version 2026-09-30)
+still lists "passport, driving licence, voter ID or Aadhaar" and tells the
+guest to cover an Aadhaar's first 8 digits, though an Aadhaar is no longer
+taken as a photo (K-7; the page now says so in a line of its own, outside
+the notice). **The consent notice** (`guestConsent.ts`, 2026-12-07) says "a
+photo must have the first 8 digits covered" and "Nothing is deleted by
+itself", though an ID photo is now deleted a year after the stay (K-9). Both
+are the lawyer's words and were not touched (the brief). **The fix waiting:**
+the lawyer's new words; each change is a new version (`NOTICE_VERSION`,
+`CONSENT_VERSION`), and a new consent version asks every guest again.
+
 
 ---
 
 ## Fixed
+
+### OCI-14 · A hotel could leave Aadhaar as the only ID a guest was offered - FIXED 14 December (K-8)
+
+**Found** - 14 December, checking every place that asks for an ID (lane
+guest-id-rules, the owner's D14-30 K-8). Settings, ID types (front desk's
+`lists.ts`, migration 192) let a hotel switch off Passport, Driving licence,
+Voter ID and Other: the guest's page and the desk would then offer only
+Aadhaar, which the Aadhaar Act s.4(3) and s.8A(3)(c) forbid (using Aadhaar is
+voluntary; the alternatives must be offered). **Fixed:** the setting refuses
+switching off the last of passport, driving licence and voter ID ("Keep a
+passport, a driving licence or a voter ID on: a guest is always offered one
+instead of an Aadhaar."), and the page greys that switch with the reason.
+**Left:** a hotel on live that already has all three off is not changed by
+this (no migration touches it); the master can check it read-only:
+`select code from hotels where id_types_off @> '{passport,driving_licence,voter}'`.
+**Rule:** an ID choice is never Aadhaar alone.
 
 ### OCI-10 · Continue with Google ran Google's script on the guest's page
 

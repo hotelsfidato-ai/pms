@@ -29,7 +29,7 @@
       <tr><td>Property</td><td><span class="ui">Profile</span>, <span class="ui">Set up this hotel</span>, <span class="ui">Backfill data</span>, <span class="ui">Bring in old data</span>, <span class="ui">Import data</span>, <span class="ui">Logo and photos</span>, <span class="ui">Highlights</span>, <span class="ui">Amenities</span>, <span class="ui">Cancellation terms</span> (A2), <span class="ui">Group</span>, <span class="ui">Policies</span>, <span class="ui">Documents</span></td><td>A17.2 to A17.4</td></tr>
       <tr><td>Rooms</td><td><span class="ui">Room types</span></td><td>A17.5</td></tr>
       <tr><td>Messages</td><td><span class="ui">Guest messages on/off</span>, <span class="ui">Daily report emails</span>, <span class="ui">Scheduled reports</span></td><td>A17.12</td></tr>
-      <tr><td>People and security</td><td><span class="ui">People</span> (A16), <span class="ui">Roles and permissions</span>, <span class="ui">Audit log</span>, <span class="ui">Activity</span>, <span class="ui">Sign-ins and devices</span>, <span class="ui">Signing in</span></td><td>A17.13</td></tr>
+      <tr><td>People and security</td><td><span class="ui">People</span> (A16), <span class="ui">Roles and permissions</span>, <span class="ui">Audit log</span>, <span class="ui">Activity</span>, <span class="ui">Sign-ins and devices</span>, <span class="ui">Signing in</span>, <span class="ui">Data protection</span></td><td>A17.13</td></tr>
       <tr><td>Modules and connections</td><td><span class="ui">Modules</span>, <span class="ui">CRS connection</span>, <span class="ui">Integrations</span> (A12), <span class="ui">Connection health</span>, <span class="ui">System health</span></td><td>A17.14</td></tr>
     </tbody>
   </table>
@@ -48,7 +48,7 @@
   <h3>Who sees what</h3>
   <ul>
     <li><b>The owner and an Admin</b> see every page.</li>
-    <li><b>The GM</b> sees the same, except <span class="ui">Bring in old data</span>, <span class="ui">Roles and permissions</span>, <span class="ui">Sign-ins and devices</span>, <span class="ui">Modules</span>, <span class="ui">CRS connection</span>, <span class="ui">Integrations</span> and <span class="ui">System health</span> (Figure A17-50).</li>
+    <li><b>The GM</b> sees the same, except <span class="ui">Bring in old data</span>, <span class="ui">Roles and permissions</span>, <span class="ui">Sign-ins and devices</span>, <span class="ui">Modules</span>, <span class="ui">CRS connection</span>, <span class="ui">Integrations</span>, <span class="ui">System health</span> and <span class="ui">Data protection</span> (Figure A17-50).</li>
     <li>Nobody else has the Settings console. The screens that moved into it keep their old addresses for whoever may open them and has no Settings: the Hotel Manager opens <span class="ui">People</span> and <span class="ui">Rates</span> from the Settings place's own menu, as before. An old link or bookmark to one of them opens the Settings page for the owner, an Admin and the GM.</li>
     <li><span class="ui">Guest messages</span>, <span class="ui">Online check-in</span> and <span class="ui">CRS bookings</span> are the Front office's (A10, A2), and <span class="ui">Reviews</span> Sales and guests': they are the day's work, not the hotel's setup, so they are no longer in this list.</li>
   </ul>
@@ -1077,7 +1077,7 @@
     <figcaption><b>Figure A17-33.</b> The documents the hotel takes.</figcaption>
     <ol class="callouts"><li>On or Off: Passport</li></ol>
   </figure>
-  <p>One switched Off leaves the check-in, New booking and the guest's online form. A document already recorded stays as it was.</p>
+  <p>One switched Off leaves the check-in, New booking and the guest's online form. A document already recorded stays as it was. Aadhaar is never the only choice: the last of <span class="ui">Passport</span>, <span class="ui">Driving licence</span> and <span class="ui">Voter ID</span> still on is greyed, with <span class="msg">“Stays on: a guest is always offered a passport, driving licence or voter ID instead of an Aadhaar.”</span></p>
 
   <figure class="shot" id="fig-A17-34">
     <img src="img/A17-34.png" alt="VIP levels: the explanation and the New level box">
@@ -1091,7 +1091,7 @@
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Reservation types as colours only for today's states; VIP levels one group list; ID types Off also leave the guest's online form; holidays shaded, with no effect on a price: <span class="d">D27-260</span>. A holiday's uplift in the suggested rates, one % per holiday, blank for none: <span class="d">D14-30</span> (RM-1).</p>
+    <p>Reservation types as colours only for today's states; VIP levels one group list; ID types Off also leave the guest's online form; holidays shaded, with no effect on a price: <span class="d">D27-260</span>. A holiday's uplift in the suggested rates, one % per holiday, blank for none: <span class="d">D14-30</span> (RM-1). A passport, driving licence or voter ID always offered, since using Aadhaar is the guest's choice (Aadhaar Act s.4(3)): <span class="d">D14-30</span> (K-8).</p>
   </div>
 
   <!-- A17.11 -->
@@ -1333,6 +1333,13 @@
     <h4>Why it works this way</h4>
     <p>Across the group for the owner and Admin only; who sees whose sign-ins: <span class="d">D27-245</span>. One page, Sign-ins and devices, with Sign out this device: <span class="d">D27-255</span>; the Signing in page names it so: <span class="d">D27-308</span>. Test hotels, and the Test switch on Add somebody: <span class="d">D27-296</span>.
        Two-step sign-in, off until required, the four roles, and the owner or an Admin switching somebody's off with a reason: <span class="d">D27-384</span>, <span class="d">D27-396</span>.</p>
+  </div>
+
+  <h3>Data protection</h3>
+  <p>The guests' data protection contact: the one person guests ask about their personal data, for the whole group. Type the <span class="ui">Name</span>, <span class="ui">Email</span> and <span class="ui">Phone</span> and click <span class="ui">Save</span>. The guest's own page (A3.8) then shows <span class="msg">“Questions about your personal data: …”</span> beside the privacy notice; while all three are blank it shows nothing. Only the owner or an Admin sets it; anybody else sees it greyed, with <span class="msg">“The owner or an administrator sets it.”</span></p>
+  <div class="box why">
+    <h4>Why it works this way</h4>
+    <p>One contact on the guest's page, named by the owner (DPDP Act s.8(9), Rules r.9); one for the group, because the company that runs the hotels answers for guests' data: <span class="d">D14-30</span> (K-12).</p>
   </div>
 
   <!-- A17.14 -->
