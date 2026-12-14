@@ -1132,7 +1132,8 @@ export async function getAllowancePlan(hotelId: string, orderId: string): Promis
 }
 /** Settled to the owner's allowance: the server works out the free part; `rest` pays the part above it. */
 export function settleToAllowance(
-  hotelId: string, orderId: string, rest: { method: "cash" | "card" | "upi"; tendered?: number; reference?: string }, cashId: CashId = {},
+  hotelId: string, orderId: string,
+  rest: { method: "cash" | "card" | "upi"; tendered?: number; reference?: string; cardMachineId?: string }, cashId: CashId = {},
 ): Promise<TillResult> {
   return write(`/api/hotels/${hotelId}/till/orders/${orderId}/settle`, { method: "allowance", rest, ...cashId });
 }

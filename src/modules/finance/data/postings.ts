@@ -182,7 +182,7 @@ export async function changeRate(
     again the same day the new way, with the reason - the owner, an Admin or
     the GM. Refused, in a sentence, on a closed day or a counted drawer. */
 export async function changePaymentMethod(
-  hotelId: string, stayId: string, postingId: string, input: { method: string; reason: string },
+  hotelId: string, stayId: string, postingId: string, input: { method: string; reason: string; cardMachineId?: string },
 ): Promise<OperationResult> {
   try {
     await api(`/api/hotels/${hotelId}/stays/${stayId}/payments/${postingId}/method`,

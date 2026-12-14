@@ -25,6 +25,20 @@ issued, beside a GSTIN that does not change. **Not changed:** freezing them is t
 
 ## Fixed
 
+### FIN-42 · Three card payments could not name their card machine - FIXED 14 December (lane card-machine-picker)
+
+**Found** - 11 December, lane FIN2's "Left open": the card machine (330) was asked at Settle, the
+advances, a function's bill, the Till, the Terminal and Part, but not at "Change how it was paid"
+(the desk's bill), the restaurant's Unsettled bills (Tables) or the owner's allowance dialog. With
+the hotel's switch on, a card there was refused in words with no way to answer (the restaurant's two),
+or a payment changed to card named no machine at all and the switch was not asked (the desk's).
+**Done:** the same `CardMachineField` in the three, the same check (`cardMachineFor`) on the
+server: `changePaymentMethod` takes `cardMachineId` and checks it before any write; the desk's
+"Ask the GM to change how it was paid" names it and is refused without one at the ask (the GM's
+approval cannot name it), and the approval passes it on; the restaurant's settle already took it.
+**Rule:** a new way to take a card payment offers `CardMachineField` and sends through
+`cardMachineFor`; a GM's approval that takes a card payment carries the machine from the ask.
+
 ### FIN-40 · An issued invoice's supplier name followed the hotel's name - FIXED 4 December (migration 296)
 
 **Found** - 4 December, the owner's "each hotel is its own entity": the invoice froze its GSTIN (025)

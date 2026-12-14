@@ -35,14 +35,14 @@ const LINES = [
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-function bill(role: Role) {
+function bill(role: Role, card = false) {
   signedIn({ scope: {
     staffId: "44444444-4444-4444-4444-444444444444", email: `${role}@fidato.in`,
     fullName: role, isGroupAdmin: false, hotels: [{ hotelId: AGRA_HOTEL, role }],
   } });
   useSession.setState((s) => ({ hotels: s.hotels.map((h) => ({ ...h, deskRules: {
     paymentMethods: [{ label: "Cash", kind: "cash" }, { label: "UPI", kind: "upi" },
-      { label: "Bill to company", kind: "city_ledger" }],
+      { label: "Bill to company", kind: "city_ledger" }, ...(card ? [{ label: "Card", kind: "card" }] : [])],
   } as apiModule.DeskRules })) }));
   vi.stubGlobal("fetch", () => new Promise(() => {}));
   const posts: { url: string; body: unknown }[] = [];
@@ -51,6 +51,8 @@ function bill(role: Role) {
       posts.push({ url, body: JSON.parse(String(init.body)) });
       return { ok: true } as never;
     }
+    if (url === "/api/hotels/5EL/card-machines") return ({ machines: [{ id: "m-1", name: "HDFC counter", bank: "HDFC Bank", commissionPct: 1.8, isActive: true, used: false },
+      { id: "m-2", name: "Old one", bank: null, commissionPct: null, isActive: false, used: true }], required: true }) as never;
     return (url === "/api/hotels/5EL/stays/stay-1/postings" ? LINES : new Promise(() => {})) as never;
   });
   render(
@@ -79,6 +81,36 @@ describe("Change how it was paid", () => {
     await waitFor(() => expect(posts).toEqual([{
       url: "/api/hotels/5EL/stays/stay-1/payments/p-1/method",
       body: { method: "UPI", reason: "Typed Cash, paid by UPI" },
+    }]));
+  });
+
+  /* 330: the same card machine picker as Settle, and only for a card. */
+  it("changed to a card, it names the card machine; the desk's ask carries it to the GM", async () => {
+    const posts = bill("gm", true);
+    fireEvent.click(await screen.findByRole("button", { name: "Change how it was paid: Received - Cash" }));
+    let dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/How it was really paid/), { target: { value: "UPI" } });
+    expect(within(dialog).queryByLabelText(/Card machine/), "not for UPI").toBeNull();
+    fireEvent.change(within(dialog).getByLabelText(/How it was really paid/), { target: { value: "Card" } });
+    fireEvent.change(await within(dialog).findByLabelText(/Card machine/), { target: { value: "m-1" } });
+    fireEvent.change(within(dialog).getByLabelText(/Why/), { target: { value: "Paid by card" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Change it" }));
+    await waitFor(() => expect(posts).toEqual([{
+      url: "/api/hotels/5EL/stays/stay-1/payments/p-1/method",
+      body: { method: "Card", reason: "Paid by card", cardMachineId: "m-1" },
+    }]));
+
+    cleanup();
+    const asks = bill("front_desk", true);
+    fireEvent.click(await screen.findByRole("button", { name: "Ask the GM to change how it was paid: Received - Cash" }));
+    dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/How it was really paid/), { target: { value: "Card" } });
+    fireEvent.change(await within(dialog).findByLabelText(/Card machine/), { target: { value: "m-1" } });
+    fireEvent.change(within(dialog).getByLabelText(/Why/), { target: { value: "Paid by card" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send to the GM" }));
+    await waitFor(() => expect(asks).toEqual([{
+      url: "/api/hotels/5EL/stays/stay-1/requests",
+      body: { kind: "payment_method", reason: "Paid by card", postingId: "p-1", method: "Card", cardMachineId: "m-1" },
     }]));
   });
 

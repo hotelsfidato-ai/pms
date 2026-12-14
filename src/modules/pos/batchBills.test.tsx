@@ -67,12 +67,41 @@ describe("settling ticked bills together", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Settle by UPI" }));
 
     await waitLong(() => expect(done).toHaveBeenCalled());
-    expect(asked.map((a) => [a.url.replace(API, ""), a.body])).toEqual([
+    expect(asked.filter((a) => a.url.endsWith("/settle")).map((a) => [a.url.replace(API, ""), a.body])).toEqual([
       ["/till/orders/o-1/settle", { method: "upi", reference: "UTR 77" }],
       ["/till/orders/o-2/settle", { method: "upi", reference: "UTR 77" }],
     ]);
     expect(settled).toHaveBeenCalledWith("1 bill settled");
     expect(refused).toHaveBeenCalledWith("1 not settled", expect.stringContaining("T2:"));
+  });
+
+
+  it("settled by card, each bill names the card machine picked (330)", async () => {
+    vi.spyOn(apiModule, "api").mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === `${API}/card-machines`) return ({ machines: [{ id: "m-1", name: "HDFC counter", bank: "HDFC Bank", commissionPct: 1.8, isActive: true, used: false },
+      { id: "m-2", name: "Old one", bank: null, commissionPct: null, isActive: false, used: true }], required: true }) as never;
+      asked.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      return { ok: true } as never;
+    });
+    const done = vi.fn();
+    render(
+      <QueryClientProvider client={client()}>
+        <UnsettledBills hotelId={HOTEL} onDone={done} bills={[
+          { orderId: "o-1", orderNo: "R-1", label: "T1", payable: 236.5 },
+          { orderId: "o-2", orderNo: "R-2", label: "T2", payable: 100 },
+        ]} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tick all" }));
+    fireEvent.change(await screen.findByLabelText(/Card machine/), { target: { value: "m-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Settle by Card" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Settle by Card" }));
+    await waitLong(() => expect(done).toHaveBeenCalled());
+    expect(asked.map((a) => [a.url.replace(API, ""), a.body])).toEqual([
+      ["/till/orders/o-1/settle", { method: "card", cardMachineId: "m-1" }],
+      ["/till/orders/o-2/settle", { method: "card", cardMachineId: "m-1" }],
+    ]);
   });
 });
 

@@ -320,6 +320,10 @@ money       POST   /:code/till/orders/:id/discount          these three: the GM,
             (a coupon goes on through POST …/orders/:id/promotion: its dates, uses and least bill
              refused in sentences, the coupon locked; the settle asks its least bill again)
             (POST …/orders/:id/settle takes {tip}: cash, card or UPI one way, never more than the bill - 264)
+            (…/settle takes {cardMachineId} on a card: one way, each card tender of Part, the allowance's
+             rest; finance's cardMachineFor checks it, compulsory with the hotel's switch on - 330. Every
+             card screen offers finance's CardMachineField: the Till, the Terminal, Part, the allowance
+             dialog and Tables' Unsettled bills, one machine for every ticked bill)
 profit      GET    /:code/till/dish-profit?from&to          dishProfit.ts: each dish's cost from its recipe at the
                                                             Store's average, margin; a period's paid sales (owner,
                                                             Admin, GM - roleGate READ_RULES)

@@ -258,6 +258,30 @@ describe("the Till - the owner's allowance (D27-366)", () => {
       .toMatchObject({ method: "POST", body: { method: "allowance", rest: { method: "upi" } } }));
   });
 
+  it("paid by card, the rest names its card machine (330)", async () => {
+    as("gm");
+    const calls = tillWith(() => open(), {
+      [`GET ${API}/till/owner-allowance`]: () => setting,
+      [`GET ${API}/card-machines`]: () => ({ machines: [{ id: "m-1", name: "HDFC counter", bank: "HDFC Bank", commissionPct: 1.8, isActive: true, used: false },
+      { id: "m-2", name: "Old one", bank: null, commissionPct: null, isActive: false, used: true }], required: true }),
+      [`GET ${API}/till/orders/o-5/owner-allowance`]: () => ({ ok: true, monthly: 500, offPct: 20, left: 164,
+        before: 672, discountNet: 96.76, after: 570.4, free: 164, rest: 406.4, reason: "Owner's allowance: 20% off" }),
+      [`POST ${API}/till/orders/o-5/settle`]: () => ({ ok: true, ...open({ status: "settled", paymentMethod: "split",
+        tenders: [{ id: "t1", method: "allowance", amount: 164, tendered: null, change: null, reference: null },
+                  { id: "t2", method: "card", amount: 406.4, tendered: null, change: null, reference: null }] as never }) }),
+    });
+    await vi.waitFor(() => expect(calls.some((c) => c.path.endsWith("/till/owner-allowance"))).toBe(true));
+    const menu = await more();
+    fireEvent.click(await within(menu).findByRole("menuitem", { name: "Owner's allowance" }));
+    const dialog = await screen.findByRole("dialog");
+    const picker = await within(dialog).findByLabelText(/Card machine/) as HTMLSelectElement;
+    expect([...picker.options].map((o) => o.textContent), "only machines switched on").toEqual(["Choose", "HDFC counter · HDFC Bank"]);
+    fireEvent.change(picker, { target: { value: "m-1" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Card" }));
+    await vi.waitFor(() => expect(calls.find((c) => c.path.endsWith("/settle")))
+      .toMatchObject({ method: "POST", body: { method: "allowance", rest: { method: "card", cardMachineId: "m-1" } } }));
+  });
+
   it("is not offered to a waiter", async () => {
     as("pos");
     tillWith(() => open(), { [`GET ${API}/till/owner-allowance`]: () => ({ ...setting, maySettle: false }) });

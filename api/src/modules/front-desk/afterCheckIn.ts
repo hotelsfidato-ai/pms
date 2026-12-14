@@ -4,7 +4,7 @@ import type { Client } from "../../db.ts";
 import { dateProblem } from "../../validate.ts";
 import { can, type Role } from "../../permissions.ts";
 import { cancelStaleKeys } from "../room-systems/index.ts";
-import { changePaymentMethod, changeStayRate, reverseFolioCharge } from "../finance/index.ts";
+import { cardMachineFor, changePaymentMethod, changeStayRate, reverseFolioCharge } from "../finance/index.ts";
 import { cancelBooking } from "../reservations/index.ts";
 import { amendBooking, voidBooking } from "./operations.ts";
 
@@ -273,6 +273,7 @@ const UNDOES: readonly Kind[] = ["undo_check_in", "cancel", "void"];
 afterCheckIn.post("/:code/stays/:id/requests", async (c) => {
   const input = await c.req.json().catch(() => ({})) as {
     kind?: unknown; reason?: unknown; checkIn?: unknown; rate?: unknown; postingId?: unknown; method?: unknown;
+    cardMachineId?: unknown;
   };
   const kind = input.kind as Kind;
   if (!Object.hasOwn(KINDS, String(kind))) return c.json(refuse("Ask the GM for one of the things after check-in."), 409);
@@ -337,8 +338,14 @@ afterCheckIn.post("/:code/stays/:id/requests", async (c) => {
         [hotelId, stay.id, postingId]);
       if (!p) return refuse("No such payment on this bill.");
       if (p.label === method) return refuse(`It was taken by ${p.label} already.`);
+      /* A card's machine (330), asked now: the GM's approval cannot name it. */
+      const { rows: [way] } = await client.query<{ kind: string }>(
+        "select kind from payment_methods where hotel_id = $1 and is_active and label = $2", [hotelId, method]);
+      const machine = way?.kind === "card" ? await cardMachineFor(client, hotelId, input.cardMachineId) : null;
+      if (machine && !machine.ok) return machine;
       details["postingId"] = postingId;
       details["method"] = method;
+      if (machine?.id) details["cardMachineId"] = machine.id;
       amount = Number(p.amount);
       what = `Change how ${rupees(amount)} was paid: ${p.label} to ${method}`;
     }
@@ -396,7 +403,7 @@ export async function performStayRequest(
     done = await changeStayRate(client, hotelId, stayId, Number(r.details["rate"]), why);
   } else {
     done = await changePaymentMethod(client, hotelId, stayId,
-      String(r.details["postingId"]), String(r.details["method"]), why);
+      String(r.details["postingId"]), String(r.details["method"]), why, r.details["cardMachineId"]);
   }
   if (!done.ok) return refuse(done.reason ?? "Not done.");
   await client.query(

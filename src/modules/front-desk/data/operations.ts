@@ -533,5 +533,6 @@ export const undoCheckIn = (hotelId: string, stayId: string, reason: string) =>
 /** What the front desk asks the GM to do after check-in. */
 export type AskKind = "undo_check_in" | "cancel" | "void" | "arrival" | "rate" | "payment_method";
 export const askTheGm = (hotelId: string, stayId: string,
-  body: { kind: AskKind; reason: string; checkIn?: string; rate?: number; postingId?: string; method?: string }) =>
+  body: { kind: AskKind; reason: string; checkIn?: string; rate?: number; postingId?: string; method?: string;
+          cardMachineId?: string }) =>
   postFor(`/api/hotels/${hotelId}/stays/${stayId}/requests`, body);

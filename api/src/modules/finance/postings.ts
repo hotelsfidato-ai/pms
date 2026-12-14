@@ -528,12 +528,13 @@ export async function reverseFolioCharge(
    it again, two acts nothing tied together. The restaurant's tender change
    (pos/tenderChanges.ts) is the till's, for a restaurant bill. */
 postings.post("/:code/stays/:id/payments/:postingId/method", async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { method?: unknown; reason?: unknown };
+  const body = (await c.req.json().catch(() => ({}))) as { method?: unknown; reason?: unknown; cardMachineId?: unknown };
   const result = await withSession(c.get("subject"), async (client): Promise<Outcome | null> => {
     const hotelId = await hotelIdFor(client, c.req.param("code"));
     if (!hotelId) return null;
     const done = await changePaymentMethod(client, hotelId, c.req.param("id"), c.req.param("postingId"),
-      typeof body.method === "string" ? body.method : "", typeof body.reason === "string" ? body.reason : "");
+      typeof body.method === "string" ? body.method : "", typeof body.reason === "string" ? body.reason : "",
+      body.cardMachineId);
     return done.ok ? { ok: true, data: { id: done.id } } : refuse(done.reason);
   });
   if (!result) return c.json({ error: "No such property." }, 404);
@@ -543,6 +544,8 @@ postings.post("/:code/stays/:id/payments/:postingId/method", async (c) => {
 /** Every refusal before the first write (MEMORY 243); a refusal is returned. */
 export async function changePaymentMethod(
   client: Client, hotelId: string, stayId: string, postingId: string, method: string, reason: string,
+  /** The card machine, when it was really paid by card (330): the same check as taking it. */
+  cardMachineId?: unknown,
 ): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
   const no = (why: string) => ({ ok: false as const, reason: why });
   const why = reason.trim();
@@ -584,6 +587,8 @@ export async function changePaymentMethod(
   if (!way) return no(`"${method}" is not a way of paying this hotel takes.`);
   if (way.kind === "city_ledger") return no("Billing a company is not a way of paying. Choose how the money came.");
   if (way.label === p.label) return no(`It was taken by ${p.label} already.`);
+  const machine = way.kind === "card" ? await cardMachineFor(client, hotelId, cardMachineId) : null;
+  if (machine && !machine.ok) return machine;
   const cash = p.kind === "cash" || way.kind === "cash";
   if (cash && p.drawer_closed) {
     return no("The cash drawer this payment was counted in has been closed. "
@@ -626,9 +631,9 @@ export async function changePaymentMethod(
     [hotelId, p.folio_id, p.business_date, `Received - ${way.label} (was ${p.label})`,
      -amount, p.posted_by, p.payment_id]);
   await client.query(
-    `insert into payments (hotel_id, posting_id, method, method_label, amount, round_off, receipt_id)
-     values ($1, $2::bigint, $3, $4, $5, $6, (select receipt_id from payments where id = $7::uuid))`,
-    [hotelId, made!.id, way.kind, way.label, amount, roundOff, p.payment_id]);
+    `insert into payments (hotel_id, posting_id, method, method_label, amount, round_off, receipt_id, card_machine_id)
+     values ($1, $2::bigint, $3, $4, $5, $6, (select receipt_id from payments where id = $7::uuid), $8::uuid)`,
+    [hotelId, made!.id, way.kind, way.label, amount, roundOff, p.payment_id, machine?.id ?? null]);
   return { ok: true, id: made!.id };
 }
 

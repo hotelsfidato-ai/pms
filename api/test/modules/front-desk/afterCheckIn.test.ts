@@ -496,6 +496,43 @@ describe("how a payment was taken, changed by the GM", () => {
   });
 });
 
+describe("how a payment was taken, changed to a card: its card machine (330)", () => {
+  let id = "";
+  let machine = "";
+  const card = (posting: string) => sql<{ method: string; m: string | null }>(
+    `select p.method, p.card_machine_id::text as m from payments p join folio_postings fp on fp.id = p.posting_id
+      where fp.source_type = 'method_change' and fp.source_id = (select id from payments where posting_id = $1)`, [posting]);
+  it("with the hotel's switch on, the GM and the desk's ask are refused without one, and nothing is written", async () => {
+    machine = (await sql<{ id: string }>(
+      "insert into card_machines (hotel_id, name) values ($1, 'ACI counter') returning id::text", [hotelId]))[0]!.id;
+    await sql("update hotels set card_machine_required = true where id = $1", [hotelId]);
+    id = await inHouse("118");
+    const upi = await pay(id, "UPI", 300);
+    expect(await said(await call(gm, `/stays/${id}/payments/${upi}/method`, "POST", { method: "Credit Card", reason: "Paid by card" })))
+      .toMatch(/which card machine/);
+    expect(await said(await ask(id, { kind: "payment_method", postingId: upi, method: "Credit Card", reason: "Paid by card" })))
+      .toMatch(/which card machine/);
+    expect(await sql("select 1 from folio_postings where reverses_id = $1", [upi])).toEqual([]);
+    expect(await request(id, "payment_method")).toBeUndefined();
+  });
+
+  it("named by the desk, the GM's approval keeps it; named by the GM, kept", async () => {
+    const asked = await pay(id, "UPI", 250);
+    expect((await ask(id, { kind: "payment_method", postingId: asked, method: "Credit Card", reason: "Paid by card",
+      cardMachineId: machine })).status).toBe(200);
+    const a = await approvalFor(gm, "Change how ₹250.00 was paid: UPI to Credit Card");
+    expect((await call(gm, `/approvals/${a!.id}/approved`, "POST", {})).status).toBe(200);
+    expect(await card(asked)).toEqual([{ method: "card", m: machine }]);
+
+    const own = await pay(id, "UPI", 150);
+    const res = await call(gm, `/stays/${id}/payments/${own}/method`, "POST",
+      { method: "Credit Card", reason: "Paid by card", cardMachineId: machine });
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(await card(own)).toEqual([{ method: "card", m: machine }]);
+    await sql("update hotels set card_machine_required = false where id = $1", [hotelId]);
+  });
+});
+
 describe("Change room type: the booking's type follows the room", () => {
   it("a move with changeType gives the booking the room's type; a plain move keeps the booked type (D27-328)", async () => {
     const id = await inHouse("115");

@@ -8,6 +8,17 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-14 · Lane card-machine-picker: the card machine at Change how it was paid, Unsettled bills and the owner's allowance (FIN-42)
+
+**Asked for:** the master: lane FIN2's "Left open" - the card machine picker (330) in "Change how it was paid", the restaurant's batch settle (Unsettled bills) and the owner's allowance dialog, with the same rules; then no card payment left that the switch refuses with no way to answer.
+**Shipped:** API `changePaymentMethod(..., cardMachineId)`: to a card, `cardMachineFor` before any write (optional; compulsory with the hotel's switch on), kept on the new payment's `card_machine_id`; the route passes `cardMachineId`. Front desk's ask (`afterCheckIn.ts`, payment_method): to a card the machine is checked at the ask (the GM's approval cannot name it) and kept in the request's details; the approval passes it on. Web: `CardMachineField` in Change how it was paid and in "Ask the GM to change how it was paid" (for a card way only), in the owner's allowance dialog (the rest paid by card, `settleToAllowance`'s `rest.cardMachineId`) and above Unsettled bills' Settle buttons (one machine for every ticked bill; `settleOrder` sends it on a card only). No migration. Manual A4.7, A8 (Unsettled bills, the owner's allowance), A17.8, built.
+**Decided:** reverses D27-396's "Change how it was paid to a card names none (the switch is not asked there)" as the master asked: the switch is asked there now, the same as at Settle.
+**Proved:** API on a scratch database: `front-desk/afterCheckIn.test.ts` (new: with the switch on, the GM's change and the desk's ask to a card refused without a machine and nothing written; named at the ask, the approval keeps it; named by the GM, kept) and `finance/cardMachines.test.ts`: 48/48. Web: `paymentMethod.test.tsx`, `batchBills.test.tsx`, `noCharge.test.tsx` (a test each) and every finance, front-desk and pos test naming a changed screen, boundaries and manual: 53 files, 297/297. `tsc -b --force` and the API's `tsc --noEmit` clean. Guards seen failing with the fault put back: the check in `changePaymentMethod` (the GM's refusal), the check at the ask (the desk's refusal), and each screen's pass-through (Change it, Send to the GM, the allowance's Card, Settle by Card); restored, green.
+**Left open:** the restaurant's own "Change how it was paid" (`ModeChange`, `tenderChanges.ts`) still names no machine on a tender changed to card; a question for the master.
+**Commits:** branch `worktree-agent-a01cf6dc667a23016`.
+
+---
+
 ## 2026-12-14 · Lane hotel-stamp: the hotel's stamp over the signatory's line (D14-14 to D14-16, migration 334)
 
 **Asked for:** the owner's D14-14 to D14-16 (admin's CHANGELOG has the whole lane): the hotel's stamp, about 30 mm, bottom right over the authorised-signatory line on the tax invoice, the proforma bill and the VAT bill; an issued bill prints the stamp in force when it was issued, none if none.
