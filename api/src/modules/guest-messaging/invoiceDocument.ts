@@ -150,6 +150,8 @@ const GREY = "#67737E";
 const LINE = "#DFE3E6";
 const WASH = "#FAFBFB";
 const PEACH = "#FFF6F1";
+/** The stamp's box, 30 mm in points (D14-14). */
+const STAMP = 85;
 
 /** THE SAME INVOICE AS THE PRINTED ONE (the owner's D27-343: "one PDF", A4):
     the printed page's sections in its order - the masthead with one logo,
@@ -498,6 +500,17 @@ export async function invoicePdf(given: InvoiceFacts, test = false, brand: Invoi
     text("Guest's signature", M, y + 4, { size: 7.6, bold: true, width: 200 });
     rule(y, INK, 0.6, R - 200, R);
     text(`For ${f.supplier.legalName ?? f.supplier.name ?? "-"} - Authorised signatory`, R - 200, y + 4, { size: 7.6, bold: true, width: 200 });
+    /* THE HOTEL'S STAMP (D14-15): about 30 mm, its foot at the label's, 4 mm
+       in from the right, over the signatory's line as a hand stamp - the one
+       in force when the invoice was issued (D14-16), as the printed sheet.
+       Drawn over what is there, so nothing moves and a one-page invoice stays
+       one. A PNG only: pdfkit draws no SVG (the logo's rule). */
+    if (!dry && f.stamp?.type === "image/png") {
+      try {
+        pdf.image(Buffer.from(f.stamp.data, "base64"), R - STAMP - 11, y + 13 - STAMP,
+          { fit: [STAMP, STAMP], align: "right", valign: "bottom" });
+      } catch { /* not a picture: left out */ }
+    }
     y += 13 + G;
 
     /* The group's office at the foot (D27-215), as the voucher's. */

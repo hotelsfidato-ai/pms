@@ -13,7 +13,7 @@ export { BillPrint } from "./flows/BillPrint";
 export { UpiQr, loadUpiQr, upiLink, type Upi } from "./flows/UpiQr";
 /* D27-348: Settings › Documents draws a sample tax invoice and proforma bill. */
 export { proformaOf } from "./flows/BillPrint";
-export { InvoiceSheet, useInvoiceCopies } from "./pages/Invoice";
+export { InvoiceSheet, StampMark, useInvoiceCopies } from "./pages/Invoice";
 export type { InvoiceDetail } from "./data/billing";
 /* The address with its town once (QA FI-16), for any screen that prints it. */
 export { placeLine } from "./place";

@@ -30,6 +30,8 @@ interface GroupSettingsRead {
   logo: GroupLogo | null;
   /** The hotel's OWN logo (D27-214), for the hotel that was asked about. */
   hotelLogo?: GroupLogo | null;
+  /** The hotel's stamp in force now (D14-14, migration 334); null: none. */
+  stamp?: GroupLogo | null;
   /** The group's office details (D27-215): the booking voucher's footer, and
       its Instagram line. Each null until typed. */
   office?: GroupOffice;
@@ -54,6 +56,9 @@ export interface GroupSettings {
   groupLogo?: string | null;
   /** The group's office, for a document's footer (D27-215); null until read. */
   office?: GroupOffice | null;
+  /** The hotel's stamp in force now, an <img src> (D14-14): the proforma bill
+      prints it; an issued bill prints its own (InvoiceDetail.stamp). */
+  stamp?: string | null;
 }
 
 const TYPES = ["image/png", "image/svg+xml"];
@@ -92,6 +97,16 @@ export function removeHotelLogo(hotelCode: string): Promise<AdminResult<object>>
   return call(`/api/hotels/${hotelCode}/logo`, "DELETE");
 }
 
+/** A hotel's stamp on its bills (D14-14): the logo's rules, and a PNG at least
+    500 px on its shorter side. A new one ends the one in force (D14-16). */
+export function setHotelStamp(hotelCode: string, data: string): Promise<AdminResult<{ type: string }>> {
+  return put(`/api/hotels/${hotelCode}/stamp`, { data });
+}
+
+export function removeHotelStamp(hotelCode: string): Promise<AdminResult<object>> {
+  return call(`/api/hotels/${hotelCode}/stamp`, "DELETE");
+}
+
 /** The group's name and logo are one setting whichever hotel asks; the
     hotel's own logo rides on the same answer, so the hotel is in the key.
     Invalidate by this prefix. */
@@ -114,5 +129,6 @@ export function useGroupSettings(hotelCode: string): GroupSettings {
     logo: hotelLogo ?? groupLogo,
     hotelLogo, groupLogo,
     office: data?.office ?? null,
+    stamp: logoSrc(data?.stamp ?? null),
   };
 }

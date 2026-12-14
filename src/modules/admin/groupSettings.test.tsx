@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import * as apiModule from "@/lib/api";
 import { AGRA_HOTEL, signedIn, startSignedIn } from "@/test/app";
 import type { Role } from "@/lib/permissions";
-import { GroupCard, HotelLogoCard } from "./components/GroupCard";
+import { GroupCard, HotelLogoCard, HotelStampCard } from "./components/GroupCard";
 import { useGroupSettings } from "@/modules/admin";
 
 /* The group's name and logo (the owner's D27-53 and D27-65). The logo is
@@ -20,13 +20,14 @@ const sent: { path: string; method?: string; body: unknown }[] = [];
 
 /** `hotelLogo` is Agra's own (D27-214); any other hotel has none. */
 function serve(name: string | null, logo: { type: string; data: string } | null,
-               hotelLogo: { type: string; data: string } | null = null) {
+               hotelLogo: { type: string; data: string } | null = null,
+               stamp: { type: string; data: string } | null = null) {
   vi.spyOn(apiModule, "api").mockImplementation(async (path: string, init?: RequestInit) => {
     if (init?.method) {
       sent.push({ path, method: init.method, body: init.body ? JSON.parse(String(init.body)) : undefined });
       return { ok: true, type: "image/png", name: "Fidato Hotels" } as never;
     }
-    if (path === "/api/hotels/AGR/group") return { name, logo, hotelLogo } as never;
+    if (path === "/api/hotels/AGR/group") return { name, logo, hotelLogo, stamp } as never;
     if (path === "/api/hotels/PUN/group") return { name, logo, hotelLogo: null } as never;
     return new Promise(() => {}) as never;
   });
@@ -178,6 +179,54 @@ describe("a hotel's own logo", () => {
     serve(null, null, AGRAS);
     wrap(<HotelLogoCard hotelCode="AGR" />);
     await screen.findByRole("img", { name: "This hotel's logo" });
+    expect(screen.queryByRole("button", { name: /Upload|Replace|Remove/ })).toBeNull();
+  });
+});
+
+/* THE HOTEL'S STAMP (the owner's D14-14 to D14-17): previewed on a bill's
+   corner before it is saved; Save sends the file as it is, to this hotel's
+   address; Remove ends the one in force; reception changes nothing. */
+describe("this hotel's stamp on Settings", () => {
+  const STAMP = { type: "image/png", data: "iVBORw0KGgo=" };
+  const stampImg = () => screen.queryAllByRole("img", { name: "The hotel's stamp" });
+
+  it("shows the file chosen on a bill's corner, and sends nothing until Save", async () => {
+    as("gm");
+    serve(null, null);
+    wrap(<HotelStampCard hotelCode="AGR" />);
+    expect(await screen.findByText("None")).toBeTruthy();
+    const file = new File(["<svg></svg>"], "stamp.svg", { type: "image/svg+xml" });
+    fireEvent.change(screen.getByLabelText("Choose this hotel's stamp file"), { target: { files: [file] } });
+    await screen.findByText("Check the stamp before saving");
+    const preview = document.querySelector("[data-stamp-preview]")!;
+    expect(preview.querySelector("[data-bill-stamp]")!.getAttribute("src")).toBe(`data:image/svg+xml;base64,${b64("<svg></svg>")}`);
+    expect(preview.textContent).toContain("Authorised signatory");
+    expect(sent).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent).toEqual([
+      { path: "/api/hotels/AGR/stamp", method: "PUT", body: { data: b64("<svg></svg>") } },
+    ]));
+  });
+
+  it("Cancel keeps the stamp there and sends nothing; Remove ends it", async () => {
+    as("gm");
+    serve(null, null, null, STAMP);
+    wrap(<HotelStampCard hotelCode="AGR" />);
+    await waitFor(() => expect(stampImg()).toHaveLength(1));
+    expect(stampImg()[0]!.getAttribute("src")).toBe(`data:image/png;base64,${STAMP.data}`);
+    fireEvent.change(screen.getByLabelText("Choose this hotel's stamp file"),
+      { target: { files: [new File(["x"], "new.png", { type: "image/png" })] } });
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(sent).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(sent).toEqual([{ path: "/api/hotels/AGR/stamp", method: "DELETE", body: undefined }]));
+  });
+
+  it("offers reception no Upload, Replace or Remove", async () => {
+    as("front_desk");
+    serve(null, null, null, STAMP);
+    wrap(<HotelStampCard hotelCode="AGR" />);
+    await waitFor(() => expect(stampImg()).toHaveLength(1));
     expect(screen.queryByRole("button", { name: /Upload|Replace|Remove/ })).toBeNull();
   });
 });

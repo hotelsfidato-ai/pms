@@ -431,7 +431,28 @@ PUT    /:code/logo                THIS hotel's own logo (D27-214, table hotel_lo
 DELETE /:code/logo                the same picture rules; the owner, an administrator
                                   or the GM at that hotel (roleGate HOTEL_LOGO, and
                                   app.manages_hotel in the table's policy)
+PUT    /:code/stamp               THIS hotel's stamp on its bills (D14-14 to D14-17,
+DELETE /:code/stamp               table hotel_stamps, migration 334): the logo's
+                                  picture rules (readLogo, "stamp" in the refusal)
+                                  and a PNG at least 500 px on its shorter side
+                                  (IHDR, refused in a sentence); the logo's people
+                                  (roleGate HOTEL_STAMP, app.manages_hotel). Never
+                                  rewritten: PUT ends the stamp in force and starts
+                                  the new one at the same moment; DELETE ends it.
 ```
+
+`GET /:code/group` also answers `stamp: { type, data } | null`, the stamp in
+force NOW (`app.hotel_stamp_at(hotel, now())`): Settings and the proforma bill
+print it; `useGroupSettings` hands it as `stamp`, an <img src>. An ISSUED bill
+never reads it - finance's `invoiceFacts` and the VAT bill's route ask
+`app.hotel_stamp_at(hotel, issued_at)` (D14-16). `hotel_stamps` keeps every
+stamp with `from_at`/`until_at`; the app may insert and may update only
+`until_at`/`ended_by` of a stamp in force (column grants and the update
+policy), never delete; one in force per hotel; 'never' copied to a test hotel.
+Settings › Property › Logo and photos: `HotelStampCard` (components/GroupCard.tsx),
+under the logo: advice, the stamp in force on a bill's corner, Upload/Replace
+opening a preview dialog (finance's `StampMark` over a sample signatory line)
+with Save, and Remove. No signature picture (D14-17).
 
 The property's profile (phase 2 of the settings plan; D27-249, D27-257; `property.ts`, 194):
 

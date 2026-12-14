@@ -176,7 +176,9 @@ booking's Booked card, the booking panel) - one line each.
   in two places, finance's TypeScript and the function: change both
   (`messagesAndReports.test.ts` issues through finance's route and fails on a
   drift). The PDF is drawn from
-  finance's `invoiceFacts` - the screen's own query. The sweep sends each as
+  finance's `invoiceFacts` - the screen's own query - with the hotel's stamp
+  in force when it was issued (`f.stamp`, D14-15, D14-16; a PNG only, 85 pt,
+  its foot at the signatory label's, drawn over so nothing moves). The sweep sends each as
   the clerk who issued it. The words are the workflow's `invoice` email.
 - **Daily report emails** (D27-280, 5 October; `reportEmails.ts`,
   `daily_report_emails`, migration "daily report emails"): per hotel, four

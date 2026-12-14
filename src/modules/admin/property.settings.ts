@@ -10,7 +10,7 @@ export const settingsPages: SettingsPage[] = [
                "reservations contact", "property type", "stars"],
     load: () => import("./pages/property/Profile") },
   { group: "property", slug: "photos", label: "Logo and photos", icon: Images, order: 20,
-    keywords: ["logo", "gallery", "pictures"], load: () => import("./pages/property/Photos") },
+    keywords: ["logo", "stamp", "hotel stamp", "gallery", "pictures"], load: () => import("./pages/property/Photos") },
   { group: "property", slug: "highlights", label: "Highlights", icon: Sparkles, order: 30,
     keywords: ["about", "attractions", "directions", "landmarks", "activities"],
     load: () => import("./pages/property/Highlights") },

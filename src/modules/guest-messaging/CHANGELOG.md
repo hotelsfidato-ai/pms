@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-14 · Lane hotel-stamp: the e-mailed invoice prints the hotel's stamp (D14-15, D14-16)
+
+**Shipped:** `invoicePdf` draws `f.stamp` (finance's `invoiceFacts`: the stamp in force when the invoice was issued) as a PNG, fitted in 85 pt (30 mm), its foot at the signatory label's, 4 mm in from the right, over the authorised-signatory line, after the text, so nothing moves. An SVG stamp is not drawn (pdfkit draws no SVG, the logo's rule). The kept copy is drawn at issue, so it carries the stamp of that moment.
+**Proved:** `invoicePdf.test.ts`: the worst ordinary bill with a stamp is still one A4 page, every text run where it was without one, two images (logo and stamp), none with no stamp, an SVG stamp not drawn. On this copy's server: the kept PDF of an invoice issued after the stamp has it (1 page), one issued before has none (1 page).
+**Commits:** branch `worktree-agent-a44a905c167ca7e57`.
+
+---
+
 ## 2026-12-04 · The hotel's legal name on the e-mailed invoice and the booking voucher (migration 296)
 
 **Asked for:** the owner, 4 December: each hotel its own entity, named on its documents by the name on its GST certificate.

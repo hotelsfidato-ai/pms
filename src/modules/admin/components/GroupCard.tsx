@@ -1,15 +1,17 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Button, Card, CardBody, Dialog, DialogContent, Field, fieldProps, Input, Skeleton, toast,
+  Button, Card, CardBody, Dialog, DialogContent, DocSignature, Field, fieldProps, Input, Skeleton, toast,
 } from "@/components/ui";
 import { can } from "@/lib/permissions";
-import { useRole } from "@/lib/session";
+import { useRole, useSession } from "@/lib/session";
 import {
   getGroupSettings, setGroupName, setGroupLogo, removeGroupLogo, setHotelLogo, removeHotelLogo, setGroupOffice,
+  setHotelStamp, removeHotelStamp,
   logoSrc, GROUP_SETTINGS_KEY, groupSettingsKey, type GroupOffice,
 } from "@/modules/admin/data/groupSettings";
 import { SettingHeader, SettingRow, SettingValues } from "@/modules/admin/pages/Admin";
+import { StampMark } from "@/modules/finance";
 
 /* The group's name and logo on Settings (the owner's D27-53 and D27-65): one
    setting for every hotel, printed on every bill as "by <group name>" under
@@ -276,5 +278,134 @@ export function HotelLogoCard({ hotelCode }: { hotelCode: string }) {
         )}
       </CardBody>
     </Card>
+  );
+}
+
+/* THIS hotel's stamp on its bills (the owner's D14-14 to D14-17): printed
+   bottom right, about 30 mm, over the authorised signatory's line on the tax
+   invoice, the proforma bill and the VAT bill - not the till's slips. The
+   logo's people and picture rules, and a PNG at least 500 px on its shorter
+   side (the server says so). A chosen file is previewed on a bill's corner
+   before it is saved. NEVER REWRITTEN (D14-16): a new stamp, or Remove, ends
+   the one in force; a bill already issued keeps the one it was issued with.
+   No signature picture (D14-17). */
+export function HotelStampCard({ hotelCode }: { hotelCode: string }) {
+  const queryClient = useQueryClient();
+  const mayEdit = can(useRole(), "edit", "room_config");
+  const hotelName = useSession((s) => s.hotels.find((h) => h.code === hotelCode)?.name) ?? "the hotel";
+  const group = useQuery({
+    queryKey: groupSettingsKey(hotelCode),
+    queryFn: () => getGroupSettings(hotelCode),
+    enabled: Boolean(hotelCode),
+  });
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: GROUP_SETTINGS_KEY });
+  const picker = useRef<HTMLInputElement>(null);
+  /* The chosen file: its bytes for the server, and a data: URL for the preview's <img>. */
+  const [chosen, setChosen] = useState<{ data: string; src: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const current = logoSrc(group.data?.stamp ?? null);
+
+  const pick = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = String(reader.result);
+      setChosen({ data: url.slice(url.indexOf(",") + 1), src: url });
+    };
+    reader.readAsDataURL(file);
+  };
+  const save = async () => {
+    setBusy(true);
+    const res = await setHotelStamp(hotelCode, chosen!.data);
+    setBusy(false);
+    if (!res.ok) return void toast.error("Not saved", res.reason);
+    toast.success("Stamp saved", "Bills issued from now on print it. Bills already issued keep what they printed.");
+    setChosen(null);
+    refresh();
+  };
+  const remove = async () => {
+    setBusy(true);
+    const res = await removeHotelStamp(hotelCode);
+    setBusy(false);
+    if (!res.ok) return void toast.error("Not removed", res.reason);
+    toast.success("Stamp removed", "Bills issued from now on print none. Bills already issued keep theirs.");
+    refresh();
+  };
+
+  return (
+    <Card>
+      <SettingHeader
+        title="This hotel's stamp"
+        line="Printed over the authorised signatory's line on the tax invoice, the proforma bill and the VAT bill."
+        info={"Not on the till's slips. A bill already issued keeps the stamp it was issued with, or none. "
+          + "The emailed invoice PDF prints a PNG stamp; an SVG stamp shows on printed bills only."}
+      />
+      <CardBody className="space-y-4">
+        <p className="text-sm text-ink-700">
+          Use a transparent PNG of the real stamp: scan it on white paper, remove the white background,
+          and save it at least 500 px on its shorter side. An SVG also works. 200 KB at most.
+        </p>
+        {group.isLoading ? (
+          <Skeleton className="h-36 w-full" />
+        ) : (
+          <div className="flex flex-wrap items-center gap-4">
+            {current ? <StampCorner src={current} name={hotelName} /> : <p className="text-base text-grey-500">None</p>}
+            {mayEdit && (
+              <div className="flex gap-2">
+                <input
+                  ref={picker}
+                  type="file"
+                  accept="image/png,image/svg+xml"
+                  aria-label="Choose this hotel's stamp file"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) pick(file);
+                  }}
+                />
+                <Button variant="secondary" disabled={busy} onClick={() => picker.current?.click()}>
+                  {current ? "Replace" : "Upload"}
+                </Button>
+                {current && (
+                  <Button variant="ghost" loading={busy} onClick={() => void remove()}>Remove</Button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </CardBody>
+      {chosen && (
+        <Dialog open onOpenChange={(o) => !o && setChosen(null)}>
+          <DialogContent
+            title="Check the stamp before saving"
+            description="As it prints on a bill's corner, over the authorised signatory's line. Nothing is saved until you press Save."
+            footer={
+              <>
+                <Button variant="secondary" size="lg" onClick={() => setChosen(null)}>Cancel</Button>
+                <Button variant="primary" size="lg" loading={busy} onClick={() => void save()}>Save</Button>
+              </>
+            }
+          >
+            <StampCorner src={chosen.src} name={hotelName} />
+          </DialogContent>
+        </Dialog>
+      )}
+    </Card>
+  );
+}
+
+/* A bill's corner, as the tax invoice draws it: the two signature lines and
+   the stamp over the hotel's (finance's StampMark, the one placement). */
+function StampCorner({ src, name }: { src: string; name: string }) {
+  return (
+    <div className="w-full rounded-md border border-grey-200 bg-white px-6 pt-14 pb-6 text-ink-700" data-stamp-preview>
+      <div className="grid grid-cols-2 gap-12">
+        <DocSignature label="Guest's signature" />
+        <div className="relative min-w-0">
+          <DocSignature label={`For ${name} · Authorised signatory`} />
+          <StampMark src={src} />
+        </div>
+      </div>
+    </div>
   );
 }

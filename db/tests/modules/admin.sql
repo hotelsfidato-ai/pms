@@ -839,7 +839,7 @@ end $$;
 -- =============================================================================
 do $$
 declare
-  h uuid; other uuid; adm uuid; clerk uuid; two uuid; n int; m int;
+  h uuid; other uuid; adm uuid; clerk uuid; two uuid; n int; m int; seen jsonb[];
 begin
   h     := app.provision_property_unchecked('HPR', 'Hotel Profile Test', 'Nowhere');
   other := app.provision_property_unchecked('HPS', 'Hotel Profile Other', 'Nowhere');
@@ -928,6 +928,73 @@ begin
   perform set_config('app.user_id', '', true);
   perform test.raises('hotel profile', 'a logo is a PNG or an SVG',
     format($q$update hotel_logos set logo_type = 'image/jpeg' where hotel_id = %L$q$, h), '23514');
+
+  -- ---------- the hotel's stamp (D14-14, D14-16, 334): kept, never rewritten ----------
+  perform set_config('app.user_id', adm::text, true);
+  set local role pms_app;
+  insert into hotel_stamps (hotel_id, stamp_type, stamp, from_at, set_by)
+  values (h, 'image/png', '\x89504e47'::bytea, '2026-04-01 10:00+05:30', adm);
+  get diagnostics n = row_count;
+  reset role;
+  perform test.ok('hotel stamp', 'the hotel''s Admin sets its stamp', n = 1, n || ' rows');
+  perform test.raises('hotel stamp', 'only one in force at a time',
+    format($q$set local role pms_app; insert into hotel_stamps (hotel_id, stamp_type, stamp)
+              values (%L, 'image/png', '\x89504e47'::bytea)$q$, h), '23505');
+  reset role;
+
+  perform set_config('app.user_id', clerk::text, true);
+  set local role pms_app;
+  select count(*) into n from hotel_stamps where hotel_id = h;
+  reset role;
+  perform test.ok('hotel stamp', 'reception reads it - they print the bills', n = 1, n || ' rows');
+  perform test.raises('hotel stamp', 'and does not set one',
+    format($q$set local role pms_app; insert into hotel_stamps (hotel_id, stamp_type, stamp)
+              values (%L, 'image/svg+xml', '\x3c737667'::bytea)$q$, other), '42501');
+  reset role;
+
+  /* Ended once: the Admin ends the one in force, as a new upload or Remove does. */
+  perform set_config('app.user_id', adm::text, true);
+  set local role pms_app;
+  update hotel_stamps set until_at = '2026-06-01 10:00+05:30', ended_by = adm
+   where hotel_id = h and until_at is null;
+  get diagnostics n = row_count;
+  update hotel_stamps set until_at = '2026-12-01 10:00+05:30' where hotel_id = h;
+  get diagnostics m = row_count;
+  reset role;
+  perform test.ok('hotel stamp', 'a stamp in force is ended once', n = 1, n || ' rows');
+  perform test.ok('hotel stamp', 'and an ended stamp is never moved again', m = 0, m || ' rows');
+  perform test.raises('hotel stamp', 'its picture is never rewritten',
+    format($q$set local role pms_app; update hotel_stamps set stamp = '\x00'::bytea where hotel_id = %L$q$, h), '42501');
+  reset role;
+  perform test.raises('hotel stamp', 'nor when it took effect',
+    format($q$set local role pms_app; update hotel_stamps set from_at = now() where hotel_id = %L$q$, h), '42501');
+  reset role;
+  perform test.raises('hotel stamp', 'and it is never deleted',
+    format($q$set local role pms_app; delete from hotel_stamps where hotel_id = %L$q$, h), '42501');
+  reset role;
+  perform set_config('app.user_id', '', true);
+  perform test.raises('hotel stamp', 'a stamp is a PNG or an SVG',
+    format($q$insert into hotel_stamps (hotel_id, stamp_type, stamp) values (%L, 'image/jpeg', '\xffd8'::bytea)$q$, h), '23514');
+  perform test.raises('hotel stamp', 'and does not end before it starts',
+    format($q$insert into hotel_stamps (hotel_id, stamp_type, stamp, from_at, until_at)
+              values (%L, 'image/png', '\x89'::bytea, now(), now() - interval '1 day')$q$, h), '23514');
+
+  /* Which one an issued bill prints: in force at its moment, none outside. */
+  /* Asked as reception (pms_app), answered after: the test schema is not theirs. */
+  perform set_config('app.user_id', clerk::text, true);
+  set local role pms_app;
+  select array[app.hotel_stamp_at(h, '2026-03-31 10:00+05:30'), app.hotel_stamp_at(h, '2026-04-01 10:00+05:30'),
+               app.hotel_stamp_at(h, '2026-06-01 10:00+05:30'), app.hotel_stamp_at(other, '2026-05-01 10:00+05:30')]
+    into seen;
+  reset role;
+  perform test.ok('hotel stamp', 'a bill issued before the stamp prints none', seen[1] is null);
+  perform test.ok('hotel stamp', 'one issued the moment it took effect prints it',
+    seen[2] = jsonb_build_object('type', 'image/png', 'data', 'iVBORw=='), coalesce(seen[2]::text, 'none'));
+  perform test.ok('hotel stamp', 'one issued the moment it ended prints none', seen[3] is null);
+  perform test.ok('hotel stamp', 'another hotel''s stamp is not this one''s', seen[4] is null);
+  perform set_config('app.user_id', '', true);
+  perform test.ok('hotel stamp', 'a test hotel never copies it',
+    exists (select 1 from app.test_hotel_classes() where table_name = 'hotel_stamps' and class = 'never'));
 
   -- ---------- what the voucher prints (D27-215): the house policies ----------
   perform test.ok('voucher settings', 'a new hotel starts with the reference''s four house policies',

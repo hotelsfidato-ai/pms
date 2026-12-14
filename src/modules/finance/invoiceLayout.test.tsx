@@ -286,3 +286,31 @@ describe("the printed tax invoice, the hotel's layout (D27-342)", () => {
     expect([sum("cgst"), sum("sgst")]).toEqual([0.05, 0.05]);
   });
 });
+
+/* THE HOTEL'S STAMP (the owner's D14-14 to D14-16): over the authorised
+   signatory's line; an issued bill's own, in force when it was issued, never
+   today's; a proforma bill, not issued, today's; none, nothing at all. */
+describe("the hotel's stamp on the sheet (D14-15, D14-16)", () => {
+  const TODAY = "data:image/svg+xml;base64,PHN2Zy8+";
+  const group = { name: null, logo: null, stamp: TODAY };
+  const sheet = (data: InvoiceDetail, proforma?: Parameters<typeof InvoiceSheet>[0]["proforma"]) => (
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <InvoiceSheet data={data} hotelId="5EL" test={false} group={group} {...(proforma ? { proforma } : {})} />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  const stamp = () => document.querySelector("[data-invoice-signatures] [data-bill-stamp]");
+
+  it("prints the issued invoice's own stamp over the hotel's line, none for one issued before any, and today's on a proforma", () => {
+    const { rerender } = render(sheet({ ...INVOICE, stamp: { type: "image/png", data: "iVBORw0KGgo=" } }));
+    expect(stamp()?.getAttribute("src")).toBe("data:image/png;base64,iVBORw0KGgo=");
+    expect(stamp()!.parentElement!.textContent).toContain("Authorised signatory");
+    expect(stamp()!.parentElement!.textContent).not.toContain("Guest's signature");
+    /* Issued before the hotel had a stamp: none, though one is in force today. */
+    rerender(sheet({ ...INVOICE, stamp: null }));
+    expect(stamp()).toBeNull();
+    rerender(sheet(INVOICE, { when: "11 Oct - 12 Oct", vat: [], after: [], due: 0 }));
+    expect(stamp()?.getAttribute("src")).toBe(TODAY);
+  });
+});

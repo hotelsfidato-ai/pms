@@ -11,7 +11,7 @@ import { useSession } from "@/lib/session";
 import { useDocumentTitle } from "@/lib/documentTitle";
 import { saveInvoicePdf } from "@/lib/keptCopy";
 import { printPage } from "@/lib/printPage";
-import { useGroupSettings, type GroupSettings } from "@/modules/admin";
+import { useGroupSettings, logoSrc, type GroupSettings } from "@/modules/admin";
 import {
   Button, Skeleton, ErrorState, DocPage, DocPanel, DocMasthead, DocParties, DocFacts, DocTotals,
   DocFooter, DocLabel, DocSignature, DOC_TH, toast,
@@ -419,6 +419,21 @@ const PAGE_CSS = `@page invoice { margin: 8mm;
   [data-invoice-office] > p + p::before { content: " · "; }
 }`;
 
+/** THE HOTEL'S STAMP (the owner's D14-14, D14-15): about 30 mm wide, bottom
+    right over the authorised-signatory line like a hand stamp - its foot at
+    the label's, 4 mm in from the right. Placed absolutely inside a `relative`
+    box, so nothing on the sheet moves and a one-page bill stays one. Shown
+    only as a picture (an <img>, never markup: admin's data/groupSettings.ts).
+    None: nothing at all. The tax invoice, the proforma bill, the VAT bill and
+    Settings' preview draw it here, once. */
+export function StampMark({ src }: { src: string | null | undefined }) {
+  if (!src) return null;
+  return (
+    <img src={src} alt="The hotel's stamp" data-bill-stamp
+      className="pointer-events-none absolute right-[4mm] bottom-0 w-[30mm] h-auto max-h-[30mm] object-contain object-right-bottom" />
+  );
+}
+
 /** Now, as an invoice writes a moment: "02 Dec 2026, 16:28". */
 const printedNow = () => format(new Date(), "dd MMM yyyy, HH:mm");
 
@@ -477,6 +492,11 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
     : Math.round((data.total - data.taxableValue - data.cgst.amount - data.sgst.amount) * 100) / 100;
   /* The group's office at the foot (D27-215, the voucher's), where typed. */
   const office = group.office;
+  /* The hotel's stamp (D14-15, D14-16), over its signatory's line below. */
+  const stamp = proforma ? group.stamp : logoSrc(data.stamp ?? null);
+  const hotelSignature = (
+    <DocSignature label={`For ${(!test && data.supplier.legalName) || data.supplier.name} · Authorised signatory`} />
+  );
   const officeLines = office ? [
     office.address,
     [office.phone && `Phone ${office.phone}`, office.email].filter(Boolean).join(" · "),
@@ -839,7 +859,15 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
           sign over each line, its label under it (the owner, 2 December) ── */}
       <div className="grid grid-cols-2 gap-12" data-invoice-signatures>
         <DocSignature label="Guest's signature" />
-        <DocSignature label={`For ${(!test && data.supplier.legalName) || data.supplier.name} · Authorised signatory`} />
+        {/* The hotel's stamp over its line (D14-15): an issued bill's own,
+            in force when it was issued (D14-16); a proforma's, today's. With
+            none, the line is drawn exactly as before: byte for byte. */}
+        {stamp ? (
+          <div className="relative min-w-0">
+            {hotelSignature}
+            <StampMark src={stamp} />
+          </div>
+        ) : hotelSignature}
       </div>
 
       {/* ── The group's office, as the voucher's foot (D27-215) ── */}

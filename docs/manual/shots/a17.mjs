@@ -101,7 +101,8 @@ export const SHOTS = [
     marks: [
       { n: 1, at: "text:This hotel's logo", side: "right" },
       { n: 2, at: "text:Upload", side: "right" },
-      { n: 3, at: "text:Add photos", side: "left" },
+      { n: 3, at: "text:This hotel's stamp", side: "right" },
+      { n: 4, at: "text:Add photos", side: "left" },
     ],
   },
   {
