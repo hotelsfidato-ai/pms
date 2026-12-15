@@ -64,6 +64,14 @@ Write it **as you go**, not at the end from memory. Copy this shape:
   A server change, so the owner's. Also: Cashiering's drawer screens still name holders through `app.hotel_people` and
   show "-" for the Owner (recommend the same `app.colleague_name` swap in `api/src/modules/finance/cashier.ts`).
 
+## 2026-12-15, night · The owner's yes to the nginx guest limit and the Owner's drawer (D15-13, D15-14)
+
+- D15-13: `deploy/nginx.conf`'s fidato_guest zone 30r/m to 120r/m, burst 10 to 30 on /api/guest/ (the ID photo
+  location keeps burst 10; the API keeps photos to ten an hour). Reaches the server only with the owner's release
+  steps: release 45 must carry the nginx copy, `nginx -t` and reload as an owner step.
+- D15-14: Cashiering's drawer names through `app.colleague_name` in `cashier.ts`; the Owner shows by name. Tests:
+  drawerColleagues (new, failed on the old code), drawerShifts, nightAudit: 34 passed; API tsc 0. No migration.
+
 ## 2026-12-15, later · The owner's "all yes as recommended" on the guest page's three questions (D15-5 to D15-7)
 
 - D15-5, merged 209454a8: the details section says "Verified by DigiLocker" when the ID came from DigiLocker. Migration

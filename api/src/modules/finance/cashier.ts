@@ -109,11 +109,10 @@ async function drawerFor(
     return "No such drawer.";
   }
   const { rows: [d] } = await client.query<{ id: string; staff_id: string; holder: string | null; counted: string | null }>(
-    `select cs.id::text, cs.staff_id::text, coalesce(s.full_name, hp.full_name) as holder,
+    `select cs.id::text, cs.staff_id::text, coalesce(s.full_name, app.colleague_name(cs.staff_id, $1::uuid)) as holder,
             cs.counted_cash::text as counted
        from cashier_shifts cs
        left join staff s on s.id = cs.staff_id
-       left join app.hotel_people($1) hp on hp.id = cs.staff_id
       where cs.hotel_id = $1 and cs.closed_at is null
         and case when $3::uuid is null then cs.staff_id = $2 else cs.id = $3::uuid end`,
     [hotelId, staffId, shiftId ?? null]);
@@ -184,11 +183,10 @@ cashier.get("/:code/cashier-shift", async (c) => {
        each with the way to close it for them (the owner, 4 December). */
     const others = !asked && await managesHotel(client, hotelId)
       ? (await client.query<{ id: string; name: string | null; opened_at: string }>(
-          `select cs.id::text, coalesce(s.full_name, hp.full_name) as name,
+          `select cs.id::text, coalesce(s.full_name, app.colleague_name(cs.staff_id, $1::uuid)) as name,
                   app.hotel_clock(cs.hotel_id, cs.opened_at, 'DD Mon, HH24:MI') as opened_at
              from cashier_shifts cs
              left join staff s on s.id = cs.staff_id
-             left join app.hotel_people($1) hp on hp.id = cs.staff_id
             where cs.hotel_id = $1 and cs.closed_at is null and cs.staff_id <> $2
             order by cs.opened_at`,
           [hotelId, session.staffId])).rows.map((o) => ({ id: o.id, name: o.name, openedAt: o.opened_at }))
@@ -210,10 +208,9 @@ cashier.get("/:code/cashier-shift", async (c) => {
            a clerk only their own row, so it read "handed to nobody". */
         `select app.hotel_clock(cs.hotel_id, cs.closed_at, 'DD Mon, HH24:MI') as closed_at,
                 cs.counted_cash::text as counted, cs.kept_cash::text as kept,
-                coalesce(s.full_name, hp.full_name) as handed_to
+                coalesce(s.full_name, app.colleague_name(cs.handed_to, $1::uuid)) as handed_to
            from cashier_shifts cs
            left join staff s on s.id = cs.handed_to
-           left join app.hotel_people($1) hp on hp.id = cs.handed_to
           where cs.hotel_id = $1 and cs.staff_id = $2
             and cs.closed_at is not null
           order by cs.closed_at desc limit 1`,
@@ -297,12 +294,11 @@ cashier.get("/:code/cashier-shift", async (c) => {
     /* WHAT COMES IS WHAT GOES (the owner, D27-202): the floats this drawer
        took up, and from whose close. */
     const { rows: received } = await client.query<{ amount: string; from_name: string | null; at: string }>(
-      `select cs.kept_cash::text as amount, coalesce(s.full_name, hp.full_name) as from_name,
+      `select cs.kept_cash::text as amount, coalesce(s.full_name, app.colleague_name(cs.staff_id, $2::uuid)) as from_name,
               app.hotel_clock(cs.hotel_id, cs.closed_at, 'DD Mon, HH24:MI') as at
          from cashier_float_claims c
          join cashier_shifts cs on cs.id = c.closed_shift_id
          left join staff s on s.id = cs.staff_id
-         left join app.hotel_people($2) hp on hp.id = cs.staff_id
         where c.taken_by_shift_id = $1
         order by cs.closed_at`,
       [shiftId, hotelId]);
@@ -396,12 +392,11 @@ cashier.post("/:code/cashier-shift/open", async (c) => {
        manager closes it for them. Only the open by hand is refused: taking a
        payment never is (openOwnDrawer). */
     const { rows: [held] } = await client.query<{ name: string | null; since: string; mine: boolean }>(
-      `select coalesce(s.full_name, hp.full_name) as name,
+      `select coalesce(s.full_name, app.colleague_name(cs.staff_id, $1::uuid)) as name,
               app.hotel_clock(cs.hotel_id, cs.opened_at, 'HH24:MI') as since,
               cs.staff_id = $2 as mine
          from cashier_shifts cs
          left join staff s on s.id = cs.staff_id
-         left join app.hotel_people($1) hp on hp.id = cs.staff_id
         where cs.hotel_id = $1 and cs.closed_at is null
         order by cs.staff_id = $2 desc, cs.opened_at
         limit 1`,
@@ -624,11 +619,10 @@ cashier.post("/:code/cashier-shift/close", async (c) => {
        below. */
     if (kept > 0) {
       const { rows: [stale] } = await client.query<{ name: string | null; day: string }>(
-        `select coalesce(s.full_name, hp.full_name) as name, to_char(t.business_date, 'FMDD Mon') as day
+        `select coalesce(s.full_name, app.colleague_name(t.staff_id, $1::uuid)) as name, to_char(t.business_date, 'FMDD Mon') as day
            from cashier_shifts t
            join cashier_shifts me on me.id = $3::uuid
            left join staff s on s.id = t.staff_id
-           left join app.hotel_people($1) hp on hp.id = t.staff_id
           where t.hotel_id = $1 and t.staff_id = $2::uuid and t.closed_at is null
             and t.business_date < me.business_date`,
         [hotelId, input.handOverTo, held.id]);
@@ -729,15 +723,16 @@ export async function drawersOfDay(client: Client, hotelId: string, day: string)
     shift_ended: string | null;
   }>(
     /* Names through app.hotel_people (149): `staff` shows a clerk only their
-       own row; and `staff` for a group administrator, who is on no roster. */
+       own row; app.colleague_name (096) for a group administrator, who is on
+       no roster, seen by a colleague (D15-14). */
     `with name as (select id, full_name from staff union select id, full_name from app.hotel_people($1))
      select cs.id::text, cs.staff_id::text,
-            (select full_name from name where id = cs.staff_id) as person,
+            coalesce((select full_name from name where id = cs.staff_id), app.colleague_name(cs.staff_id, $1::uuid)) as person,
             app.hotel_clock(cs.hotel_id, cs.opened_at, 'DD Mon, HH24:MI') as opened_at,
             case when cs.closed_at is not null
                  then app.hotel_clock(cs.hotel_id, cs.closed_at, 'DD Mon, HH24:MI') end as closed_at,
             cs.opening_cash::text as opening,
-            array(select coalesce((select full_name from name where id = f.staff_id), '-')
+            array(select coalesce((select full_name from name where id = f.staff_id), app.colleague_name(f.staff_id, $1::uuid), '-')
                     from cashier_float_claims c join cashier_shifts f on f.id = c.closed_shift_id
                    where c.taken_by_shift_id = cs.id order by f.closed_at) as float_from,
             coalesce((select sum(-fp.amount + p.round_off)
@@ -761,9 +756,9 @@ export async function drawersOfDay(client: Client, hotelId: string, day: string)
                               or (m.kind = 'expense' and app.cash_expense_counts('cashier_movements', m.id)))), 0)::text as money_out,
             app.cashier_expected_cash(cs.id)::text as expected,
             cs.counted_cash::text as counted, cs.variance_reason, cs.kept_cash::text as kept,
-            (select full_name from name where id = cs.handed_to) as handed_to,
+            coalesce((select full_name from name where id = cs.handed_to), app.colleague_name(cs.handed_to, $1::uuid)) as handed_to,
             case when cs.closed_by <> cs.staff_id
-                 then coalesce((select full_name from name where id = cs.closed_by), '-') end as closed_by,
+                 then coalesce((select full_name from name where id = cs.closed_by), app.colleague_name(cs.closed_by, $1::uuid), '-') end as closed_by,
             cs.closed_for_reason,
             ${SHIFT_ENDED} as shift_ended
        from cashier_shifts cs
@@ -797,13 +792,12 @@ export async function drawerShiftAlerts(client: Client, hotelId: string): Promis
   const { rows } = await client.query<{
     id: string; staff_id: string; person: string | null; ends: string; ended: boolean; from: Date;
   }>(
-    `select cs.id::text, cs.staff_id::text, coalesce(s.full_name, hp.full_name) as person,
+    `select cs.id::text, cs.staff_id::text, coalesce(s.full_name, app.colleague_name(cs.staff_id, $1::uuid)) as person,
             app.hotel_clock(cs.hotel_id, t.e, 'HH24:MI') as ends, t.e <= now() as ended,
             t.e - interval '30 minutes' as "from"
        from cashier_shifts cs
        cross join lateral app.drawer_shift_end(cs.id) as t(e)
        left join staff s on s.id = cs.staff_id
-       left join app.hotel_people($1) hp on hp.id = cs.staff_id
       where cs.hotel_id = $1 and cs.closed_at is null
         and t.e - interval '30 minutes' <= now()
       order by t.e`,

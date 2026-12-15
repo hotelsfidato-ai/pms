@@ -70,3 +70,20 @@ describe("the drawer's hand-over list (D27-97)", () => {
     expect(names).not.toContain("DRWTEST clerk");
   });
 });
+
+/* D15-14: the Owner is a group administrator, rostered at no hotel, so
+   app.hotel_people left them out and a manager read their drawer as "-".
+   Names come through app.colleague_name (096) now. */
+describe("the Owner's drawer, read by a manager (D15-14)", () => {
+  it("names the Owner", async () => {
+    const gm = await person("gm", "gm");
+    const owner = (await sql("select id::text from staff where email = 'owner@fidato.in'")).rows[0].id as string;
+    const putAway = await openDrawer("5EL", owner);
+    try {
+      const res = await call(gm, "/cashier-shift");
+      expect(res.status).toBe(200);
+      const others = ((await res.json()) as { others: { name: string | null }[] }).others.map((o) => o.name);
+      expect(others).toContain("Group Owner");
+    } finally { await putAway(); }
+  });
+});

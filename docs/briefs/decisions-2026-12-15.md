@@ -14,3 +14,5 @@
 | D15-10 | Room amenities, "Give to a room" | **The From store starts on the main store**, not on Bar counter |
 | D15-11 | The front office video ids | **Keep "R44A-n"** |
 | D15-12 | The "Change my password" video | **Accepted** as made: it shows the password box opened directly |
+| D15-13 | The web server's limit for guest links (nginx) | **120 a minute a source, a burst of 30**, so a busy phone is not refused before the API's own 120. In `deploy/nginx.conf`; it reaches the server with the owner's next release steps |
+| D15-14 | Cashiering's drawer screens | **Name the Owner** (a group administrator), not "-": the same `app.colleague_name` lookup as D15-9 |

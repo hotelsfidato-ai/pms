@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-15 · The Owner's drawer by name (D15-14)
+
+- **Asked for:** the owner's yes: Cashiering's drawer screens name the Owner, not "-".
+- **Shipped:** `cashier.ts` names drawer holders, float givers, hand-overs and closers through `app.colleague_name`
+  (096), which also names a group administrator; `app.hotel_people` misses them (rostered at no hotel). The hand-over
+  picker still lists only `app.hotel_people`. No migration.
+- **Proved:** drawerColleagues (new test, failed on the old code), drawerShifts, nightAudit: 34 passed. API tsc 0.
+
 ## 2026-12-14 · A host-pays group's invoice in the organiser's name (D14-33 (b))
 
 **Asked for:** the owner's D14-33 (b): a host-pays group billed to nobody is invoiced in its organiser's name, not its lead room's guest (since GB-1 "Guest 1 · …"); issued invoices never changed.
