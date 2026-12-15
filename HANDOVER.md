@@ -49,7 +49,7 @@ seam); a test enforces it.
 ## 2 · Where it stands
 
 > **15 December, later: D15-5 to D15-7 merged 209454a8: "Verified by DigiLocker"; migration 343; a busy reload keeps the
-> phone's unlock (OCI-15). All pending videos (R40, R44, R44A) in final videos; all video copies recycled.
+> phone's unlock (OCI-15). All pending videos (R40, R44, R44A) in final videos; all video copies recycled. D15-8 to D15-10 merged (751c6915); open: nginx guest zone to 120/min (owner's server change), drawer names for the Owner.
 > Next: release 44 on the owner's "done", then release 45 (fix manual A0.4 with its pictures).**
 >
 > **15 December: D15-1 to D15-4: Aadhaar at launch = QR scan + DigiLocker (two choices on the guest's page, merged

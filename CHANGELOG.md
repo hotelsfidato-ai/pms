@@ -50,6 +50,20 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-15, evening · The owner's "all yes as recommended" on five questions (D15-8 to D15-12)
+
+- Merged 751c6915 (Opus helper). D15-8: a guest link opens 120 times a minute for a phone whose unlock verifies, 30
+  for anyone else; past 30 with no unlock it answers 429 without asking the database. D15-9 (REP-22): Business
+  activity's Collection and the Cashier shift report name people through `app.colleague_name`, so the Owner shows as
+  "Group Owner", not "Not on record". D15-10: Room amenities' From store opens on the Main store (`app.main_store`);
+  manual A1 and A6.12 updated and rebuilt. D15-11 and D15-12 (R44A ids, password video): no change.
+- Checks on cp6 after the merge: API guestDoorBehindTheCode, guestDoor, businessActivity, reports, store2: 130 passed.
+  Helper: manual test 3 passed, both typechecks 0. Screens not opened. No migration.
+- For the owner: nginx's guest zone (`deploy/nginx.conf`, fidato_guest) still allows 30 a minute per address with a
+  burst of 10, so it refuses a busy phone before the API's 120; it needs about `rate=120r/m` with a burst of 20 to 30.
+  A server change, so the owner's. Also: Cashiering's drawer screens still name holders through `app.hotel_people` and
+  show "-" for the Owner (recommend the same `app.colleague_name` swap in `api/src/modules/finance/cashier.ts`).
+
 ## 2026-12-15, later · The owner's "all yes as recommended" on the guest page's three questions (D15-5 to D15-7)
 
 - D15-5, merged 209454a8: the details section says "Verified by DigiLocker" when the ID came from DigiLocker. Migration
