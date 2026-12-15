@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-15 · The Owner's own takings by name (D15-9)
+
+**Asked for:** the owner's D15-9: the Owner's takings under the Owner's name on Business activity's Collection and on Cashier shift, not "Not on record".
+**Shipped:** both name lookups read `coalesce(s.full_name, app.colleague_name(id, hotel))` in place of the join to `app.hotel_people`: `builders/businessActivity.ts` (Collection) and `reports.ts` (`/reports/cashier-shift`). `app.colleague_name` (096) names a group administrator; `app.hotel_people` (149) lists only people rostered at the hotel, and the Owner is rostered at none, so a GM or the Accountant read the Owner's money as "Not on record". No migration.
+**Found:** `api/src/modules/finance/cashier.ts` names drawer holders the same way (`coalesce(s.full_name, hp.full_name)`, eight places); if the Owner holds a drawer, a colleague reads "-" for them there. Not changed (not in D15-9). REP-22.
+**Proved** (15 December, this copy, 2 workers): API (dbq, `with-test-db.sh`) reports/businessActivity + reports/reports: 36 passed of 36 (businessActivity: the GM reads the same Collection names as the Owner, "Group Owner" among them; reports: the Accountant reads the Owner's receipt as "Group Owner"). Typechecks exit 0. Not run on the old code.
+
+
 ## 2026-12-14 · Item sales by till and by time of day (release 45, lane item-sales-filters)
 
 **Asked for:** filter Item sales by time of day and by till, on the screen, the email and the files.

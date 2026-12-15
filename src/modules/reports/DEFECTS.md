@@ -18,6 +18,12 @@ None.
 
 ## Fixed
 
+### REP-22 · The Owner's own takings read "Not on record" on Business activity's Collection and on Cashier shift - FIXED 15 December (D15-9)
+
+**Found** - by the owner (D15-9). The name lookups joined `staff` (a clerk, a GM or the Accountant reads only their own row) and `app.hotel_people` (only people rostered at the hotel). The Owner is a group administrator rostered at no hotel, so anybody but the Owner read the Owner's money as "Not on record".
+**Done** - both read `app.colleague_name(id, hotel)` (096), which names a group administrator too. No migration.
+**Rule** - a person's NAME comes from `app.colleague_name`; `app.hotel_people` is the list of who works here (pickers), and the Owner is not on it. `finance/cashier.ts` still names drawer holders through `app.hotel_people` (not changed).
+
 ### REP-21 · The GST sales register leaves out the restaurant's bills paid at the outlet - FIXED 11 December (release 44)
 
 **Found** — 6 November 2026, building GSTR-1 (D27-383). `GET /reports/gst-sales` reads `invoices` only, so

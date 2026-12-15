@@ -216,10 +216,12 @@ export async function businessActivity(
 
     const ids = [...people.keys()].filter(Boolean);
     const { rows: names } = await client.query<{ id: string; name: string | null }>(
-      `select x.id::text, coalesce(s.full_name, hp.full_name) as name
+      /* app.colleague_name (096), not app.hotel_people: the Owner is a group
+         administrator, rostered at no hotel, so the GM read the Owner's own
+         takings as "Not on record" (D15-9). */
+      `select x.id::text, coalesce(s.full_name, app.colleague_name(x.id, $1)) as name
          from unnest($2::uuid[]) as x(id)
-         left join staff s on s.id = x.id
-         left join app.hotel_people($1) hp on hp.id = x.id`,
+         left join staff s on s.id = x.id`,
       [hotelId, ids],
     );
     const nameOf = new Map(names.map((n) => [n.id, n.name ?? "Not on record"]));

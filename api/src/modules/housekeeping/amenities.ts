@@ -60,7 +60,7 @@ amenities.get("/:code/room-amenities", async (c) => {
 
     const { rows: stores } = await client.query(
       `select id::text, name from locations where hotel_id = $1 and kind = 'store' and is_active
-        order by name ilike '%housekeeping%' desc, name`, [hotelId]);
+        order by id = app.main_store($1) desc, name`, [hotelId]);  // the Main store first (D15-10)
     /* What each store holds, of what it holds. */
     const { rows: held } = await client.query(
       `select m.item_id::text as "itemId", i.name, i.unit, m.location_id::text as "storeId", sum(m.quantity)::float8 as held

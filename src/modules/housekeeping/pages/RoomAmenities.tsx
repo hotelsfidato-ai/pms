@@ -15,8 +15,8 @@ import { ExportButtons, type ExportColumn } from "@/modules/reports";
 /* ══════════════════════════════════════════════════════════════════
    ROOM AMENITIES (release 44, the master's decision 1) - /h/:code/room-amenities
 
-   Give to a room: soap, shampoo, water, from a store (the housekeeping store
-   first), on the stay checked in there. One numbered store document
+   Give to a room: soap, shampoo, water, from a store (the Main store first,
+   D15-10; the API sends it first), on the stay checked in there. One numbered store document
    (AM-2627-0001), printed and undone from the Store. Never charged: a priced
    minibar item goes on the Minibar.
    The report: what was given in a From-To, by day, room and item, at what

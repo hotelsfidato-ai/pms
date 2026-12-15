@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
 import { createServer, type Server } from "node:http";
 import { app } from "../src/server.ts";
 import { closePool } from "../src/db.ts";
@@ -432,20 +432,36 @@ describe("the code unlocks the phone that answered, not the link (D21-6)", () =>
     expect(rows[0].unlock_hash).not.toContain(unlock);
   });
 
-  /* OCI-15. Too many knocks in a minute answered 404, the page read 404 as
-     "the unlock has gone" and dropped it: two reloads of a slow page and the
-     guest had to ask for a new code. The limit stays; its answer is a wait.
-     70 calls, so one calendar minute sees more than 30 even across a turn. */
-  it("answers a busy minute with a wait, not a gone unlock (OCI-15)", async () => {
+  /* OCI-15 and D15-8. Too many knocks in a minute answered 404, the page read
+     404 as "the unlock has gone" and dropped it. The answer is a wait now, and
+     a phone whose unlock verifies has 120 a minute; anybody else still 30.
+     The clock is held still so the whole count falls in one minute. */
+  it("gives a verified phone 120 opens a minute and anybody else 30 (OCI-15, D15-8)", async () => {
     const unlock = await unlockWith(link);
-    const answers: Response[] = [];
-    for (let i = 0; i < 70; i++) answers.push(await asGuest(`/${link}/details`, "GET", undefined, unlock));
-    const statuses = answers.map((r) => r.status);
-    expect(statuses, "never 404: the page drops the unlock on a 404").not.toContain(404);
-    const busy = answers.find((r) => r.status === 429);
-    expect(busy, "the limit still holds").toBeTruthy();
-    expect(await busy!.json()).toEqual({ error: "Too many tries. Wait a minute and try again." });
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+    forgetKnocksForTests();   // the knocks that made the unlock are not the page's
+    try {
+      const mine: number[] = [];
+      for (let i = 0; i < 120; i++) mine.push((await asGuest(`/${link}/details`, "GET", undefined, unlock)).status);
+      expect(new Set(mine), "120 opens with the unlock, every one answered").toEqual(new Set([200]));
+      expect((await asGuest(`/${link}`, "GET", undefined, unlock)).status, "the 121st, even the opening route").toBe(429);
+      const busy = await asGuest(`/${link}/details`, "GET", undefined, unlock);
+      expect(busy.status, "never 404: the page drops the unlock on a 404").toBe(429);
+      expect(await busy.json()).toEqual({ error: "Too many tries. Wait a minute and try again." });
 
+      forgetKnocksForTests();
+      for (let i = 0; i < 30; i++) {
+        expect((await asGuest(`/${link}/details`)).status, "a stranger's first 30: not found").toBe(404);
+      }
+      expect((await asGuest(`/${link}/details`)).status, "a stranger's 31st: a wait").toBe(429);
+      expect((await asGuest(`/${link}`)).status, "and at the opening route").toBe(429);
+      expect((await asGuest(`/${link}/details`, "GET", undefined, "made-up")).status,
+        "a made-up unlock past 30: the same wait").toBe(429);
+      expect((await asGuest(`/${link}/details`, "GET", undefined, unlock)).status,
+        "the real phone, same minute, still answered").toBe(200);
+    } finally {
+      now.mockRestore();
+    }
     forgetKnocksForTests();
     expect((await asGuest(`/${link}/details`, "GET", undefined, unlock)).status, "the unlock was kept").toBe(200);
   });

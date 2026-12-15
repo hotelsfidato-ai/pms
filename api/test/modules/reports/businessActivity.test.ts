@@ -20,8 +20,10 @@ import { propertyFor, type ReportDoc, type ReportSection } from "../../../src/mo
 const SUPER = process.env["SUPER_DATABASE_URL"] ?? "postgres://postgres:pw@127.0.0.1:55432/fidato";
 let owner = "";
 let manager = "";
+let gm = "";
 let businessDate = "";
 const MANAGER_EMAIL = "r42-ba-manager@fidato.in";
+const GM_EMAIL = "d15-9-ba-gm@fidato.in";
 
 const call = (path: string, who = owner) =>
   app.request(`/api/hotels/5EL${path}`, { headers: { "x-dev-staff-id": who } });
@@ -50,6 +52,12 @@ beforeAll(async () => {
     await db.query(
       `insert into staff_hotels (staff_id, hotel_id, role) select $1, id, 'hotel_manager' from hotels where code = '5EL'
        on conflict (staff_id, hotel_id) do update set role = excluded.role`, [manager]);
+    gm = (await db.query(
+      `insert into staff (email, full_name) values ($1, 'Business activity GM')
+       on conflict (email) do update set is_active = true returning id::text`, [GM_EMAIL])).rows[0].id;
+    await db.query(
+      `insert into staff_hotels (staff_id, hotel_id, role) select $1, id, 'gm' from hotels where code = '5EL'
+       on conflict (staff_id, hotel_id) do update set role = excluded.role`, [gm]);
   } finally { await db.end(); }
   businessDate = (await withUser(owner, (client) => propertyFor(client, "5EL")))!.businessDate;
 });
@@ -57,8 +65,8 @@ beforeAll(async () => {
 afterAll(async () => {
   const db = new pg.Pool({ connectionString: SUPER });
   try {
-    await db.query("delete from staff_hotels where staff_id = $1", [manager]);
-    await db.query("delete from staff where id = $1", [manager]);
+    await db.query("delete from staff_hotels where staff_id = any($1::uuid[])", [[manager, gm]]);
+    await db.query("delete from staff where id = any($1::uuid[])", [[manager, gm]]);
   } finally { await db.end(); }
   await closePool();
 });
@@ -96,6 +104,22 @@ describe("Business activity", () => {
     expect(cell(col, "collection", "Money taken", "total")).toBe(cell(set, "money", "Money taken", "total"));
     expect(cell(col, "collection", "Money taken", businessDate.slice(0, 7)))
       .toBe(cell(set, "money", "Money taken", "total"));
+  });
+
+  /* D15-9: the Owner is a group administrator, rostered at no hotel, so the
+     hotel's people list left them out and the GM read their takings as
+     "Not on record". The GM reads the same names the Owner does. */
+  it("names the Owner's own takings to the GM (D15-9)", async () => {
+    const q = `from=${businessDate.slice(0, 7)}-01&asOn=${businessDate}&by=collection&per=month`;
+    const names = async (who: string) => {
+      const res = await call(`/reports/business-activity?${q}`, who);
+      expect(res.status).toBe(200);
+      return ((await res.json()) as ReportDoc).sections[0]!.rows
+        .filter((r) => r.kind === "band").map((r) => r.cells["label"]);
+    };
+    const theOwners = await names(owner);
+    expect(theOwners, "the demo's month has money the Owner took").toContain("Group Owner");
+    expect(await names(gm)).toEqual(theOwners);
   });
 
   it("turns more than 62 day-wise columns month by month, and says so", async () => {

@@ -379,7 +379,7 @@ describe("the cashier shift", () => {
     }
   });
 
-  it("names the clerk who took the money to the Accountant (QA RP-4)", async () => {
+  it("names the clerk, and the Owner, who took the money to the Accountant (QA RP-4, D15-9)", async () => {
     /* staff shows a clerk only their own row, so the Accountant read
        Reception's receipt as "not on record". */
     const db = await admin();
@@ -403,10 +403,13 @@ describe("the cashier shift", () => {
     } finally { await db.end(); }
 
     await postPayment(stay, { method: "UPI", amount: 11 }, clerk);
+    await postPayment(stay, { method: "UPI", amount: 12 });
     const res = await app.request("/api/hotels/5EL/reports/cashier-shift",
       { headers: { "x-dev-staff-id": accountant } });
     const shift = (await res.json()) as { rows: Array<{ staffId: string | null; cashier: string | null }> };
     expect(shift.rows.find((r) => r.staffId === clerk)?.cashier).toBe("RPTEST clerk");
+    /* D15-9: the Owner, a group administrator rostered at no hotel, by name. */
+    expect(shift.rows.find((r) => r.staffId === ownerId)?.cashier).toBe("Group Owner");
   });
 });
 

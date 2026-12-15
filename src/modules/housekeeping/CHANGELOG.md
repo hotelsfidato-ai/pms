@@ -8,6 +8,13 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-15 · Room amenities start on the Main store (D15-10)
+
+**Asked for:** the owner's D15-10: "Give to a room" opens with From on the main store, not on Bar counter.
+**Shipped:** `GET /room-amenities` lists the stores with `app.main_store(hotel)` (112: the store named "Main store", else the oldest) first, then by name; the dialog still takes the first. Before, a store named like "housekeeping" came first, else the alphabet (Bar counter in the demo). The page's header comment and manual A1 and A6.12 say the Main store; manual built.
+**Proved** (15 December, this copy, 2 workers): API (dbq) stores/store2 4 passed with guestDoor files, 94 of 94 (store2: the first store is `app.main_store`, the housekeeping store still offered). Web `src/test/manual.test.ts` 3 passed after the build; `npx tsc -b --force` exit 0.
+
+
 ## 2026-12-11 · Room amenities given on a stay (release 44, lane STORE2, migration 326)
 
 **Asked for:** the master's decision 1 (the owner, 11 December: "build all based on your recommendations"): room

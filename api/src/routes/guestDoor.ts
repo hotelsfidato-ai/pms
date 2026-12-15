@@ -8,7 +8,7 @@ import { env } from "../env.ts";
 import { canSend, messageIdFor, send } from "../sending.ts";
 import { idNumberProblem, keptIdNumber, photoIdProblem } from "../validate.ts";
 import {
-  A_UUID, DESK_REFUSED, NOTHING_HERE, ask, deskAt, openedHere, refused, sha256,
+  A_UUID, DESK_REFUSED, NOTHING_HERE, ask, deskAt, knockToOpen, openedHere, refused, sha256,
   tooOften, unlockOf, type Db, type OpenRow,
 } from "./guestDoorKit.ts";
 import {
@@ -89,13 +89,15 @@ export const guestLinks = new Hono<{ Variables: { subject: string } }>();
 
 guestDoor.get("/:token", async (c) => {
   const hash = sha256(c.req.param("token"));
-  if (tooOften(hash, "open")) return c.json({ error: NOTHING_HERE }, 429);
+  const knock = knockToOpen(hash, unlockOf(c));
+  if (knock === "busy") return c.json({ error: NOTHING_HERE }, 429);
 
   /* WITH this phone's unlock, if it holds one: `verified` means "this phone
      has answered the code for this stay" and nothing wider (D21-6). */
   const rows = await ask<OpenRow>(
     "select * from app.guest_link_open($1, $2)", [hash, unlockOf(c)]);
   const it = rows[0];
+  if (knock === "if verified" && !it?.verified) return c.json({ error: NOTHING_HERE }, 429);
   if (!it) return c.json({ error: NOTHING_HERE }, 404);
 
   /* The booking's email, masked, so the page can offer "a code by email" and

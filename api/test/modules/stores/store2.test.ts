@@ -239,7 +239,9 @@ describe("room amenities given on a stay (326)", () => {
     const mine = report.given.filter((g: any) => g.documentId === out.data.id);
     expect(mine.map((g: any) => [g.room, g.item, g.quantity, g.value])).toEqual([
       [stay!.number, `${TAG} Shampoo`, 1, 30], [stay!.number, `${TAG} Soap`, 2, 24]]);
-    expect(report.stores[0].name, "a housekeeping store first").toMatch(/housekeeping/i);
+    expect(report.stores[0].id, "the Main store first (D15-10), not Bar counter or a housekeeping store")
+      .toBe((await sql<{ id: string }>("select app.main_store($1)::text as id", [hotel]))[0]!.id);
+    expect(report.stores.map((s: any) => s.id), "and a housekeeping store still offered").toContain(store);
 
     /* Undone from the Store, whole: the report leaves it out. */
     await json(await call(who["stores"]!, "POST", `/stores/documents/${out.data.id}/undo`, { reason: "Wrong room" }), 200);

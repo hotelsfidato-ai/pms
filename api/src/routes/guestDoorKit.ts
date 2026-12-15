@@ -37,6 +37,9 @@ export const NOTHING_HERE = "This link is not usable. Ask the desk for a new one
    its own limit in front (deploy/nginx.conf, the master's). */
 const A_MINUTE = 60_000;
 const OPENS_A_MINUTE = 30;
+/* D15-8 (15 December): a phone whose unlock verifies goes on to 120. One page
+   load asks about eighteen routes, so two reloads passed the 30 (OCI-15). */
+const OPENS_WITH_UNLOCK = 120;
 const CODES_AN_HOUR = 5;
 /* An ID photo is megabytes, encrypted here and sent on: ten an hour is a
    guest retaking a blurred one, not a stranger filling the hotel's Drive. */
@@ -96,6 +99,14 @@ export function tooOften(tokenHash: string, kind: "open" | "picture" | "code" | 
   return row.codes > CODES_AN_HOUR;
 }
 
+/** One open knock (D15-8): "fine" under 30; past 30 "if verified", which only
+    a phone sending an unlock reaches and only a verified one passes; "busy"
+    past 120, or past 30 with no unlock - no database question either way. */
+export function knockToOpen(tokenHash: string, unlock: string | null): "fine" | "if verified" | "busy" {
+  if (!tooOften(tokenHash, "open")) return "fine";
+  return unlock && knocks.get(tokenHash)!.opens <= OPENS_WITH_UNLOCK ? "if verified" : "busy";
+}
+
 export function forgetKnocksForTests(): void {
   knocks.clear();
 }
@@ -133,9 +144,9 @@ export const TOO_OFTEN = "Too many tries. Wait a minute and try again.";
    answered null for both, so every route said 404, the page took 404 for
    "the unlock has gone" and dropped this phone's unlock: one page load asks
    about eighteen routes, so two reloads in a minute (a slow server invites
-   them) passed the 30 and the guest had to ask for a new code. The limit is
-   unchanged; only its answer is 429 now. A stranger learns nothing: the
-   opening route already answered 429. */
+   them) passed the 30 and the guest had to ask for a new code. Its answer is
+   429 now, and a verified phone's limit is 120 (D15-8). A stranger learns
+   nothing: the opening route already answered 429. */
 const tooBusy = new WeakSet<Context>();
 
 export const refused = (c: Context) => tooBusy.has(c)
@@ -150,11 +161,14 @@ export async function openedHere(
 ): Promise<{ hash: string; unlock: string; it: OpenRow } | null> {
   const hash = sha256(c.req.param("token") ?? "");
   const unlock = unlockOf(c);
-  if (tooOften(hash, "open")) { tooBusy.add(c); return null; }
+  const knock = knockToOpen(hash, unlock);
+  if (knock === "busy") { tooBusy.add(c); return null; }
   if (!unlock) return null;
   const rows = await ask<OpenRow>("select * from app.guest_link_open($1, $2)", [hash, unlock]);
   const it = rows[0];
-  return it?.verified ? { hash, unlock, it } : null;
+  if (it?.verified) return { hash, unlock, it };
+  if (knock === "if verified") tooBusy.add(c);
+  return null;
 }
 
 /* The door's own connection. NOT `withSession`: a guest has no staff id to run

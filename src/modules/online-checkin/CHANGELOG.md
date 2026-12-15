@@ -12,6 +12,15 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-15 · 120 opens a minute for a phone holding a valid unlock, 30 without (D15-8)
+
+**Asked for:** the owner's D15-8: the guest link's limit is 120 opens a minute for a phone holding a valid unlock, 30 for anybody without one (one load of the page asks about eighteen routes, so two reloads passed 30, OCI-15).
+**Shipped:** `knockToOpen(hash, unlock)` in `guestDoorKit.ts`: under 30 "fine"; past 30 "if verified" only when an unlock is sent and the count is at most 120, else "busy". `openedHere` and the opening route `GET /:token` use it: "busy" answers 429 with no database question (a stranger past 30 with no unlock header costs nothing); "if verified" asks `app.guest_link_open` as before and lets a verified phone through, anything else gets the same 429. A stranger sees exactly what they saw before: 404 NOTHING_HERE under 30, 429 past it, even with a made-up unlock. The Google sign-in route and DigiLocker's GET keep the plain 30 (no unlock there).
+**Found:** nginx's `fidato_guest` zone (`deploy/nginx.conf`, the master's and owner's) is 30 a minute a source with a burst of 10, so nginx itself refuses a phone long before 120 (and refuses part of a single eighteen-route page load that arrives at once). Not changed here.
+**Proved** (15 December, this copy, 2 workers): API (dbq, `with-test-db.sh`) guestDoorBehindTheCode + guestDoor + stores/store2: 94 passed of 94 (the D15-8 test, with the clock held in one minute: 120 verified opens all 200, the 121st 429 at the opening route too; a stranger's first 30 404, the 31st 429; a made-up unlock past 30 429; the real phone in the same minute 200). `npx tsc --noEmit` (api) and `npx tsc -b --force` exit 0. Not run on the old code.
+**Left open:** nginx's guest zone (above), for the master and the owner.
+
+
 ## 2026-12-15 · "Verified by DigiLocker" (D15-5), and a busy reload is not a dead link (D15-7, OCI-15; migration 343)
 
 **Asked for:** the owner's D15-5 (the guest's details say "Verified by DigiLocker" when the ID came from DigiLocker, the QR wording when from the QR) and D15-7 (find and fix "This link is not usable" after a reload while the PC was loaded, which also lost the phone's unlock).
