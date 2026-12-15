@@ -9,3 +9,8 @@
 | D15-5 | What the guest's details say after DigiLocker | **"Verified by DigiLocker"** when the ID came from DigiLocker, "Verified by your Aadhaar QR" when it came from the QR. The answer carries the ID's source (a small server change, with a test) |
 | D15-6 | DigiLocker on the code screen | **Keep it.** "Continue with DigiLocker" stays on the screen before the guest's page opens, as a way in instead of the emailed code |
 | D15-7 | "This link is not usable" after a reload while the PC was busy | **A helper investigates and fixes it**, since a guest could hit it at check-in |
+| D15-8 | The guest link's limit per minute | **120 opens a minute for a phone holding a valid unlock, 30 without one.** One load of the guest's page asks about eighteen routes; a stranger with no unlock still gets 30 |
+| D15-9 | The Owner's own takings | **Shown under the Owner's name** on Business activity's Collection and on Cashier shift, not "Not on record" (a group administrator is not in the hotel's staff list, so the name lookup missed them) |
+| D15-10 | Room amenities, "Give to a room" | **The From store starts on the main store**, not on Bar counter |
+| D15-11 | The front office video ids | **Keep "R44A-n"** |
+| D15-12 | The "Change my password" video | **Accepted** as made: it shows the password box opened directly |
