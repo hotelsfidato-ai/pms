@@ -126,7 +126,21 @@ export const unlockOf = (c: Context) => {
   return held ? sha256(held) : null;
 };
 
-export const refused = (c: Context) => c.json({ error: NOTHING_HERE }, 404);
+/** Too many knocks this minute: a wait, not a dead link. */
+export const TOO_OFTEN = "Too many tries. Wait a minute and try again.";
+
+/* ⚠ A BUSY MINUTE IS NOT A DEAD UNLOCK (OCI-15, 15 December). `openedHere`
+   answered null for both, so every route said 404, the page took 404 for
+   "the unlock has gone" and dropped this phone's unlock: one page load asks
+   about eighteen routes, so two reloads in a minute (a slow server invites
+   them) passed the 30 and the guest had to ask for a new code. The limit is
+   unchanged; only its answer is 429 now. A stranger learns nothing: the
+   opening route already answered 429. */
+const tooBusy = new WeakSet<Context>();
+
+export const refused = (c: Context) => tooBusy.has(c)
+  ? c.json({ error: TOO_OFTEN }, 429)
+  : c.json({ error: NOTHING_HERE }, 404);
 
 /* Opened WITH this phone's unlock: the one check every route behind the code
    makes before it does anything. Each database function behind it asks again
@@ -136,7 +150,8 @@ export async function openedHere(
 ): Promise<{ hash: string; unlock: string; it: OpenRow } | null> {
   const hash = sha256(c.req.param("token") ?? "");
   const unlock = unlockOf(c);
-  if (tooOften(hash, "open") || !unlock) return null;
+  if (tooOften(hash, "open")) { tooBusy.add(c); return null; }
+  if (!unlock) return null;
   const rows = await ask<OpenRow>("select * from app.guest_link_open($1, $2)", [hash, unlock]);
   const it = rows[0];
   return it?.verified ? { hash, unlock, it } : null;

@@ -87,6 +87,12 @@ begin
   perform test.ok('online-checkin', 'the receipt is the booking''s reference and four letters',
     v ~ ('^' || (select reference from reservations where id = stay) || '-[0-9A-F]{4}$'), coalesce(v, 'none'));
 
+  -- ---------- where the ID came from (D15-5, 343) -----------------------------
+  perform test.ok('online-checkin', 'the ID''s source is not read with the link alone',
+    app.guest_details_source('ocx-link', 'nope') is null, null);
+  v := app.guest_details_source('ocx-link', repeat('9', 64));
+  perform test.ok('online-checkin', 'the ID''s source is the stay''s latest details', v = 'typed', coalesce(v, 'none'));
+
   -- ---------- messages to the room -------------------------------------------
   insert into guest_desk_replies (hotel_id, reservation_id, what, sent_by, show_at)
   values (h, stay, 'Pool closes at 9 pm', clerk, now() + interval '1 hour'),

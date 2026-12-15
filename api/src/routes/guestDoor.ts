@@ -419,10 +419,13 @@ guestDoor.get("/:token/details", async (c) => {
   const off = await ask<{ ids: string[] | null }>(
     "select app.guest_ids_off($1, $2) as ids", [door.hash, door.unlock]);
   const receipt = d ? (await receiptOf(door.hash, door.unlock))?.receipt ?? null : null;
+  /* D15-5: "Verified by DigiLocker" or "by your Aadhaar QR" (343). */
+  const source = d ? (await ask<{ source: string | null }>(
+    "select app.guest_details_source($1, $2) as source", [door.hash, door.unlock]))[0]?.source ?? null : null;
   return c.json({
     sent: d ? {
       status: d.status, submittedAt: d.submitted_at,
-      idType: d.id_type, idLastFour: d.id_last_four,
+      idType: d.id_type, idLastFour: d.id_last_four, source,
       /* "We have your ID" (D7-2): the reference the guest can quote. */
       receipt,
     } : null,

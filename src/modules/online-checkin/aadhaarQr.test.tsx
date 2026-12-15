@@ -133,6 +133,24 @@ describe("verify your Aadhaar: the QR or DigiLocker (D15-2)", () => {
     expect(await screen.findByRole("button", { name: "Scan with the camera" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /DigiLocker/ })).toBeNull();
   });
+
+  /* D15-5: the details say where the verified ID came from. */
+  it.each([
+    ["digilocker", "Verified by DigiLocker. Nothing more is needed."],
+    ["aadhaar_qr", "Verified by your Aadhaar QR. Nothing more is needed."],
+  ])("says a %s ID is verified by where it came from (D15-5)", async (source, words) => {
+    localStorage.setItem(`guest-unlock:${TOKEN.slice(0, 12)}`, "an-unlock");
+    server({
+      [OPEN]: () => VIEW,
+      [`${OPEN}/consent`]: () => ({ version: NOTICE.version, given: "2026-12-15T09:00:00Z" }),
+      [QR]: () => STATE,
+      [`${OPEN}/details`]: () => ({ sent: {
+        status: "verified", source, submittedAt: "2026-12-15T09:00:00Z", idType: "aadhaar", idLastFour: "4321",
+      } }),
+    });
+    open(<GuestPage />);
+    expect(await screen.findByText(words)).toBeTruthy();
+  });
 });
 
 describe("the desk's card", () => {

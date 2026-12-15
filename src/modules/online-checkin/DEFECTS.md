@@ -33,6 +33,27 @@ the lawyer's new words; each change is a new version (`NOTICE_VERSION`,
 
 ## Fixed
 
+### OCI-15 · A reload on a busy server said "This link is not usable" and threw away the phone's unlock - FIXED 15 December (D15-7)
+
+**Found** - 15 December, the owner, reloading a guest's page while the PC
+was under heavy load: "This link is not usable. Ask the desk for a new one.",
+and the phone had to ask for a new code. **Cause:** one load of the page
+behind the code asks about eighteen door routes, and each counts against
+the link's 30 opens a minute (`tooOften`, `guestDoorKit.ts`). A slow page
+invites reloads; the second reload in a minute passed 30. `openedHere`
+answered null for "too often" and for "no unlock" alike, so every route
+answered 404, the page read a 404 as "the unlock has gone" (`unlockGone`)
+and dropped it from the phone (`dropUnlock`); its next open got the opening
+route's 429, which the page drew as a dead link, as it drew any 5xx.
+**Fixed:** in the kit, where every route passes: a refusal for too many
+tries answers 429 "Too many tries. Wait a minute and try again." (`refused`
+knows it from `openedHere`), so no section takes it for a gone unlock; and
+the page draws 429 and every 5xx as "The hotel's system is busy" / "Wait a
+minute, then try again." with Try again, the unlock kept. The limit, the
+expiry and the two phones are unchanged; a 404 still drops the unlock.
+**Rule:** a refusal that means "wait" never shares a status with one that
+means "gone".
+
 ### OCI-14 · A hotel could leave Aadhaar as the only ID a guest was offered - FIXED 14 December (K-8)
 
 **Found** - 14 December, checking every place that asks for an ID (lane
