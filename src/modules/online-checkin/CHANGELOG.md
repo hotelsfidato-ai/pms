@@ -12,6 +12,25 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-15 · "Verified by DigiLocker" (D15-5), and a busy reload is not a dead link (D15-7, OCI-15; migration 343)
+
+**Asked for:** the owner's D15-5 (the guest's details say "Verified by DigiLocker" when the ID came from DigiLocker, the QR wording when from the QR) and D15-7 (find and fix "This link is not usable" after a reload while the PC was loaded, which also lost the phone's unlock).
+
+**Shipped**
+- **D15-5.** `GET /:token/details` carries `sent.source` (typed, digilocker, aadhaar_qr) from `app.guest_details_source` (migration 343: the stored `guest_detail_submissions.source`, for this phone's unlock only; a function of its own because `guest_details_state` cannot change its return type on a replay of 121). The page reads "Verified by DigiLocker. Nothing more is needed." or "Verified by your Aadhaar QR. Nothing more is needed."
+- **D15-7 (OCI-15).** `refused` in `guestDoorKit.ts` answers 429 "Too many tries. Wait a minute and try again." when `openedHere` stopped on the per-minute limit, 404 otherwise: every route behind the code at once, no caller changed. The page draws the opening's 429 and every 5xx as "The hotel's system is busy" / "Wait a minute, then try again." with Try again (as it did a line that is down, OCI-3); only the door's 404 says "This link is not usable". The limit (30 opens a minute), the expiry and the two phones are unchanged.
+- Manual A3.8 (DigiLocker's details line; "A busy minute is not a dead link"), built. DEFECTS OCI-15.
+
+**Found**
+- One load of the page behind the code asks about eighteen door routes, each counting against the link's 30 opens a minute, so two reloads in a minute reach the limit by themselves (question to the owner in the report).
+
+**Proved** (15 December, this copy, 2 workers)
+- **Seen failing on the old code** (the four source files put back, the new tests kept): web onlineCheckin + aadhaarQr: 5 failed of 60 (the four busy statuses drawn as a dead link; the DigiLocker wording); API guestDigilocker + guestDoorBehindTheCode: the two new tests failed (statuses included 404; no `source`), plus the bill test once with "Body is unusable" (passed on the next run, not touched).
+- With the fix: web `src/modules/online-checkin` + `src/test/manual.test.ts` + `migrationNumbers.test.ts`: 16 files, 125 passed (manual after `node docs/manual/tools/build.mjs`). API (dbq, `with-test-db.sh`) guestDigilocker, guestDoorBehindTheCode, guestDoor, guestAadhaarQr: 119 passed. `npx tsc -b --force` exit 0; `api/ npx tsc --noEmit` exit 0.
+- DB (dbq): `db/tests/run.sh` "all 2415 assertions passed", online-checkin 57 (two new: the source not read with the link alone; the stay's latest), exit 0; `db/tests/rerun.sh` "all 343 migrations are re-runnable", exit 0.
+
+**Left open:** the questions in the report (migration number 343; the 30-a-minute limit against a page of eighteen routes).
+
 ## 2026-12-15 · Verify your Aadhaar: the QR or DigiLocker, side by side (D15-2)
 
 **Asked for:** the owner's D15-2 (decisions-2026-12-15.md): on the guest's self check-in, two choices for verifying the Aadhaar, side by side: scan the Aadhaar QR, or verify with DigiLocker, DigiLocker only while it is switched on. D15-1: nothing of the Aadhaar App or the face check is shown.

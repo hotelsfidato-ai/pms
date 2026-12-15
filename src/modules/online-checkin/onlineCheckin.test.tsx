@@ -147,7 +147,7 @@ describe("before the six digits are answered", () => {
   });
 
   it("says the same nothing for a link that is dead, whatever killed it", async () => {
-    server({});
+    server({ [OPEN]: () => { throw new apiModule.ApiError(404, "This link is not usable. Ask the desk for a new one."); } });
     open();
 
     expect(await screen.findByRole("heading", {
@@ -166,6 +166,21 @@ describe("before the six digits are answered", () => {
     expect(await screen.findByRole("heading", { name: "We could not reach the hotel" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     expect(screen.queryByText(/Ask the desk for a new one/)).toBeNull();
+  });
+
+  /* OCI-15. A reload while the PC was loaded said "This link is not usable":
+     too many tries this minute (429) or a server that failed (5xx) was drawn
+     as a dead link. A wait, with Try again, and the phone keeps its unlock. */
+  it.each([429, 500, 502, 504])("tells a busy server (%i) from a link that is dead, and keeps the unlock", async (status) => {
+    localStorage.setItem(`guest-unlock:${TOKEN.slice(0, 12)}`, "a-live-unlock");
+    server({ [OPEN]: () => { throw new apiModule.ApiError(status, "Too many tries. Wait a minute and try again."); } });
+    open();
+
+    expect(await screen.findByRole("heading", { name: "The hotel's system is busy" })).toBeTruthy();
+    expect(screen.getByText("Wait a minute, then try again.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.queryByText(/Ask the desk for a new one/)).toBeNull();
+    expect(localStorage.getItem(`guest-unlock:${TOKEN.slice(0, 12)}`)).toBe("a-live-unlock");
   });
 
   /* D21-25: "Send me the code" was offered when nothing could send. */

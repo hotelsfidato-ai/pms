@@ -69,6 +69,14 @@ unlock, and the finish binds the same phone (its device secret) and rewrites
 the stay's card as from the code screen. The code screen's "Continue with
 DigiLocker" is unchanged.
 
+**15 December (D15-5, D15-7; migration 343):** the details answer carries
+`source` (`app.guest_details_source`), so a verified ID reads "Verified by
+DigiLocker" or "Verified by your Aadhaar QR". **A refusal for too many tries
+is 429, never 404** (OCI-15): `refused` answers 429 when `openedHere` stopped
+on the per-minute limit, because the page drops the unlock on a 404; the
+page draws 429 and 5xx as "The hotel's system is busy" with Try again. Only
+the door's 404 says "This link is not usable".
+
 **14 December (the owner's D14-1, D14-2, D14-6, D14-18; migration 332):**
 an Aadhaar is kept as its LAST FOUR DIGITS ONLY, everywhere
 ('xxxxxxxx1234': `keptIdNumber` in `api/src/validate.ts`, `app.aadhaar_last_four`

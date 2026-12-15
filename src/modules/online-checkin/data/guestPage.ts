@@ -226,8 +226,10 @@ export interface Details {
 
 export interface DetailsState {
   sent: {
-    /** "verified": by UIDAI's signature on the Aadhaar QR, kept without the desk (D14-6). */
+    /** "verified": by the Aadhaar QR or DigiLocker, kept without the desk (D14-6, D14-24). */
     status: "waiting" | "verified" | "confirmed" | "set_aside";
+    /** Where the ID came from (D15-5, 343). Absent from an older server. */
+    source?: "typed" | "digilocker" | "aadhaar_qr" | null;
     submittedAt: string;
     idType: string;
     /** The last four digits only, on this screen as on every other (D21-18). */

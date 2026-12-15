@@ -431,6 +431,24 @@ describe("the code unlocks the phone that answered, not the link (D21-6)", () =>
     expect(rows.length).toBe(1);
     expect(rows[0].unlock_hash).not.toContain(unlock);
   });
+
+  /* OCI-15. Too many knocks in a minute answered 404, the page read 404 as
+     "the unlock has gone" and dropped it: two reloads of a slow page and the
+     guest had to ask for a new code. The limit stays; its answer is a wait.
+     70 calls, so one calendar minute sees more than 30 even across a turn. */
+  it("answers a busy minute with a wait, not a gone unlock (OCI-15)", async () => {
+    const unlock = await unlockWith(link);
+    const answers: Response[] = [];
+    for (let i = 0; i < 70; i++) answers.push(await asGuest(`/${link}/details`, "GET", undefined, unlock));
+    const statuses = answers.map((r) => r.status);
+    expect(statuses, "never 404: the page drops the unlock on a 404").not.toContain(404);
+    const busy = answers.find((r) => r.status === 429);
+    expect(busy, "the limit still holds").toBeTruthy();
+    expect(await busy!.json()).toEqual({ error: "Too many tries. Wait a minute and try again." });
+
+    forgetKnocksForTests();
+    expect((await asGuest(`/${link}/details`, "GET", undefined, unlock)).status, "the unlock was kept").toBe(200);
+  });
 });
 
 /* ── The room card (D21-7, D21-14, D21-15, D21-16) ─────────────────── */

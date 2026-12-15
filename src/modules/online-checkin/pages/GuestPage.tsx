@@ -106,12 +106,21 @@ export default function GuestPage() {
      page while its server was starting). It said "Ask the desk for a new
      one" to a guest on hotel wifi whose link was fine. Nothing reached the
      door, so saying so tells a stranger nothing about the link. */
-  if (link.error instanceof ApiError && link.error.status === 0) {
+  /* ⚠ NOR IS A BUSY ONE (OCI-15, 15 December): too many tries this minute
+     (429) or a server that failed or timed out (5xx) said "not usable"
+     after a reload while the PC was loaded. Only the door's 404 is a dead
+     link; the rest is a wait, and the phone keeps its unlock. */
+  const failed = link.error instanceof ApiError ? link.error.status : -1;
+  if (failed === 0 || failed === 429 || failed >= 500) {
     return (
       <Shell>
         <Note>
-          <h1 className="text-xl font-semibold text-ink-900">We could not reach the hotel</h1>
-          <p className="text-base text-grey-600 mt-1">Check your connection, then try again.</p>
+          <h1 className="text-xl font-semibold text-ink-900">
+            {failed === 0 ? "We could not reach the hotel" : "The hotel's system is busy"}
+          </h1>
+          <p className="text-base text-grey-600 mt-1">
+            {failed === 0 ? "Check your connection, then try again." : "Wait a minute, then try again."}
+          </p>
           <Button variant="primary" className="mt-3.5 w-full" onClick={() => void link.refetch()}>
             Try again
           </Button>
@@ -473,7 +482,7 @@ function DetailsSection(
               {sent.status === "confirmed"
                 ? "Checked by the desk. Nothing more is needed."
                 : sent.status === "verified"
-                ? "Verified by your Aadhaar QR. Nothing more is needed."
+                ? `Verified by ${sent.source === "digilocker" ? "DigiLocker" : "your Aadhaar QR"}. Nothing more is needed.`
                 : `Sent ${dateTime(sent.submittedAt)}. The desk will check them against your ID when you arrive.`}
             </p>
             {sent.status === "waiting" && (

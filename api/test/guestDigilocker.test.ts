@@ -215,6 +215,13 @@ describe("DigiLocker, switched on (a stand-in DigiLocker)", () => {
       "select id_type, id_number, captured_by from guest_documents where guest_id = $1", [guestId]);
     expect(record.rows, "on the guest's record, nobody on the staff named")
       .toEqual([{ id_type: "aadhaar", id_number: "xxxxxxxx4321", captured_by: null }]);
+
+    /* D15-5: the guest's own details say where the ID came from. */
+    const { unlock } = await res.json() as { unlock: string };
+    const details = await app.request(`/api/guest/${TOKEN}/details`, { headers: { authorization: `Guest ${unlock}` } });
+    expect(details.status, await details.clone().text()).toBe(200);
+    expect((await details.json() as { sent: unknown }).sent)
+      .toMatchObject({ status: "verified", source: "digilocker", idLastFour: "4321" });
   });
 
   it("verifies from a page already open on this phone, still one phone (D15-2)", async () => {
