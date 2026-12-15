@@ -48,6 +48,10 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **15 December: D15-1 to D15-4: Aadhaar at launch = QR scan + DigiLocker (two choices on the guest's page, merged
+> 3aa31bc9); no UIDAI OVSE / certificate for now; server in Mumbai. Local system running (8787/5173, demo at 342).
+> Video helpers on vid40, vid44a, vid44b (release/r44). Release 44 gate run still waits for the owner's "done".**
+>
 > **14 December, late: D14-34 (the owner, "all yes as recommended"): migration 342, an optional organiser's email on a
 > group booking (the booker's when empty) so the voucher also goes by email; the voucher names the organiser while room 1
 > is unnamed; the invoice stays in the organiser's name. Merged 6e7094be; 2413 database assertions, tests and typechecks green;

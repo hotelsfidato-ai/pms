@@ -50,6 +50,19 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-15 · Aadhaar at launch: the QR scan and DigiLocker; two choices on self check-in (D15-1 to D15-4)
+
+- Decisions in `docs/briefs/decisions-2026-12-15.md`: the face check (Aadhaar App, UIDAI OVSE) is future work, no
+  OVSE registration or certificate now (D15-1, D15-4); the server is in ap-mumbai-1 (D15-3, read-only check).
+- D15-2 merged (3aa31bc9): the guest's page has one "Verify your Aadhaar" block, the QR scan and "Verify with DigiLocker"
+  side by side (DigiLocker only while switched on). No server change: DigiLocker starts from an open page. Web 67, API
+  guestDigilocker 10/10, typechecks clean; opened at 375 px on the helper's servers. Manual A3.8.
+- Local system started (API 8787, web 5173); the demo `fidato` migrated to 342 (backup
+  `.local/fidato-before-r45-local-15dec.dump`).
+- Videos for releases 40 to 44 started: copies vid40, vid44a, vid44b from release/r44; brief `.local/dec15/video-brief-common.md`.
+- Open for the owner: "Verified by DigiLocker" in the details section; keep the code screen's DigiLocker; a reload
+  under a busy disk showed "This link is not usable".
+
 ## 2026-12-14, late · The owner's "all yes as recommended" on the group voucher's follow-ups (D14-34)
 
 - Migration 342: `reservation_groups.organiser_email`, taken on New booking's new "Organiser's email" box, the booker's
