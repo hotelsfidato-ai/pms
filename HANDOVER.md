@@ -48,6 +48,9 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **15 December, later: D15-5 to D15-7 merged 209454a8: "Verified by DigiLocker"; migration 343; a busy reload keeps the
+> phone's unlock (OCI-15). R44b videos in final videos; vid44b recycled. vid40 and vid44a still running.**
+>
 > **15 December: D15-1 to D15-4: Aadhaar at launch = QR scan + DigiLocker (two choices on the guest's page, merged
 > 3aa31bc9); no UIDAI OVSE / certificate for now; server in Mumbai. Local system running (8787/5173, demo at 342).
 > Video helpers on vid40, vid44a, vid44b (release/r44). Release 44 gate run still waits for the owner's "done".**

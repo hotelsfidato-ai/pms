@@ -6561,6 +6561,18 @@ copy will see of theirs.**
 
 ---
 
+### 514 · MINE: psql without its password waited forever in a background job (15 December)
+
+**What happened.** Recycling the vid44b copy, I dropped its database with `psql` and no `PGPASSWORD`. psql asked for
+the password with nobody to answer, and the background command sat there until I found the process. The drop then
+failed on an orphaned "idle in transaction" session left 54 minutes earlier by the helper's stopped API; `drop database
+... with (force)` ended it.
+
+**The rule.** Set `PGPASSWORD` (or `-w`, never prompt) on every scripted psql, and drop a helper's database `with (force)`
+after checking nothing live is using it.
+
+---
+
 ### 513 · A database test read a row in the same statement as the function that wrote it (14 December)
 
 **What happened.** The dec14-followups lane's first `db/tests/run.sh` failed on its own new check: one SQL

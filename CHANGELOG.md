@@ -50,6 +50,23 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-15, later · The owner's "all yes as recommended" on the guest page's three questions (D15-5 to D15-7)
+
+- D15-5, merged 209454a8: the details section says "Verified by DigiLocker" when the ID came from DigiLocker. Migration
+  343 adds a function that reads the stored `guest_detail_submissions.source`; no new column.
+- D15-6: "Continue with DigiLocker" stays on the code screen; no change.
+- D15-7 (OCI-15): a busy reload no longer looks like a dead link. The link's limit of 30 calls a minute answered 404, the
+  same as an expired unlock, so the page deleted the phone's unlock and said "This link is not usable" (one page load
+  makes about 18 calls). Now 429 "Too many tries", and the page shows "The hotel's system is busy" with Try again and
+  keeps the unlock. No check loosened.
+- Checks (helper): web 125, API 119, `db/tests/run.sh` 2415 assertions, rerun.sh 343 migrations, both typechecks; each new
+  test failed on the old code. Screens not opened. Local `fidato` migrated to 343.
+- Videos: R44 accounts, reports, stores and laundry (8 videos and a 13:36 chapter) in `D:\fidato\final videos\R44 What
+  is new`; copy vid44b recycled, its database dropped (an orphan session held it: MEMORY 514).
+- Open for the owner: the link's limit for a phone that holds a valid unlock (recommend about 120 a minute, 30 without);
+  the Owner's own takings shown by name on Collection and Cashier shift; Room amenities' "From store" starting on the
+  main store.
+
 ## 2026-12-15 · Aadhaar at launch: the QR scan and DigiLocker; two choices on self check-in (D15-1 to D15-4)
 
 - Decisions in `docs/briefs/decisions-2026-12-15.md`: the face check (Aadhaar App, UIDAI OVSE) is future work, no
