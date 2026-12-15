@@ -22,13 +22,20 @@ import { messageFrom } from "@/modules/online-checkin/guestKit";
    (D7-2): the door sends nobody there without the yes, and records it once
    they are back and let in (migration 302).
 
+   D15-2: also one of the two choices in "Verify your Aadhaar"
+   (AadhaarQrSection), behind the code. There the stay has already agreed
+   to this notice (`given`), so the words and the tick are not asked again;
+   the same version goes with the press and the same return brings the
+   guest back to their page, verified as from the code screen.
+
    `go` is the browser's own navigation; tests pass their own.
    ══════════════════════════════════════════════════════════════════ */
 export function DigiLockerButton(
-  { token, notice, go = (url: string) => window.location.assign(url) }:
-  { token: string; notice?: ConsentNotice; go?: (url: string) => void },
+  { token, notice, given = false, go = (url: string) => window.location.assign(url) }:
+  { token: string; notice?: ConsentNotice; given?: boolean; go?: (url: string) => void },
 ) {
-  const [agreed, setAgreed] = useState(false);
+  const [ticked, setAgreed] = useState(false);
+  const agreed = given || ticked;
   const start = useMutation({
     mutationFn: () => {
       try { sessionStorage.setItem(DIGILOCKER_TOKEN, token); } catch { /* a private tab: it cannot come back */ }
@@ -39,11 +46,11 @@ export function DigiLockerButton(
 
   return (
     <div className="flex flex-col gap-2">
-      {notice && <NoticeWords notice={notice} />}
-      {notice && <AgreeBox notice={notice} agreed={agreed} onChange={setAgreed} />}
+      {notice && !given && <NoticeWords notice={notice} />}
+      {notice && !given && <AgreeBox notice={notice} agreed={ticked} onChange={setAgreed} />}
       <Button type="button" variant="secondary" className="w-full" disabled={start.isPending || !agreed}
               onClick={() => start.mutate()}>
-        {start.isPending ? "Opening DigiLocker…" : "Continue with DigiLocker"}
+        {start.isPending ? "Opening DigiLocker…" : given ? "Verify with DigiLocker" : "Continue with DigiLocker"}
       </Button>
       {start.error && <p className="text-sm text-brand-red-700">{messageFrom(start.error)}</p>}
     </div>
