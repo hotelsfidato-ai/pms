@@ -60,6 +60,15 @@ The desk's card says "Verified by DigiLocker" and has "Seen at the key
 handover". A second DigiLocker sign-in rewrites the stay's card (waiting, or
 verified and not yet seen) rather than adding one. Another name waits.
 
+**15 December (the owner's D15-2):** behind the code, `AadhaarQrSection` is
+"Verify your Aadhaar": the QR scan and, while the opening answer says
+`digilocker`, "Verify with DigiLocker" (`DigiLockerButton` with `given`: the
+stay has agreed to the notice, so its words and tick are not drawn again and
+the same version goes with the press). No server change: the start needs no
+unlock, and the finish binds the same phone (its device secret) and rewrites
+the stay's card as from the code screen. The code screen's "Continue with
+DigiLocker" is unchanged.
+
 **14 December (the owner's D14-1, D14-2, D14-6, D14-18; migration 332):**
 an Aadhaar is kept as its LAST FOUR DIGITS ONLY, everywhere
 ('xxxxxxxx1234': `keptIdNumber` in `api/src/validate.ts`, `app.aadhaar_last_four`

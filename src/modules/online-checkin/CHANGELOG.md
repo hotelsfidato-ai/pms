@@ -12,6 +12,29 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-15 · Verify your Aadhaar: the QR or DigiLocker, side by side (D15-2)
+
+**Asked for:** the owner's D15-2 (decisions-2026-12-15.md): on the guest's self check-in, two choices for verifying the Aadhaar, side by side: scan the Aadhaar QR, or verify with DigiLocker, DigiLocker only while it is switched on. D15-1: nothing of the Aadhaar App or the face check is shown.
+
+**Shipped**
+- `AadhaarQrSection` is now "Verify your Aadhaar" (behind the code, after the notice's yes, above the details): the QR scan as before and, while the opening answer says `digilocker`, **Verify with DigiLocker** in the same card. The lead adds "Or verify with DigiLocker, signed in with the booking's mobile number."; the K-8 sentence is unchanged. Shown where either is offered (or a copy was kept); DigiLocker alone where the server has no UIDAI key.
+- `DigiLockerButton` takes `given`: the stay has already agreed to this notice, so its words and tick are not drawn again; the same version goes with the press, as the server requires. The code screen's "Continue with DigiLocker" (with the notice and tick) is unchanged.
+- No server change: the start needs no unlock (`POST /:token/digilocker`), and the finish binds the same phone through its device secret, rewrites the stay's card and records the yes as from the code screen (`guest_digilocker_answer_on`, 302 and 335). The return lands on the page with a new unlock; the earlier one still opens.
+- Manual A3.8 ("Verify your Aadhaar") rebuilt; MODULE.md.
+
+**Found**
+- The details section says "Verified by your Aadhaar QR. Nothing more is needed." for a DigiLocker-verified card too: the guest's details answer carries no source. Seen on screen; left as it is (asked).
+
+**Proved** (15 December, this copy, 2 workers)
+- Web: aadhaarQr, guestWays, consentAndPhones, onlineCheckin: 67 passed. `src/test/manual.test.ts` and `migrationNumbers.test.ts`: 4 passed. `npx tsc -b --force`: no errors.
+- **Seen failing with the old layout**: the three old files put back (`AadhaarQrSection`, `DigiLockerButton`, `GuestPage`), aadhaarQr.test.tsx: 3 failed of 11 (the heading, DigiLocker alone, both in one block with the yes carried); then restored.
+- API: API (test only, no server change): `test/guestDigilocker.test.ts` gains "verifies from a page already open on this phone, still one phone (D15-2)": the same device secret, one phone, the card verified, the earlier unlock still opens; through dbq and `with-test-db.sh`, 10 passed. A first run failed "switched off" because this copy's screen-check `api/.env` set the DigiLocker settings; the file removed, 10 of 10. `api/ npx tsc --noEmit` exit 0.
+- Opened on the copy's own servers (web 5189, API 8799 with made-up DigiLocker settings and the code on screen, database fidato_d152 from the demo; stopped after): Lata Bhosale's page at 375 px, in by the code, the notice agreed: "Verify your Aadhaar" with the lead above, Scan with the camera, Choose a photo of the QR and Verify with DigiLocker in one card, no second tick. The start answered DigiLocker's sign-in address (read, not followed). A DigiLocker-verified card stood in on that database: the details read "Aadhaar ending 4321, Verified by your Aadhaar QR".
+
+**Pictures to retake:** none in the manual shows the guest's Aadhaar section (A3's guest pictures come from the videos' day-check run, C:\videos\day).
+
+**Left open:** the questions in the report to the master (the details line after DigiLocker; the code screen's DigiLocker way in kept).
+
 ## 2026-12-14 · Lane guest-id-rules: no Aadhaar photo, the alternatives always offered, ID photos a year, children by name and age, the data protection contact (D14-30 K-7 to K-10, K-12; migration 338)
 
 **Asked for:** the owner's D14-30, as recommended in `.local/dec13/audit-kyc-questions.html`: K-7 (no Aadhaar as a photo once the QR works; passport, licence and voter ID photos stay), K-8 (Aadhaar never the only choice), K-9 (ID photos deleted a year after check-out; the register line stays), K-10 (ID only from adults; children by name and age), K-12 (one data protection contact on the guest's page), through the master.

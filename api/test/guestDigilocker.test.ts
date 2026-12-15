@@ -217,6 +217,30 @@ describe("DigiLocker, switched on (a stand-in DigiLocker)", () => {
       .toEqual([{ id_type: "aadhaar", id_number: "xxxxxxxx4321", captured_by: null }]);
   });
 
+  it("verifies from a page already open on this phone, still one phone (D15-2)", async () => {
+    tokenAnswer = () => Response.json({ access_token: "t",
+      id_token: idToken({ phone_number: "9000011122", masked_aadhaar: "xxxxxxxx4321", given_name: "Dltest Guest" }) });
+    /* In by DigiLocker (or a code): this phone's unlock and its device secret. */
+    const first = await call("/digilocker/finish", "POST", { code: "c", state: (await start()).searchParams.get("state") });
+    const before = await first.json() as { unlock: string; device: string };
+    await sql("delete from guest_detail_submissions where reservation_id = $1", [stay]);
+    await sql("delete from guest_documents where guest_id = $1", [guestId]);
+
+    /* Then "Verify with DigiLocker" from the open page: the same phone's secret. */
+    const again = await call("/digilocker/finish", "POST",
+      { code: "c", state: (await start()).searchParams.get("state"), device: before.device });
+    expect(again.status, await again.clone().text()).toBe(200);
+    const after = await again.json() as { device: string };
+    expect(after.device).toBe(before.device);
+    const phones = await sql(
+      "select count(*)::int as n from guest_devices where reservation_id = $1 and reset_at is null", [stay]);
+    expect(phones.rows[0].n, "the same phone, not a second").toBe(1);
+    const card = await sql("select source, status from guest_detail_submissions where reservation_id = $1", [stay]);
+    expect(card.rows).toEqual([{ source: "digilocker", status: "verified" }]);
+    const page = await app.request(`/api/guest/${TOKEN}`, { headers: { authorization: `Guest ${before.unlock}` } });
+    expect((await page.json() as { verified: boolean }).verified, "the earlier unlock still opens").toBe(true);
+  });
+
   it("refuses another mobile, and keeps nothing", async () => {
     tokenAnswer = () => Response.json({ access_token: "t",
       id_token: idToken({ phone_number: "9999999999", masked_aadhaar: "xxxxxxxx4321", given_name: "Someone" }) });

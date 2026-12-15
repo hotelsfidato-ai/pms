@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from "react-router";
 import type { ReactNode } from "react";
 import * as apiModule from "@/lib/api";
 import { AadhaarQrSection } from "@/modules/online-checkin/AadhaarQrSection";
+import GuestPage from "@/modules/online-checkin/pages/GuestPage";
 import { QrLines } from "@/modules/online-checkin/AadhaarQrAtDesk";
 import type { WaitingDetails } from "@/modules/online-checkin/data/desk";
 
@@ -45,17 +46,27 @@ describe("the guest's page", () => {
   it("offers the scan, the photo and the tick with the server's own words", async () => {
     server({ [QR]: () => STATE });
     open(<AadhaarQrSection token={TOKEN} onUnlockGone={() => {}} />);
-    expect(await screen.findByText("Verify with Aadhaar QR")).toBeTruthy();
+    expect(await screen.findByText("Verify your Aadhaar")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Scan with the camera" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose a photo of the QR" })).toBeTruthy();
     expect(screen.getByLabelText(STATE.keepWords)).toBeTruthy();
+    /* DigiLocker switched off: only the QR (D15-2). */
+    expect(screen.queryByRole("button", { name: /DigiLocker/ })).toBeNull();
   });
 
   it("shows nothing where the server cannot check a QR", async () => {
     const spy = server({ [QR]: () => ({ ...STATE, ready: false }) });
     open(<AadhaarQrSection token={TOKEN} onUnlockGone={() => {}} />);
     await vi.waitFor(() => expect(spy).toHaveBeenCalled());
-    expect(screen.queryByText("Verify with Aadhaar QR")).toBeNull();
+    expect(screen.queryByText("Verify your Aadhaar")).toBeNull();
+  });
+
+  it("offers DigiLocker alone while the QR cannot be checked (D15-2)", async () => {
+    server({ [QR]: () => ({ ...STATE, ready: false }) });
+    open(<AadhaarQrSection token={TOKEN} onUnlockGone={() => {}} digilocker notice={NOTICE} />);
+    expect(await screen.findByText("Verify your Aadhaar")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Verify with DigiLocker" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Scan with the camera" })).toBeNull();
   });
 
   it("withdraws the kept copy and says when it was deleted", async () => {
@@ -72,6 +83,55 @@ describe("the guest's page", () => {
     expect(await screen.findByText(/^You withdrew your consent on/)).toBeTruthy();
     expect(screen.getByText(/^The copy was deleted on/)).toBeTruthy();
     expect(spy.mock.calls.some(([url, init]) => url === `${QR}/withdraw` && init?.method === "POST")).toBe(true);
+  });
+});
+
+/* D15-2: the two choices side by side on the page itself, after the yes. */
+const NOTICE = { version: "2026-12-07", heading: "Before you give your ID", points: [], agree: "I agree." };
+
+describe("verify your Aadhaar: the QR or DigiLocker (D15-2)", () => {
+  const OPEN = `/api/guest/${TOKEN}`;
+  const VIEW = {
+    kind: "booking", hotel: { code: "5EL", name: "5 Elements Akkalkot" }, room: null, occupied: true,
+    booking: { reference: "FH-1", guestName: "Asha Patil", checkIn: "2026-12-20", checkOut: "2026-12-21", status: "confirmed" },
+    verified: true, phoneHint: null, emailHint: "a…@example.com", canSendCodes: true, cannotSend: null,
+    googleClientId: null, digilocker: true, offers: [], notice: NOTICE,
+  };
+
+  it("offers both in one block, and DigiLocker carries the stay's yes without asking it again", async () => {
+    localStorage.setItem(`guest-unlock:${TOKEN.slice(0, 12)}`, "an-unlock");
+    const NOT_NOW = "DigiLocker is not answering just now.";
+    const spy = server({
+      [OPEN]: () => VIEW,
+      [`${OPEN}/consent`]: () => ({ version: NOTICE.version, given: "2026-12-15T09:00:00Z" }),
+      [QR]: () => STATE,
+      [`${OPEN}/details`]: () => ({ sent: null }),
+      [`${OPEN}/digilocker`]: () => { throw new apiModule.ApiError(409, NOT_NOW); },
+    });
+    open(<GuestPage />);
+    const block = (await screen.findByText("Verify your Aadhaar")).closest("[data-aadhaar-qr]")!;
+    const dl = screen.getByRole("button", { name: "Verify with DigiLocker" });
+    expect(block.contains(dl)).toBe(true);
+    expect(block.contains(screen.getByRole("button", { name: "Scan with the camera" }))).toBe(true);
+    expect(screen.queryByRole("checkbox", { name: "I agree." }), "the yes is not asked twice").toBeNull();
+    expect((dl as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(dl);
+    expect(await screen.findByText(NOT_NOW)).toBeTruthy();
+    const posted = spy.mock.calls.find(([url]) => url === `${OPEN}/digilocker`)!;
+    expect(JSON.parse(String(posted[1]?.body))).toEqual({ consent: NOTICE.version });
+  });
+
+  it("offers no DigiLocker while it is switched off", async () => {
+    localStorage.setItem(`guest-unlock:${TOKEN.slice(0, 12)}`, "an-unlock");
+    server({
+      [OPEN]: () => ({ ...VIEW, digilocker: false }),
+      [`${OPEN}/consent`]: () => ({ version: NOTICE.version, given: "2026-12-15T09:00:00Z" }),
+      [QR]: () => STATE,
+      [`${OPEN}/details`]: () => ({ sent: null }),
+    });
+    open(<GuestPage />);
+    expect(await screen.findByRole("button", { name: "Scan with the camera" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /DigiLocker/ })).toBeNull();
   });
 });
 

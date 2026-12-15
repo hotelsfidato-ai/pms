@@ -8,6 +8,8 @@ import {
 } from "@/modules/online-checkin/data/aadhaarQr";
 import { H2, LEAD, SECTION, messageFrom, unlockGone, useUnlockGone } from "@/modules/online-checkin/guestKit";
 import { ReadQr } from "@/modules/online-checkin/ReadQr";
+import { DigiLockerButton } from "@/modules/online-checkin/DigiLockerButton";
+import type { ConsentNotice } from "@/modules/online-checkin/data/guestPage";
 
 /* ══════════════════════════════════════════════════════════════════
    VERIFY WITH AADHAAR QR - the guest's page, the identity step
@@ -23,11 +25,19 @@ import { ReadQr } from "@/modules/online-checkin/ReadQr";
    The kept copy (D14-18) only on the tick, with the server's own words;
    withdrawn here, with the date and time it was deleted.
 
-   Draws nothing where the server cannot check a QR and no copy was kept.
+   D15-2 (15 December): "Verify your Aadhaar", two choices together - the
+   QR scan, and Verify with DigiLocker while DigiLocker is switched on (the
+   opening answer's `digilocker`). DigiLocker is the code screen's own flow
+   (DigiLockerButton): the stay's yes to the notice goes with it, and the
+   guest comes back to this page verified as from the code screen.
+
+   Draws nothing where the server cannot check a QR, DigiLocker is off and
+   no copy was kept.
    ══════════════════════════════════════════════════════════════════ */
 
 export function AadhaarQrSection(
-  { token, onUnlockGone }: { token: string; onUnlockGone: () => void },
+  { token, onUnlockGone, digilocker = false, notice }:
+  { token: string; onUnlockGone: () => void; digilocker?: boolean; notice?: ConsentNotice },
 ) {
   const qc = useQueryClient();
   const state = useQuery({
@@ -56,15 +66,20 @@ export function AadhaarQrSection(
   const onText = send.mutate;
 
   const s = state.data;
-  if (!s || (!s.ready && !s.kept)) return null;
+  if (state.isPending) return null;
+  const qr = !!s?.ready;
+  if (!qr && !s?.kept && !digilocker) return null;
   const error = send.error ?? withdraw.error;
 
   return (
     <section className={SECTION} data-aadhaar-qr>
-      <h2 className={H2}>Verify with Aadhaar QR</h2>
+      <h2 className={H2}>Verify your Aadhaar</h2>
       <p className={cn(LEAD, "mb-3")}>
-        Scan the QR on your Aadhaar letter, card or e-Aadhaar, or choose a photo of it. UIDAI&apos;s
-        signature on it is checked, and only the last 4 digits of your Aadhaar number are kept.
+        {qr && <>Scan the QR on your Aadhaar letter, card or e-Aadhaar, or choose a photo of it. UIDAI&apos;s
+        signature on it is checked, and only the last 4 digits of your Aadhaar number are kept.</>}
+        {qr && digilocker && " Or verify"}
+        {!qr && digilocker && "Verify"}
+        {digilocker && " with DigiLocker, signed in with the booking's mobile number."}
         {/* K-8 (D14-30; Aadhaar Act s.8A(3)(c)): the alternatives, said. */}
         {" "}Aadhaar is your choice: you can give a passport, driving licence or voter ID below instead.
       </p>
@@ -82,7 +97,7 @@ export function AadhaarQrSection(
                   : "The name on it is not the booking's, so the desk will check it against your Aadhaar when you arrive."}
               </p>
             </div>
-          ) : s.ready && (
+          ) : qr && s && (
             <>
               <ReadQr onText={onText} disabled={send.isPending} />
               {/* A new copy replaces one kept before. */}
@@ -96,7 +111,12 @@ export function AadhaarQrSection(
               {send.isPending && <p className="text-sm text-grey-600">Checking…</p>}
             </>
           )}
-          {s.kept && <Kept kept={s.kept} busy={withdraw.isPending} onWithdraw={() => withdraw.mutate()} />}
+          {digilocker && !answer && (
+            <div className={cn(qr && "mt-2")} data-digilocker-choice>
+              <DigiLockerButton token={token} notice={notice} given />
+            </div>
+          )}
+          {s?.kept && <Kept kept={s.kept} busy={withdraw.isPending} onWithdraw={() => withdraw.mutate()} />}
           {error && !unlockGone(error) && <p className="text-sm text-brand-red-700">{messageFrom(error)}</p>}
         </div>
       </CardBody></Card>

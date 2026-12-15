@@ -386,7 +386,9 @@ function Behind(
       ) : (
         /* D7-2: the notice and the yes before any ID. */
         <ConsentSection token={token} notice={view.notice} onUnlockGone={onUnlockGone}>
-          <AadhaarQrSection token={token} onUnlockGone={onUnlockGone} />
+          {/* D15-2: the QR scan and, while it is on, DigiLocker - side by side. */}
+          <AadhaarQrSection token={token} onUnlockGone={onUnlockGone}
+            digilocker={view.digilocker} notice={view.notice} />
           <DetailsSection token={token} hotel={view.hotel.name} contact={view.dataContact} onUnlockGone={onUnlockGone} />
           <IdPhotoSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
         </ConsentSection>
