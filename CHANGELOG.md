@@ -63,7 +63,12 @@ Write it **as you go**, not at the end from memory. Copy this shape:
   test failed on the old code. Screens not opened. Local `fidato` migrated to 343.
 - Videos: R44 accounts, reports, stores and laundry (8 videos and a 13:36 chapter) in `D:\fidato\final videos\R44 What
   is new`; copy vid44b recycled, its database dropped (an orphan session held it: MEMORY 514).
-- Open for the owner: the link's limit for a phone that holds a valid unlock (recommend about 120 a minute, 30 without);
+- All pending videos done and in `D:\fidato\final videos`: R40 What is new (R40-1 to R40-6, 7:37 chapter, releases 40
+  and 41) and R44 What is new (R44-1 to R44-8 and R44A-1 to R44A-8, chapters 13:36 and 10:58). R44A-1 failed once on a
+  voice download timeout and was rendered again; audiocheck passed on all. Copies vid40 and vid44a recycled, databases
+  dropped. Found: manual A0.4's menu lists lag the screens (the N key, Room amenities, Discount at check-out, Card
+  reconciliation, Online payments, Settings' System group); to fix with release 45's pictures.
+- Open for the owner: R44A ids and the password video opened directly (recommend keep both); the link's limit for a phone that holds a valid unlock (recommend about 120 a minute, 30 without);
   the Owner's own takings shown by name on Collection and Cashier shift; Room amenities' "From store" starting on the
   main store.
 
