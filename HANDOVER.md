@@ -1092,6 +1092,11 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **18 December, late. RELEASE 45 READY: `release/r45` 08340d8c**, full gates `r45c` green (10 of 10, 3,933 API
+> tests), `node scripts/release.mjs release/r45` OK, website `index-Dzv_9ORb.js`, migrations 311-345. The owner's
+> steps: `.local/LAUNCH-r45.md` (A launch, P printer 1.4.1 from `.local/printer-1.4.1`, T checks, S server upkeep,
+> G guest ID switch, D DigiLocker, X extras). Next for the master: release 46 (D18-9, D18-10, the package upgrades).
+
 > **18 December, night.** Security fixes committed (e58a2ed7) and a stale room-service test fixed (08340d8c);
 > `release/r45` is at 08340d8c and full gates `r45c` are running in its copy (run `r45b` was red on that one test
 > only). On green: `node scripts/release.mjs release/r45` from the main checkout, fill COMMIT, BUNDLE, MIGRATIONS (345)
