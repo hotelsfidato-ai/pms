@@ -10,3 +10,5 @@
 | D18-6 | Full Aadhaar numbers copied into the audit log | **New copies keep the last four only** (migration 345). The copies already there stay as they are; whether they may stay goes to the lawyer as **LW-8** |
 | D18-7 | Emailing a report | **The same rule as downloading it**: whoever may not download a report may not email it |
 | D18-8 | A code-signing certificate for Fidato Printer | **The owner's to buy** (D14-29); until then updates stay unsigned, as today. The master gives the steps when asked |
+| D18-9 | The forced "Set your own password" box has no current-password field, so the fresh sign-in rule (D18-5) is skipped while a password is marked as due | **Add a current-password field to that box, in the next release** (46). "Yes to both as recommended" |
+| D18-10 | A bank deposit's slip photo can be replaced after the deposit is verified | **Refuse a new slip once the deposit is verified, in the next release** (46) |

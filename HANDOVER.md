@@ -1092,6 +1092,13 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **18 December, night.** Security fixes committed (e58a2ed7) and a stale room-service test fixed (08340d8c);
+> `release/r45` is at 08340d8c and full gates `r45c` are running in its copy (run `r45b` was red on that one test
+> only). On green: `node scripts/release.mjs release/r45` from the main checkout, fill COMMIT, BUNDLE, MIGRATIONS (345)
+> and CHECKS in `.local/LAUNCH-r45.md`, send it. The "STOPPED MID-WORK" note below is done. NEXT RELEASE (46), decided:
+> D18-9 a current-password field on the forced "Set your own password" box; D18-10 no new slip on a verified deposit.
+> Also for 46: the three large package upgrades and the audit's low points (CHANGELOG, 18 December evening).
+
 > **18 December, evening. STOPPED MID-WORK (usage limit).** The owner: "fix all the findings as recommended"
 > (audit: `docs/audits/2026-12-18-owasp-security-audit.md`; yes to all four questions, not yet written into
 > decisions-2026-12-18.md as D18-5 on). UNCOMMITTED in the main checkout, to finish and check before any commit:
