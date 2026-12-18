@@ -1097,6 +1097,14 @@ npx vitest run          197 passed, 13 files
 > steps: `.local/LAUNCH-r45.md` (A launch, P printer 1.4.1 from `.local/printer-1.4.1`, T checks, S server upkeep,
 > G guest ID switch, D DigiLocker, X extras). Next for the master: release 46 (D18-9, D18-10, the package upgrades).
 
+> **19 December. RELEASE 45 VIDEOS STARTED.** Two helpers (Sonnet) on copies `.claude/worktrees/vid45a` and
+> `vid45b` (branches of release/r45 08340d8c; databases vid45a, vid45b; API 8901/8902, web 5301/5302, CDP 9401/9402).
+> Brief: `.local/vid45-brief.md`. r45a = guest page room service, group organiser, Paid ahead, holiday uplift, own
+> password and two-step guard; r45b = stamp, card machine everywhere, Owner by name, Item sales filters, report
+> email rule, store and laundry. The guest ID rules are NOT filmed (switch off, waits for the lawyer). When they
+> report: check the contact sheets, file into `D:\fidato\final videos\R45 What is new`, recycle the two copies
+> (junctions out first), drop the databases. Release 45 itself is unchanged and ready (`.local/LAUNCH-r45.md`).
+
 > **18 December, night.** Security fixes committed (e58a2ed7) and a stale room-service test fixed (08340d8c);
 > `release/r45` is at 08340d8c and full gates `r45c` are running in its copy (run `r45b` was red on that one test
 > only). On green: `node scripts/release.mjs release/r45` from the main checkout, fill COMMIT, BUNDLE, MIGRATIONS (345)
