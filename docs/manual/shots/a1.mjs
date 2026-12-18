@@ -385,9 +385,9 @@ export const SHOTS = [
   },
   {
     id: "A1-6", title: "The stay panel of a guest still to arrive", as: "Reception",
-    path: "/h/5EL/arrivals", steps: [{ clickIf: "text:Got it" }, { waitFor: "text:Imran Shaikh", ms: SLOW }, FRESH,
-      { click: "text:Imran Shaikh" }, { waitFor: "text:More options", ms: SLOW }, { wait: 1500 },
-      TAG("Imran Shaikh", 2, "head", "[role=dialog] *"), TAG("Room", 1, "roomline", "[role=dialog] *")],
+    path: "/h/5EL/arrivals", steps: [{ clickIf: "text:Got it" }, { waitFor: "text:A3 Test Smith", ms: SLOW }, FRESH,
+      { click: "text:A3 Test Smith" }, { waitFor: "text:More options", ms: SLOW }, { wait: 1500 },
+      TAG("A3 Test Smith", 2, "head", "[role=dialog] *"), TAG("Room", 1, "roomline", "[role=dialog] *")],
     marks: [
       { n: 1, at: "css:[data-m=head]", side: "left" },
       { n: 2, at: "css:[data-checkin]", side: "bottom" },

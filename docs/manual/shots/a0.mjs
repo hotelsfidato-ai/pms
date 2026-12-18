@@ -107,6 +107,7 @@ const START_HERE_BACK = [
 
 /** The Dashboard's own lists read: its "Needs cleaning" tile says what is ready. */
 const DASHBOARD_READ = { waitFor: "text:Free rooms ready", ms: 45000 };
+const SETTLED = { wait: 6000 };
 
 /** Takes the held change off this browser's own queue (never sent). */
 const DROP_HELD = {
@@ -190,14 +191,14 @@ export const SHOTS = [
   /* ── A0.3 The screen at a glance ─────────────────────────────────── */
   {
     id: "A0-4", title: "The frame every screen shares", as: "General Manager", path: "/",
-    steps: [LOADED, DASHBOARD_READ],
+    steps: [LOADED, DASHBOARD_READ, SETTLED],
     marks: [
       { n: 1, at: "text:HOME", side: "right" },
       { n: 2, at: "label:Find a screen", side: "right" },
       { n: 3, at: "label:Module:", side: "bottom" },
       { n: 4, at: "css:button[aria-label^=Notifications]", side: "bottom" },
       { n: 5, at: "label:Account and property", side: "bottom" },
-      { n: 6, at: "text:BUSINESS DATE", side: "right" },
+      { n: 6, at: "text:Business date", nth: 1, side: "right" },
       { n: 7, at: "label:Unpin the menu", side: "right" },
     ],
   },
@@ -225,7 +226,7 @@ export const SHOTS = [
   },
   {
     id: "A0-7", title: "The Restaurant space", as: "General Manager", path: "/pos/5EL/tables",
-    steps: [LOADED],
+    steps: [LOADED, { wait: 3000 }],
     marks: [
       { n: 1, at: "label:Module:", side: "bottom" },
       { n: 2, at: "text:POINT OF SALE", side: "right" },
