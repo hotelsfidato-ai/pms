@@ -106,3 +106,37 @@ describe("given a manager's role with a short password (D27-245)", () => {
     expect(await due()).toEqual({ due: false, temporary: false, min: 10 });
   });
 });
+
+describe("your own password needs a recent sign-in (audit 18 Dec, item 2)", () => {
+  const postAt = (by: string, path: string, body: unknown, signedInAt: number) =>
+    app.request(`/api${path}`, {
+      method: "POST",
+      headers: { "x-dev-staff-id": by, "x-dev-sign-in": String(signedInAt), "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const now = () => Math.floor(Date.now() / 1000);
+
+  it("refuses your own with a sign-in over 5 minutes old, takes it with a recent one", async () => {
+    const old = await postAt(gm, `/admin/staff/${gm}/password`, { password: TEN }, now() - 600);
+    expect(old.status).toBe(409);
+    expect(await reason(old)).toContain("sign in again");
+    expect((await postAt(gm, `/admin/staff/${gm}/password`, { password: TEN }, now() - 60)).status)
+      .toBe(200);
+  });
+
+  it("leaves somebody else's as it was, whatever the sign-in's age", async () => {
+    expect((await postAt(owner, `/admin/staff/${gm}/password`, { password: TEN }, now() - 86400)).status)
+      .toBe(200);
+  });
+});
+
+describe("a service account's address (audit 18 Dec, item 4)", () => {
+  it("is refused for a person, whatever its case", async () => {
+    const res = await post(owner, "/admin/staff", {
+      email: `pw-hidden-${RUN}@Service.Invalid`, name: "PW hidden",
+      password: TEN, hotelCode: "AGR", role: "gm",
+    });
+    expect(res.status).toBe(409);
+    expect(await reason(res)).toContain("not an email address anybody reads");
+  });
+});

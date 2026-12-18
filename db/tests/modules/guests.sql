@@ -413,3 +413,46 @@ begin
   delete from hotels where id = h;
   alter table hotels enable trigger hotels_no_delete;
 end $$;
+
+
+-- =============================================================================
+-- THE AUDIT LOG KEEPS AN AADHAAR'S LAST FOUR ONLY (security audit, 18 December)
+-- =============================================================================
+-- A guest's record written and changed with an Aadhaar: the audit copies, before
+-- and after, hold 'xxxxxxxx' and the last four. A passport is copied whole.
+-- Undone at the end.
+do $$
+declare g uuid; p uuid; res jsonb := '[]';
+begin
+  begin
+    insert into guests (full_name, nationality) values ('Audit Aadhaar guest', 'IN') returning id into g;
+    insert into guests (full_name, nationality) values ('Audit passport guest', 'GB') returning id into p;
+    insert into guest_documents (guest_id, id_type, id_number) values (g, 'aadhaar', '1234 5678 9012');
+    update guest_documents set id_number = '2345 6789 0123' where guest_id = g;
+    insert into guest_documents (guest_id, id_type, id_number) values (p, 'passport', 'P1234567');
+    update guest_documents set id_number = 'P7654321' where guest_id = p;
+
+    res := res || jsonb_build_object('n', 'an Aadhaar added: the audit copy has its last four only',
+      'ok', (select after ->> 'id_number' from audit_log
+              where table_name = 'guest_documents' and action = 'INSERT' and after ->> 'guest_id' = g::text)
+            = 'xxxxxxxx9012');
+    res := res || jsonb_build_object('n', 'an Aadhaar changed: before and after both, the last four only',
+      'ok', (select before ->> 'id_number' = 'xxxxxxxx9012' and after ->> 'id_number' = 'xxxxxxxx0123'
+               from audit_log
+              where table_name = 'guest_documents' and action = 'UPDATE' and after ->> 'guest_id' = g::text));
+    res := res || jsonb_build_object('n', 'the record itself is unchanged (the rules are off)',
+      'ok', (select id_number from guest_documents where guest_id = g) = '2345 6789 0123');
+    res := res || jsonb_build_object('n', 'a passport is copied whole',
+      'ok', (select before ->> 'id_number' = 'P1234567' and after ->> 'id_number' = 'P7654321'
+               from audit_log
+              where table_name = 'guest_documents' and action = 'UPDATE' and after ->> 'guest_id' = p::text));
+
+    raise exception using errcode = 'AA001', message = 'undo';
+  exception when sqlstate 'AA001' then
+    null;
+  end;
+
+  insert into test.results (suite, name, passed, detail)
+  select 'audit aadhaar', x ->> 'n', coalesce((x ->> 'ok')::boolean, false), x ->> 'd'
+    from jsonb_array_elements(res) x;
+end $$;

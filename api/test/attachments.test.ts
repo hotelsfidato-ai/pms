@@ -35,6 +35,24 @@ const admin = async () =>
 let ownerUid: string;
 let clerkUid: string;
 let agraId: string;
+let ownerId: string;
+const deposits: string[] = [];
+
+/** A real bank deposit at Agra to attach to: the route takes a file only for
+    a record of this hotel, on its list (audit 18 Dec, item 3). */
+async function deposit(): Promise<string> {
+  const db = await admin();
+  try {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into cash_deposits (hotel_id, business_date, amount, deposited_on, bank, slip_no, recorded_by)
+       values ($1, current_date, 100, current_date, 'Test bank', $2, $3) returning id::text`,
+      [agraId, `ATT-${randomUUID().slice(0, 8)}`, ownerId]);
+    deposits.push(rows[0]!.id);
+    return rows[0]!.id;
+  } finally {
+    await db.end();
+  }
+}
 
 /** A real 1×1 PNG. Not random bytes labelled as one: the content type
     has to be true or the test proves the label, not the file. */
@@ -62,10 +80,11 @@ function upload(
 beforeAll(async () => {
   const db = await admin();
   try {
-    const staff = await db.query<{ uid: string; email: string }>(
-      "select firebase_uid as uid, email from staff",
+    const staff = await db.query<{ uid: string; email: string; id: string }>(
+      "select firebase_uid as uid, email, id::text from staff",
     );
     ownerUid = staff.rows.find((r) => r.email === "owner@fidato.in")!.uid;
+    ownerId = staff.rows.find((r) => r.email === "owner@fidato.in")!.id;
     clerkUid = staff.rows.find((r) => r.email === "pune@fidato.in")!.uid;
 
     const h = await db.query<{ id: string }>(
@@ -87,6 +106,7 @@ afterAll(async () => {
     );
     for (const r of rows) await storage.remove(r.storage_key);
     await db.query("delete from attachments where hotel_id = $1", [agraId]);
+    await db.query("delete from cash_deposits where id = any($1::uuid[])", [deposits]);
   } finally {
     await db.end();
   }
@@ -95,10 +115,10 @@ afterAll(async () => {
 
 describe("a bill on a record", () => {
   it("goes in and comes back byte for byte", async () => {
-    const subject = randomUUID();
+    const subject = await deposit();
 
     const put = await upload(
-      ownerUid, "AGR", "purchase_invoices", subject, PNG, "image/png", "bill.png",
+      ownerUid, "AGR", "cash_deposits", subject, PNG, "image/png", "bill.png",
     );
     expect(put.status).toBe(200);
     const { id } = (await put.json()) as { id: string };
@@ -125,7 +145,7 @@ describe("a bill on a record", () => {
 
   it("refuses anything that is not a photo or a PDF, in a sentence", async () => {
     const res = await upload(
-      ownerUid, "AGR", "purchase_invoices", randomUUID(),
+      ownerUid, "AGR", "cash_deposits", await deposit(),
       Buffer.from("MZ\x90\x00not a bill"), "application/x-msdownload", "x.exe",
     );
     expect(res.status).toBe(409);
@@ -136,7 +156,7 @@ describe("a bill on a record", () => {
   /* Audit, 10 Nov: the type came from the browser's label. Now from the bytes. */
   it("refuses a file labelled a photo that is not one", async () => {
     const res = await upload(
-      ownerUid, "AGR", "purchase_invoices", randomUUID(),
+      ownerUid, "AGR", "cash_deposits", await deposit(),
       Buffer.from("<html><script>alert(1)</script></html>"), "image/png", "bill.png",
     );
     expect(res.status).toBe(409);
@@ -145,7 +165,7 @@ describe("a bill on a record", () => {
 
   it("keeps a real photo the browser did not label, as what it is", async () => {
     const bytes = Buffer.concat([PNG, Buffer.from(`unlabelled ${randomUUID()}`)]);
-    const put = await upload(ownerUid, "AGR", "purchase_invoices", randomUUID(), bytes, "", "bill");
+    const put = await upload(ownerUid, "AGR", "cash_deposits", await deposit(), bytes, "", "bill");
     expect(put.status).toBe(200);
     const { id } = (await put.json()) as { id: string };
     const got = await app.request(`/api/hotels/AGR/attachments/${id}/file`, {
@@ -156,14 +176,14 @@ describe("a bill on a record", () => {
 
   it("stops a body over 10 MB before reading it, in a sentence (item 11)", async () => {
     const big = Buffer.concat([PNG, Buffer.alloc(11 * 1024 * 1024)]);
-    const res = await upload(ownerUid, "AGR", "purchase_invoices", randomUUID(), big, "image/png", "big.png");
+    const res = await upload(ownerUid, "AGR", "cash_deposits", await deposit(), big, "image/png", "big.png");
     expect(res.status).toBe(413);
     expect(((await res.json()) as { reason: string }).reason).toContain("over 10 MB");
   });
 
   it("refuses a bill between 9 and 10 MB in a sentence, not nginx's page", async () => {
     const big = Buffer.concat([PNG, Buffer.alloc(9.5 * 1024 * 1024)]);
-    const res = await upload(ownerUid, "AGR", "purchase_invoices", randomUUID(), big, "image/png", "big.png");
+    const res = await upload(ownerUid, "AGR", "cash_deposits", await deposit(), big, "image/png", "big.png");
     expect(res.status).toBe(409);
     expect(((await res.json()) as { reason: string }).reason).toContain("The limit is 9 MB");
   });
@@ -179,14 +199,14 @@ describe("a bill on a record", () => {
   });
 
   it("treats the same bytes twice as a retry, and leaves no orphan", async () => {
-    const subject = randomUUID();
+    const subject = await deposit();
     const first = await upload(
-      ownerUid, "AGR", "purchase_invoices", subject, PNG, "image/png", "bill.png",
+      ownerUid, "AGR", "cash_deposits", subject, PNG, "image/png", "bill.png",
     );
     expect(first.status).toBe(200);
 
     const second = await upload(
-      ownerUid, "AGR", "purchase_invoices", subject, PNG, "image/png", "again.png",
+      ownerUid, "AGR", "cash_deposits", subject, PNG, "image/png", "again.png",
     );
     expect(second.status).toBe(409);
     const body = (await second.json()) as { reason: string };
@@ -210,9 +230,9 @@ describe("a bill on a record", () => {
   });
 
   it("does not serve one property's bill to another's staff", async () => {
-    const subject = randomUUID();
+    const subject = await deposit();
     const put = await upload(
-      ownerUid, "AGR", "purchase_invoices", subject, PNG, "image/png", "bill.png",
+      ownerUid, "AGR", "cash_deposits", subject, PNG, "image/png", "bill.png",
     );
     const { id } = (await put.json()) as { id: string };
 
@@ -227,14 +247,14 @@ describe("a bill on a record", () => {
   });
 
   it("records a mirror rather than assuming one", async () => {
-    const subject = randomUUID();
+    const subject = await deposit();
     const put = await upload(
-      ownerUid, "AGR", "purchase_invoices", subject, PNG, "image/png", "bill.png",
+      ownerUid, "AGR", "cash_deposits", subject, PNG, "image/png", "bill.png",
     );
     const { id } = (await put.json()) as { id: string };
 
     const listed = await app.request(
-      `/api/hotels/AGR/attachments?table=purchase_invoices&id=${subject}`,
+      `/api/hotels/AGR/attachments?table=cash_deposits&id=${subject}`,
       { headers: { "x-dev-staff-id": ownerUid } },
     );
     const before = (await listed.json()) as { files: { mirrorUrl: null }[] };
@@ -258,10 +278,29 @@ describe("a bill on a record", () => {
     expect(ok.status).toBe(200);
 
     const after = await app.request(
-      `/api/hotels/AGR/attachments?table=purchase_invoices&id=${subject}`,
+      `/api/hotels/AGR/attachments?table=cash_deposits&id=${subject}`,
       { headers: { "x-dev-staff-id": ownerUid } },
     );
     const body = (await after.json()) as { files: { mirrorUrl: string }[] };
     expect(body.files[0]!.mirrorUrl).toContain("drive.google.com");
+  });
+});
+
+describe("only a record on the list, of this hotel (audit 18 Dec, item 3)", () => {
+  it("refuses a table outside the list", async () => {
+    const res = await upload(ownerUid, "AGR", "invoices", await deposit(), PNG, "image/png", "bill.png");
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { reason: string }).reason).toContain("cannot be attached");
+  });
+
+  it("refuses a record of another hotel, and lists nothing for it there", async () => {
+    const agra = await deposit();
+    const res = await upload(ownerUid, "5EL", "cash_deposits", agra, PNG, "image/png", "bill.png");
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { reason: string }).reason).toContain("No such record here");
+    expect((await upload(ownerUid, "AGR", "cash_deposits", agra, PNG, "image/png", "bill.png")).status).toBe(200);
+    const listed = await app.request(`/api/hotels/5EL/attachments?table=cash_deposits&id=${agra}`,
+      { headers: { "x-dev-staff-id": ownerUid } });
+    expect(((await listed.json()) as { files: unknown[] }).files).toEqual([]);
   });
 });

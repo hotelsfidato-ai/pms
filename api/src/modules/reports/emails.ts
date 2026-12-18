@@ -9,6 +9,7 @@ import { canSend, messageIdFor, NOT_CONNECTED, send, type SendableFile } from ".
 import { BAR_STOCK_OFF } from "../stores/index.ts";
 import { ABOUT, BUILT_KEYS, buildReport, periodOf, switchedOff } from "./build.ts";
 import { readQuery } from "./documents.ts";
+import { downloadRefusal } from "../../routes/reportFiles.ts";
 import type { ReportDoc, ReportKey, ReportParams } from "./document.ts";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -125,12 +126,14 @@ const hotelFor = async (client: Client, code: string): Promise<Hotel | null> =>
   (await client.query<Hotel>("select id::text, code, name, timezone from hotels where code = upper($1)", [code]))
     .rows[0] ?? null;
 
-/** Who may open this report may email it: its screen's own rule. */
+/** Who may open this report and download it may email it: its screen's own
+    rule, then the download's (audit 18 Dec, question 3). */
 async function mayOpen(client: Client, session: Session, hotel: Hotel, key: string): Promise<string | null> {
   const rule = READ_RULES[`GET /api/hotels/:code/reports/${key}`];
   const role = await roleAt(client, session, hotel.id);
   if (!rule) return UNMAPPED;
-  return role && allows(rule, role) ? null : refusalFor(rule) || UNMAPPED;
+  if (!role || !allows(rule, role)) return refusalFor(rule) || UNMAPPED;
+  return (await downloadRefusal(client, hotel.id, key)).refused;
 }
 
 /** Every address the hotel's report emails already go to: the daily ones and the schedules. */

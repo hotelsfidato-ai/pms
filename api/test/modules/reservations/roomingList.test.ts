@@ -2,7 +2,8 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import ExcelJS from "exceljs";
 import { app } from "../../../src/server.ts";
 import { closePool } from "../../../src/db.ts";
-import { fileDate } from "../../../src/modules/reservations/roomingList.ts";
+import { deflateRawSync } from "node:zlib";
+import { fileDate, fileRows } from "../../../src/modules/reservations/roomingList.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    A GROUP'S ROOMING LIST (D27-383 item 8)
@@ -207,5 +208,41 @@ describe("a date as a group writes it", () => {
     expect(["2031-03-10", "10/03/2031", "10-03-2031", "10.3.2031", "10 Mar 2031", "10-March-2031"].map(fileDate))
       .toEqual(Array(6).fill("2031-03-10"));
     expect([fileDate("31/02/2031"), fileDate("03/31/2031"), fileDate("tomorrow")]).toEqual([null, null, null]);
+  });
+});
+
+describe("an Excel file that unpacks to too much (audit 18 Dec, item 5)", () => {
+  /* One part, 40 MB of zeros deflated to a few KB, its stated size a lie of 100 bytes. */
+  const bomb = () => {
+    const name = Buffer.from("xl/worksheets/sheet1.xml");
+    const data = deflateRawSync(Buffer.alloc(40 * 1024 * 1024));
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(data.length, 18); local.writeUInt32LE(100, 22); local.writeUInt16LE(name.length, 26);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4); central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(8, 10); central.writeUInt32LE(data.length, 20); central.writeUInt32LE(100, 24);
+    central.writeUInt16LE(name.length, 28); central.writeUInt32LE(0, 42);
+    const listedAt = 30 + name.length + data.length;
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 8); end.writeUInt16LE(1, 10);
+    end.writeUInt32LE(46 + name.length, 12); end.writeUInt32LE(listedAt, 16);
+    return Buffer.concat([local, name, data, central, name, end]);
+  };
+
+  it("is refused in a sentence, quickly, before it is opened", async () => {
+    const started = Date.now();
+    const out = await fileRows("list.xlsx", bomb());
+    expect(out).toEqual({ reason: expect.stringContaining("too large once unpacked") });
+    expect(Date.now() - started).toBeLessThan(3000);
+  });
+
+  it("while an ordinary .xlsx still reads", async () => {
+    const wb = new ExcelJS.Workbook();
+    const sheet = wb.addWorksheet("Names");
+    sheet.addRow(["Name", "Room"]);
+    sheet.addRow(["Asha Rao", "101"]);
+    const out = await fileRows("list.xlsx", Buffer.from(await wb.xlsx.writeBuffer()));
+    expect(out).toEqual([["Name", "Room"], ["Asha Rao", "101"]]);
   });
 });

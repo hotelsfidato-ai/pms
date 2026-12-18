@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { app } from "../src/server.ts";
 import { closePool, withUser } from "../src/db.ts";
 import { keepCopy } from "../src/keptCopies.ts";
-import { removeKept } from "../src/storage.ts";
+import { removeKept, put } from "../src/storage.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    THE COPY WE KEPT (the owner, 2 December; api/src/keptCopies.ts)
@@ -93,6 +93,29 @@ describe("a tax invoice and its credit note", () => {
     expect(noteCopy!.storage_key).not.toBe(copy.storage_key);
     expect(readFileSync(`${STORE_DIR}/${copy.storage_key}`).equals(bytes), "untouched").toBe(true);
     expect((await keptFor("invoices", issued.id)).map((r) => r.sha256)).toEqual([copy.sha256]);
+
+    /* Audit 18 Dec, item 3: nobody attaches a file to an invoice through the
+       shared route, and Save PDF serves the kept copy even if a newer file
+       sits against the invoice (put there as the old route allowed). */
+    const fake = Buffer.from(`%PDF-1.7\nnot the invoice ${Date.now()}\n`);
+    const form = new FormData();
+    form.set("table", "invoices");
+    form.set("id", issued.id);
+    form.set("file", new File([new Uint8Array(fake)], "swap.pdf", { type: "application/pdf" }));
+    const refused = await app.request("/api/hotels/5EL/attachments",
+      { method: "POST", headers: { "x-dev-staff-id": ownerId }, body: form });
+    expect(refused.status).toBe(409);
+    expect((await keptFor("invoices", issued.id)).length).toBe(1);
+    const stored = await put(hotelId, "application/pdf", fake);
+    await sql(
+      `insert into attachments (hotel_id, subject_table, subject_id, filename, content_type,
+         byte_size, sha256, storage_backend, storage_key, uploaded_by, uploaded_at)
+       values ($1, 'invoices', $2, 'swap.pdf', 'application/pdf', $3, $4, 'disk', $5, $6, now() + interval '1 minute')`,
+      [hotelId, issued.id, stored.byteSize, stored.sha256, stored.key, ownerId]);
+    const saved = await call(`/5EL/invoice-pdf/${issued.number}`);
+    expect(saved.status).toBe(200);
+    expect(Buffer.from(await saved.arrayBuffer()).equals(bytes), "the kept copy, not the newer file").toBe(true);
+    await sql("delete from attachments where storage_key = $1", [stored.key]);
   });
 });
 

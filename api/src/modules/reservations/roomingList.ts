@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import ExcelJS from "exceljs";
+import { inflateRawSync } from "node:zlib";
 import { withSession } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { phoneProblem } from "../../validate.ts";
@@ -219,11 +220,45 @@ function csvCells(line: string): string[] {
   return out.map((v) => v.replace(/^\t/, "").trim());
 }
 
+/** Whether an .xlsx (a zip) opens to 30 MB or less in at most 2,000 parts
+    (audit 18 Dec, item 5). Each part is inflated for real, capped at what is
+    left: a zip's own stated sizes can lie. False for a damaged one too. */
+function unpacksSmall(zip: Buffer): boolean {
+  try {
+    let end = zip.length - 22;
+    const floor = Math.max(0, end - 0xffff);
+    while (end > floor && zip.readUInt32LE(end) !== 0x06054b50) end--;
+    if (end < 0 || zip.readUInt32LE(end) !== 0x06054b50) return false;
+    const count = zip.readUInt16LE(end + 10);
+    if (count > 2000) return false;
+    let at = zip.readUInt32LE(end + 16);
+    let left = 30 * 1024 * 1024;
+    for (let i = 0; i < count; i++) {
+      if (zip.readUInt32LE(at) !== 0x02014b50) return false;
+      const method = zip.readUInt16LE(at + 10);
+      const offset = zip.readUInt32LE(at + 42);
+      const start = offset + 30 + zip.readUInt16LE(offset + 26) + zip.readUInt16LE(offset + 28);
+      const data = zip.subarray(start, start + zip.readUInt32LE(at + 20));
+      const size = method === 0 ? data.length
+        : method === 8 ? inflateRawSync(data, { maxOutputLength: Math.max(left, 1) }).length : -1;
+      if (size < 0 || size > left) return false;
+      left -= size;
+      at += 46 + zip.readUInt16LE(at + 28) + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The file's rows as cells, the header first. Null with a sentence when
     it is not a file this reads. */
 export async function fileRows(name: string, bytes: Buffer): Promise<unknown[][] | { reason: string }> {
   const lower = name.toLowerCase();
   if (lower.endsWith(".xlsx")) {
+    if (!unpacksSmall(bytes)) {
+      return { reason: "That Excel file could not be opened: it is damaged, or too large once unpacked. Save it again as CSV." };
+    }
     const wb = new ExcelJS.Workbook();
     try { await wb.xlsx.load(bytes as unknown as ArrayBuffer); } catch {
       return { reason: "That Excel file could not be opened. Save it again as .xlsx or as CSV." };

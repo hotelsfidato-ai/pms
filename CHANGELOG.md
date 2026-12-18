@@ -50,6 +50,52 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-18, evening · The OWASP Top 10 audit, and "fix all the findings as recommended" (D18-5 to D18-8)
+
+**Asked for:** "audit all the code which is being run right now, check for vulnerabilities and all top 10 OWASP
+security issues and see if all of them are patched", then "fix all the findings as recommended".
+
+**Shipped**
+- The audit, read-only: `docs/audits/2026-12-18-owasp-security-audit.md` (release 45's code, the live server, the packages).
+- Migration 345 (`db/migrations/345_security_audit_guards.sql`): `app.may_see_sign_ins` also asks
+  `app.may_manage_person`, so an Admin no longer reaches the owner's two-step sign-in or devices (`app.sign_ins_of`
+  rewired to it); `app.write_audit` keeps only the last four of an Aadhaar in the audit copy (`guest_documents`,
+  `backfill_stays`); audit triggers on `outside_laundries`, `outside_laundry_rates`, `laundry_sent_notes`.
+- `api/src/modules/admin/admin.ts`: your own password needs a sign-in under 5 minutes old (not while the server has
+  marked the password as due); no person may be created with an `@service.invalid` email.
+- `api/src/routes/attachments.ts`: uploads only to `cash_deposits`, listing only that and the kept copies' tables, each
+  record checked against the hotel in the address. `guest-messaging/invoices.ts`: the invoice PDF is a `kept/` copy only.
+- `api/src/modules/reservations/roomingList.ts`: an .xlsx is really unpacked against a 30 MB cap before ExcelJS sees it.
+- `api/src/routes/reportFiles.ts`, `modules/reports/emails.ts`: emailing a report uses the download's own check (D18-7).
+- Packages: `npm audit fix` in the root and `api/` (`@hono/node-server` 1.19.20, `react-router` 7.18.8, others).
+- Fidato Printer 1.4.1 (`printer/`): a navigation away opens web addresses only; curly quotes in a printer name are
+  escaped. Installer in `.local/printer-1.4.1`.
+- `api/scripts/load-demo.ts`: a demo whose outside laundry had been used reloads again.
+- Manual A11 (who may email a report) and A16 (your own password), rebuilt.
+- `.local/LAUNCH-r45.md` rewritten as the owner's steps in order: launch, printer, checks, server upkeep, the guest ID
+  switch, DigiLocker, extras. Lawyer brief: LW-8.
+
+**Found:** MEMORY 515 (my `npm audit fix --omit=dev` removed the development packages) and 516 (the audit's findings).
+
+**Proved**
+- db/tests 2,436 assertions green, 345 migrations re-runnable; the 8 new guard checks failed with the old functions put
+  back (on the old code the Admin did switch off the owner's two-step).
+- API: the changed and related test files, 61 + 156 tests green; two-step and sign-in files 27 green. Both typechecks
+  clean. The new API tests were judged against the old code by reading, not by a run on it.
+- Printer tests 16 green. The app opened in the browser after the package updates (Dashboard as the GM).
+- NOT yet: a full gate run on this commit. The run on f3fea797 was stopped at 4 of 10, all green.
+
+**Left open**
+- Full gates on the release copy, then `node scripts/release.mjs release/r45` and the blanks in `.local/LAUNCH-r45.md`.
+- The owner's: restart the server, backups off the server, restore to any minute, two-step required, the printer's
+  code-signing certificate (D18-8), LW-1 to LW-8 to the lawyer.
+- Questions for the owner: the forced "set your own password" box has no current-password field, so the recent
+  sign-in rule is skipped there; a deposit's slip photo can still be replaced after the deposit is verified.
+- After launch: Firebase, Firebase admin and ExcelJS major upgrades; the audit's low points (temporary password not
+  enforced by the server, list exports unrecorded, no alert on failed sign-ins, `/health` detail, two-step keys unencrypted).
+
+---
+
 ## 2026-12-15, evening · The owner's "all yes as recommended" on five questions (D15-8 to D15-12)
 
 - Merged 751c6915 (Opus helper). D15-8: a guest link opens 120 times a minute for a phone whose unlock verifies, 30

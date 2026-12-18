@@ -188,6 +188,16 @@ async function main() {
           [HOTEL_CODE],
         );
       }
+      /* OUTSIDE LAUNDRY (325): its lines name a stock item with no cascade and
+         no hotel key of their own, so the hotel's cascade can reach the items
+         first. A demo whose laundry had been used would not reload (18
+         December). Parents in order; each takes its own lines with it. */
+      for (const tbl of ["laundry_back_notes", "laundry_bills", "laundry_sent_notes", "outside_laundry_rates"]) {
+        await client.query(
+          `delete from ${tbl} where hotel_id = (select id from hotels where code = $1)`,
+          [HOTEL_CODE],
+        );
+      }
       await client.query("delete from hotels where code = $1", [HOTEL_CODE]);
 
       /* ── The guests the hotel left behind ────────────────────────

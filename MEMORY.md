@@ -6561,6 +6561,37 @@ copy will see of theirs.**
 
 ---
 
+### 516 · An Admin could switch off the owner's two-step sign-in, and four more holes an insider could use (18 December audit)
+
+**What happened.** The owner asked for an OWASP Top 10 audit before release 45. Nothing let a stranger in or one hotel
+read another, but five things let a signed-in person do more than they should, three of them live since they were
+built: `app.may_see_sign_ins` (190) passed any Admin at a hotel where the target was rostered, the group owner
+included, and 257 reused it for "switch two-step off"; `POST /admin/staff/:id/password` took a new password for
+yourself on the sign-in alone (the old password was checked in the browser only); the attachments upload took its
+table and id from the form, and the invoice's "Save PDF" served the newest attachment as the kept copy; an email
+ending `@service.invalid` made a person People never lists; an .xlsx was size-checked packed, not unpacked. Same
+family as 263. Fixed in release 45 (D18-5, migration 345).
+
+**The rule.** A guard written for one purpose is not reused for a stronger one without re-reading who it lets
+through. A check the browser makes is not a check. An id or a table name from a request is tied to this hotel and to a
+fixed list before it is used. "Is this a system account" is a column the API cannot write, never a pattern in text
+the person types.
+
+---
+
+### 515 · MINE: `npm audit fix --omit=dev` removed every development package (18 December)
+
+**What happened.** Applying the audit's small package updates I ran `npm audit fix --omit=dev` in the root and in
+`api/`. `--omit=dev` does not only narrow the report: the fix reinstalls without the development packages, so vitest,
+typescript and vite vanished from both `node_modules`, which every release copy and helper shares by junction. Found
+ten minutes later when `npx vitest` fetched a stranger's copy from the npm cache. `npm install` in both folders put
+them back; the lock files were not harmed. A helper's test run in that window could have failed for no reason of its.
+
+**The rule.** `npm audit --omit=dev` to READ; `npm audit fix` with no `--omit` to FIX. After any npm command that
+installs, check `node_modules/vitest` exists in both folders before anything else runs.
+
+---
+
 ### 514 · MINE: psql without its password waited forever in a background job (15 December)
 
 **What happened.** Recycling the vid44b copy, I dropped its database with `psql` and no `PGPASSWORD`. psql asked for

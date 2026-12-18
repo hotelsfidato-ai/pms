@@ -102,7 +102,10 @@ function createWindow(hidden) {
    locks, so its Print prints here (1.2.0). */
 app.on("web-contents-created", (_e, contents) => {
   contents.on("will-navigate", (e, url) => {
-    if (!ours(url)) { e.preventDefault(); void shell.openExternal(url); }
+    if (ours(url)) return;
+    e.preventDefault();
+    /* Web addresses only: file:, ms-msdt: and the like are never handed to Windows. */
+    if (routing.opens(SITE, url) === "browser") void shell.openExternal(url);
   });
   contents.setWindowOpenHandler(({ url }) => {
     const where = routing.opens(SITE, url);

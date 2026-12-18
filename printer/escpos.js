@@ -134,7 +134,7 @@ public static class FidatoRaw {
   }
 }
 "@
-$said = [FidatoRaw]::Send('${printer.replace(/'/g, "''")}', [IO.File]::ReadAllBytes('${file.replace(/'/g, "''")}'), $${ask ? "true" : "false"})
+$said = [FidatoRaw]::Send('${printer.replace(/['\u2018-\u201B]/g, "''")}', [IO.File]::ReadAllBytes('${file.replace(/['\u2018-\u201B]/g, "''")}'), $${ask ? "true" : "false"})
 [Console]::Out.Write($said)
 if ($said.StartsWith('!')) { exit 1 }
 `;
@@ -167,7 +167,7 @@ function sendRaw(printer, bytes, ask = false) {
     it again does not print it twice when the printer comes back. */
 function cancelJob(printer, job) {
   if (!job) return Promise.resolve();
-  const ps = `Get-PrintJob -PrinterName '${printer.replace(/'/g, "''")}' -ID ${Number(job)} -ErrorAction SilentlyContinue | Remove-PrintJob -ErrorAction SilentlyContinue`;
+  const ps = `Get-PrintJob -PrinterName '${printer.replace(/['\u2018-\u201B]/g, "''")}' -ID ${Number(job)} -ErrorAction SilentlyContinue | Remove-PrintJob -ErrorAction SilentlyContinue`;
   return new Promise((resolve) => execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps],
     { windowsHide: true, timeout: 15000 }, () => resolve()));
 }

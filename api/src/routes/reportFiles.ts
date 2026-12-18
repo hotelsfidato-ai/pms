@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { withSession } from "../auth.ts";
+import type { Client } from "../db.ts";
 import { businessDateFor } from "../businessDate.ts";
 import { can, type Role } from "../permissions.ts";
 import {
@@ -66,6 +67,54 @@ const COMMISSION_REPORTS: readonly string[] = ["commission"];
 export const STORE_EXPORTERS: readonly string[] = ["owner", "admin", "gm", "stores", "finance"];
 const isStoreReport = (key: string) => (STORE_REPORT_KEYS as readonly string[]).includes(key);
 
+/** Whether the person signed in may take this report away as a file, and
+    their name for the file: the download's rule, asked by emailing a report
+    too (audit 18 Dec, question 3), so neither is a way round the other. */
+export async function downloadRefusal(
+  client: Client, hotelId: string, key: string,
+): Promise<{ name: string; refused: string | null }> {
+  const { rows: me } = await client.query<{ name: string; may: boolean }>(
+    `select s.full_name as name,
+            (s.is_group_admin or exists (
+               select 1 from staff_hotels sh
+                where sh.staff_id = s.id and sh.hotel_id = $1 and sh.role = any($2::text[])
+            )) as may
+       from staff s where s.id = app.current_user_id() and s.is_active`,
+    [hotelId, isStoreReport(key) ? STORE_EXPORTERS
+      : DUES_REPORTS.includes(key) || CASH_REPORTS.includes(key)
+        ? REPORT_EXPORTERS.filter((r) => can(r as Role, "approve", "invoice"))
+      : COMMISSION_REPORTS.includes(key)
+        ? REPORT_EXPORTERS.filter((r) => can(r as Role, "view", "commission"))
+      : SETTING_REPORTS.includes(key)
+        ? REPORT_EXPORTERS.filter((r) => can(r as Role, "view", "setting"))
+      : MONEY_REPORTS.includes(key)
+        ? REPORT_EXPORTERS.filter((r) => can(r as Role, "view", "invoice"))
+        : REPORT_EXPORTERS]);
+  if (me[0]?.may) return { name: me[0].name, refused: null };
+  return {
+    name: "",
+    refused: DUES_REPORTS.includes(key)
+      ? "What is owed to suppliers is for the owner, an administrator, the general manager "
+        + "or the accountant. Ask one of them."
+      : CASH_REPORTS.includes(key)
+      ? "The cash reconciliation is for the owner, an administrator, the general manager "
+        + "or the accountant. Ask one of them."
+      : isStoreReport(key)
+      ? "Downloading the store's reports is for the owner, an administrator, the general manager, "
+        + "the Inventory Manager or the accountant. Ask one of them."
+      : SETTING_REPORTS.includes(key)
+      ? "Business activity is for the owner, an administrator or the general manager. Ask one of them."
+      : COMMISSION_REPORTS.includes(key)
+      ? "Downloading the commission owed is for the owner, an administrator, the general manager, "
+        + "the revenue manager or the accountant. Ask one of them."
+      : MONEY_REPORTS.includes(key)
+      ? "Downloading this report is for the owner, an administrator, the general manager, "
+        + "the hotel manager or the accountant. Ask one of them."
+      : "Downloading reports is for the owner, an administrator, the general manager, "
+        + "the hotel manager, the revenue manager or the accountant. Ask one of them.",
+  };
+}
+
 const TYPES = {
   pdf: "application/pdf",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -118,47 +167,8 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
     const hotel = hotels[0];
     if (!hotel) return { status: 404 as const, error: "No such property." };
 
-    const { rows: me } = await client.query<{ name: string; may: boolean }>(
-      `select s.full_name as name,
-              (s.is_group_admin or exists (
-                 select 1 from staff_hotels sh
-                  where sh.staff_id = s.id and sh.hotel_id = $1 and sh.role = any($2::text[])
-              )) as may
-         from staff s where s.id = app.current_user_id() and s.is_active`,
-      [hotel.id, isStoreReport(key) ? STORE_EXPORTERS
-        : DUES_REPORTS.includes(key) || CASH_REPORTS.includes(key)
-          ? REPORT_EXPORTERS.filter((r) => can(r as Role, "approve", "invoice"))
-        : COMMISSION_REPORTS.includes(key)
-          ? REPORT_EXPORTERS.filter((r) => can(r as Role, "view", "commission"))
-        : SETTING_REPORTS.includes(key)
-          ? REPORT_EXPORTERS.filter((r) => can(r as Role, "view", "setting"))
-        : MONEY_REPORTS.includes(key)
-          ? REPORT_EXPORTERS.filter((r) => can(r as Role, "view", "invoice"))
-          : REPORT_EXPORTERS]);
-    if (!me[0]?.may) {
-      return {
-        status: 403 as const,
-        error: DUES_REPORTS.includes(key)
-          ? "What is owed to suppliers is for the owner, an administrator, the general manager "
-            + "or the accountant. Ask one of them."
-          : CASH_REPORTS.includes(key)
-          ? "The cash reconciliation is for the owner, an administrator, the general manager "
-            + "or the accountant. Ask one of them."
-          : isStoreReport(key)
-          ? "Downloading the store's reports is for the owner, an administrator, the general manager, "
-            + "the Inventory Manager or the accountant. Ask one of them."
-          : SETTING_REPORTS.includes(key)
-          ? "Business activity is for the owner, an administrator or the general manager. Ask one of them."
-          : COMMISSION_REPORTS.includes(key)
-          ? "Downloading the commission owed is for the owner, an administrator, the general manager, "
-            + "the revenue manager or the accountant. Ask one of them."
-          : MONEY_REPORTS.includes(key)
-          ? "Downloading this report is for the owner, an administrator, the general manager, "
-            + "the hotel manager or the accountant. Ask one of them."
-          : "Downloading reports is for the owner, an administrator, the general manager, "
-            + "the hotel manager, the revenue manager or the accountant. Ask one of them.",
-      };
-    }
+    const me = await downloadRefusal(client, hotel.id, key);
+    if (me.refused !== null) return { status: 403 as const, error: me.refused };
 
     const params: ReportParams = {
       asOn: q["asOn"] ?? await businessDateFor(client, hotel.id),
@@ -178,7 +188,7 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
     const doc = await buildReport(client, hotel.id, key, params);
     return {
       status: 200 as const, doc, params,
-      by: { name: me[0].name, at: new Date(), timezone: hotel.timezone },
+      by: { name: me.name, at: new Date(), timezone: hotel.timezone },
     };
   });
 

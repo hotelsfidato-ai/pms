@@ -128,15 +128,25 @@ describe("email this report", () => {
     expect(await rows()).toEqual([]);
   });
 
+  it("follows the download's rule: reception reads the city ledger and may not email it, the GM may (audit 18 Dec)", async () => {
+    const refused = await email(deskId, "city-ledger", { to: ["a@example.com"] });
+    expect(refused.status).toBe(403);
+    expect(((await refused.json()) as { error: string }).error).toMatch(/^Downloading this report is for /);
+    expect((await call(deskId, "GET", "/reports/city-ledger/email")).status, "nor sees the addresses").toBe(403);
+    expect(reports()).toEqual([]);
+    const sent = await email(gmId, "city-ledger", { to: ["a@example.com"] });
+    expect(sent.status, await sent.clone().text()).toBe(200);
+  });
+
   it("sends the report as on screen, a PDF to each address with the note, each send written down", async () => {
     await sql(`insert into daily_report_emails (hotel_id, report, is_on, addresses, changed_by)
                values ($1, 'manager', true, '{owner@example.com}', $2)`, [hotelId, gmId]);
-    const picked = (await (await call(deskId, "GET", "/reports/manager/email")).json()) as { recipients: string[] };
+    const picked = (await (await call(gmId, "GET", "/reports/manager/email")).json()) as { recipients: string[] };
     expect(picked.recipients, "the hotel's report addresses, to pick from").toEqual(["owner@example.com"]);
 
     const day = await businessDate();
     const closed = new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-    const res = await email(deskId, "manager", {
+    const res = await email(gmId, "manager", {
       query: { asOn: closed }, to: [" Owner@Example.com", "gm@example.com"], note: "For Monday's meeting.",
     });
     expect(res.status, await res.clone().text()).toBe(200);
@@ -147,13 +157,13 @@ describe("email this report", () => {
     expect(bytesOf(m).subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect(m.file?.name).toBe(`5EL-manager-${closed}.pdf`);
     expect(m.data).toMatchObject({ reportTitle: "Manager report", period: `As on ${ddmmyyyy(closed)}`,
-      note: "For Monday's meeting.", sentBy: "REM rem-desk" });
+      note: "For Monday's meeting.", sentBy: "REM rem-gm" });
     expect(m.data["facts"]).toContain(`As on Date: ${ddmmyyyy(closed)}`);
     expect(m.data["openDay"], "a closed day: final").toBeUndefined();
     expect(m.data["schedule"], "sent by a person, not a schedule").toBeUndefined();
 
     expect(await rows()).toEqual(["gm@example.com", "owner@example.com"].map((to_email) => ({
-      to_email, status: "sent", about_kind: "report", about_id: `manager?asOn=${closed}`, sent_by: deskId,
+      to_email, status: "sent", about_kind: "report", about_id: `manager?asOn=${closed}`, sent_by: gmId,
       document_name: `5EL-manager-${closed}.pdf`,
     })));
   });

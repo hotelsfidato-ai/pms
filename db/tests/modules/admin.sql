@@ -2167,3 +2167,74 @@ begin
   select 'sign in with google', x ->> 'n', coalesce((x ->> 'ok')::boolean, false), x ->> 'd'
     from jsonb_array_elements(res) x;
 end $$;
+
+
+-- =============================================================================
+-- SIGN-INS: AN ADMIN NEVER REACHES THE GROUP OWNER (security audit, 18 December)
+-- =============================================================================
+-- An Admin at a hotel where the group owner is rostered may not read the
+-- owner's devices, nor switch off their two-step sign-in; nor somebody who
+-- holds a role elsewhere that the Admin could not give. The Admin still may
+-- for reception at their own hotel, the owner for anybody, and a person for
+-- themselves as before. Undone at the end.
+do $$
+declare
+  h uuid; other uuid; adm uuid; clerk uuid; wide uuid; owner uuid; v text;
+  res jsonb := '[]';
+begin
+  begin
+    h := app.provision_property_unchecked('SGA', 'Sign-in Guard Test', 'Nowhere');
+    other := app.provision_property_unchecked('SGB', 'Sign-in Guard Other', 'Nowhere');
+    select id into owner from staff where is_group_admin and is_active limit 1;
+    insert into staff (email, full_name) values ('sga-admin@fidato.in', 'SGA Admin') returning id into adm;
+    insert into staff (email, full_name) values ('sga-clerk@fidato.in', 'SGA Clerk') returning id into clerk;
+    insert into staff (email, full_name) values ('sga-wide@fidato.in', 'SGA Wide') returning id into wide;
+    insert into staff_hotels (staff_id, hotel_id, role)
+    values (adm, h, 'admin'), (clerk, h, 'front_desk'), (owner, h, 'owner'),
+           (wide, h, 'front_desk'), (wide, other, 'gm')
+    on conflict do nothing;
+    insert into staff_two_step (staff_id, secret, confirmed_at)
+    values (owner, 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', now())
+    on conflict (staff_id) do update set confirmed_at = now();
+
+    perform set_config('app.user_id', adm::text, true);
+    res := res || jsonb_build_object('n', 'an Admin where the group owner is rostered may not see the owner''s sign-ins',
+      'ok', not app.may_see_sign_ins(owner));
+    v := null;
+    begin perform app.two_step_off(owner, 'Lost phone'); exception when others then v := sqlstate; end;
+    res := res || jsonb_build_object('n', 'nor switch off the owner''s two-step sign-in',
+      'ok', v = '42501' and exists (select 1 from staff_two_step where staff_id = owner and confirmed_at is not null),
+      'd', v);
+    v := null;
+    begin perform count(*) from app.devices_of(owner); exception when others then v := sqlstate; end;
+    res := res || jsonb_build_object('n', 'nor read the owner''s devices', 'ok', v = '42501', 'd', v);
+    v := null;
+    begin perform count(*) from app.sign_ins_of(owner); exception when others then v := sqlstate; end;
+    res := res || jsonb_build_object('n', 'nor through the older sign-in list', 'ok', v = '42501', 'd', v);
+    res := res || jsonb_build_object('n', 'nor somebody who is a GM at a hotel the Admin does not run',
+      'ok', not app.may_see_sign_ins(wide));
+    res := res || jsonb_build_object('n', 'the Admin still may for reception at their own hotel',
+      'ok', app.may_see_sign_ins(clerk));
+    v := null;
+    begin perform count(*) from app.devices_of(clerk); exception when others then v := sqlstate; end;
+    res := res || jsonb_build_object('n', 'and reads their devices', 'ok', v is null, 'd', v);
+    res := res || jsonb_build_object('n', 'and their own, as before', 'ok', app.may_see_sign_ins(adm));
+
+    perform set_config('app.user_id', clerk::text, true);
+    res := res || jsonb_build_object('n', 'reception still does not see sign-ins, their own included, as before',
+      'ok', not app.may_see_sign_ins(clerk) and not app.may_see_sign_ins(adm));
+
+    perform set_config('app.user_id', owner::text, true);
+    res := res || jsonb_build_object('n', 'the group owner still may for anybody, themselves included',
+      'ok', app.may_see_sign_ins(adm) and app.may_see_sign_ins(clerk)
+            and app.may_see_sign_ins(wide) and app.may_see_sign_ins(owner));
+
+    raise exception using errcode = 'SG001', message = 'undo';
+  exception when sqlstate 'SG001' then
+    null;
+  end;
+
+  insert into test.results (suite, name, passed, detail)
+  select 'sign-ins guard', x ->> 'n', coalesce((x ->> 'ok')::boolean, false), x ->> 'd'
+    from jsonb_array_elements(res) x;
+end $$;

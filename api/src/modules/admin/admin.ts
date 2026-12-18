@@ -43,7 +43,7 @@ const NO_SIGN_IN =
    report, or `pg_stat_activity`.
    ══════════════════════════════════════════════════════════════════ */
 
-export const admin = new Hono<{ Variables: { subject: string } }>();
+export const admin = new Hono<{ Variables: { subject: string; authTime?: number } }>();
 
 const refuse = (reason: string) => ({ ok: false as const, reason });
 
@@ -1174,6 +1174,9 @@ admin.post("/admin/staff", async (c) => {
      account and set its password - 088's takeover by another door. Refused
      here by its shape; 287's may_claim_address refuses it in the database too. */
   if (isInternalAddress(email)) return c.json(refuse(INTERNAL_ADDRESS), 409);
+  /* Audit 18 Dec, item 4: that ending is a service account's (335), which
+     People never shows. Those are made by the database alone (333). */
+  if (email?.endsWith("@service.invalid")) return c.json(refuse(INTERNAL_ADDRESS), 409);
   /* What Firebase knows them by. */
   const signInAddress = userId ? addressForUserId(userId) : email!;
   if (!name) return c.json(refuse("What is their name?"), 409);
@@ -1421,14 +1424,27 @@ admin.post("/admin/staff/:id/password", async (c) => {
   const result = await withSession(c.get("subject"), async (client, session) => {
     const { rows } = await client.query<{
       email: string | null; user_id: string | null; full_name: string; uid: string | null;
-      allowed: boolean; is_group_admin: boolean; roles: string[];
+      allowed: boolean; is_group_admin: boolean; roles: string[]; due: boolean;
     }>(
       `select s.email::text, s.user_id, s.full_name, s.firebase_uid as uid,
               app.may_set_password(s.id) as allowed, s.is_group_admin,
+              s.must_change_password or s.password_temporary as due,
               array(select sh.role from staff_hotels sh where sh.staff_id = s.id) as roles
          from staff s where s.id = $1`,
       [c.req.param("id")]);
     if (!rows[0]) return refuse("No such person.");
+    /* Audit 18 Dec, item 2: your own password needs a sign-in under 5
+       minutes old, so whoever sits down at a desk left signed in cannot
+       set it. Not when the server itself asks for a new one (PasswordDue:
+       the forced screen has no current password to check). A test sign-in
+       with no time (x-dev-sign-in unset) counts as recent: it cannot exist
+       in production (env.ts). */
+    const at = c.get("authTime") ?? 0;
+    const recent = (env.allowDevAuth && at === 0) || Date.now() / 1000 - at <= 300;
+    if (c.req.param("id") === session.staffId && !rows[0].due && !recent) {
+      return refuse("To change your own password, use Change my password in your account menu, "
+        + "or sign out and sign in again first.");
+    }
     /* D27-243 (5.3): the length follows THEIR role, so it is asked here. */
     const bad = passwordProblem(password, minPasswordFor(rows[0].roles, rows[0].is_group_admin));
     if (bad) return refuse(bad);

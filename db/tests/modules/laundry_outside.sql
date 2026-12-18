@@ -251,6 +251,16 @@ begin
        'laundry_short_lines')) = 7,
     'a table is missing from the reset');
 
+  -- ---------- every change to a laundry, a rate or a note is in the audit log ------
+  update outside_laundries set name = name where id = la;
+  update outside_laundry_rates set rate_paise = rate_paise where hotel_id = h;
+  update laundry_sent_notes set sent_on = sent_on where id = note;
+  perform test.ok('outside laundry', 'a change to a laundry, a rate or a note leaves an audit row',
+    (select count(distinct table_name) from audit_log
+      where hotel_id = h and action = 'UPDATE'
+        and table_name in ('outside_laundries', 'outside_laundry_rates', 'laundry_sent_notes')) = 3,
+    'a table is unaudited');
+
   -- ---------- clean up -------------------------------------------------------------
   delete from laundry_bill_lines where hotel_id in (h, other);
   delete from laundry_short_lines where hotel_id in (h, other);

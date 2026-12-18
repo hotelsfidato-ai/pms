@@ -268,10 +268,13 @@ invoiceSends.get("/:code/invoice-pdf/:number{.+}", async (c) => {
       `select i.id::text, i.hotel_id::text, i.number from invoices i join hotels h on h.id = i.hotel_id
         where h.code = upper($1) and i.number = $2`, [c.req.param("code"), c.req.param("number")]);
     if (!invoice) return null;
+    /* Only a copy the server kept (keptCopies.ts writes under `kept/`), never
+       simply the newest file attached (audit 18 Dec, item 3). */
     const { rows: [kept] } = await client.query<{ storage_key: string }>(
       `select storage_key from attachments
         where hotel_id = $1 and subject_table = 'invoices' and subject_id = $2::uuid
           and content_type = 'application/pdf' and storage_backend = 'disk'
+          and storage_key like $1::text || '/kept/%'
         order by uploaded_at desc limit 1`, [invoice.hotel_id, invoice.id]);
     const name = `Tax-invoice-${invoice.number.replace(/[^A-Za-z0-9-]+/g, "-")}.pdf`;
     if (kept) {

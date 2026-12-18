@@ -32,6 +32,32 @@ async function hotelFor(client: Client, code: string): Promise<string | null> {
   return rows[0]?.id ?? null;
 }
 
+/* THE RECORDS THIS ROUTE TAKES A FILE FOR (audit 18 Dec, item 3). Each is
+   asked for at the hotel in the address: row security alone would let a
+   person who works at two hotels file one hotel's record under the other.
+   Only a bank slip comes through here (finance/data/deposits.ts); every
+   other photo has its own door (expenses.ts, barBills.ts, stores.ts,
+   repairs.ts, equipment.ts). An invoice's and a booking's kept copies are
+   written by the server alone (keptCopies.ts), so they are read here and
+   never uploaded. Constants only; the values are parameters. */
+const UPLOADS: Record<string, string> = {
+  cash_deposits: "select 1 from cash_deposits where id = $1::uuid and hotel_id = $2",
+};
+const READS: Record<string, string> = {
+  ...UPLOADS,
+  invoices: "select 1 from invoices where id = $1::uuid and hotel_id = $2",
+  reservations: "select 1 from reservations where id = $1::uuid and hotel_id = $2",
+};
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function isHere(
+  client: Client, rules: Record<string, string>, table: string, id: string, hotelId: string,
+): Promise<boolean> {
+  const sql = Object.hasOwn(rules, table) ? rules[table] : undefined;
+  if (!sql || !UUID.test(id)) return false;
+  return (await client.query(sql, [id, hotelId])).rowCount === 1;
+}
+
 /* ── What is attached to a record ──────────────────────────────────── */
 attachments.get("/:code/attachments", async (c) => {
   const table = c.req.query("table");
@@ -43,6 +69,8 @@ attachments.get("/:code/attachments", async (c) => {
   const body = await withSession(c.get("subject"), async (client) => {
     const hotelId = await hotelFor(client, c.req.param("code"));
     if (!hotelId) return null;
+    /* Not on the list, or not this hotel's: nothing, as for a record with no files. */
+    if (!(await isHere(client, READS, table, id, hotelId))) return { files: [] };
 
     const { rows } = await client.query<{
       id: string; filename: string; content_type: string;
@@ -92,6 +120,7 @@ attachments.post("/:code/attachments", async (c) => {
   const file = form.get("file");
 
   if (!table || !subject) return c.json(refuse("Which record is this for?"), 409);
+  if (!Object.hasOwn(UPLOADS, table)) return c.json(refuse("A file cannot be attached to that here."), 409);
   if (!(file instanceof File)) return c.json(refuse("No file was sent."), 409);
 
   const bytes = Buffer.from(await file.arrayBuffer());
@@ -109,6 +138,7 @@ attachments.post("/:code/attachments", async (c) => {
   const result = await withSession(c.get("subject"), async (client, session) => {
     const hotelId = await hotelFor(client, c.req.param("code"));
     if (!hotelId) return null;
+    if (!(await isHere(client, UPLOADS, table, subject, hotelId))) return refuse("No such record here.");
 
     const stored = await storage.put(hotelId, contentType, bytes);
 
