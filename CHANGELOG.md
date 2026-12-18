@@ -50,6 +50,29 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-19 · The release 45 "What is new" videos
+
+**Asked for:** "Also build the videos which are pending to be made, like the new videos. Start the sub chat to build that."
+
+**Shipped**
+- Two Sonnet helpers on copies of `release/r45` (08340d8c), brief `.local/vid45-brief.md`. Twelve videos and two
+  chapter joins, filed in `D:\fidato\final videos\R45 What is new`:
+  R45A-1 to R45A-5 and the chapter (7:42), R45-1 to R45-7 and the chapter R45B (5:55).
+- The master looked at every contact sheet: captions read, the screens are the ones named, no sign-in page, each
+  outro names the next video. Not listened to.
+- `C:\videos` (branch `videos`): 6eb98bc4, 92190d7b, c9dc00ef, 25d8b766, 129e9d00; two new sections at the top of
+  `RESUME.md`.
+- Both copies to the Recycle Bin (junctions out first), branches and databases `vid45a`, `vid45b` removed.
+
+**Not filmed:** the guest ID rules (the switch is off and waits for the lawyer); deposit slips (D18-10's area, nothing
+a person sees); the "sign in again first" refusal for your own password (it needs a password typed on screen).
+
+**Found:** MEMORY 518, Item sales' Till and Taken by lists do not offer the Owner to a GM. Not fixed; release 46.
+
+**Next:** unchanged. The owner's launch of release 45 (`.local/LAUNCH-r45.md`), then release 46.
+
+---
+
 ## 2026-12-18, evening · The OWASP Top 10 audit, and "fix all the findings as recommended" (D18-5 to D18-8)
 
 **Asked for:** "audit all the code which is being run right now, check for vulnerabilities and all top 10 OWASP

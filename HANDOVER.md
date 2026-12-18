@@ -1097,13 +1097,19 @@ npx vitest run          197 passed, 13 files
 > steps: `.local/LAUNCH-r45.md` (A launch, P printer 1.4.1 from `.local/printer-1.4.1`, T checks, S server upkeep,
 > G guest ID switch, D DigiLocker, X extras). Next for the master: release 46 (D18-9, D18-10, the package upgrades).
 
-> **19 December. RELEASE 45 VIDEOS STARTED.** Two helpers (Sonnet) on copies `.claude/worktrees/vid45a` and
-> `vid45b` (branches of release/r45 08340d8c; databases vid45a, vid45b; API 8901/8902, web 5301/5302, CDP 9401/9402).
-> Brief: `.local/vid45-brief.md`. r45a = guest page room service, group organiser, Paid ahead, holiday uplift, own
-> password and two-step guard; r45b = stamp, card machine everywhere, Owner by name, Item sales filters, report
-> email rule, store and laundry. The guest ID rules are NOT filmed (switch off, waits for the lawyer). When they
-> report: check the contact sheets, file into `D:\fidato\final videos\R45 What is new`, recycle the two copies
-> (junctions out first), drop the databases. Release 45 itself is unchanged and ready (`.local/LAUNCH-r45.md`).
+> **19 December. RELEASE 45 VIDEOS DONE AND FILED.** Twelve videos and two chapter joins are in
+> `D:\fidato\final videos\R45 What is new` (14 files). R45A "The guest's page, the front office and signing in"
+> 7:42: room service from the guest's page 2:15, group bookings and the organiser's email 2:03, Paid ahead 0:57, a
+> holiday's price uplift 0:59, signing in (the owner's two-step and your own password) 1:22. R45B "Bills, reports, the
+> store and the laundry" 5:55: the stamp 0:50, the card machine 1:06, the Owner by name 0:44, Item sales by till and
+> time 0:43, emailing a report 0:55, room amenities and the reorder sheet 0:50, closing linen short 0:40. The master
+> looked at all twelve contact sheets (`C:\videos\out\check\r45a-v1..5.png`, `r45b-v1..7.png`); nobody has listened
+> to the voice. Not filmed: the guest ID rules (switch off, waits for the lawyer), deposit slips (nothing a person
+> sees), and the "sign in again first" refusal on your own password (it needs a password typed on screen; the voice
+> says it). `C:\videos` commits 6eb98bc4 to 129e9d00, method in `C:\videos\RESUME.md` (top two sections). Both copies
+> are in the Recycle Bin, branches and databases vid45a and vid45b gone. FOUND, for release 46: Item sales' Till and
+> Taken by lists do not offer the Owner to a GM (MEMORY 518). Release 45 itself is unchanged and ready
+> (`.local/LAUNCH-r45.md`).
 
 > **18 December, night.** Security fixes committed (e58a2ed7) and a stale room-service test fixed (08340d8c);
 > `release/r45` is at 08340d8c and full gates `r45c` are running in its copy (run `r45b` was red on that one test
