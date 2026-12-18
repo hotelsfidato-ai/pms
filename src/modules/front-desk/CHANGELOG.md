@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-18 · The check-in's ID step follows the hotel's new guest ID rules (D18-2, migration 344)
+
+**Asked for:** the owner's D18-2: the new guest ID rules behind one per-hotel setting, off.
+**Shipped:** the check-in asks `app.new_guest_id_rules_on` before refusing an Aadhaar by photo (validate.ts `idAtCheckInProblem`'s `newRules`, K-7) and passes the hotel to `saveIdentity` (an Aadhaar's last four only with the rules on); CheckInFlow passes `deskRules.newGuestIdRules` to `guestIdState`. `/api/hotels`' `deskRules.newGuestIdRules`. Off, as at release 44.
+**Proved:** see online-checkin's entry of today (idScanCheckIn and deskChecks with the rules switched on in their setup; deskSettings' off half seen failing on the old code).
+
 ## 2026-12-14 · Holidays carry an uplift % for the suggested rates (D14-30 RM-1, migration 340; lane staff-barcode-holiday, branch `worktree-agent-ae05b26bb5b6db0f4`)
 
 **Asked for:** RM-1: one % per holiday, the GM's, blank = none, where holidays are kept.

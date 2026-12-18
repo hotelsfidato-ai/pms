@@ -187,6 +187,11 @@ export async function ask<T extends Record<string, unknown>>(
   }
 }
 
+/* THE NEW GUEST ID RULES (the owner's D18-2, migration 344): a hotel's own
+   switch, off until it is turned on. Off, every ID step is as at release 44. */
+export const newIdRulesOn = async (hotelId: string): Promise<boolean> =>
+  (await ask<{ on: boolean }>("select app.new_guest_id_rules_on($1::uuid) as on", [hotelId]))[0]?.on === true;
+
 export const DESK_ROLES: readonly string[] = ["owner", "admin", "gm", "hotel_manager", "front_desk"];
 export const DESK_REFUSED = "Online check-in is handled by reception, the manager, an "
   + "administrator or the owner. Ask one of them.";

@@ -88,3 +88,71 @@ describe("the data protection contact", () => {
     expect((await asStaff(ownerId, "PUT", { name: "x".repeat(81) })).status).toBe(409);
   });
 });
+
+
+/* ══ THE NEW GUEST ID RULES, one switch per hotel (the owner's D18-2) ═════
+   At a hotel of this test's own: other files switch 5EL's on. */
+describe("the new guest ID rules switch", () => {
+  const CODE = `GR${String(process.pid).slice(-1)}`;
+  let hotel: string;
+  let gm: string;
+  let desk: string;
+  const rules = (who: string, on: unknown) =>
+    app.request(`/api/hotels/${CODE}/new-guest-id-rules`, {
+      method: "PUT", headers: { "x-dev-staff-id": who, "content-type": "application/json" },
+      body: JSON.stringify({ on }),
+    });
+  const read = async (who: string) => (await app.request(`/api/hotels/${CODE}/data-protection-contact`,
+    { headers: { "x-dev-staff-id": who } })).json();
+  const isOn = async () => (await sql("select new_guest_id_rules as on from hotels where id = $1", [hotel])).rows[0].on;
+
+  beforeAll(async () => {
+    const db = new (await import("pg")).default.Pool({ connectionString: SUPER, max: 1 });
+    try {
+      await db.query("select set_config('app.user_id', $1, false)", [ownerId]);
+      hotel = (await db.query("select app.provision_property_unchecked($1, 'ID Rules Test', 'Nowhere')::text as id",
+        [CODE])).rows[0].id;
+    } finally { await db.end(); }
+    const person = async (email: string, role: string) => {
+      const id = (await sql(
+        `insert into staff (email, full_name, firebase_uid) values ($1, $2, $3)
+         on conflict (email) do update set is_active = true returning id::text as id`,
+        [email, email, `test-uid-${email}`])).rows[0].id as string;
+      await sql("delete from staff_hotels where staff_id = $1", [id]);
+      await sql("insert into staff_hotels (staff_id, hotel_id, role) values ($1, $2, $3)", [id, hotel, role]);
+      return id;
+    };
+    gm = await person("idrules-gm@fidato.in", "gm");
+    desk = await person("idrules-desk@fidato.in", "front_desk");
+  });
+
+  afterAll(async () => {
+    await sql("delete from staff_hotels where staff_id = any($1::uuid[])", [[gm, desk]]);
+    await sql("update staff set is_active = false where id = any($1::uuid[])", [[gm, desk]]);
+    await sql("alter table hotels disable trigger hotels_no_delete");
+    await sql("delete from hotels where id = $1", [hotel]);
+    await sql("alter table hotels enable trigger hotels_no_delete");
+  });
+
+  it("is off for a hotel until switched on", async () => {
+    expect(await isOn()).toBe(false);
+    expect(await read(gm)).toMatchObject({ newGuestIdRules: false, mayChangeIdRules: true });
+  });
+
+  it("the GM switches it on and off; the front desk is refused by the database, and nothing changes", async () => {
+    expect((await rules(gm, true)).status).toBe(200);
+    expect(await isOn()).toBe(true);
+    const refused = await rules(desk, false);
+    expect(refused.status).toBe(403);
+    expect(((await refused.json()) as { reason: string }).reason)
+      .toBe("Only the owner, the GM or an administrator switches the new guest ID rules.");
+    expect(await isOn()).toBe(true);
+    expect(await read(desk)).toMatchObject({ newGuestIdRules: true, mayChangeIdRules: false });
+    const session = (await (await app.request("/api/hotels", { headers: { "x-dev-staff-id": gm } })).json()) as {
+      hotels: { code: string; deskRules: { newGuestIdRules: boolean } }[] };
+    expect(session.hotels.find((h) => h.code === CODE)?.deskRules.newGuestIdRules, "the desk's screens read it").toBe(true);
+    expect((await rules(ownerId, "yes")).status, "on or off only").toBe(409);
+    expect((await rules(ownerId, false)).status).toBe(200);
+    expect(await isOn()).toBe(false);
+  });
+});

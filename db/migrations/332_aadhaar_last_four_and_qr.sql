@@ -7,11 +7,10 @@
 --   1 · LAST FOUR ONLY (D14-1, superseding D21-17). Wherever an Aadhaar
 --       number is kept - guest_documents, guest_detail_submissions,
 --       backfill_stays - only its last four digits are, as 'xxxxxxxx1234'
---       (182's DigiLocker shape). Every full number already kept is cut to
---       that here, and a check on each table refuses a full one from now on.
---       The audit log's copies of those rows (011, 016, 266) are cut the
---       same way: a full number left in the trail would be a full number
---       kept. Staff records (304) already keep four digits.
+--       (182's DigiLocker shape) - since D18-2 only at a hotel whose "New
+--       guest ID rules" are on (344), and for new numbers only: nothing
+--       already kept is cut (see below). Staff records (304) already keep
+--       four digits.
 --   2 · A SUBMISSION UIDAI VOUCHED FOR (D14-2, D14-6). The guest's page checks
 --       the Aadhaar Secure QR's signature on the server
 --       (api/src/aadhaarQr.ts). Such a submission records `source`
@@ -45,53 +44,16 @@ as $fn$
               else p_number end;
 $fn$;
 
--- The cut, once. Each table's own triggers (the audit trail, backfill's guard
--- that refuses a correction without a reason) are stood aside for it: this is
--- not a correction anybody made, and its audit rows would carry the full
--- number in `before`.
-alter table guest_documents disable trigger user;
-update guest_documents set id_number = app.aadhaar_last_four(id_number)
- where id_type = 'aadhaar' and id_number is distinct from app.aadhaar_last_four(id_number);
-alter table guest_documents enable trigger user;
-
-alter table guest_detail_submissions disable trigger user;
-update guest_detail_submissions set id_number = app.aadhaar_last_four(id_number)
- where id_type = 'aadhaar' and id_number is distinct from app.aadhaar_last_four(id_number);
-alter table guest_detail_submissions enable trigger user;
-
-alter table backfill_stays disable trigger user;
-update backfill_stays set id_number = app.aadhaar_last_four(id_number)
- where id_type = 'aadhaar' and id_number is distinct from app.aadhaar_last_four(id_number);
-alter table backfill_stays enable trigger user;
-
--- The trail's copies: only the number, only where that row said Aadhaar.
-update audit_log
-   set before = jsonb_set(before, '{id_number}', to_jsonb(app.aadhaar_last_four(before ->> 'id_number')))
- where table_name in ('guest_documents', 'guest_detail_submissions', 'backfill_stays')
-   and before ->> 'id_type' = 'aadhaar'
-   and before ->> 'id_number' is distinct from app.aadhaar_last_four(before ->> 'id_number');
-update audit_log
-   set after = jsonb_set(after, '{id_number}', to_jsonb(app.aadhaar_last_four(after ->> 'id_number')))
- where table_name in ('guest_documents', 'guest_detail_submissions', 'backfill_stays')
-   and after ->> 'id_type' = 'aadhaar'
-   and after ->> 'id_number' is distinct from app.aadhaar_last_four(after ->> 'id_number');
-
--- And never again: a full number is refused by the table itself.
+-- EDITED 18 December (the owner's D18-2, "Don't change old things"): this
+-- file no longer cuts the numbers already kept (guest_documents,
+-- guest_detail_submissions, backfill_stays and the audit log's copies), and
+-- no longer adds the three checks that refused a full number. It never ran in
+-- production. Whether a NEW Aadhaar is kept as its last four is the hotel's
+-- "New guest ID rules" setting (344). Databases that ran the earlier text
+-- lose the checks here.
 alter table guest_documents drop constraint if exists gd_aadhaar_last_four;
-alter table guest_documents add constraint gd_aadhaar_last_four check (
-  id_type is distinct from 'aadhaar' or id_number is null
-  or length(regexp_replace(id_number, '[^0-9]', '', 'g')) <= 4);
 alter table guest_detail_submissions drop constraint if exists gds_aadhaar_last_four;
-alter table guest_detail_submissions add constraint gds_aadhaar_last_four check (
-  id_type is distinct from 'aadhaar'
-  or length(regexp_replace(id_number, '[^0-9]', '', 'g')) <= 4);
 alter table backfill_stays drop constraint if exists backfill_stays_aadhaar_last_four;
-alter table backfill_stays add constraint backfill_stays_aadhaar_last_four check (
-  id_type is distinct from 'aadhaar'
-  or length(regexp_replace(id_number, '[^0-9]', '', 'g')) <= 4);
-
-comment on constraint gd_aadhaar_last_four on guest_documents is
-  'D14-1: an Aadhaar number is kept as its last four digits only, never whole.';
 
 -- -----------------------------------------------------------------------------
 -- 2 · A submission UIDAI vouched for

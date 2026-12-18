@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router";
 import * as apiModule from "@/lib/api";
 import * as operations from "@/modules/front-desk/data/operations";
-import { startSignedIn } from "@/test/app";
+import { newGuestIdRulesOn, startSignedIn } from "@/test/app";
 import { CheckInFlow } from "@/modules/front-desk/flows/CheckInFlow";
 import { guestIdState, noGuestId } from "@/modules/guests";
 import { idAtCheckInProblem } from "../../../api/src/validate.ts";
@@ -56,6 +56,8 @@ const opened = async () => {
 
 beforeEach(() => {
   startSignedIn();
+  /* The hotel's new guest ID rules on (D18-2): K-7 is held to here. */
+  newGuestIdRulesOn();
   sent = null;
   vi.spyOn(operations, "checkInAllowed").mockResolvedValue({ allowed: true });
   vi.spyOn(operations, "earlyArrival").mockResolvedValue({

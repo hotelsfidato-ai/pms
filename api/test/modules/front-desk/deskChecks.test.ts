@@ -87,8 +87,9 @@ beforeAll(async () => {
     hotelId = (await db.query<{ id: string }>(
       "select app.provision_property_unchecked($1,'Round D Desk Test','Nowhere')::text as id",
       [CODE])).rows[0]!.id;
+    /* The new guest ID rules on (D18-2, 344): D14-1's last four is tested here. */
     await db.query(
-      `update hotels set business_date = date '2026-08-26', check_in_time = '00:00'
+      `update hotels set business_date = date '2026-08-26', check_in_time = '00:00', new_guest_id_rules = true
         where id = $1`, [hotelId]);
     await db.query("select app.bulk_create_rooms($1,'STD',1::smallint,101,108)", [hotelId]);
     await db.query(

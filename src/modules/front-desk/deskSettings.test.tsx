@@ -82,6 +82,12 @@ describe("the IDs a hotel does not take", () => {
   /* K-7 (the owner's D14-30): never an Aadhaar by photo or scan. */
   it("offers no Aadhaar by photo, and says where to go instead", () => {
     const photo = { on: true, off: null, kept: false, boxes: <div /> };
+    /* D18-2: off (as at release 44), an Aadhaar may still be the photo's document. */
+    wrap(<GuestIdFields value={{ ...noGuestId("IN"), way: "photo" }} onChange={() => {}} today="2026-08-25" photo={photo} />);
+    expect([...(screen.getByLabelText("Document") as HTMLSelectElement).options].map((o) => o.text))
+      .toEqual(["Not recorded", "Passport", "Aadhaar", "Driving licence", "Other"]);
+    cleanup();
+    useSession.setState((s) => ({ hotels: s.hotels.map((h) => ({ ...h, deskRules: { ...RULES, newGuestIdRules: true } })) }));
     wrap(<GuestIdFields value={{ ...noGuestId("IN"), way: "photo" }} onChange={() => {}} today="2026-08-25" photo={photo} />);
     const options = [...(screen.getByLabelText("Document") as HTMLSelectElement).options].map((o) => o.text);
     expect(options).toEqual(["Not recorded", "Passport", "Driving licence", "Other"]);

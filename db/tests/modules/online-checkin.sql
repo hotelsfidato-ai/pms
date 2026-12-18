@@ -12,7 +12,7 @@
 -- =============================================================================
 do $$
 declare
-  h uuid; guest uuid; stay uuid; other_stay uuid; clerk uuid;
+  h uuid; guest uuid; stay uuid; other_stay uuid; clerk uuid; gm uuid;
   link uuid; other_link uuid;
   n int; v text; t timestamptz; had_group boolean;
 begin
@@ -107,32 +107,49 @@ begin
   select count(*) into n from app.guest_desk_thread('ocx-link', 'nope');
   perform test.ok('online-checkin', 'the thread is not read with the link alone', n = 0, n || ' rows');
 
-  -- ---------- Aadhaar: the last four only (D14-1) ----------------------------
+  -- ---------- the new guest ID rules, one switch per hotel (D18-2) ----------
+  -- Refers to its migration by what it does: "the new guest ID rules, one
+  -- switch per hotel, off".
+  perform test.ok('online-checkin', 'a hotel''s new guest ID rules are off until switched on',
+    not app.new_guest_id_rules_on(h) and not app.new_guest_id_rules_on(null), null);
+  insert into staff (email, full_name) values ('ocx-gm@fidato.in', 'Consent Manager')
+  on conflict (email) do update set is_active = true returning id into gm;
+  delete from staff_hotels where staff_id in (clerk, gm);
+  insert into staff_hotels (staff_id, hotel_id, role) values (clerk, h, 'front_desk'), (gm, h, 'gm');
+  -- The switch, then the reading: one statement would read its own snapshot.
+  perform set_config('app.user_id', clerk::text, true);
+  v := app.set_new_guest_id_rules(h, true)::text;
+  perform test.ok('online-checkin', 'the front desk cannot switch them on',
+    v = 'false' and not app.new_guest_id_rules_on(h), v);
+  perform set_config('app.user_id', gm::text, true);
+  v := app.set_new_guest_id_rules(h, true)::text;
+  perform test.ok('online-checkin', 'the GM can, and who and when are kept',
+    v = 'true' and app.new_guest_id_rules_on(h)
+    and (select new_guest_id_rules_by = gm and new_guest_id_rules_at is not null from hotels where id = h), v);
+  perform app.set_new_guest_id_rules(h, false);
+  perform set_config('app.user_id', '', true);
+
+  -- ---------- Aadhaar: the last four only (D14-1), where the rules are on ------
   -- Refers to its migration by what it does: "Aadhaar: the last four digits
   -- only, and the Secure QR".
   perform test.ok('online-checkin', 'an Aadhaar is cut to its last four, and a cut one is left alone',
     app.aadhaar_last_four('2345 6789 0123') = 'xxxxxxxx0123'
     and app.aadhaar_last_four('xxxxxxxx0123') = 'xxxxxxxx0123', app.aadhaar_last_four('2345 6789 0123'));
-  begin
-    insert into guest_detail_submissions (hotel_id, reservation_id, guest_id, id_type, id_number, status, handled_by, handled_at)
-    values (h, other_stay, guest, 'aadhaar', '2345 6789 0123', 'set_aside', clerk, now());
-    v := 'kept';
-  exception when check_violation then v := 'refused';
-  end;
-  perform test.ok('online-checkin', 'a whole Aadhaar number is refused by the submissions', v = 'refused', v);
-  begin
-    insert into guest_documents (guest_id, id_type, id_number) values (guest, 'aadhaar', '234567890123');
-    v := 'kept';
-  exception when check_violation then v := 'refused';
-  end;
-  perform test.ok('online-checkin', 'and by the guest''s record', v = 'refused', v);
-  begin
-    insert into guest_documents (guest_id, id_type, id_number) values (guest, 'passport', 'Z1234567');
-    update guest_documents set id_type = 'aadhaar', id_number = '234567890123' where guest_id = guest;
-    v := 'kept';
-  exception when check_violation then v := 'refused';
-  end;
-  perform test.ok('online-checkin', 'and by a correction of the guest''s record', v = 'refused', v);
+  insert into guest_detail_submissions (hotel_id, reservation_id, guest_id, id_type, id_number, status, handled_by, handled_at)
+  values (h, other_stay, guest, 'aadhaar', '2345 6789 0123', 'set_aside', clerk, now());
+  select id_number into v from guest_detail_submissions where reservation_id = other_stay and id_type = 'aadhaar';
+  perform test.ok('online-checkin', 'rules off: a whole Aadhaar number is kept as typed, as at release 44 (D18-2)',
+    v = '2345 6789 0123', v);
+  update hotels set new_guest_id_rules = true where id = h;
+  update guest_detail_submissions set status = 'set_aside' where reservation_id = other_stay;
+  select id_number into v from guest_detail_submissions where reservation_id = other_stay and id_type = 'aadhaar';
+  perform test.ok('online-checkin', 'switched on, nothing already kept is cut', v = '2345 6789 0123', v);
+  insert into guest_detail_submissions (hotel_id, reservation_id, guest_id, id_type, id_number, status, handled_by, handled_at)
+  values (h, other_stay, guest, 'aadhaar', '2345 6789 0456', 'set_aside', clerk, now());
+  select id_number into v from guest_detail_submissions where reservation_id = other_stay and id_number like '%0456';
+  perform test.ok('online-checkin', 'rules on: a new whole Aadhaar number is kept as its last four', v = 'xxxxxxxx0456', v);
+  update hotels set new_guest_id_rules = false where id = h;
+  delete from guest_detail_submissions where reservation_id = other_stay;
 
   -- ---------- the Secure QR, behind the code (D14-2, D14-6) -------------------
   -- The waiting voter ID above becomes the QR's Aadhaar.
@@ -242,6 +259,10 @@ begin
                       when r.check_out < current_date - 365 then 'old' else 'young' end,
          repeat('a', 64), 10, 'disk'
     from reservations r where r.hotel_id = h and r.id <> other_stay;
+  select count(*) into n from app.id_photo_year_sweep() s where s.hotel_code = 'OCX';
+  perform test.ok('online-checkin', 'rules off: the photo sweep removes and hands back nothing (D18-2)',
+    n = 0 and not exists (select 1 from guest_id_photos where hotel_id = h and status = 'removed'), n || ' handed back');
+  update hotels set new_guest_id_rules = true where id = h;
   select string_agg(s.file_id, ',' order by s.file_id) into v
     from app.id_photo_year_sweep() s where s.hotel_code = 'OCX';
   perform test.ok('online-checkin', 'the photo sweep hands back the photos a year after the departure, a no-show''s too',
@@ -259,6 +280,9 @@ begin
   perform test.ok('online-checkin', 'a photo still kept is never marked deleted by the sweep',
     app.id_photo_swept((select id from guest_id_photos where drive_file_id = 'p-young'), true) is null
     and (select drive_delete_failed_at is null and status = 'stored' from guest_id_photos where drive_file_id = 'p-young'), null);
+  update hotels set new_guest_id_rules = false where id = h;
+  select count(*) into n from app.id_photo_year_sweep() s where s.hotel_code = 'OCX';
+  perform test.ok('online-checkin', 'switched off again, a failed delete is not tried either', n = 0, n || ' handed back');
 
   -- ---------- a child is a name and an age (K-10) ------------------------------
   insert into stay_children (hotel_id, reservation_id, full_name, age) values (h, stay, 'Little Guest', 7);
@@ -296,10 +320,11 @@ begin
   delete from guest_unlocks where link_id in (link, other_link);
   delete from guest_link_codes where link_id in (link, other_link);
   delete from guest_links where id in (link, other_link);
+  delete from staff_hotels where staff_id in (clerk, gm);
   alter table hotels disable trigger hotels_no_delete;
   delete from hotels where id = h;
   alter table hotels enable trigger hotels_no_delete;
-  update staff set is_active = false where id = clerk;
+  update staff set is_active = false where id in (clerk, gm);
 
   select count(*) into n from guest_devices d where d.hotel_id = h;
   perform test.ok('online-checkin', 'the fixtures do not outlive the test', n = 0, n || ' phones left');

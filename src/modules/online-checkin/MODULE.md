@@ -165,6 +165,7 @@ api/src/routes/guestDataContact.ts the guests' data protection contact, set in S
 db/migrations/332_aadhaar_last_four_and_qr.sql   the last four only; verified submissions; the kept copy
 db/migrations/335_…                DigiLocker verified (D14-24); the kept copy deleted after a year (D14-22)
 db/migrations/338_guest_id_rules   ID photos a year after the stay; children; the data protection contact
+db/migrations/344_new_guest_id_rules_setting   the one switch per hotel (D18-2) over all of the above
 deploy/n8n/pms-id-photos-crs.json  the Drive workflow: store, fetch, delete - ciphertext only
 db/migrations/121_…, 124_…, 167_…  everything behind the code; the guest's bill; the three ways in; where a photo is
 db/migrations/241_guest_proforma   the guest's bill is the desk's whole proforma (D27-365 (5))
@@ -178,6 +179,33 @@ upload is not offered, nor the kept Aadhaar QR copy). UIDAI's public key:
 the files `api/certs/uidai-offline-*.cer`, placed by hand (`AADHAAR_QR_CERTS`
 names another folder; the tests use it). Codes need the sending settings
 (`deploy/n8n/IMPORT.md`).
+
+**18 December (the owner's D18-2): THE NEW GUEST ID RULES ARE ONE SWITCH PER
+HOTEL, OFF.** "Don't change old things, keep it like this. Implement the new
+feature, but keep it as a setting." `hotels.new_guest_id_rules` (344), false
+for every hotel, new ones too, until the owner turns it on after the lawyer's
+review (LW-1 to LW-6). Settings, People and security, Data protection
+(`pages/DataContact.tsx`), "New guest ID rules (Aadhaar by its QR code)";
+`PUT /api/hotels/:code/new-guest-id-rules {on}` (`guestDataContact.ts`),
+whose guard is the database's `app.set_new_guest_id_rules` (`app.manages_hotel`:
+the owner, the GM or an Admin at that hotel, or a group administrator). Read by
+`app.new_guest_id_rules_on(hotel)`; the desk gets it as
+`deskRules.newGuestIdRules` (`/api/hotels`), the guest's page as the opening
+answer's `newIdRules`. **Off, everything is as at release 44:** no "Verify your
+Aadhaar" (the QR's GET says `ready: false, canKeep: false`; its POST, the kept
+copy and the desk's QR are refused 409); an Aadhaar is kept as typed; an
+Aadhaar photo is taken, with no "Which ID is this?", and the removal reason
+reads as before; no "under 18" and no children; DigiLocker's ID always waits
+for the desk; the ID photo year sweep removes and deletes nothing there; the
+confirm keeps a fuller number on file (D27-247). **On, everything is as on cp6
+of 15 December** (the sections below). Not behind it (they change nothing a
+guest is told): the busy reload (OCI-15), the link limits (D15-8), DigiLocker's
+spec 2.4, the data protection contact, K-8 (Aadhaar never the only ID type),
+the stamp, room service, the group voucher. **332 was edited** (it never ran in
+production): it no longer cuts the Aadhaar numbers already kept, nor adds the
+three checks; 344's trigger cuts a NEW one at a hotel with the rules on. The
+kept QR copies' year (335) still runs everywhere: a copy exists only where the
+rules were on. The guest notices (OCI-13, LW-1) are not reworded.
 
 ---
 

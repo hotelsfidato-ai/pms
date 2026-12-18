@@ -71,8 +71,11 @@ export const deskGuestId = (
 /** What the boxes say, and the one reason a check-in cannot go yet
     (null when it can). `today` is the hotel's business date. `photo`: the
     hotel keeps ID photos, and the booker's is kept - the server's own rule
-    (validate.ts, idAtCheckInProblem) decides with it. */
-export function guestIdState(id: GuestId, today: string, photo?: { on: boolean; kept: boolean } | null) {
+    (validate.ts, idAtCheckInProblem) decides with it. `newRules`: the
+    hotel's new guest ID rules (D18-2) - no Aadhaar by photo. */
+export function guestIdState(
+  id: GuestId, today: string, photo?: { on: boolean; kept: boolean } | null, newRules = false,
+) {
   const captured = Boolean(id.idType && id.idNumber.trim());
   const foreign = (id.nationality.trim().toUpperCase() || "IN") !== "IN";
   const wrong = idProblem(id.particulars, id.idType, id.idNumber, id.nationality, today);
@@ -83,7 +86,7 @@ export function guestIdState(id: GuestId, today: string, photo?: { on: boolean; 
   const blocked =
     idAtCheckInProblem({
       idType: id.idType, idNumber: id.idNumber, skipReason: id.idSkipReason,
-      nationality: id.nationality, photoKept: Boolean(photo?.kept), photoOffered: Boolean(photo?.on),
+      nationality: id.nationality, photoKept: Boolean(photo?.kept), photoOffered: Boolean(photo?.on), newRules,
     })
       ?? wrong
         ?? (formIII.length > 0 ? `Form III still needs: ${formIII.join(", ")}.` : null)
@@ -125,10 +128,13 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
       and their scan is kept as well. */
   photo?: IdPhotoWay;
 }) {
-  const idsOff = useCurrentHotel()?.deskRules?.idTypesOff ?? [];
+  const rules = useCurrentHotel()?.deskRules;
+  const idsOff = rules?.idTypesOff ?? [];
+  /* D18-2: the Aadhaar QR and "no Aadhaar by photo" only under the hotel's new guest ID rules. */
+  const newRules = rules?.newGuestIdRules === true;
 
   const set = (patch: Partial<GuestId>) => onChange({ ...value, ...patch });
-  const s = guestIdState(value, today, photo);
+  const s = guestIdState(value, today, photo, newRules);
   const way = idWayOf(value, photo);
   /* The photo way hides the number box; with the hotel keeping no photos
      it says why, and the number is asked as before. */
@@ -172,7 +178,7 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
           {/* D14-2: an Indian guest's Aadhaar Secure QR, checked by the
               server against UIDAI's key, fills the document and the person's
               details; the number as its last four only (D14-1). */}
-          {!s.foreign && !idsOff.includes("aadhaar") && (
+          {newRules && !s.foreign && !idsOff.includes("aadhaar") && (
             <VerifyAadhaarQrAtDesk onRead={(d) => set({
               idType: "aadhaar", idNumber: d.idNumber, way: "number",
               particulars: {
@@ -193,7 +199,7 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
                   {/* The IDs this hotel does not take are left out (192, D27-260);
                       one already chosen stays, so nothing is silently changed. */}
                   {/* K-7 (D14-30): never an Aadhaar by photo or scan - the QR, or its number. */}
-                  {ID_TYPES.filter(([v]) => v === value.idType || (!idsOff.includes(v) && !(byPhoto && v === "aadhaar")))
+                  {ID_TYPES.filter(([v]) => v === value.idType || (!idsOff.includes(v) && !(newRules && byPhoto && v === "aadhaar")))
                     .map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </NativeSelect>
               )}
@@ -208,7 +214,7 @@ export function GuestIdFields({ value, onChange, today, withDocument = true, com
               </Field>
             )}
           </div>
-          {byPhoto && value.idType === "aadhaar" && (
+          {newRules && byPhoto && value.idType === "aadhaar" && (
             <p className="text-sm text-grey-600" data-id-aadhaar-no-photo>{AADHAAR_NO_PHOTO_DESK}</p>
           )}
           {/* The photo or scan: the way itself, or a foreign guest's extra. */}

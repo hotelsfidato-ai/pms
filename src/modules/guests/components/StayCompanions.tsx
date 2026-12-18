@@ -38,6 +38,7 @@ export function StayCompanions({ hotelId, stayId, today, adults, leadAnswers }: 
   leadAnswers?: Particulars;
 }) {
   const may = can(useRole(), "edit", "customer");
+  const newRules = useCurrentHotel()?.deskRules?.newGuestIdRules === true;
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["companions", hotelId, stayId],
@@ -108,7 +109,8 @@ export function StayCompanions({ hotelId, stayId, today, adults, leadAnswers }: 
           </li>
         ))}
       </ul>
-      <StayChildren hotelId={hotelId} stayId={stayId} open={open} list={q.data.children ?? []} />
+      {/* K-10, under the hotel's new guest ID rules (D18-2). */}
+      {newRules && <StayChildren hotelId={hotelId} stayId={stayId} open={open} list={q.data.children ?? []} />}
       {editing && (
         <CompanionDialog hotelId={hotelId} stayId={stayId} today={today}
           person={editing === "new" ? null : editing} nationality={leadNationality}

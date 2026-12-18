@@ -114,6 +114,9 @@ const reasonOf = async (res: Response) => ((await res.json()) as { reason?: stri
 beforeAll(async () => {
   ownerId = (await sql("select id::text as id from staff where email = 'owner@fidato.in'")).rows[0].id;
   puneId = (await sql("select id::text as id from hotels where code = 'PUN'")).rows[0].id;
+  /* The hotel's new guest ID rules on (D18-2, 344): K-7 is tested here.
+     Never switched off (other files share the hotel). */
+  await sql("update hotels set new_guest_id_rules = true where id = $1", [puneId]);
 });
 
 beforeEach(() => {

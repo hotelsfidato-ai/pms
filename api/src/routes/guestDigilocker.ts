@@ -188,7 +188,8 @@ digilocker.post("/digilocker/finish", async (c) => {
   if (rows[0]?.ok === "full") return c.json({ verified: false, error: PHONES_FULL }, 409);
   if (rows[0]?.ok !== "ok") return c.json({ verified: false, error: NOT_THIS_DIGILOCKER }, 401);
   /* D14-24: the booking's name, and the ID is verified without the desk.
-     The full `name` first: a first name alone would match too easily. */
+     The full `name` first: a first name alone would match too easily. Only
+     under the hotel's new guest ID rules (D18-2): the function asks (344). */
   const booking = await ask<{ name: string | null }>(
     "select app.guest_digilocker_booking_name($1) as name", [sha256(unlock)]);
   if (sameName(text(claims.name) || text(claims.given_name), booking[0]?.name)) {

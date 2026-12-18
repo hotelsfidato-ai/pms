@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router";
 import * as apiModule from "@/lib/api";
 import { ApiError } from "@/lib/api";
-import { startSignedIn } from "@/test/app";
+import { newGuestIdRulesOn, startSignedIn } from "@/test/app";
 import { useSession } from "@/lib/session";
 import BookingPage from "@/modules/reservations/pages/BookingPage";
 
@@ -844,6 +844,8 @@ describe("Check in from the Booked card (UXF-09)", () => {
 describe("a walk-in's ID by photo or scan", () => {
   it("is chosen here, sent as the booker's after the booking, and the check-in takes the type alone", async () => {
     keepsIdPhotos = true;
+    /* The hotel's new guest ID rules on (D18-2): "Which ID is this?" is held to here. */
+    newGuestIdRulesOn();
     /* The form upload goes by fetch, not api(). */
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
       const form = init.body as FormData;

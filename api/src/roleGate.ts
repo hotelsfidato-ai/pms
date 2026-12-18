@@ -327,6 +327,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/aadhaar-qr`]: CHECK_IN,
   /* K-12 (D14-30): the guests' data protection contact, one for the group. */
   [`PUT ${H}/data-protection-contact`]: own("routes/guestDataContact.ts: the owner or an administrator (app.keeps_amenities)"),
+  /* D18-2 (344): the hotel's new guest ID rules, one switch. */
+  [`PUT ${H}/new-guest-id-rules`]: own("routes/guestDataContact.ts: the owner, GM or Admin at this hotel (app.set_new_guest_id_rules)"),
   /* K-10 (D14-30): a child on a stay, a name and an age; Form III's people. */
   [`POST ${H}/stays/:id/children`]: FORM_C,
   [`DELETE ${H}/stays/:id/children/:childId`]: FORM_C,

@@ -395,11 +395,14 @@ function Behind(
       ) : (
         /* D7-2: the notice and the yes before any ID. */
         <ConsentSection token={token} notice={view.notice} onUnlockGone={onUnlockGone}>
-          {/* D15-2: the QR scan and, while it is on, DigiLocker - side by side. */}
+          {/* D15-2: the QR scan and, while it is on, DigiLocker - side by side.
+              Only under the hotel's new guest ID rules (D18-2): off, the server
+              says the QR is not ready and the section shows only a kept copy. */}
           <AadhaarQrSection token={token} onUnlockGone={onUnlockGone}
-            digilocker={view.digilocker} notice={view.notice} />
+            digilocker={view.digilocker && view.newIdRules === true} notice={view.notice} />
           <DetailsSection token={token} hotel={view.hotel.name} contact={view.dataContact} onUnlockGone={onUnlockGone} />
-          <IdPhotoSection token={token} hotel={view.hotel.name} onUnlockGone={onUnlockGone} />
+          <IdPhotoSection token={token} hotel={view.hotel.name} newRules={view.newIdRules === true}
+            onUnlockGone={onUnlockGone} />
         </ConsentSection>
       )}
       <PreferencesSection token={token} onUnlockGone={onUnlockGone} />
@@ -596,8 +599,8 @@ function DetailsSection(
    Drawn only where the hotel takes them (its password is on the server)
    and only when there is something to say. */
 function IdPhotoSection(
-  { token, hotel, onUnlockGone }:
-  { token: string; hotel: string; onUnlockGone: () => void },
+  { token, hotel, newRules = false, onUnlockGone }:
+  { token: string; hotel: string; newRules?: boolean; onUnlockGone: () => void },
 ) {
   const qc = useQueryClient();
   /* The details' own state (the same read as the section above): a photo
@@ -725,24 +728,31 @@ function IdPhotoSection(
               )}
             </Field>
             {noRoom && <p className="text-sm text-brand-red-700">{allSent}</p>}
-            {/* K-10 (D14-30): ID only from adults; a child is a name and an age. */}
-            <label className="flex items-center gap-2.5 text-sm text-ink-900 pointer-coarse:min-h-11 cursor-pointer">
-              <input
-                type="checkbox" className="size-4 accent-brand-orange cursor-pointer"
-                checked={child} onChange={(e) => setChild(e.target.checked)} disabled={send.isPending}
-              />
-              This guest is under 18
-            </label>
-            {child ? (
+            {/* K-10 (D14-30): ID only from adults; a child is a name and an age.
+                K-10 and K-7 only under the hotel's new guest ID rules (D18-2). */}
+            {newRules && (
+              <label className="flex items-center gap-2.5 text-sm text-ink-900 pointer-coarse:min-h-11 cursor-pointer">
+                <input
+                  type="checkbox" className="size-4 accent-brand-orange cursor-pointer"
+                  checked={child} onChange={(e) => setChild(e.target.checked)} disabled={send.isPending}
+                />
+                This guest is under 18
+              </label>
+            )}
+            {newRules && child ? (
               <p className="text-sm text-grey-600" data-id-photo-child>
                 No ID is taken from a guest under 18. The desk notes their name and age when you arrive.
               </p>
             ) : (
               <>
                 {/* K-7 (D14-30): where to go instead of an Aadhaar photo. */}
-                <p className="text-sm text-grey-600" data-id-photo-no-aadhaar>{AADHAAR_NO_PHOTO}</p>
-                <WhichPhotoId value={idKind} onChange={setIdKind} off={details.data?.idTypesOff ?? []}
-                  disabled={send.isPending} />
+                {newRules && (
+                  <>
+                    <p className="text-sm text-grey-600" data-id-photo-no-aadhaar>{AADHAAR_NO_PHOTO}</p>
+                    <WhichPhotoId value={idKind} onChange={setIdKind} off={details.data?.idTypesOff ?? []}
+                      disabled={send.isPending} />
+                  </>
+                )}
                 <IdPhotoInputs value={chosen} onChange={setChosen} disabled={send.isPending} />
                 <label className="flex items-start gap-2.5 text-sm text-ink-900 pointer-coarse:min-h-11 cursor-pointer">
                   <input
@@ -752,7 +762,7 @@ function IdPhotoSection(
                   {notice.agree}
                 </label>
                 <Button type="submit" variant="secondary"
-                  disabled={send.isPending || !idKind || !chosen.front || !agreed
+                  disabled={send.isPending || (newRules && !idKind) || !chosen.front || !agreed
                     || (kept.size > 0 && !typed.trim()) || noRoom}>
                   {send.isPending ? "Sending…" : "Send the photo"}
                 </Button>

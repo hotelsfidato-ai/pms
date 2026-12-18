@@ -6,9 +6,9 @@ import { withSession } from "../auth.ts";
 import { pool } from "../db.ts";
 import { env } from "../env.ts";
 import { canSend, messageIdFor, send } from "../sending.ts";
-import { idNumberProblem, keptIdNumber, photoIdProblem } from "../validate.ts";
+import { idNumberProblem, photoIdProblem } from "../validate.ts";
 import {
-  A_UUID, DESK_REFUSED, NOTHING_HERE, ask, deskAt, knockToOpen, openedHere, refused, sha256,
+  A_UUID, DESK_REFUSED, NOTHING_HERE, ask, deskAt, knockToOpen, newIdRulesOn, openedHere, refused, sha256,
   tooOften, unlockOf, type Db, type OpenRow,
 } from "./guestDoorKit.ts";
 import {
@@ -160,6 +160,9 @@ guestDoor.get("/:token", async (c) => {
     notice: consentNotice(it.hotel_name),
     /* Shown near the privacy notice; null while the owner has set none. */
     dataContact: contact,
+    /* D18-2 (344): the hotel's new guest ID rules - the Aadhaar QR and
+       DigiLocker together, no Aadhaar photo, under 18 by name and age. */
+    newIdRules: await newIdRulesOn(it.hotel_id),
   });
 });
 
@@ -487,9 +490,9 @@ guestDoor.post("/:token/details", async (c) => {
     [door.hash, door.unlock, JSON.stringify({
       ...Object.fromEntries([...TEXTS.map(([k]) => k), ...DATES, "idType", "idNumber",
         "expectedArrival", "gender", "purpose", "employedInIndia"].map((k) => [k, b[k] ?? null])),
-      /* D14-1: an Aadhaar's last four only; the whole number was typed only
-         so its check digit could be checked, above. */
-      idNumber: keptIdNumber(b.idType, b.idNumber as string),
+      /* D14-1: where the hotel's new guest ID rules are on, the table keeps
+         an Aadhaar's last four only (344's trigger); the whole number was
+         typed so its check digit could be checked, above. */
       /* D25-39: the guest's own yes to offers, recorded at once. */
       offersAgreed: b.offersAgreed === true,
     })]);
@@ -613,11 +616,16 @@ const PHOTO_NOT_STORED = "The photo could not be stored just now, and nothing wa
 
 /** What the desk's reason reads as on the guest's own page. */
 const REMOVED_SAYS: Readonly<Record<string, string>> = {
-  /* An Aadhaar: since K-7 (D14-30) it is not taken as a photo at all. */
-  not_masked: "The front desk removed your photo because it was an Aadhaar, which is not taken "
-    + "as a photo. Verify it with the Aadhaar QR, or send a passport, driving licence or voter ID.",
+  not_masked: "The front desk removed your photo because the Aadhaar number was not covered. "
+    + "Send it again with the first 8 digits hidden.",
   not_readable: "The front desk could not read your photo. Send a clearer one.",
   not_an_id: "The photo was not a government photo ID. Send one, or show your ID at the desk.",
+};
+/* An Aadhaar under the new guest ID rules (K-7, D14-30): not taken as a photo at all. */
+const REMOVED_SAYS_NEW: Readonly<Record<string, string>> = {
+  ...REMOVED_SAYS,
+  not_masked: "The front desk removed your photo because it was an Aadhaar, which is not taken "
+    + "as a photo. Verify it with the Aadhaar QR, or send a passport, driving licence or voter ID.",
 };
 const REMOVED_OTHERWISE = "The hotel removed your ID photo.";
 const ALL_HAVE_ONE = "There is already an ID for each guest on this booking. "
@@ -646,11 +654,12 @@ guestDoor.get("/:token/id-photo", async (c) => {
     person_name: string | null; status: string | null; sides: string[] | null; stored_at: string | null;
     removed_reason: string | null; booker: string; most: number;
   }>("select * from app.guest_id_photos_mine($1, $2)", [door.hash, door.unlock]);
+  const says = (await newIdRulesOn(door.it.hotel_id)) ? REMOVED_SAYS_NEW : REMOVED_SAYS;
   return c.json({
     people: mine.filter((p) => p.status).map((p) => ({
       name: p.person_name,
       sent: p.status === "stored" ? { sides: p.sides, at: p.stored_at } : null,
-      removed: p.status === "removed" ? REMOVED_SAYS[p.removed_reason ?? ""] ?? REMOVED_OTHERWISE : null,
+      removed: p.status === "removed" ? says[p.removed_reason ?? ""] ?? REMOVED_OTHERWISE : null,
     })),
     /* As many people as the booking has adults; the first is the booker. */
     most: mine[0]?.most ?? 1,
@@ -664,7 +673,7 @@ guestDoor.get("/:token/id-photo", async (c) => {
     contact: it.hotel_phone,
     sent: it.status === "stored" ? { sides: it.sides, at: it.stored_at } : null,
     removed: it.status === "removed"
-      ? REMOVED_SAYS[it.removed_reason ?? ""] ?? REMOVED_OTHERWISE : null,
+      ? says[it.removed_reason ?? ""] ?? REMOVED_OTHERWISE : null,
   });
 });
 
@@ -693,8 +702,9 @@ guestDoor.post("/:token/id-photo", async (c) => {
   if (form.get("agreed") !== "yes") {
     return c.json({ error: "Tick the box to agree before sending the photo." }, 400);
   }
-  /* K-7: which ID it is, and never an Aadhaar (the QR replaces it). */
-  const wrongId = photoIdProblem(form.get("document"));
+  /* K-7: which ID it is, and never an Aadhaar (the QR replaces it) - under
+     the hotel's new guest ID rules (D18-2). */
+  const wrongId = (await newIdRulesOn(door.it.hotel_id)) ? photoIdProblem(form.get("document")) : null;
   if (wrongId) return c.json({ error: wrongId }, 400);
   const photos = await photosFrom(form);
   if (typeof photos === "string") return c.json({ error: photos }, 400);
@@ -1149,8 +1159,10 @@ guestLinks.post("/:code/stays/:id/id-photo", async (c) => {
   if (form.get("agreed") !== "yes") {
     return c.json({ error: "Tick that the guest agreed to the hotel keeping this photo." }, 400);
   }
+  /* K-7 and K-10 under the hotel's new guest ID rules (D18-2); off, as at release 44. */
+  const newRules = await newIdRulesOn(who.hotelId);
   /* K-7: which ID it is, and never an Aadhaar (the QR replaces it). */
-  const wrongId = photoIdProblem(form.get("document"));
+  const wrongId = newRules ? photoIdProblem(form.get("document")) : null;
   if (wrongId) return c.json({ error: wrongId }, 400);
   /* The desk takes a PDF scan too (lane V, 2 December); the guest's door does not. */
   const photos = await photosFrom(form, true);
@@ -1164,10 +1176,10 @@ guestLinks.post("/:code/stays/:id/id-photo", async (c) => {
   const id = await withSession(c.get("subject"), async (client) => {
     await client.query("select pg_advisory_xact_lock(hashtext('guest-id-photo:' || $1::uuid::text))", [stayId]);
     /* K-10 (D14-30): no ID from a child on this stay - a name and an age only. */
-    const child = await client.query(
+    const child = newRules && (await client.query(
       "select 1 from stay_children where reservation_id = $1 and lower(btrim(full_name)) = lower(btrim($2))",
-      [stayId, person]);
-    if (child.rowCount) return "child" as const;
+      [stayId, person])).rowCount;
+    if (child) return "child" as const;
     const room = await client.query<{ ok: boolean }>("select app.id_photo_room_for($1, $2) as ok", [stayId, person]);
     if (!room.rows[0]?.ok) return null;
     return (await client.query<{ id: string }>(
@@ -1239,11 +1251,17 @@ guestLinks.post("/:code/online-checkin/submissions/:id/confirm", async (c) => {
               visa_issue_country, app.current_user_id(), now()
          from d
        on conflict (guest_id) do update set
-         /* D14-1: every Aadhaar is its last four now, so DigiLocker's
-            (D27-247) is no less than one on file, and the ID confirmed
-            replaces it. */
-         id_type         = excluded.id_type,
-         id_number       = excluded.id_number,
+         /* D27-247: DigiLocker gives a masked Aadhaar (182, 'xxxxxxxx' and
+            the last four). It fills in only when no number is on file; a
+            fuller one already there is kept. Under the hotel's new guest ID
+            rules (D14-1, D18-2) an Aadhaar is its last four anyway, and the
+            ID confirmed replaces it. */
+         id_type         = case when excluded.id_number like 'xxxxxxxx%' and guest_documents.id_number is not null
+                                     and not app.new_guest_id_rules_on($2::uuid)
+                                then guest_documents.id_type else excluded.id_type end,
+         id_number       = case when excluded.id_number like 'xxxxxxxx%' and guest_documents.id_number is not null
+                                     and not app.new_guest_id_rules_on($2::uuid)
+                                then guest_documents.id_number else excluded.id_number end,
          passport_expiry = coalesce(excluded.passport_expiry, guest_documents.passport_expiry),
          visa_number     = coalesce(excluded.visa_number, guest_documents.visa_number),
          visa_expiry     = coalesce(excluded.visa_expiry, guest_documents.visa_expiry),

@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardBody, Field, Input, Page, PageHeader, Skeleton, fieldProps, toast } from "@/components/ui";
 import { SettingsSave } from "@/components/app/SettingsSave";
 import { useUi } from "@/lib/ui";
-import { getDataContact, saveDataContact } from "@/modules/online-checkin/data/desk";
+import { getSession } from "@/lib/api";
+import { useSession } from "@/lib/session";
+import { getDataContact, saveDataContact, setNewGuestIdRules } from "@/modules/online-checkin/data/desk";
 
 /* ══════════════════════════════════════════════════════════════════
    THE GUESTS' DATA PROTECTION CONTACT (the owner's D14-30, K-12; DPDP
@@ -13,6 +15,10 @@ import { getDataContact, saveDataContact } from "@/modules/online-checkin/data/d
    guests' data - set by the owner or an Admin. The guest's page shows it
    beside the privacy notice, "Questions about your personal data: ...",
    and nothing while all three are blank.
+
+   THE NEW GUEST ID RULES (the owner's D18-2): this hotel's one switch, off
+   until the owner turns it on after the lawyer's review. The owner, the GM
+   or an Admin; the server's function decides (migration 344).
    ══════════════════════════════════════════════════════════════════ */
 
 const EMPTY = { name: "", email: "", phone: "" };
@@ -31,6 +37,17 @@ export default function DataContact() {
       await qc.invalidateQueries({ queryKey: ["data-contact", code] });
     },
     onError: (e: Error) => toast.error("Not saved", e.message),
+  });
+  const rules = useMutation({
+    mutationFn: (on: boolean) => setNewGuestIdRules(code, on),
+    onSuccess: async (_, on) => {
+      toast.success(on ? "New guest ID rules on" : "New guest ID rules off");
+      await qc.invalidateQueries({ queryKey: ["data-contact", code] });
+      /* The desk's screens read the switch from the hotel list. */
+      const { hotels } = await getSession().catch(() => ({ hotels: null }));
+      if (hotels) useSession.setState({ hotels });
+    },
+    onError: (e: Error) => toast.error("Not changed", e.message),
   });
   const may = q.data?.mayChange ?? false;
   const line = (key: keyof typeof EMPTY, label: string, extra: Record<string, unknown>) => (
@@ -58,6 +75,26 @@ export default function DataContact() {
             </>
           )}
       </CardBody></Card>
+      {q.data && (
+        <Card><CardBody className="flex flex-col gap-1.5" data-new-guest-id-rules>
+          <label className="flex items-center gap-3 text-base text-ink-900 cursor-pointer">
+            <span className="flex-1">New guest ID rules (Aadhaar by its QR code)</span>
+            <input type="checkbox" role="switch" aria-label="New guest ID rules on"
+              checked={q.data.newGuestIdRules === true} disabled={!q.data.mayChangeIdRules || rules.isPending}
+              onChange={(e) => rules.mutate(e.target.checked)}
+              className="size-4 accent-brand-orange cursor-pointer disabled:cursor-not-allowed" />
+          </label>
+          <p className="text-sm text-grey-600">
+            On, the guest's page and the desk verify an Aadhaar by its QR code or DigiLocker and keep only its
+            last 4 digits, take no Aadhaar as a photo, take no ID from a guest under 18, offer to keep a copy of
+            the Aadhaar QR, and delete ID photos a year after the stay. Off, the ID steps stay as they are today.
+            Leave it off until the lawyer has reviewed the guests' notices.
+          </p>
+          {!q.data.mayChangeIdRules && (
+            <p className="text-sm text-grey-600">The owner, the GM or an administrator switches it.</p>
+          )}
+        </CardBody></Card>
+      )}
       {may && (
         <SettingsSave dirty={JSON.stringify(form) !== JSON.stringify(saved)} saving={save.isPending}
           onSave={() => save.mutate()} />

@@ -5,7 +5,7 @@ import { gzipSync } from "node:zlib";
 import { app } from "../src/server.ts";
 import { closePool } from "../src/db.ts";
 import { readAadhaarQr, sameName, uidaiKeys } from "../src/aadhaarQr.ts";
-import { aadhaarProblem, keptIdNumber } from "../src/validate.ts";
+import { aadhaarProblem } from "../src/validate.ts";
 import { forgetKnocksForTests, hashForTests } from "../src/routes/guestDoor.ts";
 import { CONSENT_VERSION } from "../src/routes/guestConsent.ts";
 
@@ -86,6 +86,7 @@ async function unlock(consent = true): Promise<string> {
   return u;
 }
 
+
 const clean = async () => {
   await sql("delete from guest_aadhaar_records where reservation_id = $1", [stayId]);
   await sql("delete from guest_consents where reservation_id = $1", [stayId]);
@@ -117,6 +118,10 @@ beforeAll(async () => {
     [hotelId])).rows[0]?.is_on ?? null;
   await sql(`insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', true)
              on conflict (hotel_id, kind) do update set is_on = true`, [hotelId]);
+  /* The hotel's new guest ID rules on (D18-2, 344): this file is the rules'
+     own. Never switched off here - other files share the hotel; off is
+     newGuestIdRules.test.ts's, at a hotel of its own. */
+  await sql("update hotels set new_guest_id_rules = true where id = $1", [hotelId]);
   await clean();
 
   const made = await asStaff(ownerId, `/5EL/stays/${stayId}/guest-link`, "POST", {});
@@ -186,11 +191,7 @@ describe("reading the Secure QR (aadhaarQr.ts)", () => {
 });
 
 describe("the last four only (D14-1)", () => {
-  it("keeps an Aadhaar as its last four, once its check digit is checked", () => {
-    const full = [..."0123456789"].map((d) => `23412341234${d}`).find((n) => aadhaarProblem(n) === null)!;
-    expect(keptIdNumber("aadhaar", full)).toBe(`xxxxxxxx${full.slice(-4)}`);
-    expect(keptIdNumber("aadhaar", "xxxxxxxx1234")).toBe("xxxxxxxx1234");
-    expect(keptIdNumber("passport", "Z1234567")).toBe("Z1234567");
+  it("takes an Aadhaar already cut to its last four as valid", () => {
     expect(aadhaarProblem("xxxxxxxx1234"), "the QR's and the record's own shape").toBeNull();
     expect(aadhaarProblem("234123412340")).not.toBeNull();
   });
@@ -212,9 +213,9 @@ describe("the last four only (D14-1)", () => {
     const pg = new (await import("pg")).default.Client({ connectionString: SUPER });
     await pg.connect();
     try {
-      await saveIdentity(pg as never, guestId, { idType: "aadhaar", idNumber: full });
+      await saveIdentity(pg as never, guestId, { idType: "aadhaar", idNumber: full }, hotelId);
       /* A number typed again with no type: the type on file is Aadhaar. */
-      await saveIdentity(pg as never, guestId, { idNumber: full });
+      await saveIdentity(pg as never, guestId, { idNumber: full }, hotelId);
     } finally { await pg.end(); }
     const { rows } = await sql("select id_number from guest_documents where guest_id = $1", [guestId]);
     expect(rows).toEqual([{ id_number: `xxxxxxxx${full.slice(-4)}` }]);
@@ -366,3 +367,4 @@ describe("the desk's identity capture", () => {
     expect(res.status).toBe(403);
   });
 });
+

@@ -746,6 +746,9 @@ operations.post("/:code/stays/:id/check-in", async (c) => {
       const idRule = express ? null : idAtCheckInProblem({
         idType: identity?.idType, idNumber: identity?.idNumber, skipReason: body.idSkipReason,
         nationality, photoKept, photoOffered: idPhotosOn(c.req.param("code")),
+        /* K-7 under the hotel's new guest ID rules (D18-2, 344). */
+        newRules: photoKept && (await client.query<{ on: boolean }>(
+          "select app.new_guest_id_rules_on($1) as on", [hotelId])).rows[0]?.on === true,
       });
       if (idRule) return refuse(idRule);
       if (identity?.idType && !identity.idNumber?.trim() && !photoKept) {
@@ -889,7 +892,7 @@ operations.post("/:code/stays/:id/check-in", async (c) => {
          today must not blank the address somebody recorded last year.
          Only what was actually typed is written. */
       if (captured && identity) {
-        await saveIdentity(client, stay.guest_id, identity);
+        await saveIdentity(client, stay.guest_id, identity, hotelId);
       }
 
       /* Nationality lives on the GUEST, not the document — it is a fact

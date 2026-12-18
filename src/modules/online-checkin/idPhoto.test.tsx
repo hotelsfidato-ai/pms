@@ -7,7 +7,7 @@ import * as uploadModule from "@/modules/online-checkin/data/upload";
 import GuestPage from "@/modules/online-checkin/pages/GuestPage";
 import DeskPage from "@/modules/online-checkin/pages/Desk";
 import { AddIdPhotoAtDesk } from "@/modules/online-checkin";
-import { signedIn, AGRA_HOTEL } from "@/test/app";
+import { signedIn, newGuestIdRulesOn, AGRA_HOTEL } from "@/test/app";
 
 /* ══════════════════════════════════════════════════════════════════
    THE ID PHOTO, ON THE SCREENS (D27-207 to D27-212)
@@ -33,6 +33,9 @@ const BOOKING = {
   booking: { reference: "FH-2609-5001", guestName: "A. Guest", checkIn: "2026-08-25", checkOut: "2026-08-27", status: "confirmed" },
   verified: true, phoneHint: "…4321", emailHint: null, canSendCodes: true, cannotSend: null,
   googleClientId: null, digilocker: false, offers: [] as string[],
+  /* The hotel's new guest ID rules (D18-2): on for this file's rules; the
+     last block switches them off. */
+  newIdRules: true,
 };
 const DETAILS_WAITING = { sent: { status: "waiting", submittedAt: "2026-08-24T09:00:00Z", idType: "passport", idLastFour: "0001" } };
 const PHOTO = { offered: true, maySend: true, contact: "02181 000000", sent: null as unknown, removed: null as string | null };
@@ -348,6 +351,7 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
 
   it("says the Aadhaar rule, needs the guest's yes, and sends to the stay's own route", async () => {
     signedIn();   // reception
+    newGuestIdRulesOn();
     pointer(true);
     const sent = uploads();
     server(desk({ on: true, off: null, keeper: false }));
@@ -383,6 +387,7 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
   /* Lane V (2 December): "upload each photo or scan". */
   it("on a PC opens the file picker, which takes a PDF scan too, and sends it as it is", async () => {
     signedIn();
+    newGuestIdRulesOn();
     pointer(false);
     const sent = uploads();
     server(desk({ on: true, off: null, keeper: false }));
@@ -404,6 +409,7 @@ describe("the desk adds a photo at check-in (D27-210)", () => {
 
   it("names whose ID it is (2 December)", async () => {
     signedIn();
+    newGuestIdRulesOn();
     const sent = uploads();
     server(desk({ on: true, off: null, keeper: false }));
     openAt();
@@ -514,5 +520,43 @@ describe("an ID for each person staying (the owner, 2 December)", () => {
     open("/h/5EL/online-checkin", "/h/:code/online-checkin", <DeskPage />);
     expect(await screen.findByText("Asha Rao")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Show the photo" })).toHaveLength(2);
+  });
+});
+
+/* ══ D18-2: the hotel's new guest ID rules OFF, as at release 44 ══════════ */
+describe("with the hotel's new guest ID rules off (D18-2)", () => {
+  it("the guest's page asks no \"which ID\" and no \"under 18\", and sends with the tick alone", async () => {
+    const sent = uploads();
+    let stored = false;
+    server(guestDoor(null, {
+      [OPEN]: () => ({ ...BOOKING, newIdRules: false }),
+      [`${OPEN}/id-photo`]: () => (stored ? { ...PHOTO, sent: { sides: ["front"], at: "2026-08-24T09:05:00Z" } } : PHOTO),
+    }));
+    openGuest();
+    await screen.findByLabelText("Front of the ID");
+    expect(screen.queryByLabelText("Which ID is this?")).toBeNull();
+    expect(screen.queryByLabelText("This guest is under 18")).toBeNull();
+    expect(screen.queryByText(/An Aadhaar is not taken as a photo/)).toBeNull();
+    expect(document.querySelector("[data-id-photo-notice]")!.textContent).toContain("Cover the first 8 digits");
+    choose("Front of the ID", aPhoto());
+    fireEvent.click(screen.getByLabelText("I agree to 5 Elements Akkalkot keeping this photo of my ID."));
+    stored = true;
+    fireEvent.click(screen.getByRole("button", { name: "Send the photo" }));
+    expect(await screen.findByText("Photo sent")).toBeTruthy();
+    expect(sent[0]!.form.get("document"), "no ID named").toBe("");
+  });
+
+  it("the desk says the masking rule, asks no \"which ID\", and takes an Aadhaar photo", async () => {
+    signedIn();
+    const sent = uploads();
+    server({ "/api/hotels/5EL/online-checkin": () => ({ waiting: [], requests: [], rooms: [], idPhotos: { on: true, off: null, keeper: false } }) });
+    open("/h/5EL/stays", "/h/:code/stays", <AddIdPhotoAtDesk stayId="stay-1" />);
+    expect(await screen.findByText(/^Aadhaar: cover the first 8 digits before you take the photo/)).toBeTruthy();
+    expect(screen.queryByLabelText("Which ID is this?")).toBeNull();
+    choose("Front of the ID", aPhoto());
+    fireEvent.click(screen.getByLabelText("The guest agreed to the hotel keeping this photo"));
+    fireEvent.click(screen.getByRole("button", { name: "Add the photo" }));
+    await screen.findByText(/Added. It is kept/);
+    expect(sent).toHaveLength(1);
   });
 });

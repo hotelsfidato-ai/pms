@@ -105,6 +105,9 @@ beforeAll(async () => {
     "select id::text from staff where email = 'owner@fidato.in'")) as [{ id: string }];
   [{ id: puneId }] = (await sql<{ id: string }>(
     "select id::text from hotels where code = 'PUN'")) as [{ id: string }];
+  /* The hotel's new guest ID rules on (D18-2, 344): K-10 is tested here.
+     Never switched off (other files share the hotel). */
+  await sql("update hotels set new_guest_id_rules = true where id = $1", [puneId]);
 });
 
 afterAll(async () => {

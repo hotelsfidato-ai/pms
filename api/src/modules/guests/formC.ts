@@ -229,7 +229,7 @@ formC.put("/:code/form-c/:reservationId/details", async (c) => {
     const wrong = identityProblem(id, body.visit, today[0]!.d);
     if (wrong) return refuse(wrong);
 
-    await saveIdentity(client, stay.guest_id, id);
+    await saveIdentity(client, stay.guest_id, id, hotelId);
     await saveVisit(client, hotelId, c.req.param("reservationId"), body.visit ?? {},
       stay.companion ? stay.guest_id : undefined);
     return { ok: true };

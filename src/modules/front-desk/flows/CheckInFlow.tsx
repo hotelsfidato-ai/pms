@@ -113,7 +113,7 @@ export function CheckInFlow({
   const photo = idPhotos ? {
     ...idPhotos, kept: express.data?.idPhoto ?? false, boxes: <AddIdPhotoAtDesk stayId={stay.id} />,
   } : undefined;
-  const id = guestIdState(guestId, businessDate, photo);
+  const id = guestIdState(guestId, businessDate, photo, rules?.newGuestIdRules === true);
 
   const permitted = useQuery({
     queryKey: ["checkin-allowed", hotelId, stay.id, stay.status],

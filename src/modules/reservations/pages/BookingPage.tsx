@@ -454,7 +454,7 @@ export default function BookingPage() {
     ...idPhotos, kept: idPhotos.on && idFrom,
     boxes: <ChooseIdPhoto value={idChosen} onChange={setIdChosen} disabled={saving} />,
   } : undefined;
-  const idState = guestIdState(guestId, today ?? "", idPhoto);
+  const idState = guestIdState(guestId, today ?? "", idPhoto, rules?.newGuestIdRules === true);
 
   /* ── Check in now: asked of front desk's own doors ─────────────── */
   const first = lines[0];
@@ -587,7 +587,7 @@ export default function BookingPage() {
               : !picked ? "Checking the room…"
                 : !picked.allowed ? `Room ${picked.number}: ${picked.reason}`
                   /* The server refuses a photo with no ID type, after the booking is made. */
-                  : idPhoto?.kept && !idChosen.document ? "Choose which ID the photo is of."
+                  : idPhoto?.kept && rules?.newGuestIdRules && !idChosen.document ? "Choose which ID the photo is of."
                   : idState.blocked
                     ?? (isEarly && !earlyReason.trim() ? "Say why the room is given early." : null);
 

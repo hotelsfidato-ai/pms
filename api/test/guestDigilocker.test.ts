@@ -96,6 +96,9 @@ beforeAll(async () => {
      check-in is switched on (the owner, 2 December; migration 281). */
   await db.query("insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', true)",
     [hotelId]);
+  /* The new guest ID rules on (D18-2, 344): D14-24 and D15-2 are tested here;
+     the one test of them off switches them off and back. */
+  await db.query("update hotels set new_guest_id_rules = true where id = $1", [hotelId]);
   await db.end();
 });
 
@@ -222,6 +225,22 @@ describe("DigiLocker, switched on (a stand-in DigiLocker)", () => {
     expect(details.status, await details.clone().text()).toBe(200);
     expect((await details.json() as { sent: unknown }).sent)
       .toMatchObject({ status: "verified", source: "digilocker", idLastFour: "4321" });
+  });
+
+  it("with the hotel's new guest ID rules off, waits for the desk whatever its name, as at release 44 (D18-2)", async () => {
+    await sql("update hotels set new_guest_id_rules = false where id = $1", [hotelId]);
+    try {
+      tokenAnswer = () => Response.json({ access_token: "t",
+        id_token: idToken({ phone_number: "9000011122", masked_aadhaar: "xxxxxxxx4321", given_name: "Dltest Guest" }) });
+      const res = await call("/digilocker/finish", "POST", { code: "c", state: (await start()).searchParams.get("state") });
+      expect(res.status, await res.clone().text()).toBe(200);
+      const card = await sql("select source, status from guest_detail_submissions where reservation_id = $1", [stay]);
+      expect(card.rows).toEqual([{ source: "digilocker", status: "waiting" }]);
+      expect((await sql("select count(*)::int as n from guest_documents where guest_id = $1", [guestId])).rows[0].n,
+        "nothing on the guest's record without the desk").toBe(0);
+    } finally {
+      await sql("update hotels set new_guest_id_rules = true where id = $1", [hotelId]);
+    }
   });
 
   it("verifies from a page already open on this phone, still one phone (D15-2)", async () => {

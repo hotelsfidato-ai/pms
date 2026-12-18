@@ -247,6 +247,9 @@ beforeAll(async () => {
      migration 281). The scratch database is this run's own. */
   await sql(`insert into guest_message_settings (hotel_id, kind, is_on) values ($1, 'online-checkin', true)
              on conflict (hotel_id, kind) do update set is_on = true`, [hotelId]);
+  /* The hotel's new guest ID rules on (D18-2, 344); never switched off here
+     (other files share the hotel; off is newGuestIdRules.test.ts's). */
+  await sql("update hotels set new_guest_id_rules = true where id = $1", [hotelId]);
   deskId = await person("Desk", "front_desk");
   gmId = await person("Manager", "gm");
   housekeeperId = await person("Housekeeping", "housekeeping");
@@ -1085,3 +1088,4 @@ describe("a photo goes a year after the stay (K-9)", () => {
     }
   });
 });
+

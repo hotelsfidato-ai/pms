@@ -275,6 +275,12 @@ begin
   perform test.ok('guest-services', 'DigiLocker: an unknown unlock verifies nothing',
     not app.guest_digilocker_verify(repeat('0', 64))
     and not exists (select 1 from guest_documents where guest_id = guest), null);
+  -- D18-2 (the new guest ID rules, one switch per hotel): off, it waits for the desk.
+  perform test.ok('guest-services', 'DigiLocker: with the hotel''s new guest ID rules off, nothing is verified (D18-2)',
+    not app.guest_digilocker_verify(repeat('7', 64))
+    and exists (select 1 from guest_detail_submissions where reservation_id = stay and status = 'waiting')
+    and not exists (select 1 from guest_documents where guest_id = guest), null);
+  update hotels set new_guest_id_rules = true where id = h;
   ok := app.guest_digilocker_verify(repeat('7', 64));
   perform test.ok('guest-services', 'DigiLocker: verified, and on the guest''s record with nobody on the staff named (D14-24)',
     ok and exists (select 1 from guest_detail_submissions where reservation_id = stay and status = 'verified'

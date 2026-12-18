@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-18 · ID from adults only, children by name and age, an Aadhaar's last four: behind the hotel's new guest ID rules (D18-2, migration 344)
+
+**Asked for:** the owner's D18-2: the new guest ID rules behind one per-hotel setting, off.
+**Shipped:** `saveIdentity` (formIII.ts) takes the hotel and keeps an Aadhaar as its last four only where `app.new_guest_id_rules_on` (its three callers pass it); companions.ts refuses an under-18 date of birth and takes children only with the rules on ("Children by name and age come with this hotel's new guest ID rules, which are off."); StayCompanions draws Children in the room only with `deskRules.newGuestIdRules`; GuestIdFields offers the Aadhaar QR and leaves Aadhaar out of the photo's Document only with them, and `guestIdState` takes them as its fourth argument. Off, as at release 44.
+**Proved:** see online-checkin's entry of today (companions API and web tests, the off test seen failing on the old code).
+
 ## 2026-12-14 · ID only from adults, children by name and age; no Aadhaar by photo (lane guest-id-rules, D14-30 K-10, K-7; migration 338)
 
 **Shipped:** `stay_children` (338: a name and an age 0 to 17, no column for an ID, row security by hotel, insert and delete only, audited, a test hotel's trade, cascades with the stay). `POST /:code/stays/:id/children` takes `{fullName, age}` and refuses any other key ("No ID is taken from a child under 18: only their name and age."); `DELETE .../children/:childId`; the companions GET lists `children`. `StayCompanions` draws "Children in the room" under the adults (check-in window, stay panel, New booking's card). A companion's ID with a date of birth under 18 is refused ("This person is under 18: no ID is taken from a child. Add them under Children, with their age."). The tell: the age the desk records for a child, and a date of birth where one is typed; IDs stay capped at the booking's adults as before. `GuestIdFields`: no Aadhaar in Document by photo or scan, and the line where to go instead (K-7). GUE-8. **Proved:** see online check-in's entry of the same day. **Left open:** a foreign child's Form III (see the report's question).

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { dateTime } from "@/lib/format";
+import { useCurrentHotel } from "@/lib/session";
 import {
   Button, Card, Dialog, DialogContent, EmptyState, Field, fieldProps, NativeSelect, Textarea, toast,
 } from "@/components/ui";
@@ -25,11 +26,13 @@ import {
    ══════════════════════════════════════════════════════════════════ */
 
 const REASONS: { value: RemoveReason; label: string }[] = [
-  /* K-7 (D14-30): an Aadhaar is not taken as a photo at all now. */
-  { value: "not_masked", label: "An Aadhaar (not taken as a photo)" },
+  { value: "not_masked", label: "Aadhaar not masked" },
   { value: "not_readable", label: "Cannot be read" },
   { value: "not_an_id", label: "Not an ID" },
 ];
+/* K-7 (D14-30), under the hotel's new guest ID rules (D18-2): an Aadhaar is not taken as a photo at all. */
+const REASONS_NEW = REASONS.map((r) =>
+  r.value === "not_masked" ? { ...r, label: "An Aadhaar (not taken as a photo)" } : r);
 const sidesSaid = (sides: string[]) => (sides.includes("back") ? "front and back" : "front");
 
 /** A PDF scan (lane V, 2 December), in the browser's own PDF viewer: made
@@ -87,6 +90,7 @@ export function WaitingPhoto(
 ) {
   const [asking, setAsking] = useState<{ id: string; person: string } | null>(null);
   const [reason, setReason] = useState<RemoveReason>("not_masked");
+  const newRules = useCurrentHotel()?.deskRules?.newGuestIdRules === true;
   const remove = useMutation({
     mutationFn: () => removeIdPhoto(code, asking!.id, reason),
     onSuccess: () => { toast.success("Photo removed", asking?.person); setAsking(null); onChanged(); },
@@ -133,7 +137,7 @@ export function WaitingPhoto(
               {(f) => (
                 <NativeSelect {...fieldProps(f)} value={reason}
                   onChange={(e) => setReason(e.target.value as RemoveReason)}>
-                  {REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                  {(newRules ? REASONS_NEW : REASONS).map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                 </NativeSelect>
               )}
             </Field>

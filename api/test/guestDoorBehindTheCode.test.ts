@@ -133,6 +133,9 @@ async function stopSender(server: Server) {
 beforeAll(async () => {
   ownerId = (await sql("select id::text as id from staff where email = 'owner@fidato.in'")).rows[0].id;
   hotelId = (await sql("select id::text as id from hotels where code = '5EL'")).rows[0].id;
+  /* The hotel's new guest ID rules on (D18-2, 344): this file tests them.
+     Never switched off (other files share the hotel). */
+  await sql("update hotels set new_guest_id_rules = true where id = $1", [hotelId]);
 
   const person = async (email: string, name: string, role: string) => {
     const { rows } = await sql(

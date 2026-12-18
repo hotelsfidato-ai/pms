@@ -12,6 +12,33 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-18 · The new guest ID rules are one switch per hotel, off (D18-2; migration 344, 332 edited)
+
+**Asked for:** the owner's D18-2 (`docs/briefs/decisions-2026-12-18.md`): "Don't change old things, keep it like this. Implement the new feature, but keep it as a setting." Every guest ID behaviour added since release 44 behind ONE per-hotel setting, off for every hotel, so a hotel works exactly as at release 44 until the owner switches it on after the lawyer's review (LW-1 to LW-6). The notices (OCI-13, LW-1) not reworded.
+
+**Shipped**
+- **The switch.** `hotels.new_guest_id_rules` (344), default false, with who and when; `app.new_guest_id_rules_on(hotel)`; `app.set_new_guest_id_rules(hotel, on)` is the only writer and the guard (`app.manages_hotel`: the owner, the GM or an Admin at that hotel, or a group administrator; the API has no update grant on the column). A test hotel copies its real hotel's switch. `PUT /api/hotels/:code/new-guest-id-rules {on}` and the GET of the data protection contact (`guestDataContact.ts`, roleGate line); Settings, People and security, **Data protection** (`pages/DataContact.tsx`): the switch "New guest ID rules (Aadhaar by its QR code)" and what it does, "Leave it off until the lawyer has reviewed the guests' notices."; the page is now the GM's too (the contact stays the owner's and an Admin's). The desk reads `deskRules.newGuestIdRules` (`/api/hotels`), the guest's page the opening answer's `newIdRules`.
+- **Off = release 44:** "Verify your Aadhaar" not drawn (the QR's GET says `ready: false, canKeep: false`; DigiLocker in that card only with the rules on; a kept copy can still be withdrawn); the QR's POST, the kept copy and the desk's QR refused (409); an Aadhaar kept as typed (the guest's details, the desk's `saveIdentity`, backfill); the confirm keeps a fuller number on file (D27-247); an Aadhaar photo taken with no "Which ID is this?", the desk's line back to "Aadhaar: cover the first 8 digits...", the removal reason "Aadhaar not masked" and its old words on the guest's page; no "This guest is under 18", no Children in the room, no under-18 refusal, no child check on the desk's photo; a DigiLocker ID waits for the desk whatever its name (344 redefines `app.guest_digilocker_verify`); the ID photo year sweep removes and deletes nothing at that hotel (344 redefines `app.id_photo_year_sweep`).
+- **On = cp6 of 15 December**, unchanged.
+- **332 edited** (it never ran in production, which is at 310): it no longer cuts the Aadhaar numbers already kept in `guest_documents`, `guest_detail_submissions`, `backfill_stays` and the audit log, and no longer adds the three checks that refused a full number (dropped for databases that ran the old text). 344's trigger `app.aadhaar_last_four_where_on` keeps a NEW Aadhaar as its last four on submissions and backfilled stays at a hotel with the rules on; `saveIdentity` does the same for the guest's record (no hotel on it). `keptIdNumber` (validate.ts) removed: no caller left.
+- Not behind the switch (nothing a guest is told changes): OCI-15, D15-8, DigiLocker spec 2.4 and its no-Aadhaar refusal, the data protection contact, K-8 (one of passport, licence, voter ID always on), the kept QR copies' year (335; a copy exists only where the rules were on), the desk's export column "Verified by Aadhaar QR" (reads No).
+- Manual: A3.3, A3.8, A2 (the walk-in), A17.13 (the switch), B2, B6; built. MODULE.md.
+
+**Found**
+- 332 as merged would have cut every full Aadhaar number on the live database (71, D14-1) and in its audit trail the moment release 45 migrated: it replays on every deploy. Now it cuts nothing. The local and test databases that ran the old text already had their numbers cut; that is not undone.
+- `src/components/app/spaces.test.tsx` "groups the console as the plan does" fails on cp6 248b3e81 itself (Data protection in People and security, not in its list); seen with this change taken out too. Not this lane's.
+
+**Proved** (18 December, this copy, 2 workers)
+- Types: web `npx tsc -b --force` exit 0; `api/ npx tsc --noEmit` exit 0.
+- DB (dbq): `bash db/tests/run.sh` "all 2421 assertions passed", exit 0 (online-checkin 62, guest-services 48, test hotels 89); `bash db/tests/rerun.sh` "all 344 migrations are re-runnable", exit 0. The run before failed three: a check reading the switch in the same statement that set it (split), the D14-24 check with the rules off (now switched on first, and an off check added), and the test-hotel column list (344 section 5).
+- API (dbq, `with-test-db.sh`): newGuestIdRules (new), guestAadhaarQr, guestIdPhoto, guestDataContact, guestDigilocker, guestDoorBehindTheCode, idScanCheckIn, guests/companions, front-desk/deskChecks, front-desk/expressCheckIn, admin/backfill, roleGate, guestDoor, guests/formIII, admin/ownerReset, resetOrder, admin/groupSettings: 17 files, 373 passed, exit 0.
+- Web: online-checkin and guests folders, front desk's idScanCheckIn and deskSettings, reservations' onePage, `src/test` (manual after the build, boundaries, migrationNumbers): 32 files, 259 passed. front-desk, reservations, admin and components/app folders: 81 files, 606 passed, 1 failed (the spaces test above, failing on cp6 too).
+- **Seen failing on the old code** (cp6's source files put back, the new tests and migration 344 kept): API 8 of 8 new (newGuestIdRules 6, the switch's 2); web 5 of 5 new (idPhoto off 2, aadhaarQr off 1, companions off 1, deskSettings' off half 1). The DigiLocker-off API test passed on the old API code because its gate is 344's function; the DB checks were run with the change only.
+
+**Pictures:** none in the manual shows a screen that comes only with the rules on; A3's check-in pictures are from before 14 December, which is the switch off. A17.13 has no picture of Data protection or the switch (the master's retake).
+
+**Left open:** the questions in the report (the kept copies' year where a hotel switches off; K-8; whether the full numbers may be kept at all).
+
 ## 2026-12-15 · 120 opens a minute for a phone holding a valid unlock, 30 without (D15-8)
 
 **Asked for:** the owner's D15-8: the guest link's limit is 120 opens a minute for a phone holding a valid unlock, 30 for anybody without one (one load of the page asks about eighteen routes, so two reloads passed 30, OCI-15).

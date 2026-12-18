@@ -81,18 +81,6 @@ export function aadhaarProblem(number: Text): string | null {
     : "That Aadhaar number is not right - a digit is mistyped. Check it against the card.";
 }
 
-/** THE AADHAAR'S LAST FOUR, NEVER THE WHOLE NUMBER (the owner's D14-1,
-    14 December). The number as it may be KEPT: an Aadhaar becomes
-    'xxxxxxxx' and its last four digits (182's DigiLocker shape) - typed in
-    full only so its check digit is checked; any other document as typed.
-    Every saver of a guest's document calls this, and the tables refuse a
-    full Aadhaar anyway (migration 332). */
-export function keptIdNumber(type: Text, number: Text): string | null {
-  if (blank(number)) return null;
-  const digits = number.replace(/\D/g, "");
-  return type === "aadhaar" && digits.length > 4 ? `xxxxxxxx${digits.slice(-4)}` : number.trim();
-}
-
 /** The number on the document, by its type: Aadhaar as above; a passport
     6 to 15 letters and digits; anything else at least 4 characters. */
 export function idNumberProblem(type: Text, number: Text): string | null {
@@ -134,14 +122,15 @@ export function photoIdProblem(document: unknown): string | null {
       · a reason for skipping it (as always);
       · for an INDIAN guest, the document's type and a photo or scan of
         their ID kept on the stay (`photoKept`) - the number is optional;
-        never an Aadhaar by photo (K-7).
+        never an Aadhaar by photo (K-7) where the hotel's new guest ID rules
+        are on (`newRules`, D18-2).
     A FOREIGN guest's passport and visa numbers are still typed: Form C and
     Form III need them, and their scan is kept as well, never instead.
     `photoOffered`: the hotel can keep ID photos - only the words change.
     Null: it may go. */
 export function idAtCheckInProblem(id: {
   idType: Text; idNumber: Text; skipReason: Text; nationality: Text;
-  photoKept: boolean; photoOffered: boolean;
+  photoKept: boolean; photoOffered: boolean; newRules?: boolean;
 }): string | null {
   if ((!blank(id.idType) && !blank(id.idNumber)) || !blank(id.skipReason)) return null;
   const foreign = (id.nationality?.trim().toUpperCase() || "IN") !== "IN";
@@ -151,7 +140,7 @@ export function idAtCheckInProblem(id: {
   }
   if (id.photoKept) {
     return blank(id.idType) ? "Choose which document the photo or scan is."
-      : id.idType === "aadhaar" ? AADHAAR_NO_PHOTO_DESK : null;
+      : id.newRules && id.idType === "aadhaar" ? AADHAAR_NO_PHOTO_DESK : null;
   }
   return id.photoOffered
     ? "Record the ID document - a photo or scan of it, or its type and number - or give a reason for skipping it."

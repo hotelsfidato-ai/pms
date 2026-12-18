@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-18 · The walk-in's "Which ID is this?" only under the hotel's new guest ID rules (D18-2)
+
+**Asked for:** the owner's D18-2: the new guest ID rules behind one per-hotel setting, off.
+**Shipped:** `BookingPage.tsx`: "Choose which ID the photo is of." holds Check in now only with `deskRules.newGuestIdRules`, and `guestIdState` gets the switch. Off, as at release 44. The rest is online-checkin's and guests' (their entries of today).
+**Proved:** onePage.test.tsx with the rules switched on for the walk-in's ID test; see online-checkin's entry.
+
 ## 2026-12-14 · The organiser's email, and the voucher in the organiser's name (D14-34, migration 342)
 
 **Asked for:** the owner's D14-34 on D14-33's follow-ups: (a) a group booking gets an optional organiser's email on New booking, the booker's when left empty, so the group's voucher also goes by email; (b) the voucher PDF names the organiser as its guest while room 1 is unnamed; (c) the host-pays invoice stays in the organiser's name after room 1 is named: no change.

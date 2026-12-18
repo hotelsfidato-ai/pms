@@ -111,3 +111,9 @@ export const startSignedIn = () => {
     is 1 s, and a whole screen rendering on a busy D: missed it in a release
     gate run. screen.findBy and waitFor already wait 15 s (setup.ts). */
 export const waitLong = <T>(check: () => T | Promise<T>) => vi.waitFor(check, { timeout: 8000, interval: 50 });
+
+/* The hotels' new guest ID rules on (the owner's D18-2, migration 344): off
+   unless a test says so, as for every hotel until the owner switches them on. */
+export const newGuestIdRulesOn = () => useSession.setState((s) => ({
+  hotels: s.hotels.map((h) => ({ ...h, deskRules: { ...h.deskRules, newGuestIdRules: true } as never })),
+}));

@@ -28,9 +28,10 @@ type Body = { fullName?: string; nationality?: string; identity?: Identity; visi
 async function stayFor(client: Client, code: string, id: string) {
   if (!A_UUID.test(id)) return null;
   const { rows } = await client.query<{
-    hotel_id: string; status: string; today: string;
+    hotel_id: string; status: string; today: string; new_rules: boolean;
   }>(
-    `select r.hotel_id::text, r.status, app.business_date(r.hotel_id)::text as today
+    `select r.hotel_id::text, r.status, app.business_date(r.hotel_id)::text as today,
+            app.new_guest_id_rules_on(r.hotel_id) as new_rules
        from reservations r join hotels h on h.id = r.hotel_id
       where h.code = upper($1) and r.id = $2`, [code, id]);
   return rows[0] ?? null;
@@ -40,7 +41,7 @@ const GONE = ["cancelled", "void", "no_show"];
 const NOBODY = "This booking did not go ahead, so nobody is in its room to record.";
 
 /** The sentence refusing what was typed, or null: the desk's own rules. */
-function typedProblem(b: Body, today: string): string | null {
+function typedProblem(b: Body, today: string, newRules: boolean): string | null {
   if (!b.fullName?.trim()) return "A guest has a name.";
   if (b.fullName.trim().length > 120) return "A name is at most 120 characters.";
   if (!b.nationality?.trim()) return "Nationality is a two-letter country code, e.g. IN.";
@@ -49,8 +50,9 @@ function typedProblem(b: Body, today: string): string | null {
   const wrong = identityProblem({ ...id, nationality: b.nationality }, b.visit, today);
   if (wrong) return wrong;
   /* K-10 (D14-30): no ID from anybody under 18, told by the date of birth
-     where one is typed; a child is recorded under Children, a name and an age. */
-  return id.dateOfBirth && under18(id.dateOfBirth, today)
+     where one is typed; a child is recorded under Children, a name and an age.
+     Under the hotel's new guest ID rules (D18-2, 344). */
+  return newRules && id.dateOfBirth && under18(id.dateOfBirth, today)
     ? "This person is under 18: no ID is taken from a child. Add them under Children, with their age." : null;
 }
 
@@ -63,7 +65,7 @@ async function saveDetails(
   client: Client, hotelId: string, stayId: string, guestId: string, b: Body,
 ): Promise<void> {
   if (Object.values(b.identity ?? {}).some((v) => v?.trim())) {
-    await saveIdentity(client, guestId, b.identity!);
+    await saveIdentity(client, guestId, b.identity!, hotelId);
   }
   if (isForeign(b.nationality) && b.visit) {
     await saveVisit(client, hotelId, stayId, b.visit, guestId);
@@ -141,7 +143,7 @@ companions.post("/:code/stays/:id/companions", async (c) => {
     if (!stay) return null;
     if (GONE.includes(stay.status)) return refuse(NOBODY);
     const nationality = b.nationality?.trim().toUpperCase() ?? "";
-    const wrong = typedProblem({ ...b, nationality }, stay.today);
+    const wrong = typedProblem({ ...b, nationality }, stay.today, stay.new_rules);
     if (wrong) return refuse(wrong);
 
     /* Every refusal is above this line (MEMORY 243). The link before the ID:
@@ -176,7 +178,7 @@ companions.put("/:code/stays/:id/companions/:guestId", async (c) => {
       return refuse("This person's Form III is filed. Correct their details on the Form III register.");
     }
     const nationality = b.nationality?.trim().toUpperCase() ?? "";
-    const wrong = typedProblem({ ...b, nationality }, stay.today);
+    const wrong = typedProblem({ ...b, nationality }, stay.today, stay.new_rules);
     if (wrong) return refuse(wrong);
 
     await client.query("update guests set full_name = $2, nationality = $3 where id = $1",
@@ -217,6 +219,8 @@ companions.delete("/:code/stays/:id/companions/:guestId", async (c) => {
    but the name and the age is refused rather than quietly dropped.
    ══════════════════════════════════════════════════════════════════ */
 export const NO_CHILD_ID = "No ID is taken from a child under 18: only their name and age.";
+/* D18-2: children by name and age come with the hotel's new guest ID rules (344). */
+const CHILDREN_OFF = "Children by name and age come with this hotel's new guest ID rules, which are off.";
 
 companions.post("/:code/stays/:id/children", async (c) => {
   const stayId = c.req.param("id");
@@ -230,6 +234,7 @@ companions.post("/:code/stays/:id/children", async (c) => {
   const result = await withSession(c.get("subject"), async (client) => {
     const stay = await stayFor(client, c.req.param("code"), stayId);
     if (!stay) return null;
+    if (!stay.new_rules) return refuse(CHILDREN_OFF);
     if (GONE.includes(stay.status)) return refuse(NOBODY);
     const { rows } = await client.query<{ id: string }>(
       `insert into stay_children (hotel_id, reservation_id, full_name, age, added_by)

@@ -54,6 +54,7 @@ interface HotelRow {
   invoice_at_checkout: string;
   invoice_copies: number;
   gm_may_undo_check_in: boolean;
+  new_guest_id_rules: boolean;
   record_only: boolean;
   holidays: Array<{ day: string; name: string; colour: string | null }>;
 }
@@ -113,6 +114,8 @@ hotels.get("/", async (c) => {
               invoice_at_checkout, invoice_copies,
               /* D27-397: the GM may undo a check-in (262). */
               gm_may_undo_check_in,
+              /* D18-2 (344): the new guest ID rules, off until switched on. */
+              new_guest_id_rules,
               /* 289: New booking's "Send nothing to the guest" starts on this. */
               app.new_bookings_send_nothing(id) as record_only,
               /* Shaded like a weekend on the Calendar and Rates (192). */
@@ -169,6 +172,7 @@ hotels.get("/", async (c) => {
           invoiceAtCheckout: h.invoice_at_checkout,
           invoiceCopies: h.invoice_copies,
           gmMayUndoCheckIn: h.gm_may_undo_check_in,
+          newGuestIdRules: h.new_guest_id_rules,
           recordOnly: h.record_only,
           holidays: h.holidays,
         },

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router";
 import type { ReactNode } from "react";
@@ -96,6 +96,8 @@ describe("verify your Aadhaar: the QR or DigiLocker (D15-2)", () => {
     booking: { reference: "FH-1", guestName: "Asha Patil", checkIn: "2026-12-20", checkOut: "2026-12-21", status: "confirmed" },
     verified: true, phoneHint: null, emailHint: "a…@example.com", canSendCodes: true, cannotSend: null,
     googleClientId: null, digilocker: true, offers: [], notice: NOTICE,
+    /* The hotel's new guest ID rules on (D18-2); the test after next, off. */
+    newIdRules: true,
   };
 
   it("offers both in one block, and DigiLocker carries the stay's yes without asking it again", async () => {
@@ -131,6 +133,26 @@ describe("verify your Aadhaar: the QR or DigiLocker (D15-2)", () => {
     });
     open(<GuestPage />);
     expect(await screen.findByRole("button", { name: "Scan with the camera" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /DigiLocker/ })).toBeNull();
+  });
+
+  /* D18-2: with the hotel's new guest ID rules off the server says the QR is
+     not ready (guestAadhaarQr.ts), and DigiLocker is the code screen's only. */
+  it("offers neither the QR nor DigiLocker with the hotel's new guest ID rules off (D18-2)", async () => {
+    localStorage.setItem(`guest-unlock:${TOKEN.slice(0, 12)}`, "an-unlock");
+    const spy = server({
+      [OPEN]: () => ({ ...VIEW, newIdRules: false }),
+      [`${OPEN}/consent`]: () => ({ version: NOTICE.version, given: "2026-12-15T09:00:00Z" }),
+      [QR]: () => ({ ...STATE, ready: false, canKeep: false }),
+      [`${OPEN}/details`]: () => ({ sent: null }),
+    });
+    open(<GuestPage />);
+    expect(await screen.findByText(/The desk checks these against your ID/)).toBeTruthy();
+    /* The QR's state has been asked and answered before looking. */
+    await waitFor(() => expect(spy.mock.calls.some(([url]) => url === QR)).toBe(true));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText("Verify your Aadhaar")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Scan with the camera" })).toBeNull();
     expect(screen.queryByRole("button", { name: /DigiLocker/ })).toBeNull();
   });
 

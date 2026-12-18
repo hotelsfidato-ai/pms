@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as apiModule from "@/lib/api";
-import { startSignedIn, signedIn, AGRA_HOTEL } from "@/test/app";
+import { newGuestIdRulesOn, startSignedIn, signedIn, AGRA_HOTEL } from "@/test/app";
 import { StayCompanions } from "@/modules/guests";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -192,7 +192,17 @@ describe("adults in the room", () => {
 
 /* ── Children: a name and an age, never an ID (the owner's D14-30, K-10) ── */
 describe("children in the room", () => {
+  /* D18-2: children by name and age come with the hotel's new guest ID rules. */
+  it("is not there with the hotel's new guest ID rules off", async () => {
+    people = { ...PEOPLE, children: [{ id: "c-1", name: "Tara", age: 6 }] } as typeof PEOPLE;
+    block();
+    expect(await screen.findByText("Adults in the room")).toBeTruthy();
+    expect(screen.queryByText("Children in the room")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a child" })).toBeNull();
+  });
+
   it("lists each by name and age, with no ID boxes, and adds one with only those two", async () => {
+    newGuestIdRulesOn();
     people = { ...PEOPLE, children: [{ id: "c-1", name: "Tara", age: 6 }] } as typeof PEOPLE;
     block();
     expect(await screen.findByText("Children in the room")).toBeTruthy();

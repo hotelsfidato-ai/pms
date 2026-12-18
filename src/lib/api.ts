@@ -447,6 +447,10 @@ export interface DeskRules {
   /** New booking's "Send nothing to the guest (record only)" starts on this
       (289, Settings > Guest messages). Absent from an older server: off. */
   recordOnly?: boolean;
+  /** The new guest ID rules (344, the owner's D18-2): the Aadhaar QR and
+      DigiLocker, no Aadhaar photo, children by name and age. Off, or absent:
+      the ID steps as at release 44. */
+  newGuestIdRules?: boolean;
   /** Shaded like a weekend on the Calendar and Rates; no price reads them. */
   holidays: Array<{ day: string; name: string; colour: string | null }>;
 }

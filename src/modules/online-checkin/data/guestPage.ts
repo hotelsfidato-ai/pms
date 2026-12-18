@@ -69,6 +69,10 @@ export interface GuestPageView {
   /** The guests' data protection contact (K-12, D14-30): the group's one,
       shown near the privacy notice. Null or absent while none is set. */
   dataContact?: DataContact | null;
+  /** The hotel's new guest ID rules (D18-2, migration 344): the Aadhaar QR
+      and DigiLocker together, no Aadhaar photo, under 18 by name and age.
+      Absent from an older server: off. */
+  newIdRules?: boolean;
 }
 
 export interface DataContact { name: string | null; email: string | null; phone: string | null }

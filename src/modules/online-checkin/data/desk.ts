@@ -208,9 +208,18 @@ export async function addIdPhotoAtDesk(
 
 /* The guests' data protection contact (K-12, D14-30): one for the group, on
    the guest's page beside the privacy notice. Blank clears a line. */
-export interface DataContactSetting { name: string | null; email: string | null; phone: string | null; mayChange: boolean }
+export interface DataContactSetting {
+  name: string | null; email: string | null; phone: string | null; mayChange: boolean;
+  /** The hotel's new guest ID rules (D18-2, 344), and whether this person may switch them. */
+  newGuestIdRules?: boolean; mayChangeIdRules?: boolean;
+}
 export const getDataContact = (code: string) =>
   api<DataContactSetting>(`/api/hotels/${encodeURIComponent(code)}/data-protection-contact`);
 export const saveDataContact = (code: string, contact: { name: string; email: string; phone: string }) =>
   api<{ ok: true }>(`/api/hotels/${encodeURIComponent(code)}/data-protection-contact`,
     { method: "PUT", body: JSON.stringify(contact) });
+
+/* The hotel's new guest ID rules (D18-2, migration 344): the owner, the GM or an Admin. */
+export const setNewGuestIdRules = (code: string, on: boolean) =>
+  api<{ ok: true }>(`/api/hotels/${encodeURIComponent(code)}/new-guest-id-rules`,
+    { method: "PUT", body: JSON.stringify({ on }) });
