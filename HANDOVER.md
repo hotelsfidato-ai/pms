@@ -48,6 +48,13 @@ seam); a test enforces it.
 
 ## 2 · Where it stands
 
+> **18 December: RELEASE 45 = `release/r45` f3fea797, one launch from release 39 (D18-1), carrying 40, 41 and 44.
+> Migrations 311-344. D18-2: the new guest ID rules (QR, no Aadhaar photo, last four, children by name and age, ID
+> photo sweep, DigiLocker) sit behind "New guest ID rules" in Settings > Data protection, OFF for every hotel;
+> migration 332 no longer cuts the live full Aadhaar numbers. Lawyer brief now has LW-7 (full numbers while off).
+> Manual pictures retaken (f3fea797); A3-T1, T3, T7, T13, T14, T20, P1, 02, 12 still show older demo data.
+> Full gates `r45` running in `.claude/worktrees/release-r45` (log `.local/gates/r45-run.log`).**
+
 > **15 December, later: D15-5 to D15-7 merged 209454a8: "Verified by DigiLocker"; migration 343; a busy reload keeps the
 > phone's unlock (OCI-15). All pending videos (R40, R44, R44A) in final videos; all video copies recycled. D15-8 to D15-10 merged (751c6915); D15-13/14 done: nginx guest zone 120/min in deploy/nginx.conf (release 45's steps must copy it, nginx -t, reload: the owner's), drawer names for the Owner.
 > Next: release 44 on the owner's "done", then release 45 (fix manual A0.4 with its pictures).**
@@ -1084,6 +1091,11 @@ npx vitest run          197 passed, 13 files
 ---
 
 ## 3 · What to do next, in order
+
+> **18 December.** 1) Gates `r45` green, then `node scripts/release.mjs release/r45` in the main checkout and fill
+> COMMIT, BUNDLE, MIGRATIONS and CHECKS in `.local/LAUNCH-r45.md`; hand it to the owner (they push and deploy).
+> 2) Release 45 videos. 3) Recycle the r13-r44 release copies after launch. Waiting on the owner: LW-1 to LW-7 to the
+> lawyer, then the switch; the domain name; the API Setu number.
 
 > **14 December.** 1) On "done": pause any helper, restart Postgres, gate run 7 in the release-r44 copy, then
 > `node scripts/release.mjs release/r44`, `.local/LAUNCH-r44.md`. 2) Release 45 from cp6 after 44 is out: full gates
