@@ -6561,6 +6561,17 @@ copy will see of theirs.**
 
 ---
 
+### 517 · Room service changed the till setup's answer and one test still checked the old shape; only the full run showed it (18 December)
+
+**What happened.** Migration 333's lane (14 December) added `roomService` to `GET /till/setup`. `tillSetup.test.ts`
+compared the whole answer with `toEqual` and was not in the lane's touched files, so every lane run was green. The
+first full gate run on cp6 since then, release 45's, was red on that one test: 1 of 3,933. The same shape as 510.
+
+**The rule.** A lane that adds a field to an answer greps `api/test` for the route before it reports green. And cp6
+gets a full gate run after each day's merges, not only at a release.
+
+---
+
 ### 516 · An Admin could switch off the owner's two-step sign-in, and four more holes an insider could use (18 December audit)
 
 **What happened.** The owner asked for an OWASP Top 10 audit before release 45. Nothing let a stranger in or one hotel
