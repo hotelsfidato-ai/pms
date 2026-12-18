@@ -916,7 +916,7 @@ export const SHOTS = [
       { type: ["css:[data-line] input[aria-label^='How many']", "4"] },
     ],
     marks: [
-      { n: 1, at: "text:Store", nth: 1, side: "left" },
+      { n: 1, at: "text:Store", nth: 2, side: "left" },
       { n: 2, at: "css:[data-line] > div:last-child", side: "bottom" },
       { n: 3, at: "text:Add a line", side: "bottom" },
     ],
@@ -932,12 +932,22 @@ export const SHOTS = [
       { n: 4, at: "text:Who may ask the store", side: "left" },
     ],
   },
+  /* The sheet lists an item only when a level is set for the store and it is at or below it: the
+     Basmati rice (50 kg received into the Main store, A9-04) is given a Main store level of 60, above
+     what it holds, and A9-13b has already set its Fill up to. */
+  { id: "A9-56a", title: "set-up: Basmati rice, Main store warn at 60 (above the 50 kg held)", noShot: true, as: IM,
+    path: "/h/5EL/stores",
+    steps: [
+      { clickIf: "text:Got it" }, { waitFor: "text:A9 Test Basmati rice" }, { click: "text:More", nth: 0 },
+      { click: "text:Set levels" }, { waitFor: "text:Levels - A9 Test Basmati rice" },
+      fill("Main store: warn at", "60"), { click: MAIN }, { wait: 1500 },
+    ] },
   {
     id: "A9-56", title: "The reorder sheet", as: IM,
     path: "/h/5EL/stores/reorder",
-    steps: [{ waitFor: "text:Reorder sheet", ms: 20000 }, { wait: 2500 }],
+    steps: [{ waitFor: "css:[data-reorder]", ms: 60000 }, { wait: 1500 }],
     marks: [
-      { n: 1, at: "text:Store", nth: 1, side: "left" },
+      { n: 1, at: "text:Store", nth: 2, side: "left" },
       { n: 2, at: "css:[data-reorder] button[role=checkbox]", side: "left" },
       { n: 3, at: "text:Fill up to", side: "top" },
       { n: 4, at: "css:[data-reorder] li label", side: "top" },

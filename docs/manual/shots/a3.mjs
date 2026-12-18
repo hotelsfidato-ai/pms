@@ -98,19 +98,19 @@ export const SHOTS = [
       { eval: `(() => { ${FIND} const s = find('Room'); const o = [...s.options].find((o) => o.textContent.trim().startsWith('Room 209'));
         if (!o) throw new Error('No room 209'); put(s, o.textContent.trim()); })()` },
       { wait: 1500 },
-      { click: "text:Save and assign room" }, { waitFor: "text:Open the booking", ms: SLOW }, { wait: 1500 },
+      { click: "text:Save booking and give room" }, { waitFor: "text:Open the booking", ms: SLOW }, { wait: 1500 },
     ] },
 
   /* ── A3.2 The room ──────────────────────────────────────────────── */
   {
     id: "A3-T1", title: "Assign a room: the waiting list, the room, Assign the room", as: "Reception",
     path: "/h/5EL/stay", steps: [{ clickIf: "text:Got it" }, { waitFor: "text:Assign room", ms: SLOW }, { settle: true }, FRESH,
-      /* 29 Nov: the rooms are tiles now, not a drop-down; P6MSG Guest (a Superior, no room) and the clean 208. */
-      { click: "text:Assign room" }, { waitFor: "text:P6MSG Guest", ms: SLOW }, { wait: 800 },
-      { click: "text:P6MSG Guest", nth: 0 }, { waitFor: "text:208", ms: SLOW }, { wait: 600 },
+      /* 29 Nov: the rooms are tiles now, not a drop-down; A3 Test Desai (a Superior, no room, made by A3-S1) and the clean 208. */
+      { click: "text:Assign room" }, { waitFor: "text:A3 Test Desai", ms: SLOW }, { wait: 800 },
+      { click: "text:A3 Test Desai", nth: 0 }, { waitFor: "text:208", ms: SLOW }, { wait: 600 },
       { click: "text:208", nth: 1 }, { wait: 600 }],
     marks: [
-      { n: 1, at: "text:P6MSG Guest", nth: 0, side: "right" },
+      { n: 1, at: "text:A3 Test Desai", nth: 0, side: "right" },
       { n: 2, at: "text:208", nth: 1, side: "right" },
       { n: 3, at: "text:Assign the room", side: "top" },
     ],
@@ -201,26 +201,6 @@ export const SHOTS = [
       SET("Arrived from", "London"), SET("Purpose of visit", "Tourism"), SET("Previous place of stay", "Pune"),
       { wait: 1500 }, FOOT_CHECK_IN, { wait: 6000 },
     ] },
-  /* A3 Test Iyer, checked in by hand after A3-T7 (the advance rule back on None; the window, filled, then Check in): his
-     panel as it reads now. (The message that slides in at the check-in is gone in a second or two: the day check's
-     DAY-09 holds it.) */
-  {
-    id: "A3-T11", title: "Checked in: the panel says In house, the Room line, Charged", as: "Reception",
-    path: "/h/5EL/in-house", steps: [{ waitFor: "text:A3 Test Iyer", ms: SLOW }, FRESH,
-      { click: "text:A3 Test Iyer" }, { waitFor: "text:Settle and check out", ms: SLOW }, { wait: 2500 },
-      TAG("Room", 1, "roomline", "[role=dialog] *")],
-    marks: [
-      { n: 1, at: "text:Settle and check out", side: "bottom" },
-      { n: 2, at: "css:[data-m=roomline]", side: "right" },
-      { n: 3, at: "css:[data-stay-totals]", side: "top" },
-    ],
-  },
-  { id: "A3-S7", title: "set-up: A3 Test Iyer's check-in, done by hand (Aadhaar 7890 1234 5674, room 209, advance rule None)", as: "Reception", noShot: true,
-    path: "/h/5EL/arrivals", steps: [{ clickIf: "text:Got it" }, ...OPEN_CHECK_IN("A3 Test Iyer"),
-      SET("Document", "Aadhaar"), { wait: 300 }, SET("Number", "7890 1234 5674"), { wait: 800 },
-      { waitFor: "css:[role=dialog] button.w-full:not([disabled])", ms: 90000 }, { wait: 500 },
-      FOOT_CHECK_IN, { wait: 6000 }] },
-
   /* ── A3.5 An advance (the rule is set and put back around this run) ─ */
   {
     id: "A3-T7", title: "Check-in: a booking-site guest, Prepaid unticked, the advance owed", as: "Reception",
@@ -359,6 +339,32 @@ export const SHOTS = [
       { n: 1, at: "css:[data-m=box]", side: "left" },
       { n: 2, at: "css:[data-m=why]", side: "left" },
       { n: 3, at: "css:[data-checkin-blocked]", side: "right" },
+    ],
+  },
+  /* Order (fixed 18 Dec): A3 Test Iyer must still be due in for A3-T7, A3-02 and A3-12, so his check-in
+     (A3-S7) and the panel after it (A3-T11) come last, with 14:00 put back first (A3-S9b). */
+  { id: "A3-S9b", title: "set-up: Rooms ready from 14:00 put back", as: "Owner", noShot: true,
+    path: "/settings/front-desk/times-and-rules",
+    steps: [{ waitFor: "text:Rooms ready from", ms: SLOW }, { settle: true }, { click: "text:Edit", nth: 0 }, { waitFor: "text:The front desk's hours" },
+      SET("Rooms ready from", "14:00"), { wait: 500 }, { eval: "[...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.trim() === 'Save').click()" }, { wait: 3500 }] },
+  { id: "A3-S7", title: "set-up: A3 Test Iyer's check-in, done by hand (Aadhaar 7890 1234 5674, room 209, advance rule None)", as: "Reception", noShot: true,
+    path: "/h/5EL/arrivals", steps: [{ clickIf: "text:Got it" }, ...OPEN_CHECK_IN("A3 Test Iyer"),
+      SET("Document", "Aadhaar"), { wait: 300 }, SET("Number", "7890 1234 5674"), { wait: 800 },
+      { waitFor: "css:[role=dialog] button.w-full:not([disabled])", ms: 90000 }, { wait: 500 },
+      FOOT_CHECK_IN, { wait: 6000 }] },
+
+  /* A3 Test Iyer, checked in by hand after A3-T7 (the advance rule back on None; the window, filled, then Check in): his
+     panel as it reads now. (The message that slides in at the check-in is gone in a second or two: the day check's
+     DAY-09 holds it.) */
+  {
+    id: "A3-T11", title: "Checked in: the panel says In house, the Room line, Charged", as: "Reception",
+    path: "/h/5EL/in-house", steps: [{ waitFor: "text:A3 Test Iyer", ms: SLOW }, FRESH,
+      { click: "text:A3 Test Iyer" }, { waitFor: "text:Settle and check out", ms: SLOW }, { wait: 2500 },
+      TAG("Room", 1, "roomline", "[role=dialog] *")],
+    marks: [
+      { n: 1, at: "text:Settle and check out", side: "bottom" },
+      { n: 2, at: "css:[data-m=roomline]", side: "right" },
+      { n: 3, at: "css:[data-stay-totals]", side: "top" },
     ],
   },
 ];

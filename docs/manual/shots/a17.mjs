@@ -713,6 +713,15 @@ export const SHOTS = [
       { n: 2, at: "css:[data-two-step-required] [role=switch]", side: "left" },
     ],
   },
+  {
+    id: "A17-68", title: "Data protection: the contact, and the New guest ID rules switch (off)", as: "Owner",
+    path: "/settings/people/data-protection",
+    steps: [{ waitFor: "text:New guest ID rules (Aadhaar by its QR code)", ms: 45000 }, LOADED, { wait: 600 }],
+    marks: [
+      { n: 1, at: "css:[data-data-contact-form]", side: "right" },
+      { n: 2, at: "css:[data-new-guest-id-rules] [role=switch]", side: "left" },
+    ],
+  },
 
   /* ── Modules and connections ─────────────────────────────────────── */
   {
