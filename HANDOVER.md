@@ -1092,6 +1092,18 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **18 December, evening. STOPPED MID-WORK (usage limit).** The owner: "fix all the findings as recommended"
+> (audit: `docs/audits/2026-12-18-owasp-security-audit.md`; yes to all four questions, not yet written into
+> decisions-2026-12-18.md as D18-5 on). UNCOMMITTED in the main checkout, to finish and check before any commit:
+> package updates (both package-lock.json; `npm audit fix --omit=dev` REMOVED the dev packages, put back with
+> `npm install` in root and api: a MEMORY entry is owed, number 515); printer fixes done (main.js web addresses
+> only, escpos.js curly quotes, version 1.4.1, installer NOT rebuilt, tests not run); two helpers were stopped
+> part-way: migration 345 (items 1, 6, laundry audit triggers) may be missing or half written; API fixes A-E
+> (own password needs a recent sign-in, attachments table list, @service.invalid, Excel unpack cap, report email
+> rule) may be partial: read `git diff`, finish or redo each with its test. Then: LW-8 in the lawyer brief,
+> merge into release/r45, full gates there (the run on f3fea797 was stopped at 4 of 10), release.mjs, LAUNCH-r45
+> (migrations to 345, printer 1.4.1).
+
 > **18 December.** 1) Gates `r45` green, then `node scripts/release.mjs release/r45` in the main checkout and fill
 > COMMIT, BUNDLE, MIGRATIONS and CHECKS in `.local/LAUNCH-r45.md`; hand it to the owner (they push and deploy).
 > 2) Release 45 videos. 3) Recycle the r13-r44 release copies after launch. Waiting on the owner: LW-1 to LW-7 to the
