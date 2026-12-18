@@ -64,6 +64,20 @@ Write it **as you go**, not at the end from memory. Copy this shape:
   A server change, so the owner's. Also: Cashiering's drawer screens still name holders through `app.hotel_people` and
   show "-" for the Owner (recommend the same `app.colleague_name` swap in `api/src/modules/finance/cashier.ts`).
 
+## 2026-12-18 · Release 45 in one go from release 39 (D18-1); the new guest ID rules behind a switch (D18-2 to D18-4)
+
+- Live is release 39 (c9e3d26f, read on the server). Release 45 carries 40, 41 and 44. Draft steps: `.local/LAUNCH-r45.md`.
+- 8b13ad44 (Sonnet helper): manual A0.4 matches the app's menus and the N key; A0-4, A0-6, A0-7, A1-6, A2-11, A11-42
+  retaken. Not retaken (the demo had drifted): the A3 set, A9-56, A13-27, A1-10.
+- dc4ac06f (Opus helper, migration 344): `hotels.new_guest_id_rules`, off everywhere; off = release 44's guest ID steps
+  (no QR, Aadhaar photo with the masking note, no deletion sweep, no kept copy, no children rule, DigiLocker waits for the
+  desk). Migration 332 edited (never ran in production): it no longer cuts the 71 live full Aadhaar numbers on launch.
+  Checks (helper): db/tests 2421, rerun 344, API 17 files 373, web 865 of 866 (spaces.test's list lacked "Data protection",
+  fixed here, 56 passed), both typechecks. Local `fidato` migrated to 344.
+- Lawyer brief: LW-7 added (may full Aadhaar numbers be kept while the switch is off); "what the system does" now says
+  built and switched off.
+- Local dev ports: another project holds 5173/8787, so `.claude/launch.json` (never committed) runs Fidato on 5177/8797.
+
 ## 2026-12-15, night · The owner's yes to the nginx guest limit and the Owner's drawer (D15-13, D15-14)
 
 - D15-13: `deploy/nginx.conf`'s fidato_guest zone 30r/m to 120r/m, burst 10 to 30 on /api/guest/ (the ID photo

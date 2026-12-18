@@ -95,7 +95,9 @@ describe("each module's menu", () => {
     expect(owner.at(-1)!.items.map((i) => i.label)).toEqual(["Design system", "Room systems"]);
     const people = owner.find((s) => s.label === "People and security")!.items;
     expect(people.map((i) => i.label)).toEqual(
-      ["People", "Roles and permissions", "Audit log", "Activity", "Sign-ins and devices", "Signing in"]);
+      ["People", "Roles and permissions", "Audit log", "Activity", "Sign-ins and devices", "Signing in",
+        /* K-12 (14 December): the guest page's data-protection contact, and D18-2's switch. */
+        "Data protection"]);
     /* R30: every setup screen is a console page, the moved ones once (their
        old entries gone for whoever opens the page), and nothing leaves for
        another place: the day's screens (Guest messages) are their own place's. */
