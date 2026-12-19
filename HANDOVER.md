@@ -1107,8 +1107,10 @@ npx vitest run          197 passed, 13 files
 > to the voice. Not filmed: the guest ID rules (switch off, waits for the lawyer), deposit slips (nothing a person
 > sees), and the "sign in again first" refusal on your own password (it needs a password typed on screen; the voice
 > says it). `C:\videos` commits 6eb98bc4 to 129e9d00, method in `C:\videos\RESUME.md` (top two sections). Both copies
-> are in the Recycle Bin, branches and databases vid45a and vid45b gone. FOUND, for release 46: Item sales' Till and
-> Taken by lists do not offer the Owner to a GM (MEMORY 518). Release 45 itself is unchanged and ready
+> are in the Recycle Bin, branches and databases vid45a and vid45b gone. FOUND and FIXED on cp6 the same day (REP-23,
+> MEMORY 518): Item sales' Till and Taken by lists did not offer the Owner to a GM. The fix is NOT in `release/r45`;
+> carrying it means a cherry-pick, a new full gate run and a new COMMIT in the launch sheet, on the owner's yes. Asked,
+> waiting: that, and whether the other reports' names (reports CHANGELOG, 19 December) get the same change. Release 45 itself is unchanged and ready
 > (`.local/LAUNCH-r45.md`).
 
 > **18 December, night.** Security fixes committed (e58a2ed7) and a stale room-service test fixed (08340d8c);

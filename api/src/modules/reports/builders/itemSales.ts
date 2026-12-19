@@ -82,24 +82,29 @@ export async function itemSalesReport(
      p.till ?? null, p.timeFrom ?? null, p.timeTo ?? null]);
 
   /* What the filters offer: every outlet and kitchen, and whoever took an
-     order in these days - whatever is picked, so the lists do not shrink. */
+     order in these days - whatever is picked, so the lists do not shrink.
+     A name is `staff`'s, or app.colleague_name's (096) for the Owner: a group
+     administrator is rostered at no hotel, so a GM cannot read their `staff`
+     row and could not pick the Owner's till (MEMORY 518, as D15-9). */
+  const whoIn = (ids: string) =>
+    `select x.id::text as value, coalesce(s.full_name, app.colleague_name(x.id, $1::uuid)) as label
+       from (${ids}) x
+       left join staff s on s.id = x.id
+      where coalesce(s.full_name, app.colleague_name(x.id, $1::uuid)) is not null
+      order by 2`;
+  const paidInDays = "o.hotel_id = $1::uuid and o.status = 'settled' and o.business_date between $2::date and $3::date";
   const [{ rows: outlets }, { rows: kitchens }, { rows: people }, { rows: tills }] = await Promise.all([
     client.query<Choice>(
       "select id::text as value, name as label from pos_outlets where hotel_id = $1 order by name", [property.id]),
     client.query<Choice>(
       "select id::text as value, name as label from pos_kot_kinds where hotel_id = $1 order by name", [property.id]),
     client.query<Choice>(
-      `select distinct s.id::text as value, s.full_name as label
-         from pos_orders o
-         join pos_order_lines l on l.order_id = o.id and not l.voided
-         join staff s on s.id = coalesce(o.waiter_id, l.added_by)
-        where o.hotel_id = $1 and o.status = 'settled' and o.business_date between $2::date and $3::date
-        order by 2`, [property.id, from, to]),
+      whoIn(`select distinct coalesce(o.waiter_id, l.added_by) as id
+               from pos_orders o
+               join pos_order_lines l on l.order_id = o.id and not l.voided
+              where ${paidInDays}`), [property.id, from, to]),
     client.query<Choice>(
-      `select distinct s.id::text as value, s.full_name as label
-         from pos_orders o join staff s on s.id = o.settled_by
-        where o.hotel_id = $1 and o.status = 'settled' and o.business_date between $2::date and $3::date
-        order by 2`, [property.id, from, to]),
+      whoIn(`select distinct o.settled_by as id from pos_orders o where ${paidInDays}`), [property.id, from, to]),
   ]);
 
   /* Unrounded until printed, so the totals are the bills' own to the paisa. */

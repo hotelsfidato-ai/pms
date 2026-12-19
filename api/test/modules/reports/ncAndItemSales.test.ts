@@ -360,6 +360,32 @@ describe("Item sales: till and time of day (release 45)", () => {
     expect(res.status, await res.clone().text()).toBe(200);
     expect(await res.text()).toContain(`${shift(-1)} to ${shift(1)}`);
   });
+
+  /* MEMORY 518: the lists read `staff`, where a GM cannot see a group
+     administrator (rostered at no hotel), so the Owner's till could not be picked. */
+  it("offers the Owner to the GM, in Till and in Taken by, and filters by them", async () => {
+    const [owner] = await sql<{ id: string; name: string }>(
+      `select s.id::text, s.full_name as name from staff s
+        where s.is_group_admin and s.is_active
+          and not exists (select 1 from staff_hotels sh where sh.staff_id = s.id)
+        order by s.created_at, s.id limit 1`);
+    expect(owner, "the demo has a group administrator rostered at no hotel").toBeTruthy();
+    const made = await call(owner!.id, "/till/orders/batch",
+      { outlet: "REST", table: `${TAG} owner paid`, lines: [{ itemId: tikka, qty: 4 }], send: true });
+    expect(made.status, await made.clone().text()).toBe(200);
+    const { id } = (await made.json()) as { id: string };
+    const paid = await call(owner!.id, `/till/orders/${id}/settle`, { method: "cash" });
+    expect(paid.status, await paid.clone().text()).toBe(200);
+
+    const all = await read("");
+    for (const list of ["till", "takenBy"]) {
+      expect(all.choices[list], list).toContainEqual({ value: owner!.id, label: owner!.name });
+    }
+    const theirs = await read(`&till=${owner!.id}&takenBy=${owner!.id}`);
+    expect(qty(theirs)).toBe(4);
+    expect(theirs.facts).toContainEqual({ label: "Till", value: owner!.name, kind: "text" });
+    expect(theirs.facts).toContainEqual({ label: "Taken by", value: owner!.name, kind: "text" });
+  });
 });
 
 describe("GST sales register: the restaurant's bills (REP-21)", () => {

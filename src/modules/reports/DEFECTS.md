@@ -18,6 +18,14 @@ None.
 
 ## Fixed
 
+### REP-23 · Item sales' Till and Taken by lists did not offer the Owner to a GM - FIXED 19 December (MEMORY 518)
+
+Found by the release 45 video helper. Both lists joined `staff`, where a GM cannot read a group administrator's row
+(the Owner is rostered at no hotel), so the Owner's till could not be picked. The report's rows and totals were right.
+Fixed in `api/src/modules/reports/builders/itemSales.ts`: the lists read
+`coalesce(s.full_name, app.colleague_name(id, hotel))`, as REP-22 did for Business activity. Test:
+`api/test/modules/reports/ncAndItemSales.test.ts`, "offers the Owner to the GM, in Till and in Taken by".
+
 ### REP-22 · The Owner's own takings read "Not on record" on Business activity's Collection and on Cashier shift - FIXED 15 December (D15-9)
 
 **Found** - by the owner (D15-9). The name lookups joined `staff` (a clerk, a GM or the Accountant reads only their own row) and `app.hotel_people` (only people rostered at the hotel). The Owner is a group administrator rostered at no hotel, so anybody but the Owner read the Owner's money as "Not on record".

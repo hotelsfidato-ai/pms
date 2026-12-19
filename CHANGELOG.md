@@ -67,7 +67,8 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 **Not filmed:** the guest ID rules (the switch is off and waits for the lawyer); deposit slips (D18-10's area, nothing
 a person sees); the "sign in again first" refusal for your own password (it needs a password typed on screen).
 
-**Found:** MEMORY 518, Item sales' Till and Taken by lists do not offer the Owner to a GM. Not fixed; release 46.
+**Found:** MEMORY 518, Item sales' Till and Taken by lists did not offer the Owner to a GM. Fixed the same day on
+cp6 ("fix the item sales fault now"): `src/modules/reports/CHANGELOG.md`, REP-23. Not in `release/r45`.
 
 **Next:** unchanged. The owner's launch of release 45 (`.local/LAUNCH-r45.md`), then release 46.
 

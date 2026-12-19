@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-19 · Item sales offers the Owner's till to a GM (REP-23, MEMORY 518)
+
+**Asked for:** "fix the item sales fault now": a GM's Till and Taken by lists on Item sales did not offer the Owner.
+**Shipped:** `builders/itemSales.ts`: the two pick lists read `coalesce(s.full_name, app.colleague_name(id, hotel))` in place of an inner join to `staff` (one helper, `whoIn`, for both). Nothing else in the report changed; no screen or wording changed, so no manual change.
+**Found:** the same join to `staff` (or to `app.hotel_people`) for a person's name is in `builders/barStock.ts` (asked by, decided by), `pettyCash.ts` (recorded by), `stock.ts` (moved by, broken by, counted by), `ncBills.ts` and `voids.ts` (asked, given), `reports.ts` line 276 (posted by) and `emails.ts` line 348 (changed by). Where the Owner did the thing, a GM probably reads a blank or a dash there. NOT checked on a screen and NOT changed: the owner decides.
+**Proved** (19 December, main folder, 2 workers): `ncAndItemSales.test.ts` on the old code: 19 passed, the new test failed (the GM's Till list held only "NCITEM Manager"); on the new code 20 passed of 20. API typecheck exit 0; oxlint 0 errors (one old warning, line 131). On the screen as Test GM at 5EL, 1 to 25 August: Taken by and Till both offer "Group Owner"; picking it in Till lists the Owner's one bill (Paneer Tikka, ₹320.00) and the heading reads "Till Group Owner". Full gates NOT run.
+**Left open:** the names in the other reports (Found). A test bill "M518 Test" (20260825-1, UPI, ₹320 before tax) stays in the local demo at 5EL until the demo is reloaded.
+
 ## 2026-12-15 · The Owner's own takings by name (D15-9)
 
 **Asked for:** the owner's D15-9: the Owner's takings under the Owner's name on Business activity's Collection and on Cashier shift, not "Not on record".

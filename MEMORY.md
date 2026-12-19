@@ -6561,7 +6561,7 @@ copy will see of theirs.**
 
 ---
 
-### 518 · Item sales' Till and Taken by lists do not offer the Owner to a GM (19 December, found while filming; NOT fixed)
+### 518 · Item sales' Till and Taken by lists did not offer the Owner to a GM (19 December, found while filming; FIXED the same day, REP-23)
 
 **What happened.** Release 45 shows the Owner by name on reports through `app.colleague_name` (R45-3). Item sales was
 left reading names from `staff`: `api/src/modules/reports/builders/itemSales.ts` line 95
@@ -6569,7 +6569,12 @@ left reading names from `staff`: `api/src/modules/reports/builders/itemSales.ts`
 video helper opened Item sales as the GM and the Owner was missing from both lists, so a GM cannot narrow the report
 to the Owner's till; R45-4 was filmed as the Owner instead. The code is confirmed by grep; the screen was seen by the
 helper, not by the master. It does not block release 45 (the report's rows and totals are right; only the two pick
-lists are short). For release 46.
+lists are short).
+
+**Fixed** on cp6 (not in `release/r45`, which stays at 08340d8c unless the owner says to carry it): both lists read
+`coalesce(s.full_name, app.colleague_name(id, hotel))`. Reproduced first by a test (the GM's Till list held only the
+Manager after the Owner paid a bill), then seen on the screen as Test GM. Other reports' names read `staff` the same
+way and are not changed (reports CHANGELOG, 19 December).
 
 **The rule.** A change in how a name is read ("the Owner by name") greps every `join staff` in the reports' builders,
 not only the reports the request named.
