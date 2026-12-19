@@ -72,7 +72,11 @@ export async function voidsReport(client: Client, property: Property, from: stri
          left join pos_order_lines p on p.id = l.parent_line_id
         where o.hotel_id = $1 and l.voided and (l.parent_line_id is null or l.extra_kind is not null))
      select v.kind, v.order_id::text as id, ou.name as outlet, to_char(v.business_date, 'YYYY-MM-DD') as day,
-            v.order_no, v.table_ref, v.dish, v.qty, v.amount::text, w.full_name as by, a.full_name as asked,
+            v.order_no, v.table_ref, v.dish, v.qty, v.amount::text,
+            /* ...or app.colleague_name's (096): who leaves out the Owner, a group
+               administrator rostered at no hotel (D19-2). */
+            coalesce(w.full_name, app.colleague_name(v.by, $1)) as by,
+            coalesce(a.full_name, app.colleague_name(v.asked, $1)) as asked,
             to_char(v.at at time zone 'UTC', ${AT}) as at, v.reason, v.reference, v.sent
        from voids v
        join pos_outlets ou on ou.id = v.outlet_id

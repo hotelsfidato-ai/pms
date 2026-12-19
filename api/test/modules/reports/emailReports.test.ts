@@ -228,6 +228,23 @@ describe("scheduled reports", () => {
     expect((await call(deskId, "DELETE", `/report-schedules/${got.schedules[0]!.id}`)).status).toBe(403);
   });
 
+  /* D19-2: "changed by" came from `staff`, where a GM cannot read the Owner's
+     row (a group administrator, rostered at no hotel). */
+  it("name the Owner on a schedule the Owner set", async () => {
+    const [owner] = (await sql(
+      `select s.id::text, s.full_name as name from staff s
+        where s.is_group_admin and s.is_active
+          and not exists (select 1 from staff_hotels sh where sh.staff_id = s.id)
+        order by s.created_at, s.id limit 1`)) as { id: string; name: string }[];
+    expect(owner, "the demo has a group administrator rostered at no hotel").toBeTruthy();
+    const res = await add(owner!.id, { ...weekly, weekday: 1 });
+    expect(res.status, await res.clone().text()).toBe(201);
+    const { id } = (await res.json()) as { id: string };
+    const got = (await (await call(gmId, "GET", "/report-schedules")).json()) as { schedules: { id: string; changedBy: string | null }[] };
+    expect(got.schedules.find((s) => s.id === id)).toMatchObject({ changedBy: owner!.name });
+    expect((await call(gmId, "DELETE", `/report-schedules/${id}`)).status).toBe(200);
+  });
+
   it("refuse a bad address, and a period that holds days the audit has not closed", async () => {
     const refusals: [Record<string, unknown>, string][] = [
       [{ ...weekly, addresses: ["not an address"] }, '"not an address" is not an email address.'],

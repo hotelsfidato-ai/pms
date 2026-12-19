@@ -190,8 +190,11 @@ async function movedIn(
   const { rows } = await client.query<Omit<Moved, "quantity" | "value"> & { quantity: string; value: string | null }>(
     `with ${COSTS}
      select m.id::text, m.business_date::text as day, m.kind, i.name as item, i.unit, l.name as store,
-            m.quantity::text, m.note, s.full_name as by, o.name as outlet, m.to_outlet::text as outlet_id,
-            m.item_id::text, m.department, b.full_name as broken_by,
+            /* A name is staff's, or app.colleague_name's (096) where staff hides the
+               row: the Owner is a group administrator, rostered at no hotel (D19-2). */
+            m.quantity::text, m.note, coalesce(s.full_name, app.colleague_name(m.moved_by, $1)) as by,
+            o.name as outlet, m.to_outlet::text as outlet_id,
+            m.item_id::text, m.department, coalesce(b.full_name, app.colleague_name(m.broken_by, $1)) as broken_by,
             round(m.quantity * c.unit_value, 2)::text as value
        from stock_movements m
        join stock_items i on i.id = m.item_id
@@ -440,7 +443,8 @@ export async function stockCountDifferences(
     `with ${COSTS}
      select k.business_date::text as day, l.name as store, i.name as item, i.unit,
             k.book::text, k.counted::text,
-            round(m.quantity * c.unit_value, 2)::text as value, m.note as reason, s.full_name as by
+            round(m.quantity * c.unit_value, 2)::text as value, m.note as reason,
+            coalesce(s.full_name, app.colleague_name(k.counted_by, $1)) as by
        from stock_count_lines k
        join stock_items i on i.id = k.item_id
        join locations l on l.id = k.location_id
@@ -453,7 +457,8 @@ export async function stockCountDifferences(
     [property.id, from, to]);
   const { rows: last } = await client.query<{ item: string; store: string; counted: string; by: string | null }>(
     `select distinct on (k.item_id, k.location_id)
-            i.name as item, l.name as store, k.business_date::text as counted, s.full_name as by
+            i.name as item, l.name as store, k.business_date::text as counted,
+            coalesce(s.full_name, app.colleague_name(k.counted_by, $1)) as by
        from stock_count_lines k
        join stock_items i on i.id = k.item_id
        join locations l on l.id = k.location_id

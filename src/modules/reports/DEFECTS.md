@@ -18,6 +18,17 @@ None.
 
 ## Fixed
 
+### REP-24 · Six more places hid the Owner's name from a GM - FIXED 19 December (D19-2)
+
+Found while fixing REP-23. A person's name came from `staff` (a GM cannot read a group administrator's row) or from
+`app.hotel_people` (only people rostered at the hotel), so where the Owner did the thing a GM read a dash: Bar stock
+(asked by, decided by), Petty cash (recorded by), Wastage and breakage (recorded by, broken by), Count differences
+(counted by, twice), NC bills (asked by, given by), Voids (done by, asked by) and Scheduled reports (changed by).
+Fixed in `builders/barStock.ts`, `pettyCash.ts`, `stock.ts`, `ncBills.ts`, `voids.ts` and `emails.ts`: each reads
+`coalesce(<the old name>, app.colleague_name(id, hotel))`, the REP-22 rule. No migration, no wording change. One
+Owner test per report (six files); each failed on the old code. Every staff name in this module now goes through
+`app.colleague_name`; the `full_name` left in the builders is a guest's.
+
 ### REP-23 · Item sales' Till and Taken by lists did not offer the Owner to a GM - FIXED 19 December (MEMORY 518)
 
 Found by the release 45 video helper. Both lists joined `staff`, where a GM cannot read a group administrator's row

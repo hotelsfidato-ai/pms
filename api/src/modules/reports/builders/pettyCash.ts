@@ -69,15 +69,16 @@ export async function pettyCashReport(
         where m.hotel_id = $1 and m.kind in ('expense', 'top_up') and cs.business_date <= $2::date)
      select e.id::text, e.tbl, e.point, e.place, to_char(e.day, 'YYYY-MM-DD') as day, e.kind,
             e.category, e.source, e.reason, e.amount::text as amount,
-            /* A colleague's name through app.hotel_people (149), as Cashier shift reads it. */
-            coalesce(s.full_name, hp.full_name) as by,
+            /* A colleague's name through app.colleague_name (096), as Cashier shift
+               reads it: app.hotel_people left out the Owner, a group administrator
+               rostered at no hotel (D19-2). */
+            coalesce(s.full_name, app.colleague_name(e.recorded_by, $1)) as by,
             (select a.status from approvals a where a.subject_table = e.tbl and a.subject_id = e.id
               order by a.requested_at desc limit 1) as status,
             e.kind = 'top_up' or app.cash_expense_counts(e.tbl, e.id) as counts,
             exists (select 1 from attachments a where a.subject_table = e.tbl and a.subject_id = e.id) as photo
        from e
        left join staff s on s.id = e.recorded_by
-       left join app.hotel_people($1) hp on hp.id = e.recorded_by
       order by e.day, e.recorded_at`,
     [property.id, to]);
 

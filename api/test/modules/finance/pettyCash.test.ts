@@ -429,3 +429,22 @@ describe("the photo of the bill, required by the hotel's switch (3 December)", (
       { kind: "expense", amount: 60, reason: `${TAG} photo later`, category: "Office" })).status).toBe(200);
   });
 });
+
+/* D19-2: the name came from `staff` and app.hotel_people; neither shows a
+   colleague the Owner, a group administrator rostered at no hotel. */
+describe("the Owner by name (D19-2)", () => {
+  it("a paid-out the Owner recorded reads the Owner's name to the accountant", async () => {
+    const [owner] = await sql<{ id: string; name: string }>(
+      `select s.id::text, s.full_name as name from staff s
+        where s.is_group_admin and s.is_active
+          and not exists (select 1 from staff_hotels sh where sh.staff_id = s.id)
+        order by s.created_at, s.id limit 1`);
+    expect(owner, "the demo has a group administrator rostered at no hotel").toBeTruthy();
+    const res = await as(owner!.id, "POST", "/till/day-end/movements",
+      { outlet: "REST", kind: "expense", amount: 60, reason: `${TAG} owner's milk`, category: "Kitchen" });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const doc = await report(people["finance"]!);
+    const line = doc.sections.flatMap((s) => s.rows).find((r) => r.cells["reason"] === `${TAG} owner's milk`)!;
+    expect(line.cells).toMatchObject({ out: 60, by: owner!.name });
+  });
+});

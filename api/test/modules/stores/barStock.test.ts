@@ -268,6 +268,31 @@ describe("bar stock (D27-354)", () => {
     expect(line("bar-bills", `${TAG} Wines`)).toMatchObject({ bill: "S-1", drinks: 3 });
   });
 
+  /* D19-2: asked by and decided by came from `staff`, where a GM cannot read
+     the Owner's row (a group administrator, rostered at no hotel). */
+  it("the Bar stock report names the Owner where the Owner asked or decided", async () => {
+    const [owner] = await sql<{ id: string; name: string }>(
+      `select s.id::text, s.full_name as name from staff s
+        where s.is_group_admin and s.is_active
+          and not exists (select 1 from staff_hotels sh where sh.staff_id = s.id)
+        order by s.created_at, s.id limit 1`);
+    expect(owner, "the demo has a group administrator rostered at no hotel").toBeTruthy();
+    const beer = await itemId(`${TAG} Lager`);
+    const ask = async (who: string) => {
+      const res = await call(who, "POST", "/bar/requests", { lines: [{ itemId: beer, quantity: 1 }] });
+      expect(res.status, await res.clone().text()).toBe(200);
+      return ((await res.json()) as { id: string }).id;
+    };
+    /* Rejected, so nothing moves and the counts below stay as they were. */
+    expect((await call(owner!.id, "POST", `/bar/requests/${await ask(barman)}/reject`, { note: "D19-2 not today" })).status).toBe(200);
+    expect((await call(inventory, "POST", `/bar/requests/${await ask(owner!.id)}/reject`, { note: "D19-2 nor this" })).status).toBe(200);
+
+    const doc = (await (await call(gm, "GET", `/reports/bar-stock?asOn=${businessDate}`)).json()) as ReportDoc;
+    const asks = doc.sections.find((s) => s.key === "bar-asks")!.rows.map((r) => r.cells);
+    expect(asks.find((r) => r["status"] === "Rejected: D19-2 not today")).toMatchObject({ by: "BARSTK Bar Manager", decided: owner!.name });
+    expect(asks.find((r) => r["status"] === "Rejected: D19-2 nor this")).toMatchObject({ by: owner!.name, decided: "BARSTK Inventory" });
+  });
+
   it("over a range of days (16 November): From and To, the range's moves, and each drink sold day by day", async () => {
     const d = new Date(`${businessDate}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() - 1);

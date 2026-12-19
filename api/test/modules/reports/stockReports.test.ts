@@ -365,3 +365,32 @@ describe("who reads them (D27-240 R-1)", () => {
     expect(cells(d, "outlets")[0]).toMatchObject({ outlet: "STK Restaurant", value: 2060, sales: null, foodCost: null });
   });
 });
+
+/* D19-2: the registers read a name from `staff`, where the hotel's manager
+   cannot read the Owner's row (a group administrator, rostered at no hotel). */
+describe("the Owner by name (D19-2)", () => {
+  it("who moved it, who broke it and who counted it read the Owner's name to the hotel manager", async () => {
+    const owner = (await sql("select full_name as name from staff where id = $1", [ownerId])).rows[0].name as string;
+    expect((await sql("select 1 from staff_hotels where staff_id = $1", [ownerId])).rows, "rostered nowhere").toHaveLength(0);
+    const id = async (table: string, name: string) =>
+      (await sql(`select id::text from ${table} where hotel_id = $1 and name = $2`, [hotelId, name])).rows[0].id as string;
+    const [rice, plates, main] = [await id("stock_items", "Rice"), await id("stock_items", "Plates"), await id("locations", "Main store")];
+    const move = (item: string, kind: string, qty: number, broken: string | null) => sql(
+      `insert into stock_movements (hotel_id, item_id, location_id, business_date, kind, quantity, note, moved_by, broken_by)
+       values ($1, $2, $3, '2026-10-05', $4, $5, 'D19-2', $6, $7)`, [hotelId, item, main, kind, qty, ownerId, broken]);
+    await move(rice, "wastage", -1, null);
+    await move(plates, "breakage", -1, ownerId);
+    await sql(
+      `insert into stock_count_lines (hotel_id, item_id, location_id, book, counted, counted_by, counted_at, business_date)
+       values ($1, $2, $3, 9, 8, $4, '2026-10-06T18:00:00+05:30', '2026-10-06')`, [hotelId, rice, main, ownerId]);
+
+    const october = "asOn=2026-10-31&from=2026-10-01";
+    const manager = staff.get("hotel_manager")!;
+    const w = await docFor(manager, "stock-wastage", october);
+    expect(cells(w, "wastage")[0]).toMatchObject({ item: "Rice", by: owner });
+    expect(cells(w, "breakage")[0]).toMatchObject({ item: "Plates", by: owner, brokenBy: owner });
+    const c = await docFor(manager, "stock-count-differences", october);
+    expect(cells(c, "corrections")[0]).toMatchObject({ item: "Rice", by: owner });
+    expect(cells(c, "last").find((r) => r["item"] === "Rice")).toMatchObject({ counted: "2026-10-06", by: owner });
+  });
+});

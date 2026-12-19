@@ -37,7 +37,10 @@ export async function ncBillsReport(client: Client, property: Property, from: st
         order by id)
      select o.id::text, ou.name as outlet, to_char(o.business_date, 'YYYY-MM-DD') as day, o.order_no, o.table_ref,
             sec.name as section, (select net from app.pos_order_total(o.id))::text as value,
-            o.nc_reason as reason, a.full_name as asked, g.full_name as given,
+            /* ...or app.colleague_name's (096): who leaves out the Owner, a group
+               administrator rostered at no hotel (D19-2). */
+            o.nc_reason as reason, coalesce(a.full_name, app.colleague_name(rq.requested_by, $1)) as asked,
+            coalesce(g.full_name, app.colleague_name(o.nc_by, $1)) as given,
             to_char(o.nc_at at time zone 'UTC', ${AT}) as at, rq.decision_note as note
        from pos_orders o
        join pos_outlets ou on ou.id = o.outlet_id

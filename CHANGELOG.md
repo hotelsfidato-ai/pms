@@ -50,6 +50,33 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-19, afternoon · Release 45 carries the Item sales fix (D19-1); the other reports name the Owner (D19-2)
+
+**Asked for:** "yes to both as recommended" and "continue when the gates finish".
+
+**Shipped**
+- **D19-1.** `release/r45` fast-forwarded to cp6's d6257138 (08340d8c plus the Item sales fix 6a541fd1 and
+  documents). Full gates `r45d` in the release copy: 10 of 10 green (web types 64s, API types 37s, strip, web tests
+  690s, API tests 2,963s with 3,934 passed in 315 files, database, replay, pg16, restore 1, to minute).
+  `node scripts/release.mjs release/r45`: OK, website `index-BNG8Vn2D.js`. `.local/LAUNCH-r45.md` now names d6257138,
+  the new bundle and 3,934 tests, and says the Item sales lists offer the Owner. The owner's steps are the same.
+- **D19-2** (cp6 only, for release 46). Bar stock, Petty cash, Wastage and breakage, Count differences, NC bills,
+  Voids and a report schedule's "changed by" read a staff name through `app.colleague_name` where `staff` or
+  `app.hotel_people` hides it. Detail and proof: `src/modules/reports/CHANGELOG.md`, REP-24.
+
+**Found:** MEMORY 519 (backticks in SQL comments broke the API's build; I had called the edits "written" without
+running them). The app's browser pane refused every tab ("Tab cap reached" with no tab listed) and Chrome's
+extension was not connected; the six reports were opened in Playwright's headless Chromium instead. A second gate
+run on the machine during `r45d` was the owner's other project (`E:\travel crm destico`), left alone.
+
+**Proved:** as above for release 45. D19-2: old code 6 new tests failed, new code 96 of 96; six reports seen on the
+screen as Test GM, each naming "Group Owner". Full gates NOT run on the D19-2 commit.
+
+**Next:** the owner's launch of release 45 (`.local/LAUNCH-r45.md`). Release 46: D18-9, D18-10, the package
+upgrades, D19-2 (done on cp6), the audit's low points.
+
+---
+
 ## 2026-12-19 · The release 45 "What is new" videos
 
 **Asked for:** "Also build the videos which are pending to be made, like the new videos. Start the sub chat to build that."

@@ -175,7 +175,10 @@ export async function barStockReport(client: Client, property: Property, first: 
     drink: string; qty: string; status: string; note: string | null; asked_by: string | null; decided_by: string | null;
   }>(
     `select i.name as drink, l.quantity::text as qty, r.status, r.decision_note as note,
-            a.full_name as asked_by, d.full_name as decided_by
+            /* A name is staff's, or app.colleague_name's (096) where staff hides the
+               row: the Owner is a group administrator, rostered at no hotel (D19-2). */
+            coalesce(a.full_name, app.colleague_name(r.requested_by, $1)) as asked_by,
+            coalesce(d.full_name, app.colleague_name(r.decided_by, $1)) as decided_by
        from bar_requests r
        join bar_request_lines l on l.request_id = r.id
        join stock_items i on i.id = l.item_id

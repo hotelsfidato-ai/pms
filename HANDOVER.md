@@ -1092,6 +1092,16 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **19 December, afternoon. RELEASE 45 READY AT `release/r45` d6257138** (D19-1: it now carries the Item sales fix,
+> REP-23). Full gates `r45d` green in the release copy (10 of 10, 3,934 API tests), `node scripts/release.mjs
+> release/r45` OK, website `index-BNG8Vn2D.js`, migrations 311-345. `.local/LAUNCH-r45.md` names the new commit and
+> bundle; the owner's steps are unchanged. The 18 December block below (08340d8c, `index-Dzv_9ORb.js`) is superseded.
+> **D19-2 is done on cp6** (not in release 45, for release 46): six more report places name the Owner to a GM
+> (REP-24, `src/modules/reports/CHANGELOG.md`); tests old-code-first, six reports seen on screen. Full gates not run
+> on it. The built-in browser pane was stuck on "Tab cap reached" this session; screens were opened with Playwright's
+> headless Chromium (script pattern in the reports CHANGELOG entry). Next for the master: release 46 (D18-9, D18-10,
+> the package upgrades, the audit's low points); recycle the r13-r44 release copies after the launch.
+
 > **18 December, late. RELEASE 45 READY: `release/r45` 08340d8c**, full gates `r45c` green (10 of 10, 3,933 API
 > tests), `node scripts/release.mjs release/r45` OK, website `index-Dzv_9ORb.js`, migrations 311-345. The owner's
 > steps: `.local/LAUNCH-r45.md` (A launch, P printer 1.4.1 from `.local/printer-1.4.1`, T checks, S server upkeep,
@@ -1108,10 +1118,8 @@ npx vitest run          197 passed, 13 files
 > sees), and the "sign in again first" refusal on your own password (it needs a password typed on screen; the voice
 > says it). `C:\videos` commits 6eb98bc4 to 129e9d00, method in `C:\videos\RESUME.md` (top two sections). Both copies
 > are in the Recycle Bin, branches and databases vid45a and vid45b gone. FOUND and FIXED on cp6 the same day (REP-23,
-> MEMORY 518): Item sales' Till and Taken by lists did not offer the Owner to a GM. The fix is NOT in `release/r45`;
-> carrying it means a cherry-pick, a new full gate run and a new COMMIT in the launch sheet, on the owner's yes. Asked,
-> waiting: that, and whether the other reports' names (reports CHANGELOG, 19 December) get the same change. Release 45 itself is unchanged and ready
-> (`.local/LAUNCH-r45.md`).
+> MEMORY 518): Item sales' Till and Taken by lists did not offer the Owner to a GM. The owner said yes to both
+> (D19-1, D19-2): see the block above.
 
 > **18 December, night.** Security fixes committed (e58a2ed7) and a stale room-service test fixed (08340d8c);
 > `release/r45` is at 08340d8c and full gates `r45c` are running in its copy (run `r45b` was red on that one test

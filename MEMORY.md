@@ -6561,6 +6561,22 @@ copy will see of theirs.**
 
 ---
 
+### 519 · MINE: backticks in SQL comments ended the query strings, and I had called the edits "written" before running anything (19 December)
+
+**What happened.** For D19-2 I added a comment above each changed name in six report queries, with the table name in
+backticks (the way prose writes `staff`). The queries are JavaScript template strings, so each backtick ended the
+string: the API did not compile (`TS1005: ',' expected` in five files, vitest "Transform failed" in all six test
+files). I had written the edits while release 45's gates were running, ran nothing so as not to load the machine,
+and reported them as written. The first run after the gates caught it; nothing was committed and nothing reached
+`release/r45`. In the same hour I had told the owner `reports.ts` line 276 still needed the change; it was done on
+15 December.
+
+**The rule.** No backtick inside a SQL template string, comments included: write the table's name bare. An edit that
+has not been compiled is "typed, not run", and is reported in those words. A list of "places left to change" given
+to the owner is read from today's file, not from an earlier grep.
+
+---
+
 ### 518 · Item sales' Till and Taken by lists did not offer the Owner to a GM (19 December, found while filming; FIXED the same day, REP-23)
 
 **What happened.** Release 45 shows the Owner by name on reports through `app.colleague_name` (R45-3). Item sales was
@@ -6571,7 +6587,7 @@ to the Owner's till; R45-4 was filmed as the Owner instead. The code is confirme
 helper, not by the master. It does not block release 45 (the report's rows and totals are right; only the two pick
 lists are short).
 
-**Fixed** on cp6 (not in `release/r45`, which stays at 08340d8c unless the owner says to carry it): both lists read
+**Fixed** on cp6, and carried into `release/r45` at d6257138 on the owner's yes (D19-1, full gates `r45d` green): both lists read
 `coalesce(s.full_name, app.colleague_name(id, hotel))`. Reproduced first by a test (the GM's Till list held only the
 Manager after the Owner paid a bill), then seen on the screen as Test GM. Other reports' names read `staff` the same
 way and are not changed (reports CHANGELOG, 19 December).

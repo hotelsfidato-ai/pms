@@ -252,4 +252,19 @@ describe("the voids report", () => {
     const doc = (await res.json()) as Doc;
     expect(doc.sections.map((s) => s.rows.length)).toEqual([0, 0]);
   });
+
+  /* D19-2: `who` read app.hotel_people and `staff`; neither shows a GM the
+     Owner, a group administrator rostered at no hotel (MEMORY 518). */
+  it("names the Owner where the Owner closed the order", async () => {
+    const [owner] = await sql<{ id: string; name: string }>(
+      `select s.id::text, s.full_name as name from staff s
+        where s.is_group_admin and s.is_active
+          and not exists (select 1 from staff_hotels sh where sh.staff_id = s.id)
+        order by s.created_at, s.id limit 1`);
+    expect(owner, "the demo has a group administrator rostered at no hotel").toBeTruthy();
+    const mineToo = await openBill("owner closed", 1, false, owner!.id);
+    const a = await call(owner!.id, `/till/orders/${mineToo.id}/abandon`, { reason: `${TAG} entered by mistake` });
+    expect(a.status, await a.clone().text()).toBe(200);
+    expect(at(mine(await readDoc()), "owner closed")[0]).toMatchObject({ kind: "Closed unpaid", by: owner!.name });
+  });
 });

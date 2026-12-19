@@ -344,7 +344,8 @@ emails.get("/:code/report-schedules", async (c) => {
     if (!hotelId) return null;
     const { rows } = await client.query<Record<string, unknown>>(
       `select s.id::text, s.report, s.period, s.frequency, s.weekday, s.day_of_month, s.file_type, s.addresses,
-              s.is_paused, p.full_name as changed_by, s.changed_at, s.last_date::text, s.last_status, s.last_detail, s.last_at
+              /* app.colleague_name (096) where staff hides the row: the Owner (D19-2). */
+              s.is_paused, coalesce(p.full_name, app.colleague_name(s.changed_by, $1)) as changed_by, s.changed_at, s.last_date::text, s.last_status, s.last_detail, s.last_at
          from report_schedules s left join staff p on p.id = s.changed_by
         where s.hotel_id = $1 order by s.changed_at`, [hotelId]);
     return {

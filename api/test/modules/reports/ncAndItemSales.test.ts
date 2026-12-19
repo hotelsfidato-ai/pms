@@ -35,6 +35,17 @@ const call = (who: string, path: string, body?: unknown) =>
     ? { headers: { "x-dev-staff-id": who } }
     : { method: "POST", headers: { "x-dev-staff-id": who, "content-type": "application/json" }, body: JSON.stringify(body) });
 
+/** The Owner: a group administrator, rostered at no hotel, so a GM cannot read their `staff` row (MEMORY 518). */
+const theOwner = async () => {
+  const [owner] = await sql<{ id: string; name: string }>(
+    `select s.id::text, s.full_name as name from staff s
+      where s.is_group_admin and s.is_active
+        and not exists (select 1 from staff_hotels sh where sh.staff_id = s.id)
+      order by s.created_at, s.id limit 1`);
+  expect(owner, "the demo has a group administrator rostered at no hotel").toBeTruthy();
+  return owner!;
+};
+
 type Order = { id: string; payable: number; lines: { id: string; qty: number; unitPrice: number }[] };
 type Cells = Record<string, string | number | null>;
 type Doc = { sections: { key: string; rows: { kind: string; cells: Cells; links?: Record<string, string> }[] }[] };
@@ -191,6 +202,17 @@ describe("NC bills", () => {
     const own = book.worksheets.find((w) => w.name.startsWith("Every NC bill"))!;
     expect(own.views[0]).toMatchObject({ state: "frozen" });
     expect(own.autoFilter).toBeTruthy();
+  });
+
+  it("names the Owner where the Owner gave it (D19-2)", async () => {
+    const owner = await theOwner();
+    const made = await call(owner.id, "/till/orders/batch",
+      { outlet: "REST", table: `${TAG} owner gave`, lines: [{ itemId: tikka, qty: 1 }], send: true });
+    expect(made.status, await made.clone().text()).toBe(200);
+    const { id } = (await made.json()) as { id: string };
+    const nc = await call(owner.id, `/till/orders/${id}/no-charge`, { reason: `${TAG} owner's table` });
+    expect(nc.status, await nc.clone().text()).toBe(200);
+    expect((await mine()).find((r) => r["table"] === `${TAG} owner gave`)).toMatchObject({ given: owner.name });
   });
 
   it("is refused to a waiter, on the screen's route and the file's", async () => {
@@ -364,27 +386,22 @@ describe("Item sales: till and time of day (release 45)", () => {
   /* MEMORY 518: the lists read `staff`, where a GM cannot see a group
      administrator (rostered at no hotel), so the Owner's till could not be picked. */
   it("offers the Owner to the GM, in Till and in Taken by, and filters by them", async () => {
-    const [owner] = await sql<{ id: string; name: string }>(
-      `select s.id::text, s.full_name as name from staff s
-        where s.is_group_admin and s.is_active
-          and not exists (select 1 from staff_hotels sh where sh.staff_id = s.id)
-        order by s.created_at, s.id limit 1`);
-    expect(owner, "the demo has a group administrator rostered at no hotel").toBeTruthy();
-    const made = await call(owner!.id, "/till/orders/batch",
+    const owner = await theOwner();
+    const made = await call(owner.id, "/till/orders/batch",
       { outlet: "REST", table: `${TAG} owner paid`, lines: [{ itemId: tikka, qty: 4 }], send: true });
     expect(made.status, await made.clone().text()).toBe(200);
     const { id } = (await made.json()) as { id: string };
-    const paid = await call(owner!.id, `/till/orders/${id}/settle`, { method: "cash" });
+    const paid = await call(owner.id, `/till/orders/${id}/settle`, { method: "cash" });
     expect(paid.status, await paid.clone().text()).toBe(200);
 
     const all = await read("");
     for (const list of ["till", "takenBy"]) {
-      expect(all.choices[list], list).toContainEqual({ value: owner!.id, label: owner!.name });
+      expect(all.choices[list], list).toContainEqual({ value: owner.id, label: owner.name });
     }
-    const theirs = await read(`&till=${owner!.id}&takenBy=${owner!.id}`);
+    const theirs = await read(`&till=${owner.id}&takenBy=${owner.id}`);
     expect(qty(theirs)).toBe(4);
-    expect(theirs.facts).toContainEqual({ label: "Till", value: owner!.name, kind: "text" });
-    expect(theirs.facts).toContainEqual({ label: "Taken by", value: owner!.name, kind: "text" });
+    expect(theirs.facts).toContainEqual({ label: "Till", value: owner.name, kind: "text" });
+    expect(theirs.facts).toContainEqual({ label: "Taken by", value: owner.name, kind: "text" });
   });
 });
 
