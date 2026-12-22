@@ -214,7 +214,7 @@ describe("the hotel's own words", () => {
     expect(total).toBe(8400);
     expect(mail.wording).toEqual({
       subject: `${b.reference} at Wording Test`,
-      body: `Dear EMT Ours,\n\n1 x ${await typeName()}, 10/03/2029 to 12/03/2029.\n`
+      body: `Dear EMT Ours,\n\n${await typeName()}, 10/03/2029 to 12/03/2029.\n`
         + `Total ${money(total)}, paid INR 0.00, balance ${money(total)}.\nPhone -`,
     });
     expect(mail.data["html"]).toContain(b.reference);
@@ -351,6 +351,19 @@ describe("Send email on the booking", () => {
     expect(received.filter((m) => m.channel === "email" && m.data["reference"] === b.reference)).toEqual([]);
   });
 
+  it("sends a group's confirmation about its first room, with every room in it", async () => {
+    await turn(true);
+    const res = await call("/bookings", "POST", { guestName: "EMT Group", phone: "9811100351", email: "group@example.test",
+      checkIn: "2029-03-10", checkOut: "2029-03-12", bookingSourceId: source,
+      lines: [{ roomTypeId: typeId, mealPlan: "EP", adults: 2, children: 0, rooms: 2, agreedRate: 4000 }] });
+    const [first, second] = (await json<{ bookings: { id: string; reference: string }[] }>(res)).bookings;
+    await write("booking-confirmation", "{Booking number}", "{Room type}, {Total}");
+    const shown = await json<{ emails: { subject: string; body: string }[] }>(await call(`/stays/${second!.id}/emails`));
+    expect(shown.emails[0]).toMatchObject({ subject: first!.reference, body: `2 x ${await typeName()}, INR 16,800.00` });
+    expect((await press(second!.id, "booking-confirmation")).status).toBe(200);
+    expect(await recorded(first!.id)).toHaveLength(1);
+  });
+
   it("offers only the emails that fit the booking as it stands", async () => {
     await turn(true);
     const b = await book("Fits");
@@ -374,6 +387,8 @@ describe("Send email on the booking", () => {
     const none = await book("No email", { email: null });
     expect(await reason(await press(none.id, "booking-confirmation")))
       .toBe("This booking has no email address, so there is nowhere to send it.");
+    expect(await json(await call(`/stays/${none.id}/emails`))).toMatchObject(
+      { email: null, whyNot: "This booking has no email address, so there is nowhere to send it." });
     const quiet = await book("Quiet", { messagesOff: true });
     expect(await reason(await press(quiet.id, "booking-confirmation"))).toBe(RECORD_ONLY);
     expect((await json<{ whyNot: string }>(await call(`/stays/${quiet.id}/emails`))).whyNot).toBe(RECORD_ONLY);

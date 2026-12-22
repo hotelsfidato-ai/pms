@@ -28,7 +28,7 @@
     <tbody>
       <tr><td>Property</td><td><span class="ui">Profile</span>, <span class="ui">Set up this hotel</span>, <span class="ui">Backfill data</span>, <span class="ui">Bring in old data</span>, <span class="ui">Import data</span>, <span class="ui">Logo and photos</span>, <span class="ui">Highlights</span>, <span class="ui">Amenities</span>, <span class="ui">Cancellation terms</span> (A2), <span class="ui">Group</span>, <span class="ui">Policies</span>, <span class="ui">Documents</span></td><td>A17.2 to A17.4</td></tr>
       <tr><td>Rooms</td><td><span class="ui">Room types</span></td><td>A17.5</td></tr>
-      <tr><td>Messages</td><td><span class="ui">Guest messages on/off</span>, <span class="ui">Daily report emails</span>, <span class="ui">Scheduled reports</span></td><td>A17.12</td></tr>
+      <tr><td>Messages</td><td><span class="ui">Guest messages on/off</span>, <span class="ui">Email wording</span>, <span class="ui">Daily report emails</span>, <span class="ui">Scheduled reports</span></td><td>A17.12</td></tr>
       <tr><td>People and security</td><td><span class="ui">People</span> (A16), <span class="ui">Roles and permissions</span>, <span class="ui">Audit log</span>, <span class="ui">Activity</span>, <span class="ui">Sign-ins and devices</span>, <span class="ui">Signing in</span>, <span class="ui">Data protection</span></td><td>A17.13</td></tr>
       <tr><td>Modules and connections</td><td><span class="ui">Modules</span>, <span class="ui">CRS connection</span>, <span class="ui">Integrations</span> (A12), <span class="ui">Connection health</span>, <span class="ui">System health</span></td><td>A17.14</td></tr>
     </tbody>
@@ -67,7 +67,7 @@
     <ul>
       <li><b>Many switches save the moment they are tapped</b>, with no Save button: an amenity's switch, a payment method's or a list's On/Off, the choices on Front desk rules, the guest messages' switches, the modules and Rivals' prices. Change them only when you mean to.</li>
       <li>The hotel a page changes is the one chosen in the top bar (A0.5). Check it before you change anything.</li>
-      <li>A page that is one form (<span class="ui">Daily report emails</span>, <span class="ui">CRS connection</span>) has its Save at the bottom right, always in reach. It waits until something is changed. Leave the page before saving and you are asked <span class="msg">“Leave without saving?”</span>: <span class="msg">“What you changed on this page is not saved.”</span> <span class="ui">Stay</span> keeps you there; <span class="ui">Leave</span> throws the change away.</li>
+      <li>A page that is one form (<span class="ui">Daily report emails</span>, <span class="ui">Email wording</span>, <span class="ui">CRS connection</span>) has its Save at the bottom right, always in reach. It waits until something is changed. Leave the page before saving and you are asked <span class="msg">“Leave without saving?”</span>: <span class="msg">“What you changed on this page is not saved.”</span> <span class="ui">Stay</span> keeps you there; <span class="ui">Leave</span> throws the change away.</li>
     </ul>
   </div>
 
@@ -1238,11 +1238,58 @@
     </tbody>
   </table>
   <ul>
-    <li>A switch saves at once and changes only this hotel. The wording stays in the sending workflow.</li>
+    <li>A switch saves at once and changes only this hotel. The wording stays in the sending workflow, except for an email the hotel has worded itself (Email wording, below).</li>
     <li>The tax invoice goes by itself only for an invoice made out to the guest, and only for invoices issued after the switch is turned on. One made out to a company, an agent or a booking site is not sent by itself: the desk sends it with <span class="ui">Send invoice</span> (A10).</li>
     <li>Nothing here sends anything by itself: sending needs the server's connection settings (Connection health, A17.14).</li>
   </ul>
 
+  <h3 id="a17-email-wording">Email wording</h3>
+  <p><span class="ui">Email wording</span> (Settings, Messages) is for the owner, an Admin and the GM. It starts with one switch, <span class="ui">Our own email wording</span>, <b>off at every hotel until somebody switches it on</b> (<span class="d">D22D-11</span>). Off, every email goes in its standard wording and the page shows the switch and nothing else.</p>
+  <figure class="shot" id="fig-A17-85">
+    <img src="img/A17-85.png" alt="Email wording with Our own email wording switched off: the switch and nothing else">
+    <figcaption><b>Figure A17-85.</b> Email wording, switched off as every hotel starts.</figcaption>
+    <ol class="callouts"><li>The switch: it saves at once</li></ol>
+  </figure>
+  <figure class="shot" id="fig-A17-86">
+    <img src="img/A17-86.png" alt="Email wording switched on: the email chosen, its subject and message, Add a field to the message, Back to the standard wording, and beside it the preview filled in from a real booking">
+    <figcaption><b>Figure A17-86.</b> An email in the hotel's own words, and its preview.</figcaption>
+    <ol class="callouts">
+      <li>Email: which of the five. <span class="msg">“(our words)”</span> marks one the hotel has changed</li>
+      <li>Subject: one line</li>
+      <li>Message: plain text; a blank line starts a new paragraph</li>
+      <li>Add a field: put in where the cursor is</li>
+      <li>Back to the standard wording: only on an email the hotel has changed</li>
+      <li>Preview on booking: type a booking number, or leave it blank for the newest booking the email is for</li>
+      <li>The email, filled in from that booking</li>
+    </ol>
+  </figure>
+  <p><b>To change an email's words:</b></p>
+  <ol class="steps">
+    <li>Switch on <span class="ui">Our own email wording</span>.</li>
+    <li>Choose the <span class="ui">Email</span>, and change its <span class="ui">Subject</span> and <span class="ui">Message</span>.</li>
+    <li>For something from the booking, pick it under <span class="ui">Add a field to the message</span>. It is written in curly brackets, for example <code>{Guest name}</code>, and filled in from each booking.</li>
+    <li>Click <span class="ui">Preview</span> and read it. Nothing is sent or saved.</li>
+    <li>Click <span class="ui">Save</span> at the foot.</li>
+  </ol>
+  <table>
+    <thead><tr><th style="width:26%">Email</th><th>When it goes</th></tr></thead>
+    <tbody>
+      <tr><td>Booking confirmation</td><td>By itself when a booking is confirmed, with the voucher attached, as before. The standard email sets the whole booking out; once you save your own words, they go in its place. Where online check-in is on, the guest's link is added at the end.</td></tr>
+      <tr><td>Booking cancelled</td><td>Only when somebody sends it from a cancelled booking.</td></tr>
+      <tr><td>Booking on hold</td><td>Only when somebody sends it from a Waiting booking.</td></tr>
+      <tr><td>Hold reminder</td><td>By itself before a Waiting booking's release, only where <span class="ui">Email the guest the days before the release</span> is on (A17.11), as before.</td></tr>
+      <tr><td>Thank you after check-out</td><td>Only when somebody sends it from a checked-out booking.</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b>The fields</b>: guest name, booking number, arrival, departure, room type, hotel name, hotel phone, hotel address, total, paid, balance, and held until (a Waiting booking's release). A field with no value prints a dash. The total, paid and balance are the voucher's own figures for a booking to come, and the booking's own bill once it is checked out or cancelled.</li>
+    <li>A name in curly brackets that is not on the list is not saved: <span class="msg">“There is no field called {Room number}. Pick the field from the list.”</span></li>
+    <li><span class="ui">Back to the standard wording</span> asks first, then removes the hotel's words for that one email. The Activity page keeps every change, with who made it (A17.13).</li>
+    <li>WhatsApp messages are not here: Meta approves the words of each one, so a hotel cannot change them.</li>
+    <li>Sending one from a booking: A2.8.</li>
+  </ul>
+
+  <h3>Daily report emails and scheduled reports</h3>
   <figure class="shot" id="fig-A17-41">
     <img src="img/A17-41.png" alt="Daily report emails: Nothing is sent yet, the Night audit report switched on with a Send to box, Manager report and Money owed off">
     <figcaption><b>Figure A17-41.</b> Daily report emails.</figcaption>
@@ -1280,7 +1327,7 @@
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Fewer guest messages, the voucher being the confirmation: <span class="d">D27-264</span>; the switches: <span class="d">D27-261</span>. The tax invoice by itself only to the guest it is made out to: <span class="d">D27-313</span>; the switch says so in its own words: <span class="d">D27-316</span>. Each report its own switch and addresses, no address filled in for you: <span class="d">D27-280</span>. One email per address, a PDF for each report: <span class="d">D27-371</span>. Any report by email, and reports on a schedule: <span class="d">D27-383</span>, built under <span class="d">D27-396</span>.</p>
+    <p>Fewer guest messages, the voucher being the confirmation: <span class="d">D27-264</span>; the switches: <span class="d">D27-261</span>. The tax invoice by itself only to the guest it is made out to: <span class="d">D27-313</span>; the switch says so in its own words: <span class="d">D27-316</span>. Each report its own switch and addresses, no address filled in for you: <span class="d">D27-280</span>. One email per address, a PDF for each report: <span class="d">D27-371</span>. Any report by email, and reports on a schedule: <span class="d">D27-383</span>, built under <span class="d">D27-396</span>. The hotel's own email wording, off until switched on, and nothing new going by itself: <span class="d">D22D-11</span>.</p>
   </div>
 
   <!-- A17.13 -->
@@ -1498,6 +1545,7 @@
       <tr><td>Add a reason, a segment, a holiday</td><td>Lists</td><td>A17.10</td></tr>
       <tr><td>Change check-in or check-out times</td><td>Front desk › Times and rules, Edit</td><td>A17.11</td></tr>
       <tr><td>Make a field compulsory on New booking</td><td>Front desk › Front desk rules</td><td>A17.11</td></tr>
+      <tr><td>Change the words of a guest email</td><td>Messages › Email wording</td><td>A17.12</td></tr>
       <tr><td>Send the night audit report to somebody</td><td>Messages › Daily report emails</td><td>A17.12</td></tr>
       <tr><td>See who changed something</td><td>People and security › Activity</td><td>A17.13</td></tr>
       <tr><td>Turn a part of the system on or off</td><td>Modules and connections › Modules (owner, Admin)</td><td>A17.14</td></tr>

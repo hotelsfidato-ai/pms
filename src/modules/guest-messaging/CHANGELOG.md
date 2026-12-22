@@ -11,6 +11,17 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-22 · Email templates each hotel can edit, and Send email on the booking (D22D-11), migration 350
+
+**Asked for:** the owner's D22D-11, "Build now", under "Add all the options, but don't make it default right now. Don't break the current system."
+**Shipped:** one switch per hotel, Our own email wording, off (Settings, Messages, Email wording). On: the hotel's own subject and message for the confirmation, cancellation, hold, hold reminder and thank you, with fields from a list, a preview on a real booking, and Back to the standard wording; Send email in the booking's More options, to the booking's own email, in the clerk's name. MODULE.md has the shape. `sending.ts` (core) posts `wording`; the workflow's two nodes use it (owner's paste: `deploy/n8n/OWNER-STEPS.md`, part 8). Core touched besides: `roleGate.ts`, `routes/hotels.ts`, `src/lib/api.ts`. Reservations' `holds.ts`: one line. Front desk's `StayActions.tsx`: the menu item.
+**Found:** MSG-8 (open): an older migration refuses a newer message switch when it is replayed.
+**Proved:** `emailTemplates.test.ts`, `workflows.test.ts`, `emailWording.test.tsx`, the database's "email wording" checks; the numbers are in the lane's report.
+**Left open:** the owner's paste; the questions in the lane's report.
+**Commits:** branch lane/email-templates.
+
+---
+
 ## 2026-12-14 · The group voucher by email, and in the organiser's name (D14-34, migration 342)
 
 **Asked for:** the owner's D14-34: a group's voucher also goes by email to the organiser while room 1 is unnamed, and its PDF names the organiser as its guest.

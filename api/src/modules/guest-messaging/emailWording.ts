@@ -6,7 +6,7 @@ import {
 } from "../../sending.ts";
 import { NOTHING_SENT } from "../../testHotels.ts";
 import { claimTurn, linkFromDatabase, messageFor, sendVoucher, withVoucher, KIND, NO_VOUCHER, type Due } from "./jobs.ts";
-import { money, voucherFields, voucherFigures, type VoucherExtra, type VoucherFacts, type VoucherRoom } from "./voucherDocument.ts";
+import { money, voucherFigures, type VoucherExtra, type VoucherRoom } from "./voucherDocument.ts";
 import { fieldsNotKnown, fill, withLink, FIELDS, TEMPLATES, type TemplateKind, type Wording } from "./emailTemplates.ts";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -59,6 +59,14 @@ async function factsOf(client: Client, id: string): Promise<Facts | null> {
 
 const asWritten = (iso: string) => iso.split("-").reverse().join("/");
 
+/** "Superior"; for a group, "2 x Superior, 1 x Deluxe". */
+function roomTypes(rooms: VoucherRoom[]): string | null {
+  if (rooms.length < 2) return rooms[0]?.roomType ?? null;
+  const count = new Map<string, number>();
+  for (const r of rooms) count.set(r.roomType, (count.get(r.roomType) ?? 0) + 1);
+  return [...count].map(([type, n]) => `${n} x ${type}`).join(", ");
+}
+
 /** Each field's value for one booking, by the field's name; a value the system
     does not hold is left out, and prints a dash (`fill`). */
 export function valuesOf(f: Facts): Record<string, string | null> {
@@ -72,7 +80,7 @@ export function valuesOf(f: Facts): Record<string, string | null> {
     "Booking number": f.reference,
     "Arrival": asWritten(f.checkIn),
     "Departure": asWritten(f.checkOut),
-    "Room type": voucherFields({ rooms: f.rooms ?? [], guest: {}, hotel: {}, checkIn: "", checkOut: "" } as unknown as VoucherFacts)["roomTypes"]!,
+    "Room type": roomTypes(f.rooms ?? []),
     "Hotel name": f.hotel.name,
     "Hotel phone": f.hotel.phone,
     "Hotel address": f.hotel.address,

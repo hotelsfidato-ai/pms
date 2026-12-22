@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Button, Card, CardBody, Dialog, DialogContent, Field, fieldProps, Input, NativeSelect, Page, PageHeader, ReadFailed,
@@ -113,8 +114,10 @@ function Editor({ hotel, data }: { hotel: string; data: EmailTemplates }) {
     const box = message.current;
     const at = box?.selectionStart ?? words.body.length;
     const put = `{${field}}`;
-    type({ body: words.body.slice(0, at) + put + words.body.slice(box?.selectionEnd ?? at) });
-    requestAnimationFrame(() => { box?.focus(); box?.setSelectionRange(at + put.length, at + put.length); });
+    /* Drawn at once, so the cursor lands after the field and typing goes on there. */
+    flushSync(() => type({ body: words.body.slice(0, at) + put + words.body.slice(box?.selectionEnd ?? at) }));
+    box?.focus();
+    box?.setSelectionRange(at + put.length, at + put.length);
   };
 
   return (
@@ -163,7 +166,7 @@ function Editor({ hotel, data }: { hotel: string; data: EmailTemplates }) {
                 {(f) => <Input {...fieldProps(f)} placeholder="Booking number" value={reference}
                   onChange={(e) => setReference(e.target.value)} />}
               </Field>
-              <Button variant="secondary" className="self-start mt-6" loading={preview.isPending} onClick={() => preview.mutate()}>Preview</Button>
+              <Button variant="secondary" className="self-start mt-7" loading={preview.isPending} onClick={() => preview.mutate()}>Preview</Button>
             </div>
             {preview.isError && <p role="alert" className="text-sm text-danger">{said(preview.error)}</p>}
             {preview.data && (

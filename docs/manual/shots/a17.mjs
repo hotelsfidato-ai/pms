@@ -885,4 +885,30 @@ export const SHOTS = [
       { n: 4, at: "text:commission -", side: "left" },
     ],
   },
+  /* D22D-11 (350): Email wording. A17-85 with the switch off, as every hotel starts; A17-86
+     and A2-45 with it switched on first, and the thank you saved in the hotel's own words. */
+  {
+    id: "A17-85", title: "Email wording, switched off", as: "Owner",
+    path: "/settings/messages/email-wording", steps: [{ waitFor: "text:Our own email wording", ms: 45000 }, { wait: 800 }],
+    marks: [{ n: 1, at: "css:main [role=switch]", side: "bottom" }],
+  },
+  {
+    id: "A17-86", title: "An email in the hotel's own words, with its preview", as: "Owner", size: "tall",
+    path: "/settings/messages/email-wording",
+    steps: [{ waitFor: "text:Add a field to the message", ms: 45000 },
+      { eval: `(() => { const s = document.querySelector('main select');
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'thank-you');
+        s.dispatchEvent(new Event('change', { bubbles: true })); })()` },
+      { wait: 400 }, { click: "text:Preview" }, { waitFor: "css:[data-email-preview]", ms: 20000 },
+      { eval: "document.querySelector('[data-email-preview]').closest('main')?.scrollTo?.(0, 0); scrollTo(0, 0)" }, { wait: 500 }],
+    marks: [
+      { n: 1, at: "css:main select", side: "left" },
+      { n: 2, at: "css:main input[maxlength='200']", side: "left" },
+      { n: 3, at: "css:main textarea", side: "left" },
+      { n: 4, at: "css:main select", nth: 1, side: "left" },
+      { n: 5, at: "text:Back to the standard wording", side: "left" },
+      { n: 6, at: "css:main input[placeholder='Booking number']", side: "top" },
+      { n: 7, at: "css:[data-email-preview]", side: "bottom", dy: 50 },
+    ],
+  },
 ];

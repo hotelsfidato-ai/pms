@@ -66,7 +66,7 @@ export function SendEmailFlow({ hotelId, stay, open, onOpenChange }: {
         {q.isPending && <SkeletonText lines={6} />}
         {q.data?.whyNot && <p role="alert" className="text-sm text-ink-900">{q.data.whyNot}</p>}
         {ready && email && (
-          <>
+          <div className="space-y-4">
             {q.data!.emails.length > 1 && (
               <Field label="Email">
                 {(f) => (
@@ -85,7 +85,7 @@ export function SendEmailFlow({ hotelId, stay, open, onOpenChange }: {
               {(f) => <Textarea {...fieldProps(f)} rows={12} maxLength={5000} value={words.body}
                 onChange={(e) => setChanged((c) => ({ ...c, body: e.target.value }))} />}
             </Field>
-          </>
+          </div>
         )}
       </DialogContent>
     </Dialog>

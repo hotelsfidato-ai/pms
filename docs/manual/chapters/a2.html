@@ -599,6 +599,7 @@
       <tr><td>Confirm the booking</td><td>Only on a booking waiting for the hotel (A2.7).</td></tr>
       <tr><td>Change dates or guests</td><td>New arrival or departure, adults, children. Not on a stay that is over.</td></tr>
       <tr><td>View voucher</td><td>The voucher to look at, print or save. Sends nothing. Only for a confirmed booking still to arrive.</td></tr>
+      <tr><td>Send email</td><td>One email to the guest, in the hotel's words. Shown only where the hotel has its own email wording on (below).</td></tr>
       <tr><td>Undo check-in</td><td>On a guest in the house: back to confirmed, arriving. The owner, an Admin, or the GM while Front desk rules allow it (A2.9). Reception sees <span class="ui">Ask the GM to undo the check-in</span>.</td></tr>
       <tr><td>Assign room</td><td>A booking still to arrive with no room yet: the rooms as tiles, its own type first, each with its state (A3.1). No need to find the guest again on the Calendar.</td></tr>
       <tr><td>Move to another room</td><td>A guest in the house, or a booking still to arrive that already has a room: before arrival the whole stay goes to the new room and nothing is charged (<span class="d">D27-400</span>). A booking with no room yet says <span class="msg">“They have no room yet - give them one with Assign room.”</span></td></tr>
@@ -610,6 +611,31 @@
       <tr><td>Cancel this booking, Void this booking</td><td>In red, at the end (A2.9). On a guest in the house, reception sees <span class="ui">Ask the GM to cancel this booking</span> and <span class="ui">Ask the GM to void this booking</span>.</td></tr>
     </tbody>
   </table>
+
+  <h3 id="a2-send-email">To send the guest an email from the booking</h3>
+  <p>Only where the hotel has <span class="ui">Our own email wording</span> on (A17.12; off at every hotel to start). Without it, <span class="ui">Send email</span> is not in the menu. It is for the people who may make a booking and see guests' details.</p>
+  <ol class="steps">
+    <li>Open the booking, then <span class="ui">More options</span>, <span class="ui">Send email</span>.</li>
+    <li>Choose the <span class="ui">Email</span>, where more than one fits. Only the ones that fit the booking are offered: the confirmation on a confirmed booking, the hold and its reminder on a Waiting one, the cancellation on a cancelled one, the thank you after check-out.</li>
+    <li>Read the subject and the message, filled in from this booking. Change them if you need to: the change is for this one email only.</li>
+    <li>Click <span class="ui">Send</span>. It goes to the booking's own email, which the window shows; it cannot be sent anywhere else.</li>
+  </ol>
+  <figure class="shot" id="fig-A2-45">
+    <img src="img/A2-45.png" alt="Send email on a booking: the booking's number and email address, the subject, the message filled in, and Send">
+    <figcaption><b>Figure A2-45.</b> Send email on a confirmed booking.</figcaption>
+    <ol class="callouts">
+      <li>The booking, and the address it goes to</li>
+      <li>The subject</li>
+      <li>The message, for this email only</li>
+      <li>What goes with it: the voucher, attached</li>
+      <li>Send</li>
+    </ol>
+  </figure>
+  <ul>
+    <li>It is refused, with the reason, when the booking has no email address, was saved as record only, or when sending is not set up.</li>
+    <li>What was sent, when and by whom is on <span class="ui">Guest messages</span> (A10.8). A confirmation sent from here counts as the booking's voucher by email, so the system does not send it again by itself.</li>
+    <li>If it says <span class="msg">“Sent, but not in these words”</span>, the email went in the standard wording. Tell the owner.</li>
+  </ul>
 
   <h3>To change the dates or the number of guests</h3>
   <ol class="steps">

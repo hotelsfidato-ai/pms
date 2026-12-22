@@ -31,7 +31,7 @@ export const TEMPLATES: Record<TemplateKind, Wording & {
 }> = {
   "booking-confirmation": {
     label: "Booking confirmation", status: "confirmed",
-    when: "By itself when a booking is confirmed, with the voucher attached, as today. The standard email sets the "
+    when: "By itself when a booking is confirmed, with the voucher attached. The standard email sets the "
       + "whole booking out; once you save your own words, they go in its place.",
     adds: "The voucher goes attached, and the online check-in link at the end where online check-in is on.",
     subject: "Your booking at {Hotel name} is confirmed ({Booking number})",
@@ -55,7 +55,7 @@ export const TEMPLATES: Record<TemplateKind, Wording & {
   },
   "hold-reminder": {
     label: "Hold reminder", status: "tentative",
-    when: "By itself before a Waiting booking's release, where Remind the guest is on in Front desk rules, as today.",
+    when: "By itself before a Waiting booking's release, where Front desk rules has its reminder on.",
     subject: "Your booking at {Hotel name} is held until {Held until} ({Booking number})",
     body: "Hello {Guest name},\n\n{Hotel name} is holding your booking for {Arrival} to {Departure} until {Held until}.\n\n"
       + "To keep it, please confirm with the hotel before then. After that time the hold may be released.\n\n"

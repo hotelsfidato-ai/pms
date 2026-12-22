@@ -175,6 +175,24 @@ again.
 
 ---
 
+### MSG-8 · A replayed migration refuses a message switch added after it
+
+**Found** 22 December, reading 288 and 291 before adding a switch, then tried on a lane's database (rolled
+back). Every deploy replays every migration in order (`db/migrate.sh`). 288 drops and re-adds
+`gms_kind_known` with ITS list of kinds, which has no `invoice-whatsapp`; 291 adds that one. On a database
+where any hotel has a saved `invoice-whatsapp` row - the first time somebody taps Tax invoice on WhatsApp,
+on or off - 288 stops the replay: *check constraint "gms_kind_known" ... is violated by some row*. No such
+row can be in a scratch database, so `rerun.sh` passes.
+
+**The fix, when the master agrees:** give 288's list 291's kinds (an edit to an applied file, which is safe
+here: 291 re-adds the same list next). Before the next deploy, look for a row:
+`select count(*) from guest_message_settings where kind = 'invoice-whatsapp';`
+
+**The rule:** a check on a list of kinds that a later migration widens must be written so that the earlier
+file, replayed, still accepts the later rows. D22D-11's switch is a column for this reason.
+
+---
+
 ---
 
 ## Adding one

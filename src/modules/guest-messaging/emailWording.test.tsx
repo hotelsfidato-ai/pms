@@ -63,6 +63,8 @@ describe("Settings > Messages > Email wording", () => {
     box.setSelectionRange(6, 6);
     fireEvent.change(screen.getByLabelText("Add a field to the message"), { target: { value: "Guest name" } });
     expect(box.value).toBe("Hello {Guest name}");
+    /* The cursor is after the field, so the next words typed follow it. */
+    expect([document.activeElement, box.selectionStart]).toEqual([box, 18]);
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "thank-you" } });
     expect(screen.getByLabelText<HTMLTextAreaElement>("Message").value).toBe("Ours");
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "booking-confirmation" } });
