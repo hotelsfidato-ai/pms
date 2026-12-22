@@ -8,6 +8,20 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-22 · Holds with a release date (D22D-6) and required fields per hotel for bookings and walk-ins (D22D-7), migration 347
+
+**Asked for:** lane booking-form (`docs/briefs/lanes/booking-form.md`): the owner, 22 December, "Add all the options, but don't make it default right now. Don't break the current system."
+**Shipped:**
+- Migration `347_holds_and_required_fields.sql` (346 is lane cal-drag's): three hotel switches, all off (`holds_release_on`, `holds_auto_release`, `holds_guest_reminder`); `reservations.hold_release_at` and `hold_remind_days` (1-90, only with a release); four more fields on 192's list (title, expectedDeparture, company, companyGstin); `required_walk_in_fields`, copied once from the booking list the day it is made; `app.release_due_holds()` and `app.hold_reminders_owed()` for the minute's sweep (FORCE row security, nobody signed in).
+- `api/src/modules/reservations/holds.ts`: `holdFrom` (refused with release dates off, on a confirmed booking, a time gone, after the arrival day, a reminder outside 1-90), `PUT /:code/stays/:id/hold` (every waiting room of its group; roleGate `reservation: edit`), `runHolds` (release, then the reminder email through `sending.ts`, kind `hold-reminder`), `holdAlerts` for the bell. `POST /:code/bookings` takes `holdReleaseAt`/`holdRemindDays`; `missingField` reads the walk-in list for a walk-in source and checks the company and the billed company's GSTIN.
+- Outside this service, each a few lines (the lane report lists them): front desk's `stays.ts` (a stay's `hold`, only with the switch on), `lists.ts` (the settings), `FrontDeskPage.tsx` (Required on a booking / on a walk-in with the name and the source locked; Waiting bookings' three switches), `StayTable` (the release under Waiting), `StayDrawer` (beside the status), `StayActions` (Release date), `StayView` (the bar's card); core `types.ts`, `lib/api.ts`, `routes/hotels.ts`, `routes/notifications.ts` (two bell items), `roleGate.ts` (one line); guest messaging's `jobs.ts` (one `.then`); `deploy/n8n/pms-send-crs.json` (the reminder email's DRAFT words).
+- New booking: Release on and Remind the guest under Waiting for the hotel, only with the switch on; the walk-in list for a walk-in source; Salutation, Expected check-out and the company marked when required. Quick booking sends the clerk to More details for the four new fields. All bookings: "Waiting bookings at their release".
+- Manual A2.7 (A2-43, A2-44) and A17 Front desk rules (A17-38 retaken); built.
+**Found:** RES-19 (the paths the required fields do not hold, by the brief). The front desk's existing test held a walk-in to the booking list; it now ticks the walk-in list (the lists are separate since 347).
+**Proved:** see the lane report: db `run.sh` 2456 assertions (holds 20/20), API `holdsAndRequired.test.ts` 12 + `deskSettings.test.ts` 11, web tests, each guard broken and seen failing, every screen opened with the switches on and off.
+**Left open:** the questions in the lane report (the release term in percent, WhatsApp for the reminder, the paths in RES-19, purpose of visit).
+**Commits:** branch lane/booking-form.
+
 ## 2026-12-18 · The walk-in's "Which ID is this?" only under the hotel's new guest ID rules (D18-2)
 
 **Asked for:** the owner's D18-2: the new guest ID rules behind one per-hotel setting, off.

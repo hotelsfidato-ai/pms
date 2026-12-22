@@ -481,6 +481,8 @@ export const jobs = {
         .then(() => runOnce((fn) => withUser("", fn)))
         .then(async () => (await import("./invoices.ts")).runInvoices())
         .then(async () => (await import("./reportEmails.ts")).runReportEmails())
+        /* Holds' release and reminder (D22D-6): reservations' own, off until a hotel switches them on. */
+        .then(async () => (await import("../reservations/index.ts")).runHolds())
         .catch((error) => console.error("[guest-messaging] sweep failed",
           error instanceof Error ? error.message : error))
         .finally(() => { running = null; });

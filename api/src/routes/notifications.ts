@@ -10,6 +10,7 @@ import { FEEDBACK_ROLES, lowScore } from "../modules/reputation/index.ts";
 import { allows, WRITE_RULES } from "../roleGate.ts";
 import { drawerShiftAlerts } from "../modules/finance/index.ts";
 import { automaticAuditStopped } from "../modules/night-audit/index.ts";
+import { holdAlerts } from "../modules/reservations/index.ts";
 
 /* Split out of billing.ts on 15 September in the service-folder move
    (docs/SERVICE-FOLDERS-PLAN.md). The core's: the bell reads arrivals,
@@ -413,6 +414,31 @@ notifications.get("/:code/notifications", async (c) => {
           isRead: false, at, link: `/h/${code}/approvals`, actionRequired: true,
         });
       }
+    }
+
+    /* HOLDS AND THEIR RELEASE (D22D-6, 347): only where the hotel has release
+       dates on. Past it and still waiting, within a day of it, and released by
+       the system in the last day. */
+    const holds = await holdAlerts(client, hotelId);
+    if (holds.past || holds.soon) {
+      out.push({
+        id: "holds-release", hotelId: code, category: "reservation",
+        title: holds.past
+          ? `${holds.past} Waiting booking${holds.past === 1 ? " is" : "s are"} past ${holds.past === 1 ? "its" : "their"} release`
+          : `${holds.soon} Waiting booking${holds.soon === 1 ? "" : "s"} release${holds.soon === 1 ? "s" : ""} within a day`,
+        body: holds.past && holds.soon
+          ? `And ${holds.soon} more within a day. Confirm or cancel them on All bookings.`
+          : "Confirm or cancel them on All bookings.",
+        isRead: false, at, link: `/h/${code}/reservations`, actionRequired: true,
+      });
+    }
+    if (holds.released.length) {
+      out.push({
+        id: `holds-released-${holds.released.join("-")}`, hotelId: code, category: "reservation",
+        title: `Hold released: ${holds.released.slice(0, 3).join(", ")}${holds.released.length > 3 ? ` and ${holds.released.length - 3} more` : ""}`,
+        body: "Not confirmed by its release time, so the system cancelled it, with no charge. Its room is free.",
+        isRead: false, at, link: `/h/${code}/reservations`, actionRequired: false,
+      });
     }
 
     /* A DRAWER AND ITS HOLDER'S SHIFT (the owner, 4 December, after Viman

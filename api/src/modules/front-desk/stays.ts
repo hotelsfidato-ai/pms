@@ -95,6 +95,12 @@ interface StayRow {
   booked_to: string | null;
   in_at: string | null;
   out_at: string | null;
+  /** D22D-6 (347): a Waiting booking's release on the hotel's clock, where the
+      hotel has release dates on; null everywhere else. */
+  hold_release: string | null;
+  hold_remind_days: number | null;
+  hold_past: boolean | null;
+  hold_soon: boolean | null;
 }
 
 const SELECT = `
@@ -166,8 +172,18 @@ const SELECT = `
            select to_char(a.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') from audit_log a
             where a.table_name = 'reservations' and a.row_id = r.id::text
               and a.after->>'status' = 'checked_out' and a.before->>'status' is distinct from 'checked_out'
-            order by a.at desc limit 1) end as out_at
+            order by a.at desc limit 1) end as out_at,
+         /* A HOLD'S RELEASE (D22D-6, 347): only a Waiting booking's, only where
+            the hotel has release dates on - elsewhere nothing, as before. */
+         hold.at as hold_release, case when hold.at is not null then r.hold_remind_days end as hold_remind_days,
+         case when hold.at is not null then r.hold_release_at <= now() end as hold_past,
+         case when hold.at is not null then r.hold_release_at <= now() + interval '1 day' end as hold_soon
     from reservations r
+    left join lateral (
+      select to_char(r.hold_release_at at time zone h.timezone, 'YYYY-MM-DD"T"HH24:MI') as at
+        from hotels h where h.id = r.hotel_id and h.holds_release_on
+         and r.status = 'tentative' and r.hold_release_at is not null
+    ) hold on true
     join guests gu     on gu.id = r.guest_id
     join room_types rt on rt.id = r.room_type_id
     left join rack           on rack.id = r.room_type_id
@@ -252,6 +268,11 @@ function toStay(row: StayRow, hotelCode: string, businessDate: string) {
     /* Its hours (301): present on a day use only. */
     ...(row.is_day_use
       ? { dayUse: { from: row.booked_from, to: row.booked_to, inAt: row.in_at, outAt: row.out_at } }
+      : {}),
+    /* D22D-6: present on a hold with a release only (347). */
+    ...(row.hold_release
+      ? { hold: { releaseAt: row.hold_release, remindDays: row.hold_remind_days,
+                  past: row.hold_past === true, soon: row.hold_soon === true } }
       : {}),
     /* Read from the column, not inferred from the price.
        Migration 020 (D1) added `is_complimentary` precisely so this
