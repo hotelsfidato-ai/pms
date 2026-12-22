@@ -305,7 +305,7 @@ export default function NightAuditPage() {
                     <p className="text-base text-grey-700 leading-relaxed">
                       The property moves to {dateLong(data.nextBusinessDate)}. Tonight's
                       room charges are posted to every guest in house and arrivals who
-                      did not come become no-shows. A closed day cannot be edited, only
+                      did not come {data.automatic?.unarrived === "cancel" ? "are cancelled" : "become no-shows"}. A closed day cannot be edited, only
                       corrected afterwards.
                     </p>
                     <Checkbox checked={checked} onCheckedChange={setChecked}
@@ -365,6 +365,14 @@ export default function NightAuditPage() {
                   {describeError(run.error).message ??
                     "The day was not closed. Nothing was changed."}
                 </p>
+                {/* The rooms a refusal names, each with why: the automatic
+                    steps' guests left for the desk (D22D-8). */}
+                {(data?.automatic?.extend || data?.automatic?.checkOut)
+                  && (refusal?.blockers ?? []).flatMap((b) => b.rooms).length > 0 && (
+                  <ul className="mt-1.5 text-sm text-brand-red-700 space-y-0.5" data-refused-rooms>
+                    {(refusal?.blockers ?? []).flatMap((b) => b.rooms).map((r) => <li key={r}>{r}</li>)}
+                  </ul>
+                )}
               </CardBody>
             </Card>
           )}
@@ -397,6 +405,19 @@ export default function NightAuditPage() {
                     ? ` · ${result.allotmentRoomsReleased} allotment room${result.allotmentRoomsReleased === 1 ? "" : "s"} back on sale`
                     : ""}
                 </p>
+
+                {/* What the hotel's switches did by themselves (D22D-8):
+                    nothing drawn with them off. */}
+                {(result.automatic ?? []).length > 0 && (
+                  <div className="pt-2 mt-2 border-t border-success-100" data-automatic-acts>
+                    <p className="text-sm font-medium text-success-600">Done automatically</p>
+                    <ul className="text-sm text-success-600 mt-0.5 space-y-0.5">
+                      {result.automatic!.map((a) => (
+                        <li key={`${a.act}-${a.reservationId}`}>Room {a.room} · {a.guest} · {a.detail}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 {/* ── The restaurant's day ───────────────────────
                     READ, not posted. Every rupee here is already on the

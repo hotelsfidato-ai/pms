@@ -9,3 +9,5 @@ export { listUndos, tallyDays, type AuditUndoRecord } from "./data/nightAudit";
 /* My shift (the owner, 4 December): the checklist's blockers and counts and
    the desk's drawers, read as the Night audit screen reads them. */
 export { getNightAudit, type CashDrawer, type AuditBlocker } from "./data/nightAudit";
+/* Settings › Times and rules: the night audit's automatic steps (D22D-8). */
+export { AutomaticCard } from "./components/AutomaticCard";

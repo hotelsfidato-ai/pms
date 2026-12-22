@@ -8,14 +8,14 @@
 
   <!-- A7.1 -->
   <h2 id="a7-1"><span class="n">A7.1</span>What the night audit does</h2>
-  <p>The night audit closes the hotel's day. Until it runs, the <b>business date</b> stays where it is, whatever the clock says (A1.1). A person runs it, late at night, from the <span class="ui">Night audit</span> screen. It is never run by itself: a hotel that forgets simply stays on yesterday, and every screen says so.</p>
+  <p>The night audit closes the hotel's day. Until it runs, the <b>business date</b> stays where it is, whatever the clock says (A1.1). A person runs it, late at night, from the <span class="ui">Night audit</span> screen. Unless the hotel puts its timer on (A7.4, <span class="ui">The automatic steps</span>), it is never run by itself: a hotel that forgets simply stays on yesterday, and every screen says so.</p>
   <p>When it runs, in one go, it:</p>
   <ul>
     <li>charges one night's room, with its tax, to every guest in house (not a complimentary room, a day-use stay, or a night already charged at check-in);</li>
     <li>marks every arrival who never came as a <b>no-show</b>, and gives the room back. A no-show is charged only the retention its booking's terms set; a booking with no terms is charged nothing;</li>
     <li>moves the business date on to the next day.</li>
   </ul>
-  <p>It never checks anybody out, and it never decides for a person. If something only a person can answer is still open, it refuses, and says what (A7.3).</p>
+  <p>It never checks anybody out unless the hotel has put that step on (A7.4), and it never decides for a person. If something only a person can answer is still open, it refuses, and says what (A7.3).</p>
 
   <table>
     <thead><tr><th style="width:30%">Who</th><th>What they can do</th></tr></thead>
@@ -141,6 +141,20 @@
     <li>Catching up on days already over is never held by the 16 hours: a hotel days behind closes them one after another. A hotel started on a past day (A16.3) closes every day from its first day up to today this way, entering each day's bookings, check-ins and check-outs before it closes that day.</li>
   </ul>
 
+  <h3>The automatic steps (off to begin)</h3>
+  <p>Four steps each hotel can put on, in Settings › Times and rules, <span class="ui">Night audit: automatic steps</span> (A17.11). Every one starts off; off, the audit is exactly as above.</p>
+  <ul>
+    <li><span class="ui">Run the night audit by itself</span> at a time of the hotel's clock: the first time it comes after <span class="ui">Night audit opens at</span> (23:30 is that evening, 03:00 the next morning). It does exactly what a person's Run does, as <b>Automatic night audit</b>, the name shown in <span class="ui">Closed days</span> under <span class="ui">Ran by</span> and on the Night audit report. It tries once for each day. If anything stops a person's Run (a drawer, the till, a guest due out, the 16 hours), it stops before changing anything, the day stays open, and the bell tells whoever may run the audit: <span class="msg">“The automatic night audit did not close 21 Dec”</span>, with the reason. Then a person settles it and runs the audit. A day already behind when the timer was put on is closed by a person. It never runs while a person's audit is running.</li>
+    <li><span class="ui">Arrivals that never came</span>: <span class="ui">Marked no-show</span> (as always) or <span class="ui">Cancelled</span>, with the reason the hotel picks. A cancel charges only what the booking's own terms say.</li>
+    <li><span class="ui">Keep a guest still in one more night</span>: a guest due out today and not checked out stays to tomorrow at the stay's rate, and is charged tonight. A stay with no rate for the night is not kept on: the audit stops and names the room.</li>
+    <li><span class="ui">Check out a paid guest due out</span>: only a bill with nothing owed. The tax invoice is issued as your check-out issues it (A1.6). A guest still owing, past the check-out time (a late departure needs a person) or from abroad (Form III asks where they go next) is not checked out: the audit stops and names the room, with why.</li>
+  </ul>
+  <p>The two due-out steps together: a paid guest is checked out, the others kept on. Whatever the audit did by itself is listed on the green card under <span class="ui">Done automatically</span> (Figure A7-08), kept in the audit log, and printed on the Night audit report under <span class="ui">Done automatically</span>. To undo one, use the stay's own ways: change its dates back, or cancel the audit (A7.5). The audit never checks a guest in.</p>
+  <figure class="shot" id="fig-A7-08">
+    <img src="img/A7-08.png" alt="The green card after the audit, with Done automatically listing a guest kept on one more night">
+    <figcaption><b>Figure A7-08.</b> What the audit did by itself, on the green card.</figcaption>
+  </figure>
+
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
@@ -153,7 +167,7 @@
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>The audit asks first, because a closed day cannot be edited: <span class="d">D27-117</span>. The three facts, the tick box, a day that has not begun and the 16 hours came after an audit closed the next day one minute after the first: <span class="d">D27-389</span>. A second press changes nothing and shows the record that was made: <span class="d">D17-12</span>. The first night is charged at check-in, so the audit skips a night already charged: <span class="d">D27-204</span>. The daily clean at the audit, off unless the hotel says so: <span class="d">D27-260</span>. The audit is run by a person and never scheduled: the owner's rule.</p>
+    <p>The audit asks first, because a closed day cannot be edited: <span class="d">D27-117</span>. The three facts, the tick box, a day that has not begun and the 16 hours came after an audit closed the next day one minute after the first: <span class="d">D27-389</span>. A second press changes nothing and shows the record that was made: <span class="d">D17-12</span>. The first night is charged at check-in, so the audit skips a night already charged: <span class="d">D27-204</span>. The daily clean at the audit, off unless the hotel says so: <span class="d">D27-260</span>. The audit is run by a person; its timer and its automatic steps are options each hotel puts on, all off to begin, and no automatic check-in: <span class="d">D22D-8</span>.</p>
   </div>
 
   <!-- A7.5 -->
