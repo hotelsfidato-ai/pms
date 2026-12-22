@@ -43,7 +43,7 @@ const nightsBetween = (from: string, to: string) =>
     / 86_400_000);
 
 export function AmendStayFlow({
-  hotelId, stay, open: openProp, onOpenChange,
+  hotelId, stay, open: openProp, onOpenChange, initialDeparture,
 }: {
   hotelId: string; stay: Stay;
   /* CONTROLLED WHEN GIVEN. Passed both, the flow hides its own button
@@ -51,6 +51,8 @@ export function AmendStayFlow({
      without every flow being rewritten. Passed neither, it behaves
      exactly as it always did. */
   open?: boolean; onOpenChange?: (o: boolean) => void;
+  /** The departure a bar's end was dragged to (the Calendar, D22D-2). */
+  initialDeparture?: string;
 }) {
   const [ownOpen, setOwnOpen] = useState(false);
   const controlled = openProp !== undefined;
@@ -59,7 +61,7 @@ export function AmendStayFlow({
     if (controlled) onOpenChange?.(o); else setOwnOpen(o);
   };
   const [checkIn, setCheckIn] = useState(stay.arrival);
-  const [checkOut, setCheckOut] = useState(stay.departure);
+  const [checkOut, setCheckOut] = useState(initialDeparture ?? stay.departure);
   const [adults, setAdults] = useState(String(stay.adults));
   const [children, setChildren] = useState(String(stay.children));
   const [busy, setBusy] = useState(false);

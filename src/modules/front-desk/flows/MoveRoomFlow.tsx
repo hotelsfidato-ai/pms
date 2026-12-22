@@ -55,7 +55,7 @@ const REASONS: { value: string; label: string; hint: string }[] = [
 ];
 
 export function MoveRoomFlow({
-  hotelId, stay, businessDate, open: openProp, onOpenChange, changeType = false,
+  hotelId, stay, businessDate, open: openProp, onOpenChange, changeType = false, initialRoom = "",
 }: {
   hotelId: string; stay: Stay; businessDate: string;
   /* Controlled when both are given, so this can sit in a menu. */
@@ -63,6 +63,9 @@ export function MoveRoomFlow({
   /* D27-397, the guest's menu's Change room type: the rooms of the OTHER
      types to choose from, and the booking takes the chosen room's type. */
   changeType?: boolean;
+  /** The room a bar was dropped on (the Calendar's drag, D22D-2). Only the
+      room: the night still starts where it does from the menu. */
+  initialRoom?: string;
 }) {
   const [ownOpen, setOwnOpen] = useState(false);
   const controlled = openProp !== undefined;
@@ -70,7 +73,7 @@ export function MoveRoomFlow({
   const setOpen = (o: boolean) => {
     if (controlled) onOpenChange?.(o); else setOwnOpen(o);
   };
-  const [room, setRoom] = useState("");
+  const [room, setRoom] = useState(initialRoom);
   const [reason, setReason] = useState(changeType ? "upgrade" : "move");
   /* The type they sleep in now: the room's, where it is not the one booked. */
   const typeNow = stay.givenRoomType ?? stay.roomType;

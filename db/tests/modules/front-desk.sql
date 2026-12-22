@@ -566,3 +566,33 @@ begin
   perform test.ok('after check-in', 'the fixture does not outlive the test',
     not exists (select 1 from hotels where code = 'FDA'));
 end $$;
+
+-- =============================================================================
+-- FRONT DESK — drag on the Calendar is a switch per hotel, off (D22D-2)
+-- =============================================================================
+-- Refers to its migration by what it does — "drag on the calendar". Off at
+-- every hotel and at a new one; the app may switch it; a test hotel copies its
+-- real hotel's. Everything here is undone before the checks are reported.
+do $$
+declare
+  r uuid; t uuid;
+  every_off boolean; new_off boolean; may_write boolean; copied boolean;
+begin
+  every_off := not exists (select 1 from hotels where calendar_drag);
+  begin
+    r := app.provision_property_unchecked('FDG', 'Calendar Drag Test', 'Nowhere');
+    new_off := not (select calendar_drag from hotels where id = r);
+    may_write := has_column_privilege('pms_app', 'hotels', 'calendar_drag', 'UPDATE');
+    update hotels set calendar_drag = true where id = r;
+    t := app.create_test_hotel(r);
+    copied := (select calendar_drag from hotels where id = t);
+    raise exception using errcode = 'CD001', message = 'undo';
+  exception when sqlstate 'CD001' then null;
+  end;
+  perform test.ok('drag on the calendar', 'off at every hotel', every_off);
+  perform test.ok('drag on the calendar', 'off at a new hotel', new_off);
+  perform test.ok('drag on the calendar', 'the app may switch it (Settings > Front desk rules)', may_write);
+  perform test.ok('drag on the calendar', 'a test hotel copies its real hotel''s switch', copied);
+  perform test.ok('drag on the calendar', 'nothing outlives the test',
+    not exists (select 1 from hotels where code like 'FDG%'));
+end $$;
