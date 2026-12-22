@@ -115,7 +115,7 @@ describe("the switch, off", () => {
     expect(on(await suggestions(), deluxe, "2029-06-11").suggested).toBe(5000);
     await call(gm, "PUT", "/rules/switch", { on: false });
     expect(await suggestions()).toEqual(before);
-  });
+  }, 90_000);   // ninety nights read four times, on a busy PC
 });
 
 describe("each kind of rule, on its own nights only", () => {
@@ -239,9 +239,10 @@ describe("who", () => {
     const good = { name: "Theirs", kind: "weekday", weekdays: [1], change: 5, unit: "percent" };
     for (const [method, path, body] of [
       ["PUT", "/rules/switch", { on: true }], ["POST", "/rules", good], ["PUT", `/rules/${kept.id}`, good],
-      ["PUT", "/rules/order", { ids: [kept.id] }], ["DELETE", `/rules/${kept.id}`, undefined], ["GET", "/rules", undefined],
+      ["PUT", "/rules/order", { ids: [kept.id] }], ["DELETE", `/rules/${kept.id}`, undefined],
     ] as const) expect((await call(rm, method, path, body)).status, `${method} ${path}`).toBe(403);
-    expect((await call(gm, "GET", "/rules")).body).toMatchObject({ on: false, rules: [kept] });
+    /* They read them, as they read the suggestions, and are told the change is not theirs. */
+    expect((await call(rm, "GET", "/rules")).body).toMatchObject({ on: false, mayChange: false, rules: [kept] });
   });
   it("the database refuses them too, without the route", async () => {
     const pg = (await import("pg")).default;

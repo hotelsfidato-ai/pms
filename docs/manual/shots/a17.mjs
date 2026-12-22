@@ -885,4 +885,30 @@ export const SHOTS = [
       { n: 4, at: "text:commission -", side: "left" },
     ],
   },
+  /* D22D-4 (349): pricing rules. SET UP FIRST, on the demo's copy: the switch on, and
+     four rules - Weekend (Fri, Sat, 10% up), Christmas and New Year (20 Dec to 2 Jan,
+     25% up, never over 6,000), Nearly full (80% to 100%, 15% up) and Last two days
+     (2 days, 40% or less, 400 rupees down). Nothing is saved here. */
+  {
+    id: "A17-75", title: "Pricing rules, switched on", as: "Owner",
+    path: "/settings/rates/pricing-rules", steps: [{ waitFor: "text:Your rules", ms: 45000 }, LOADED, { wait: 800 }],
+    marks: [
+      { n: 1, at: "css:main button[role=switch]", side: "right" },
+      { n: 2, at: "text:Add a rule", side: "top" },
+      { n: 3, at: "text:Weekend", side: "left" },
+      { n: 4, at: "text:10% up", side: "top" },
+      { n: 5, at: "label:Move Weekend down", side: "top" },
+    ],
+  },
+  {
+    id: "A17-76", title: "One rule", as: "Owner",
+    path: "/settings/rates/pricing-rules",
+    steps: [{ waitFor: "text:Your rules", ms: 45000 }, LOADED, { click: "label:Edit Weekend" }, { waitFor: DIALOG }, { wait: 800 }],
+    marks: [
+      { n: 1, at: "text:Applies by", side: "top" },
+      { n: 2, at: "text:Every room type", nth: 0, side: "left" },
+      { n: 3, at: "text:Rate goes", side: "left" },
+      { n: 4, at: "text:Never under, ₹", side: "left" },
+    ],
+  },
 ];
