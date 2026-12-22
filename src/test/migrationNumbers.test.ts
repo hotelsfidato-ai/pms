@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -28,4 +28,26 @@ it("migrations are numbered 001 upwards, once each, with no gaps", () => {
 
   const expected = Array.from({ length: files.length }, (_, i) => i + 1);
   expect(numbers).toEqual(expected);
+});
+
+/* A DEPLOY REPLAYS EVERY FILE OVER LIVE ROWS (MEMORY 522). A list of allowed
+   values that a later file widens must be as wide in the earlier one, or the
+   first row to use the new value stops the next deploy. Inside a `do $$` block
+   the older files ask first whether the wider list is there, so only a bare
+   `add constraint` is read. */
+it("no earlier migration puts back a shorter list than a later one allows", () => {
+  const last = new Map<string, Set<string>>();
+  const shorter: string[] = [];
+  for (const f of readdirSync(DIR).filter((x) => x.endsWith(".sql")).sort().reverse()) {
+    const sql = readFileSync(join(DIR, f), "utf8").replace(/--[^\n]*/g, "");
+    const bare = sql.replace(/\bdo\s+(\$\w*\$)[\s\S]*?\1/gi, "");
+    const lists = (text: string) => [...text.matchAll(/add\s+constraint\s+(\w+)\s+check\s*([\s\S]*?);/gi)]
+      .map((m) => [m[1]!, new Set([...m[2]!.matchAll(/'([^']+)'/g)].map((v) => v[1]!))] as const);
+    for (const [name, values] of lists(bare)) {
+      const missing = [...(last.get(name) ?? [])].filter((v) => !values.has(v));
+      if (missing.length) shorter.push(`${f}: ${name} lacks ${missing.join(", ")}`);
+    }
+    for (const [name, values] of lists(sql)) if (!last.has(name)) last.set(name, values);
+  }
+  expect(shorter).toEqual([]);
 });
