@@ -254,3 +254,83 @@ begin
   delete from staff_hotels where staff_id = clerk;
   update staff set is_active = false where id = clerk;
 end $$;
+
+-- =============================================================================
+-- GOOGLE REVIEWS (D22D-5, D22D-9)
+-- =============================================================================
+-- Refers to its migration by what it does - "Google reviews". Off at every
+-- hotel; no column that could hold a review, its writer, its stars or a reply;
+-- one Google profile to one hotel, never a test hotel's; who replied is added
+-- to under the person's own name and never changed.
+do $$
+declare
+  h uuid; other uuid; t uuid; gm uuid; else_gm uuid; every_off boolean; cols text; v text;
+  res jsonb := '[]'; r jsonb;
+begin
+  every_off := not exists (select 1 from hotels x where app.module_enabled(x.id, 'google_reviews'));
+  select string_agg(table_name || '.' || column_name, ' ' order by table_name, column_name) into cols
+    from information_schema.columns
+   where table_schema = 'public' and table_name like 'google\_review%';
+  begin
+    h     := app.provision_property_unchecked('RVG', 'Google Test', 'Nowhere');
+    other := app.provision_property_unchecked('RVH', 'Google Other', 'Nowhere');
+    insert into staff (email, full_name) values ('rvg-gm@fidato.in', 'Google GM') returning id into gm;
+    insert into staff (email, full_name) values ('rvg-else@fidato.in', 'Google Elsewhere') returning id into else_gm;
+    insert into staff_hotels (staff_id, hotel_id, role) values (gm, h, 'gm');
+    res := res || jsonb_build_object('n', 'off at a new hotel', 'ok', not app.module_enabled(h, 'google_reviews'));
+    insert into hotel_modules (hotel_id, module, is_enabled) values (h, 'google_reviews', true);
+    res := res || jsonb_build_object('n', 'on where a hotel turned it on, and nowhere else',
+      'ok', app.module_enabled(h, 'google_reviews') and not app.module_enabled(other, 'google_reviews'));
+
+    insert into google_review_profiles (hotel_id, profile) values (h, 'accounts/1/locations/7');
+    v := 'went in';
+    begin insert into google_review_profiles (hotel_id, profile) values (other, 'accounts/2/locations/7');
+    exception when unique_violation then v := 'refused'; end;
+    res := res || jsonb_build_object('n', 'one Google profile is one hotel''s, whichever account lists it', 'ok', v = 'refused', 'd', v);
+    v := 'went in';
+    begin insert into google_review_profiles (hotel_id, profile) values (other, 'accounts/1/locations/7/../8');
+    exception when check_violation then v := 'refused'; end;
+    res := res || jsonb_build_object('n', 'a profile is Google''s own identifier and nothing longer', 'ok', v = 'refused', 'd', v);
+
+    t := app.create_test_hotel(h);
+    res := res || jsonb_build_object('n', 'a test hotel is matched to no profile',
+      'ok', not exists (select 1 from google_review_profiles where hotel_id = t));
+    v := 'went in';
+    begin insert into google_review_profiles (hotel_id, profile) values (t, 'accounts/1/locations/8');
+    exception when check_violation then v := 'refused'; end;
+    res := res || jsonb_build_object('n', 'and cannot be', 'ok', v = 'refused', 'd', v);
+
+    -- As the application, signed in as the GM of one hotel.
+    perform set_config('app.user_id', gm::text, true);
+    set local role pms_app;
+    insert into google_review_replies (hotel_id, review_id, replied_by) values (h, 'rev-1', gm);
+    v := 'went in';
+    begin insert into google_review_replies (hotel_id, review_id, replied_by) values (h, 'rev-1', else_gm);
+    exception when insufficient_privilege then v := 'refused'; end;
+    res := res || jsonb_build_object('n', 'a reply is recorded under the person''s own name only', 'ok', v = 'refused', 'd', v);
+    v := 'went in';
+    begin insert into google_review_replies (hotel_id, review_id, replied_by) values (other, 'rev-1', gm);
+    exception when insufficient_privilege then v := 'refused'; end;
+    res := res || jsonb_build_object('n', 'and at their own hotel only', 'ok', v = 'refused', 'd', v);
+    reset role;
+    raise exception using errcode = 'GR001', message = 'undo';
+  exception when sqlstate 'GR001' then null;
+  end;
+  reset role;
+
+  perform test.ok('google reviews', 'off at every hotel', every_off);
+  perform test.ok('google reviews', 'nothing kept but identifiers, who and when',
+    cols = 'google_review_profiles.hotel_id google_review_profiles.matched_at google_review_profiles.matched_by '
+        || 'google_review_profiles.profile google_review_replies.hotel_id google_review_replies.id '
+        || 'google_review_replies.replied_at google_review_replies.replied_by google_review_replies.review_id', cols);
+  for r in select * from jsonb_array_elements(res) loop
+    perform test.ok('google reviews', r ->> 'n', (r ->> 'ok')::boolean, coalesce(r ->> 'd', ''));
+  end loop;
+  perform test.ok('google reviews', 'every check above ran', jsonb_array_length(res) = 8, jsonb_array_length(res)::text);
+  perform test.ok('google reviews', 'the record of replies is added to, never changed',
+    has_table_privilege('pms_app', 'google_review_replies', 'insert')
+    and not has_table_privilege('pms_app', 'google_review_replies', 'update')
+    and not has_table_privilege('pms_app', 'google_review_replies', 'delete'));
+  perform test.ok('google reviews', 'nothing outlives the test',
+    not exists (select 1 from hotels where code in ('RVG', 'RVH')));
+end $$;
