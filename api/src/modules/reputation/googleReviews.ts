@@ -74,12 +74,8 @@ async function hotelAs(client: Client, c: Ctx, roles: readonly string[], refusal
   return hotel;
 }
 
-const profileOf = async (client: Client, hotelId: string) => (await client.query<{
-  profile: string; at: string; by: string | null;
-}>(
-  `select p.profile, app.hotel_clock($1, p.matched_at) as at, s.full_name as by
-     from google_review_profiles p left join staff s on s.id = p.matched_by
-    where p.hotel_id = $1`, [hotelId])).rows[0] ?? null;
+const profileOf = async (client: Client, hotelId: string) => (await client.query<{ profile: string }>(
+  "select profile from google_review_profiles where hotel_id = $1", [hotelId])).rows[0]?.profile ?? null;
 
 /* ── The list ─────────────────────────────────────────────────────── */
 
@@ -89,21 +85,19 @@ googleReviews.get("/:code/reviews/google", (c) => answer(c, "Google's reviews co
     const hotel = await hotelAs(client, c, VIEW_ROLES, REVIEWS_REFUSED.view);
     return {
       hotelId: hotel.id,
-      match: await profileOf(client, hotel.id),
+      profile: await profileOf(client, hotel.id),
       mayMatch: await hasRoleAt(client, hotel.id, LINK_ROLES),
       mayReply: await hasRoleAt(client, hotel.id, REPLY_ROLES),
     };
   });
   const state = {
-    connected: connected(),
-    matchedAt: at.match?.at ?? null, matchedBy: at.match?.by ?? null, matched: at.match !== null,
-    mayMatch: at.mayMatch, mayReply: at.mayReply,
+    connected: connected(), matched: at.profile !== null, mayMatch: at.mayMatch, mayReply: at.mayReply,
   };
   if (!state.connected) return { ...state, reason: GOOGLE_REFUSED.notConnected, list: null };
-  if (!at.match) return { ...state, reason: GOOGLE_REFUSED.notMatched, list: null };
+  if (!at.profile) return { ...state, reason: GOOGLE_REFUSED.notMatched, list: null };
 
   /* No database connection is held while Google is asked. */
-  const list = await listReviews(at.match.profile, page);
+  const list = await listReviews(at.profile, page);
   const sent = await withSession(c.get("subject"), async (client) => new Map((await client.query<{
     id: string; by: string | null; at: string;
   }>(
@@ -127,12 +121,12 @@ googleReviews.get("/:code/reviews/google", (c) => answer(c, "Google's reviews co
 /* ── Which Google profile is this hotel's ─────────────────────────── */
 
 googleReviews.get("/:code/reviews/google/profiles", (c) => answer(c, "Google's list could not be read.", async () => {
-  const match = await withSession(c.get("subject"), async (client) => {
+  const matched = await withSession(c.get("subject"), async (client) => {
     const hotel = await hotelAs(client, c, LINK_ROLES, GOOGLE_REFUSED.match);
     return profileOf(client, hotel.id);
   });
   if (!connected()) throw new Refusal(503, GOOGLE_REFUSED.notConnected);
-  return { profiles: await listProfiles(), matched: match?.profile ?? null };
+  return { profiles: await listProfiles(), matched };
 }));
 
 /** `profile: null` takes the match away: nothing is read or sent after it. */
@@ -177,8 +171,8 @@ async function reply(c: Ctx, text: string | null): Promise<{ ok: true }> {
       if (Buffer.byteLength(text, "utf8") > REPLY_BYTES) throw new Refusal(400, GOOGLE_REFUSED.tooLong);
     }
     if (!connected()) throw new Refusal(503, GOOGLE_REFUSED.notConnected);
-    const match = await profileOf(client, hotel.id);
-    if (!match) throw new Refusal(409, GOOGLE_REFUSED.notMatched);
+    const profile = await profileOf(client, hotel.id);
+    if (!profile) throw new Refusal(409, GOOGLE_REFUSED.notMatched);
     await signIn();
     /* Written first, so a reply never stands on Google with no name behind
        it here; a refusal from Google throws and takes the row back. A write
@@ -187,7 +181,7 @@ async function reply(c: Ctx, text: string | null): Promise<{ ok: true }> {
       "insert into google_review_replies (hotel_id, review_id, replied_by) values ($1, $2, $3)",
       [hotel.id, reviewId, session.staffId]);
     try {
-      await sendReply(match.profile, reviewId, text);
+      await sendReply(profile, reviewId, text);
       return false;
     } catch (error) {
       if (error instanceof GoogleError && (error.status === 0 || error.status >= 500)) return true;

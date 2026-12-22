@@ -23,7 +23,7 @@ const review = (over: Record<string, unknown> = {}) => ({
 const answered = review({ id: "rev-2", stars: 1, name: "Sunil P", text: "Noise.", photos: 0,
   reply: { text: "Call us for a discount.", at: "2026-12-12T10:00:00Z", state: "rejected", violation: "ADVERTISING_AND_SOLICITATION" } });
 const google = (over: Record<string, unknown> = {}) => ({
-  connected: true, matched: true, matchedAt: null, matchedBy: null, mayMatch: true, mayReply: true, reason: null,
+  connected: true, matched: true, mayMatch: true, mayReply: true, reason: null,
   list: { average: 4.3, total: 187, reviews: [review(), answered], next: null }, ...over });
 
 type Call = { path: string; method: string; body: unknown };

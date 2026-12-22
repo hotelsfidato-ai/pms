@@ -35,8 +35,6 @@ export interface GoogleReview {
 export interface GooglePage {
   connected: boolean;
   matched: boolean;
-  matchedAt: string | null;
-  matchedBy: string | null;
   mayMatch: boolean;
   mayReply: boolean;
   /** Why there is no list: the server's sentence. */
