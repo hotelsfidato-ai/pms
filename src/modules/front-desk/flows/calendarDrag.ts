@@ -93,6 +93,7 @@ const TOUCH_SLOP = 8;
 const LONG_PRESS_MS = 450;
 const EDGE = 36;
 const STEP = 14;
+const TICK_MS = 30;
 
 /** The spot under a screen point: the day cell (`data-night`) in its row. */
 function spotAt(x: number, y: number): Spot | null {
@@ -124,7 +125,7 @@ export function useCalendarDrag({ on, dates, rooms, scroller, onDrop }: {
     let x = x0, y = y0;
     let active = false;
     let spot: Spot = { room: grab.room, night: grab.kind === "create" ? grab.night : grab.bar.startIndex };
-    let frame = 0;
+    let timer: ReturnType<typeof setInterval> | undefined;
 
     /* Only what this drag reads from a spot: a new booking stays in its
        row, a move takes the row, a stretch takes the night. */
@@ -138,16 +139,17 @@ export function useCalendarDrag({ on, dates, rooms, scroller, onDrop }: {
     const activate = () => {
       active = true;
       setPreview(covered(grab, spot));
-      const tick = () => {
+      /* Near an edge the chart keeps scrolling while the pointer is held
+         still. An interval, not animation frames: a page in a background
+         tab or a hidden pane gets no frames. */
+      timer = setInterval(() => {
         const box = scroller.current?.getBoundingClientRect();
         if (box && box.width > 0 && scroller.current) {
           const dx = x < box.left + EDGE ? -STEP : x > box.right - EDGE ? STEP : 0;
           const dy = y < box.top + EDGE ? -STEP : y > box.bottom - EDGE ? STEP : 0;
           if (dx || dy) { scroller.current.scrollBy(dx, dy); follow(); }
         }
-        frame = requestAnimationFrame(tick);
-      };
-      frame = requestAnimationFrame(tick);
+      }, TICK_MS);
     };
     const press = touch ? setTimeout(activate, LONG_PRESS_MS) : undefined;
 
@@ -163,22 +165,31 @@ export function useCalendarDrag({ on, dates, rooms, scroller, onDrop }: {
     /* Once a touch drag is on, the finger drags the bar, not the page. */
     const hold = (ev: TouchEvent) => { if (active) ev.preventDefault(); };
     const noMenu = (ev: Event) => ev.preventDefault();
-    const key = (ev: KeyboardEvent) => { if (ev.key === "Escape") stop(); };
+    /* The click that follows a drag (dropped, or let go after Escape) is
+       not a click on the cell or the bar: swallowed up to the release. */
+    const swallow = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+    const release = () => setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+    const key = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      if (active) {
+        window.addEventListener("click", swallow, { capture: true, once: true });
+        window.addEventListener("pointerup", release, { once: true });
+      }
+      stop();
+    };
     const up = () => {
       const was = active;
       stop();
       if (!was) return;
-      /* The click that follows a drag is not a click on the cell or the bar. */
-      const swallow = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
       window.addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+      release();
       const { dates: d, rooms: r, onDrop: drop } = live.current;
       const out = dropOutcome(grab, spot, d, r.get(grab.room));
       if (out) drop(out);
     };
     function stop() {
       clearTimeout(press);
-      cancelAnimationFrame(frame);
+      clearInterval(timer);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", stop);

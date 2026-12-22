@@ -831,7 +831,7 @@ export default function StayViewPage({ view }: {
                         d === BUSINESS_DATE && "bg-ink-900/[0.035]",
                         dragOn && "select-none",
                         p && p.room === room.number && i >= p.from && i <= p.to
-                          && "bg-brand-orange-50 ring-1 ring-inset ring-brand-orange-100",
+                          && "bg-brand-orange-100!",
                       );
                       /* Only with the switch on: the night a pointer is over. */
                       const night = dragOn ? { "data-night": i } : {};

@@ -130,9 +130,28 @@ describe("drag on the calendar, switched on", () => {
     fireEvent.pointerMove(window, { pointerType: "mouse", clientX: 40 });
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.pointerUp(window, { pointerType: "mouse" });
+    /* Let go back on the night it started: that is not a click either. */
+    fireEvent.click(night("209", 1));
     await new Promise((r) => setTimeout(r, 300));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(opened).toEqual([]);
+  });
+
+  it("keeps the chart scrolling while the pointer is held near its edge", async () => {
+    await calendar();
+    const chart = night("209", 1).closest(".overflow-auto") as HTMLElement;
+    chart.getBoundingClientRect = () => ({ left: 0, right: 1000, top: 0, bottom: 500, width: 1000, height: 500 }) as DOMRect;
+    const scrolled = vi.fn();
+    chart.scrollBy = scrolled as never;
+    fireEvent.pointerDown(night("209", 1), { button: 0, pointerType: "mouse", clientX: 500, clientY: 250 });
+    under = night("209", 2);
+    fireEvent.pointerMove(window, { pointerType: "mouse", clientX: 500, clientY: 495 });
+    await new Promise((r) => setTimeout(r, 200));
+    expect(scrolled).toHaveBeenCalledWith(0, 14);
+    fireEvent.keyDown(window, { key: "Escape" });
+    const calls = scrolled.mock.calls.length;
+    await new Promise((r) => setTimeout(r, 100));
+    expect(scrolled.mock.calls.length).toBe(calls);
   });
 
   it("on a touch screen a long press starts the drag; a finger that moves at once scrolls instead", async () => {
