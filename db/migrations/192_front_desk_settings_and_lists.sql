@@ -126,7 +126,9 @@ alter table hotels add column if not exists required_booking_fields text[] not n
 alter table hotels drop constraint if exists hotels_required_booking_fields_valid;
 alter table hotels add constraint hotels_required_booking_fields_valid
   check (required_booking_fields <@ array['phone', 'email', 'nationality', 'address',
-         'expectedArrival', 'marketSegment', 'businessSource', 'salesPerson']);
+         'expectedArrival', 'marketSegment', 'businessSource', 'salesPerson',
+         -- 347's, here too: a deploy replays this file over live rows (MEMORY 522).
+         'title', 'expectedDeparture', 'company', 'companyGstin']);
 
 alter table hotels add column if not exists hk_dirty_after_move boolean not null default true;
 -- Off: a room back from a block returns as it was before it, so the block

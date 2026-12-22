@@ -26,8 +26,10 @@
 -- -----------------------------------------------------------------------------
 alter table staff add column if not exists home_screen text;
 alter table staff drop constraint if exists staff_home_screen_known;
+-- Every value a LATER migration allows is in this list too: a deploy replays this file over
+-- live rows, and a narrower list here stops it (MEMORY 522).
 alter table staff add constraint staff_home_screen_known
-  check (home_screen is null or home_screen in ('dashboard', 'rooms', 'calendar'));
+  check (home_screen is null or home_screen in ('my-shift', 'dashboard', 'rooms', 'calendar'));
 
 alter table staff add column if not exists room_grouping text not null default 'type';
 alter table staff drop constraint if exists staff_room_grouping_known;

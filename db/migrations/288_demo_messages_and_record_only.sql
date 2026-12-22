@@ -29,7 +29,8 @@ comment on column reservations.messages_off is
 
 alter table guest_message_settings drop constraint if exists gms_kind_known;
 alter table guest_message_settings add constraint gms_kind_known
-  check (kind in ('booking-voucher', 'online-checkin', 'invoice', 'review', 'record-only'));
+  -- 'invoice-whatsapp' is 291's, here too: a deploy replays this file over live rows (MEMORY 522).
+  check (kind in ('booking-voucher', 'online-checkin', 'invoice', 'invoice-whatsapp', 'review', 'record-only'));
 
 create or replace function app.is_training_hotel(p_hotel uuid)
 returns boolean

@@ -47,7 +47,8 @@ comment on table guest_digilocker_attempts is
 alter table guest_detail_submissions add column if not exists source text not null default 'typed';
 alter table guest_detail_submissions drop constraint if exists gds_source_valid;
 alter table guest_detail_submissions add constraint gds_source_valid
-  check (source in ('typed', 'digilocker'));
+  -- 'aadhaar_qr' is 332's, here too: a deploy replays this file over live rows (MEMORY 522).
+  check (source in ('typed', 'digilocker', 'aadhaar_qr'));
 alter table guest_detail_submissions add column if not exists id_name text;
 
 comment on column guest_detail_submissions.source is

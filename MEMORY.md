@@ -6561,6 +6561,20 @@ copy will see of theirs.**
 
 ---
 
+### 522 · Release 45 was "ready" and would have stopped at its database step on the live server (22 December)
+
+**What happened.** A deploy replays every migration from 001 over live rows. 087 drops and re-adds the list of first
+screens without 295's My shift, and one person on the live server has it: the step would have failed and rolled back.
+288 did the same to 291's Tax invoice on WhatsApp, 182 to 332's Aadhaar QR, 192 to 347's required fields. The email
+templates helper found 288; a scan of all the files found the rest. Every gate was green, because no gate's data uses
+the newer values. Fixed on release 45 (1a254a4a) and cp6, proved on a scratch database with a My shift row.
+
+**The rule.** When a migration widens a list, the earlier file that sets it gets the same list (or asks first inside a
+`do $$`). `src/test/migrationNumbers.test.ts` refuses the next one. Before a launch sheet says READY, read what the live
+rows hold where a release adds or tightens a rule.
+
+---
+
 ### 521 · MINE: the Recycle Bin refused a copy twice because my own folder scan was still running in it (22 December)
 
 **What happened.** I listed two finished copies with `du` and `dir /S`; the command timed out and carried on in the
