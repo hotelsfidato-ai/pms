@@ -138,6 +138,8 @@ afterAll(async () => {
     await sql("delete from messages_sent where hotel_id = $1", [hotelId]);
     await sql("delete from kept_copies where hotel_id = $1", [hotelId]).catch(() => undefined);
     await sql("delete from folios where hotel_id = $1", [hotelId]);
+    await sql("delete from reservations where hotel_id = $1", [hotelId]);
+    await sql("delete from reservation_groups where lead_hotel_id = $1", [hotelId]);
     await sql("delete from hotels where id = $1", [hotelId]);
   } finally { await sql("alter table hotels enable trigger hotels_no_delete"); }
   await sql("update staff set is_active = false where email like 'emt-%'");
