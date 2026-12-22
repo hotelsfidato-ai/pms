@@ -571,4 +571,19 @@ export const SHOTS = [
       { n: 4, at: "text:Still full", nth: 0, side: "right" },
     ],
   },
+  /* D22D-11 (350): the hotel's own email wording switched on first; a confirmed booking with an
+     email address, its number in EMAIL_BOOKING. Not sent. */
+  {
+    id: "A2-45", title: "Send email on a booking", as: "Reception",
+    path: `/h/5EL/reservations?res=${process.env.EMAIL_BOOKING ?? ""}`, size: "tall",
+    steps: [{ waitFor: "text:More options", ms: 45000 }, { click: "text:More options" }, { click: "text:Send email" },
+      { waitFor: "css:[role=dialog] textarea", ms: 20000 }, { wait: 800 }],
+    marks: [
+      { n: 1, at: "css:[role=dialog]:has(textarea) h2 + *", side: "left" },
+      { n: 2, at: "css:[role=dialog] input[maxlength='200']", side: "left" },
+      { n: 3, at: "css:[role=dialog] textarea", side: "left" },
+      { n: 4, at: "text:The voucher goes attached", side: "left" },
+      { n: 5, at: "text:Send", side: "right" },
+    ],
+  },
 ];

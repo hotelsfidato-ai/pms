@@ -206,6 +206,34 @@ booking's Booked card, the booking panel) - one line each.
 - The review request (reputation's route) asks the hotel's `review` switch.
 - Both passes run after the guest sweep, on its timer.
 
+## The hotel's own email wording, and Send email on the booking (D22D-11, 22 December, migration 350)
+
+One switch per hotel, `hotels.own_email_wording`, **OFF everywhere**. Off: no template is read, every
+email is the one it was, the booking's menu has no Send email, and the routes refuse (`WORDING_OFF`).
+
+| Piece | Where |
+|---|---|
+| The five emails' standard words, the fields, the filling in (one pass; no value = "-") | `emailTemplates.ts` |
+| Settings' routes, preview, the booking's emails, Send | `emailWording.ts` |
+| One hotel's words for one email; no row = standard; every change audited | `email_templates` |
+| What the fields are filled from | `app.email_facts` (a definer, as `app.guest_voucher`) |
+| The screens | `pages/EmailWording.tsx`, `SendEmailFlow.tsx` (opened by front desk's `StayActions`) |
+
+- **Nothing new goes by itself.** The two emails that do today take the hotel's words where it wrote
+  some: the voucher email in `withVoucher` (so the sweep, Send voucher and Send check-in link alike)
+  and reservations' hold reminder (`runHolds`), both through `ownWording`. The cancellation, the hold
+  and the thank you go only from a person's Send.
+- **Beside today's data, never in place of it.** `send()` posts `wording: { subject, body }`; the
+  workflow uses it before `data.html` and its own `EMAILS`, escapes every line, and answers
+  `wording: true`. An older workflow does not: the send is recorded, and said to the clerk, as
+  `NOT_IN_OUR_WORDS`. Kinds only the PMS has words for are refused by it (422).
+- **Money** is the voucher's arithmetic (`voucherFigures`) for a booking to come, and the stay's own
+  bill (`app.stay_bill`) once checked out or cancelled.
+- **Send** is `reservation: create` (as Send voucher), the reading `customer: view`. Only the emails
+  whose `status` is the booking's own; to the booking's own email, never one posted; a new message id
+  per press. A confirmation sent so carries the voucher and counts as the sweep's.
+- A new email or field: `emailTemplates.ts`, and the kind in 350's check (in a new migration).
+
 ## What is built
 
 | | |

@@ -491,6 +491,35 @@ describe("the CRS workflow (every guest message, D27-186)", () => {
     expect(words).not.toContain("night audit has not closed");
   });
 
+  it("writes an email in the hotel's own words when the PMS sends them, as text and never HTML (D22D-11)", () => {
+    const wording = { subject: "Your stay\r\nBcc: thief@example.test", body: "Dear <b>Asha</b>,\n\nLine one\nline two\n\nCheck in online: https://example.test/g/x\n\nhttps://evil.example.test" };
+    const mine = (over: Json = {}) => run(crs, "Read the message", { body: message({
+      channel: "email", kind: "booking-confirmation", wording,
+      data: { ...(message()["data"] as Json), html: "<html>THE STANDARD ONE</html>", text: "THE STANDARD ONE" }, ...over }) })[0]!.json;
+    const out = mine();
+    expect(out["subject"]).toBe("Your stay Bcc: thief@example.test");
+    expect(out["text"]).toBe(wording.body);
+    const html = String(out["html"]);
+    expect(html).toContain("Dear &lt;b&gt;Asha&lt;/b&gt;,</p>");
+    expect(html).toContain("Line one<br>line two</p>");
+    expect(html).toContain('<a href="https://example.test/g/x"');
+    expect(html).not.toContain('href="https://evil');
+    expect(html).not.toContain("STANDARD");
+    expect(out["wording"]).toBe(true);
+    /* A kind only the PMS has words for goes too; without words it is refused. */
+    expect(mine({ kind: "thank-you" })["stop"]).toBe(false);
+    expect(mine({ kind: "thank-you", wording: undefined })).toMatchObject({ stop: true, statusCode: 422 });
+    /* Half a wording is none: the standard email, as before. */
+    for (const w of [undefined, { subject: "S", body: " " }, { subject: "", body: "B" }]) {
+      expect(mine({ wording: w })["html"]).toBe("<html>THE STANDARD ONE</html>");
+      expect(mine({ wording: w })).not.toHaveProperty("wording");
+    }
+    /* The answer says whose words went. */
+    const answered = (read: Json) => run(crs, "Remember it", { response: "250 OK" }, { earlier: { "Read the message": read } })[0]!.json;
+    expect(answered(out)).toMatchObject({ answer: { ok: true, mail: "250 OK", wording: true } });
+    expect(answered(mine({ wording: undefined }))["answer"]).not.toHaveProperty("wording");
+  });
+
   it("refuses a kind it has no template for, in a sentence", () => {
     expect(whatsapp({ kind: "bill" })).toMatchObject({ stop: true, statusCode: 422, answer: { ok: false } });
   });

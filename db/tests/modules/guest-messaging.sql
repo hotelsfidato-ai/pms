@@ -628,3 +628,76 @@ begin
   select count(*) into n from hotels where code = 'GMI';
   perform test.ok('invoice made out to the guest', 'the fixtures do not outlive the test', n = 0, n || ' left behind');
 end $$;
+
+-- =============================================================================
+-- The hotel's own email wording (D22D-11, migration 350)
+-- =============================================================================
+do $$
+declare
+  h uuid; gm uuid; desk uuid; refused boolean; n int; v text;
+begin
+  h := app.provision_property_unchecked('GMW', 'Wording Test', 'Nowhere');
+  insert into staff (email, full_name) values ('gmw-gm@fidato.in', 'GMW Manager')
+  on conflict (email) do update set is_active = true returning id into gm;
+  insert into staff (email, full_name) values ('gmw-desk@fidato.in', 'GMW Desk')
+  on conflict (email) do update set is_active = true returning id into desk;
+  insert into staff_hotels (staff_id, hotel_id, role) values (gm, h, 'gm'), (desk, h, 'front_desk');
+
+  perform test.ok('email wording', 'off at every hotel, a new one too',
+    not exists (select 1 from hotels where own_email_wording));
+  perform test.ok('email wording', 'row security is forced',
+    exists (select 1 from pg_class where relname = 'email_templates' and relrowsecurity and relforcerowsecurity));
+
+  perform set_config('app.user_id', desk::text, true);
+  refused := false;
+  begin
+    set local role pms_app;
+    insert into email_templates (hotel_id, kind, subject, body) values (h, 'thank-you', 'S', 'B');
+    reset role;
+  exception when insufficient_privilege then reset role; refused := true;
+  end;
+  perform test.ok('email wording', 'reception cannot write a template', refused);
+
+  perform set_config('app.user_id', gm::text, true);
+  begin
+    set local role pms_app;
+    insert into email_templates (hotel_id, kind, subject, body, changed_by)
+    values (h, 'booking-confirmation', 'Ours', 'Body', gm);
+    reset role;
+  exception when insufficient_privilege then reset role;
+  end;
+  select count(*) into n from email_templates where hotel_id = h;
+  perform test.ok('email wording', 'the GM can', n = 1, n || ' rows');
+
+  select count(*) into n from app.own_email_wording(h, 'booking-confirmation');
+  perform test.ok('email wording', 'saved words are not read while the switch is off', n = 0, n || ' rows');
+  update hotels set own_email_wording = true where id = h;
+  perform set_config('app.user_id', '', true);
+  begin
+    set local role pms_app;
+    select w.subject into v from app.own_email_wording(h, 'booking-confirmation') w;
+    reset role;
+  exception when insufficient_privilege then reset role;
+  end;
+  perform test.ok('email wording', 'on, the sweep reads them with nobody signed in', v = 'Ours', coalesce(v, 'nothing'));
+  select count(*) into n from app.own_email_wording(h, 'hold-reminder');
+  perform test.ok('email wording', 'and nothing for an email the hotel did not write', n = 0, n || ' rows');
+
+  refused := false;
+  begin
+    insert into email_templates (hotel_id, kind, subject, body) values (h, 'thank-you', E'S\r\nBcc: a@example.com', 'B');
+  exception when check_violation then refused := true;
+  end;
+  perform test.ok('email wording', 'a subject has no line break', refused);
+  refused := false;
+  begin
+    insert into email_templates (hotel_id, kind, subject, body) values (h, 'invoice', 'S', 'B');
+  exception when check_violation then refused := true;
+  end;
+  perform test.ok('email wording', 'only the five emails', refused);
+
+  alter table hotels disable trigger hotels_no_delete;
+  delete from hotels where id = h;
+  alter table hotels enable trigger hotels_no_delete;
+  delete from staff_hotels where staff_id in (gm, desk);
+end $$;

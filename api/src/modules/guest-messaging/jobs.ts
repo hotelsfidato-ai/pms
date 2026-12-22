@@ -358,7 +358,12 @@ export async function withVoucher(client: Client, message: Message): Promise<Mes
   /* The email's own body, the whole booking laid out (the owner, 2 December):
      sent as data.html and data.text, which the workflow sends as they came. */
   const mail = await confirmationEmail(client, id, link);
-  return mail ? { ...message, file: mail.file, data: { ...message.data, html: mail.html, text: mail.text } } : message;
+  if (!mail) return message;
+  /* In the hotel's own words where it switched them on and wrote some
+     (D22D-11, 350) - beside today's body, never in place of it. Loaded here:
+     that file imports this one. */
+  const { ownWording } = await import("./emailWording.ts");
+  return ownWording(client, { ...message, file: mail.file, data: { ...message.data, html: mail.html, text: mail.text } });
 }
 
 export const NO_VOUCHER = "No voucher could be made for this booking, so nothing went on WhatsApp.";

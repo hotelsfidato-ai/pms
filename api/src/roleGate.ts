@@ -184,6 +184,7 @@ const MINIBAR_DECIDE = grant("invoice", "create", "Deciding a waiting minibar ch
 /* Setting the hotel up: `room_config`, which the matrix gives the owner, an
    administrator and the GM (the owner's D22-30, in the matrix itself). */
 const SETUP_ADD = grant("room_config", "create", "Setting the hotel up");
+const EMAIL_WORDS = grant("room_config", "edit", "Changing the hotel's email wording");
 const SETUP_CHANGE = grant("room_config", "edit", "Changing the hotel's setup");
 const HALLS = grant("room_config", "edit", "Setting up the banquet halls and packages");
 /* A16, the owner's answer of 26 September: the owner, an administrator or
@@ -379,6 +380,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   /* D22D-6 (347): a Waiting booking's release date and reminder. */
   [`PUT ${H}/stays/:id/hold`]: CHANGE_BOOKING,
   [`POST ${H}/stays/:id/confirmation`]: grant("reservation", "create", "Sending a booking's voucher"),
+  /* D22D-11: the same people, one email from the booking. */
+  [`POST ${H}/stays/:id/emails/:kind`]: grant("reservation", "create", "Sending a booking's email"),
   [`PUT ${H}/sales-people`]: own("reservations/desk.ts: owner, admin, GM"),
   /* D27-371: the guest's company and GSTIN on a stay, for its tax invoice. */
   [`PUT ${H}/stays/:id/guest-company`]: CHANGE_BOOKING,
@@ -481,6 +484,11 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   /* Settings → Messages (D27-261): the people who set the hotel up; the
      database asks app.manages_hotel too. */
   [`PUT ${H}/guest-message-settings/:kind`]: grant("room_config", "edit", "Switching a guest message"),
+  /* D22D-11: the hotel's own email wording - the owner, an Admin, the GM (and app.manages_hotel). */
+  [`PUT ${H}/email-templates`]: EMAIL_WORDS,
+  [`PUT ${H}/email-templates/:kind`]: EMAIL_WORDS,
+  [`DELETE ${H}/email-templates/:kind`]: EMAIL_WORDS,
+  [`POST ${H}/email-templates/:kind/preview`]: EMAIL_WORDS,
   [`PUT ${H}/report-emails`]: grant("room_config", "edit", "Choosing who gets the reports by email"),
   /* D27-383 item 5: any report by email - whoever may open it (its own read rule,
      asked by the route) - and the reports on a schedule, set as the daily ones. */
@@ -1120,6 +1128,9 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/online-checkin/id-photos/:id`]: own("routes/guestDoor.ts: DESK_ROLES while the details wait, then KEEPER_ROLES"),
   [`GET ${H}/guest-messages`]: own("guest-messaging/messages.ts: VIEW_ROLES, `customer` view (D27-144)"),
   [`GET ${H}/guest-message-settings`]: see("room_config", "the guest messages' switches"),
+  [`GET ${H}/email-templates`]: see("room_config", "the hotel's email wording"),
+  /* D22D-11: a booking's emails, finished - the guest's name and address. */
+  [`GET ${H}/stays/:id/emails`]: see("customer", "a booking's emails"),
   [`GET ${H}/report-emails`]: see("room_config", "who gets the reports by email"),
   [`GET ${H}/report-schedules`]: see("room_config", "the reports sent on a schedule"),
   [`GET ${H}/reports/:key/email`]: own("reports/emails.ts: the report's own read rule (READ_RULES)"),

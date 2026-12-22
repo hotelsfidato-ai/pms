@@ -131,6 +131,11 @@ export interface Message {
       wording lives in n8n, and a new kind of message should not be a change
       to this file. */
   data?: Record<string, string> | undefined;
+  /** The hotel's own finished words for this email (D22D-11), beside the
+      facts above: the workflow writes the email from them when they are here,
+      and in its own words when not (D17-87, as before). Plain text; the
+      workflow escapes it. Email only: Meta approves a WhatsApp template. */
+  wording?: { subject: string; body: string } | null;
   /** What it is about, so the desk can answer "was it sent?" */
   about?: { kind: string; id: string } | null;
   /** In place of `about`, one email about several things (D27-371): one
@@ -145,7 +150,7 @@ export interface Message {
 }
 
 export type SendResult =
-  | { ok: true; id: string }
+  | { ok: true; id: string; note?: string }
   | { ok: false; reason: string };
 
 /** The receiver gets twenty seconds. Beyond that a clerk is standing at a
@@ -165,7 +170,7 @@ function addressFor(message: Message): string | null {
 /** One POST to one workflow, and what to write down about it. */
 async function post(
   to: { url: string; secret: string }, body: unknown, timeoutMs: number, inWords: string,
-): Promise<{ ok: boolean; detail: string }> {
+): Promise<{ ok: boolean; detail: string; ownWords?: boolean }> {
   try {
     const answer = await fetch(to.url, {
       method: "POST",
@@ -203,9 +208,15 @@ export const MAY_HAVE_GONE = "It may have gone: it is tried again with the same 
    `duplicate` for a retry it had sent already. A 2xx that says `ok: false`
    is not taken as sent. An older workflow answers `{ ok: true }`, which still
    came after its send. */
-function delivery(text: string, status: number): { ok: boolean; detail: string } {
-  let said: { ok?: unknown; duplicate?: unknown; mail?: unknown; whatsapp?: unknown; error?: unknown } = {};
+function delivery(text: string, status: number): { ok: boolean; detail: string; ownWords?: boolean } {
+  let said: { ok?: unknown; duplicate?: unknown; mail?: unknown; whatsapp?: unknown; error?: unknown; wording?: unknown } = {};
   try { said = JSON.parse(text) ?? {}; } catch { /* a plain-text answer: the status is all */ }
+  return { ...taken(said, status), ownWords: said.wording === true || said.duplicate === true };
+}
+
+function taken(
+  said: { ok?: unknown; duplicate?: unknown; mail?: unknown; whatsapp?: unknown; error?: unknown }, status: number,
+): { ok: boolean; detail: string } {
   const words = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").slice(0, 200).trim() : "");
   if (said.ok === false) {
     return { ok: false, detail: `The receiver answered ${status} but said it was not sent. ${words(said.error)}`.trim() };
@@ -215,6 +226,16 @@ function delivery(text: string, status: number): { ok: boolean; detail: string }
   if (words(said.whatsapp)) return { ok: true, detail: `Delivered to WhatsApp (${words(said.whatsapp)}).` };
   return { ok: true, detail: `The receiver took it (${status}).` };
 }
+
+/** The email went, but from a workflow older than D22D-11's paste: it wrote its
+    own words and never read the hotel's (deploy/n8n/OWNER-STEPS.md, part 8).
+    Recorded, and said to the clerk. */
+export const NOT_IN_OUR_WORDS =
+  "The email went in the standard wording, not these words: the sending workflow has not been updated yet. "
+  + "Tell the owner.";
+
+/** One line, whatever was typed: a line break in a subject starts a new mail header. */
+const oneLine = (s: string) => s.replace(/[\p{Cc}\u2028\u2029]+/gu, " ").replace(/ {2,}/g, " ").trim();
 
 /** The inbox is told first, and briefly: a guest who replies at once finds
     themselves already a booked guest. Ten seconds, because a clerk is
@@ -283,6 +304,8 @@ export async function send(client: Client, message: Message): Promise<SendResult
     },
     document: message.document ?? null,
     ...(message.data ? { data: message.data } : {}),
+    ...(message.wording && message.channel === "email"
+      ? { wording: { subject: oneLine(message.wording.subject), body: message.wording.body } } : {}),
     /* base64, and named, so the workflow forwards it without knowing what
        is in it. Absent rather than null when there is no document, so a
        workflow can branch on its presence. */
@@ -310,12 +333,13 @@ export async function send(client: Client, message: Message): Promise<SendResult
 
   const answer = await post(crs, body, TIMEOUT_MS, "twenty");
   const status: "sent" | "failed" = answer.ok ? "sent" : "failed";
-  const detail = answer.detail + marked;
+  const note = answer.ok && body.wording && !answer.ownWords ? NOT_IN_OUR_WORDS : null;
+  const detail = answer.detail + marked + (note ? ` ${note}` : "");
 
   const id = await record(client, message, status, detail.slice(0, 500));
 
   return status === "sent"
-    ? { ok: true, id }
+    ? { ok: true, id, ...(note ? { note } : {}) }
     : { ok: false, reason: detail };
 }
 
