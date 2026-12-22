@@ -550,7 +550,7 @@ describe("the modules", () => {
       "Property": ["Profile", "Set up this hotel", "Backfill data", "Bring in old data", "Import data",
         "Logo and photos", "Highlights", "Amenities", "Cancellation terms", "Group", "Policies", "Documents"],
       "Rooms": ["Room types"],
-      "Messages": ["Guest messages on/off", "Daily report emails", "Scheduled reports"],
+      "Messages": ["Guest messages on/off", "Email wording", "Daily report emails", "Scheduled reports"],
       "People and security": ["People", "Roles and permissions", "Audit log", "Activity", "Sign-ins and devices", "Signing in",
         "Data protection"],
       "Modules and connections": ["Modules", "CRS connection", "Integrations", "Connection health", "System health"],

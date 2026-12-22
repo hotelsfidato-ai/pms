@@ -1,21 +1,17 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import * as apiModule from "@/lib/api";
-import type { DeskRules } from "@/lib/api";
-import { useSession } from "@/lib/session";
 import { useUi } from "@/lib/ui";
 import { startSignedIn } from "@/test/app";
-import type { Stay } from "@/data/repositories";
-import { StayActions } from "@/modules/front-desk/flows/StayActions";
 import { SendEmailFlow } from "@/modules/guest-messaging";
 import EmailWording from "@/modules/guest-messaging/pages/EmailWording";
 
 /* The hotel's own email wording and Send email on the booking (D22D-11). With
-   the switch off the page is its switch and the booking's menu is as it was;
-   the server decides everything else - these say each screen sends exactly
-   what was typed, to its own route. */
+   the switch off the page is its switch (the booking's menu as it was: front desk's
+   sendEmail.test.tsx); the server decides everything else - these say each
+   screen sends exactly what was typed, to its own route. */
 
 type Answer = (init?: RequestInit) => unknown;
 const serve = (routes: Record<string, Answer>) =>
@@ -122,24 +118,5 @@ describe("Send email on the booking", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("This booking has no email address.");
     expect(screen.queryByLabelText("Message")).toBeNull();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Send" }).disabled).toBe(true);
-  });
-
-  const STAY = { id: "s1", reference: "FH-1", guest: "Ravi", status: "due-in", arrival: "2026-12-24", departure: "2026-12-26" } as unknown as Stay;
-  const menu = async (own: boolean | undefined) => {
-    useSession.setState((s) => ({ hotels: s.hotels.map((h) => ({ ...h, deskRules: { ...h.deskRules, ownEmailWording: own } as DeskRules })) }));
-    vi.spyOn(apiModule, "api").mockResolvedValue({} as never);
-    mount(<StayActions hotelId="5EL" stay={STAY} businessDate="2026-12-22" />);
-    fireEvent.keyDown(screen.getByRole("button", { name: /More options/ }), { key: "Enter" });
-    return within(await screen.findByRole("menu")).getAllByRole("menuitem").map((i) => i.textContent);
-  };
-  it("is in the booking's menu only where the hotel switched it on: off, the menu is as it was", async () => {
-    const off = await menu(undefined);
-    cleanup();
-    expect(await menu(false)).toEqual(off);
-    cleanup();
-    const on = await menu(true);
-    expect(off).not.toContain("Send email");
-    expect(on.filter((i) => i !== "Send email")).toEqual(off);
-    expect(on).toContain("Send email");
   });
 });
