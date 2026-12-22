@@ -739,6 +739,13 @@ export const SHOTS = [
     ],
   },
   {
+    /* D22D-9: off, as every hotel has it until somebody turns it on. */
+    id: "A17-80", title: "Google reviews' switch", as: "Owner",
+    path: "/settings/connections/modules",
+    steps: [{ waitFor: "text:Google reviews" }, LOADED, { scroll: "text:Google reviews" }, { wait: 600 }],
+    marks: [{ n: 1, at: "text:Google reviews", nth: 0, side: "left" }],
+  },
+  {
     /* Release 40 (lane RV): the page made clearer. Taken on a copy's database with three rivals picked
        from TripAdvisor's list and one night's real TripAdvisor answer (9 Dec 2026). */
     id: "A17-48", title: "Rival prices", as: "Owner", size: "long",

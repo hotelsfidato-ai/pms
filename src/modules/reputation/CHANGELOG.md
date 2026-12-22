@@ -12,6 +12,26 @@ what it is, and what it still waits on, is in `MODULE.md`.
 
 ---
 
+## 2026-12-22 · Google reviews, a switch per hotel, off (D22D-5, D22D-9; lane reviews-google, migration 351)
+
+**Asked for:** "Add it, as an option, off", from Google first, through the Google Business Profile API with the owner's own sign-in; the owner, an Admin or the GM replies; Google's rules decide what may be kept.
+
+**Shipped:**
+- The module `google_reviews` (Settings, Modules, Sales and guests), off at every hotel. Off, the Reviews page and its answer are as they were.
+- On, a second view of Reviews, "Google reviews": Google's own average and count, the reviews newest first as Google sends them, "No reply yet", older ones on a press. Not connected, not matched and a failed read each say so.
+- Each hotel matched to its Google profile from Google's own list, by the owner or an Admin; one profile to one hotel.
+- Replying, changing and deleting, asked about once; 4,096 bytes. The record is who, when and Google's review id.
+- `api/scripts/google-reviews-connect.mjs` and `docs/go-live/google-reviews.md`, the owner's steps.
+- Outside this service, one entry each: `moduleSwitches.ts`, `moduleList.ts`, `moduleGate.ts` (the switch), `roleGate.ts` (the five routes), `testHotels.ts` (a test hotel is refused), `.env.example`.
+
+**Found:** the website keeps some reads on the computer's disk for a week and holds some writes to send later. Neither may touch a review or a reply, and neither does; `googleReviews.test.tsx` holds both. `test_hotel_classes` had moved `messages_sent` out of "never" (288), so 351 patches beside `crs_hotels`.
+
+**Proved:** NUMBERS
+
+**Left open:** the owner's steps (Google's approval first), and the questions in `.local/lanes/reviews-google-report.md`.
+
+---
+
 ## 2026-12-03 · One page shape (lane R31)
 
 **Shipped:** Reviews and Guest feedback: PDF and Excel in the `exports` slot (no change on screen). The order on every list is PageHeader's (the owner, 2 December): views, the one main action, PDF and Excel, the search. Layout only; nothing sent to the server changed. **Proved:** `src/components/ui/pageShape.test.ts`, web tsc. **Commits:** branch lane/r31-page-shape.

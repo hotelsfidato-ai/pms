@@ -236,7 +236,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="foot">
     The screens in this book are from the test hotel, 5 Elements Akkalkot. Every guest in it is made up.<br>
     Decision numbers such as D27-249 are the owner's decisions; the list is kept in <code style="background:none;color:inherit">docs/briefs/decisions-*.md</code>.<br>
-    529 pictures. Built from the chapters in docs/manual/chapters.
+    532 pictures. Built from the chapters in docs/manual/chapters.
   </div>
 </section>
 
@@ -7845,7 +7845,7 @@ figure.shot.phone img { max-width: 72mm; }
       <tr><td>Guests</td><td>Owner, Admin, General Manager, Hotel Manager, Reception, Accountant, Viewer</td><td>Everyone booked at this hotel, grouped by name, with their stays, nights, spend and what they owe (A10.2).</td></tr>
       <tr><td>Companies and agents</td><td>The same people</td><td>Where the bookings came from - booking sites, direct, companies - and what each was worth. <span class="ui">Add company</span>, and <span class="ui">Edit</span> on each company (A10.4).</td></tr>
       <tr><td>Guest messages</td><td>The same people</td><td>What the system sent guests and whether it went, the bookings no message can reach, and messages guests wrote to the desk (A10.8).</td></tr>
-      <tr><td>Reviews</td><td>The same people (only the owner, an Admin, the GM, the Hotel Manager and Reception may ask)</td><td>Ask a guest who has left for a review; the hotel's review link (A10.10).</td></tr>
+      <tr><td>Reviews</td><td>The same people (only the owner, an Admin, the GM, the Hotel Manager and Reception may ask)</td><td>Ask a guest who has left for a review; the hotel's review link; its Google reviews, where switched on (A10.10).</td></tr>
       <tr><td>Guest feedback</td><td>Owner, Admin, General Manager</td><td>What guests answered on their own page after check-out: the scores by month and their comments (A10.12).</td></tr>
       <tr><td>Guest 360</td><td>Owner, Admin, General Manager</td><td>One guest across every hotel of the group: every stay, what they were charged, what was sent to them, the blacklist, offers, loyalty (A10.5).</td></tr>
       <tr><td>Possible same person</td><td>Owner, Admin, General Manager</td><td>Guest records that share a phone number or an email: join two that are one person, or say they are not (A10.6).</td></tr>
@@ -8383,7 +8383,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- A10.10 -->
   <h2 id="a10-10"><span class="n">A10.10</span>Reviews</h2>
-  <p><span class="ui">Reviews</span> asks a guest who has left for a review, and shows who was asked. Nothing is read in from Google, TripAdvisor or the booking sites: <span class="msg">“Open the site itself to read them.”</span></p>
+  <p><span class="ui">Reviews</span> asks a guest who has left for a review, and shows who was asked. Nothing is read in from TripAdvisor or the booking sites, nor from Google unless the hotel has switched <span class="ui">Google reviews</span> on (below): <span class="msg">“Open the site itself to read them.”</span></p>
 
   <figure class="shot" id="fig-A10-14">
     <img src="img/A10-14.png" alt="Reviews: the sending notice, The review link showing a dash, Paste the link and Save the link, and Departures">
@@ -8413,6 +8413,44 @@ figure.shot.phone img { max-width: 72mm; }
     <li>The message says <span class="msg">“Ravi Kumar has been asked for a review.”</span> The row then reads <span class="msg">“Asked”</span> with the time; or <span class="msg">“Did not go”</span> with the reason.</li>
   </ol>
   <p>The buttons appear only when the hotel has a review link, sending is set up, and your role may ask (the owner, an Admin, the GM, the Hotel Manager, Reception). A dash under Review asked means not asked yet.</p>
+
+  <h3>To read the hotel's Google reviews</h3>
+  <p>Off at every hotel until the owner or an Admin switches <span class="ui">Google reviews</span> on (A17.14). Off, the page is only what is above. On, it has two views: <span class="ui">Asking guests</span>, the page above, and <span class="ui">Google reviews</span>.</p>
+  <figure class="shot" id="fig-A10-36">
+    <img src="img/A10-36.png" alt="Google reviews: the two views, Google's average and the number of reviews, All and No reply yet, and the reviews with the hotel's replies">
+    <figcaption><b>Figure A10-36.</b> Google reviews, on the test computer with made-up reviews.</figcaption>
+    <ol class="callouts">
+      <li>The two views of the page</li>
+      <li>Google's own average and number of reviews; a dash where Google gives none</li>
+      <li>No reply yet: only the reviews without a reply, among those read so far</li>
+      <li>A review as Google sends it: name, stars, date, photos and words</li>
+      <li>Reply</li>
+      <li>The hotel's reply, and whether Google has published it</li>
+    </ol>
+  </figure>
+  <ul>
+    <li>Everyone who opens Reviews can read them. They come from Google when the view opens, newest first; <span class="ui">Show older reviews</span> reads more.</li>
+    <li>Fidato keeps no review and no reply: Google's rules. So there is no PDF or Excel of them.</li>
+    <li>Not read: <span class="msg">“Google reviews did not load”</span>, with the reason and <span class="ui">Try again</span>.</li>
+    <li><span class="msg">“Google is not connected yet…”</span>: the owner's steps are in <code>docs/go-live/google-reviews.md</code>. <span class="msg">“This hotel is not matched to its Google profile yet…”</span>: the owner or an Admin chooses the hotel under <span class="ui">This hotel's Google profile</span> and taps <span class="ui">Save the profile</span>.</li>
+  </ul>
+
+  <h3>To reply on Google (owner, Admin or GM)</h3>
+  <ol class="steps">
+    <li>Tap <span class="ui">Reply</span> on the review, or <span class="ui">Change the reply</span>. Write it under <span class="ui">The hotel's reply</span>; nothing is written for you.</li>
+    <li>Tap <span class="ui">Send to Google</span>. It asks once: <span class="msg">“Send this reply to Google? Everybody can read it on Google, under the hotel's name.”</span></li>
+    <li>Tap <span class="ui">Send it</span>. The reply reads <span class="msg">“Waiting for Google's check”</span>, then <span class="msg">“Published on Google”</span>, or <span class="msg">“Rejected by Google”</span> with Google's reason: change it and send it again.</li>
+    <li>To take one away: <span class="ui">Delete</span>, then <span class="ui">Delete the reply</span>.</li>
+  </ol>
+  <figure class="shot" id="fig-A10-37">
+    <img src="img/A10-37.png" alt="Send this reply to Google? with the reply, Back and Send it">
+    <figcaption><b>Figure A10-37.</b> The one question before a reply goes.</figcaption>
+    <ol class="callouts">
+      <li>The words that will be public</li>
+      <li>Send it</li>
+    </ol>
+  </figure>
+  <p>Google takes 4,096 bytes at most; a letter of Hindi or Marathi is three, so about 1,365 letters. Fidato records who sent, changed or deleted a reply and when, not the words (<span class="d">D22D-9</span>).</p>
 
   <div class="box watch">
     <h4>Watch out</h4>
@@ -13301,7 +13339,7 @@ figure.shot.phone img { max-width: 72mm; }
         <li><b>Front office:</b> <span class="ui">Online check-in</span>, <span class="ui">Lost property</span>, <span class="ui">Guest requests</span>.</li>
         <li><b>Housekeeping:</b> <span class="ui">Minibar</span>, <span class="ui">Wake-up calls</span>, <span class="ui">Work orders</span>, <span class="ui">Checklists</span>, <span class="ui">Laundry</span>.</li>
         <li><b>Restaurant and bar:</b> <span class="ui">Point of sale</span>, <span class="ui">Serves alcohol</span>, <span class="ui">Bar stock</span>, <span class="ui">Reception can use the POS</span>.</li>
-        <li><b>Revenue:</b> <span class="ui">Channel manager</span>. <b>Sales and guests:</b> <span class="ui">Loyalty</span>, <span class="ui">Feedback survey</span>. <b>Banquet:</b> <span class="ui">Banquet hall</span>. <b>Spa:</b> <span class="ui">Spa</span>.</li>
+        <li><b>Revenue:</b> <span class="ui">Channel manager</span>. <b>Sales and guests:</b> <span class="ui">Loyalty</span>, <span class="ui">Feedback survey</span>, <span class="ui">Google reviews</span>. <b>Banquet:</b> <span class="ui">Banquet hall</span>. <b>Spa:</b> <span class="ui">Spa</span>.</li>
         <li><b>Booking page:</b> <span class="ui">Company section</span>, <span class="ui">Notes section</span>: the sections that fold open on New booking. Off hides one at this property; nothing already booked changes. <span class="ui">Group bookings</span>: off until you turn it on; on, New booking offers <span class="ui">Group booking</span> (A2.6).</li>
       </ul>
     </li>
@@ -13311,7 +13349,16 @@ figure.shot.phone img { max-width: 72mm; }
     <li><span class="ui">Reception can use the POS</span> off hides the point of sale from Reception only; every other role is unaffected.</li>
     <li><span class="ui">Bar stock</span> is on at every property open before release 14 until it is turned off; a property added since starts with it off (<span class="d">D27-369</span>). Off, the Bar stock screen, Inventory's Bar tab, the bar bills, the Bar stock report and the FLR registers go and the server refuses them, KOTs take nothing off the bar's stock, and the night audit does not wait for a bar count. Bar KOTs still print at the bar (A9.11).</li>
     <li><span class="ui">Feedback survey</span> is off at every property until it is turned on. On, the guest's own page asks a short survey after check-out, once a stay, and a review request carries the link (A5.11); the answers are on Guest feedback (A10.12).</li>
+    <li><span class="ui">Google reviews</span> is off at every property until it is turned on. On, Reviews has a second view with this hotel's Google reviews, and the owner, an Admin or the GM can reply (A10.10). It also needs the owner's Google connection: <code>docs/go-live/google-reviews.md</code>. A test hotel never uses it (<span class="d">D22D-9</span>).</li>
   </ul>
+
+  <figure class="shot" id="fig-A17-80">
+    <img src="img/A17-80.png" alt="Modules, Sales and guests: Loyalty, Feedback survey and Google reviews, with their switches">
+    <figcaption><b>Figure A17-80.</b> Google reviews, off until the hotel turns it on.</figcaption>
+    <ol class="callouts">
+      <li>Google reviews</li>
+    </ol>
+  </figure>
 
   <figure class="shot" id="fig-A17-48">
     <img src="img/A17-48.png" alt="Rival prices: the line saying which sources are on, Your rivals with Find my five and Add a rival, a rival's week with its lowest price, the site and how far from your own rate, Every site under it, and Where the prices come from with Prices from TripAdvisor (free) first">
@@ -15118,17 +15165,18 @@ figure.shot.phone img { max-width: 72mm; }
 
   <!-- B6.28 -->
   <h2 id="b6-28"><span class="n">B6.28</span>Reviews</h2>
-  <p>Ask a guest who has left for a review, and record who was asked. Built; the review request is off per hotel until switched on.</p>
+  <p>Ask a guest who has left for a review, and record who was asked; read and answer the hotel's Google reviews. Built; the review request and Google reviews are each off per hotel until switched on.</p>
   <table>
     <tbody>
       <tr><th style="width:18%">Screens</th><td><span class="ui">Reviews</span>.</td></tr>
-      <tr><th>Holds</th><td>Each hotel's review link, and who was asked.</td></tr>
+      <tr><th>Holds</th><td>Each hotel's review link, and who was asked. Which Google profile is which hotel's, and who replied there and when; never a review or a reply.</td></tr>
       <tr><th>Decided</th><td>
         <ul>
-          <li>Ask after check-out and record it; nothing is pulled in from Google or the booking sites (<span class="d">D18-14</span>). Each hotel's own Google link (<span class="d">D21-30</span>), the direct "write a review" link from you (<span class="d">D23-15</span>).</li>
+          <li>Ask after check-out and record it; nothing is pulled in from the booking sites (<span class="d">D18-14</span>). Each hotel's own Google link (<span class="d">D21-30</span>), the direct "write a review" link from you (<span class="d">D23-15</span>).</li>
           <li>Once per group, at the lead's room (<span class="d">D22-10</span>). Left for later, with no Meta template submitted (<span class="d">D27-266</span>).</li>
+          <li>Google's reviews through Google's own service with the owner's sign-in, a switch per hotel, off; a person sends every reply (<span class="d">D22D-5</span>, <span class="d">D22D-9</span>). The booking sites' reviews later, through the channel manager.</li>
         </ul></td></tr>
-      <tr><th>Left out</th><td>Pulling reviews in, replying, scoring, chasing. A second ask is not refused.</td></tr>
+      <tr><th>Left out</th><td>Keywords, moods and comparing with other hotels: Google's rules forbid them. Chasing. A second ask is not refused.</td></tr>
       <tr><th>Open</th><td>Nothing.</td></tr>
     </tbody>
   </table>

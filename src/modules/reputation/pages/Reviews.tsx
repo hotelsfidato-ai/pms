@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { Link2, Mail, MessageCircle, Star } from "lucide-react";
 import { dateShort, dateTime, NO_DATE } from "@/lib/format";
 import {
-  Page, PageHeader, Card, CardBody, CardHeader, Button, Input, InfoButton,
+  Page, PageHeader, Card, CardBody, CardHeader, Button, Input, InfoButton, Segmented,
   DataTable, type Column, StatusPill, Skeleton, ErrorState, EmptyState, toast,
 } from "@/components/ui";
 import {
   getReviews, setReviewLink, askForReview, type Departure,
 } from "@/modules/reputation/data/reputation";
+import { GoogleReviews } from "@/modules/reputation/components/GoogleReviews";
+import { getModules } from "@/data/repositories";
 import { NOTHING_SENT, useIsTestHotel } from "@/lib/testHotel";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
 
@@ -69,6 +71,16 @@ export default function ReviewsPage() {
   /* NOTHING LEAVES A TEST HOTEL (the owner's D27-296 (4)): the asks are
      shown off, with the sentence the server refuses a send with (409). */
   const test = useIsTestHotel(code);
+  /* GOOGLE REVIEWS IS A SWITCH PER HOTEL, OFF (D22D-9; the menu's own read
+     of the switches). Off, this page is as it was: no second view, and
+     Google is never asked. On, its reviews are a view of their own, read
+     when it is opened. */
+  const modules = useQuery({
+    queryKey: ["modules", code], queryFn: () => getModules(code), enabled: !!code, staleTime: 5 * 60_000,
+  });
+  const googleOn = modules.data?.["google_reviews"] === true;
+  const [params, setParams] = useSearchParams();
+  const google = googleOn && params.get("view") === "google";
 
   const q = useQuery({
     queryKey: ["reviews", code],
@@ -311,10 +323,20 @@ export default function ReviewsPage() {
         <Card>
           <CardHeader title="What guests wrote" />
           <CardBody className="text-sm text-grey-700">
-            Reviews left on Google, TripAdvisor and the booking sites are not
-            read into this system. Nothing is pulled in from anywhere, so this
-            screen can say who was asked and cannot say what they wrote. Open
-            the site itself to read them.
+            {googleOn ? (
+              <>
+                Reviews left on Google are under Google reviews, above. Those on
+                TripAdvisor and the booking sites are not read into this system.
+                Open the site itself to read them.
+              </>
+            ) : (
+              <>
+                Reviews left on Google, TripAdvisor and the booking sites are not
+                read into this system. Nothing is pulled in from anywhere, so this
+                screen can say who was asked and cannot say what they wrote. Open
+                the site itself to read them.
+              </>
+            )}
           </CardBody>
         </Card>
       </div>
@@ -325,11 +347,20 @@ export default function ReviewsPage() {
     <Page>
       <PageHeader
         title="Reviews"
-        description="Ask a guest for a review after they have left, and see who has been asked."
-        exports={<ExportButtons screen="reviews" rows={q.data?.departures} columns={DEPARTURE_EXPORT}
+        description={google ? "This hotel's reviews on Google, as Google sends them."
+          : "Ask a guest for a review after they have left, and see who has been asked."}
+        actions={googleOn && (
+          <Segmented
+            value={google ? "google" : "asking"}
+            onChange={(v) => setParams(v === "google" ? { view: "google" } : {}, { replace: true })}
+            options={[{ value: "asking", label: "Asking guests" }, { value: "google", label: "Google reviews" }]}
+          />
+        )}
+        /* No file of Google's reviews: Fidato keeps none of them. */
+        exports={!google && <ExportButtons screen="reviews" rows={q.data?.departures} columns={DEPARTURE_EXPORT}
                     facts={[["Period", q.data && `left in the last ${q.data.daysBack} days`]]} />}
       />
-      {body}
+      {google ? <GoogleReviews key={code} code={code} /> : body}
     </Page>
   );
 }
