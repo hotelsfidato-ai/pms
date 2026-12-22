@@ -34,7 +34,7 @@ vi.mock("@/modules/reservations", async (real) => ({
 
 /* jsdom lays nothing out: the element "under the pointer" is set by hand. */
 let under: Element | null = null;
-const realElementFromPoint = document.elementFromPoint;
+const realElementsFromPoint = document.elementsFromPoint;
 
 const dragSwitch = (on: boolean) => useSession.setState((s) => ({
   hotels: s.hotels.map((h) => ({ ...h, deskRules: { ...h.deskRules, calendarDrag: on } as never })),
@@ -43,7 +43,7 @@ const dragSwitch = (on: boolean) => useSession.setState((s) => ({
 beforeEach(() => {
   startSignedIn();
   go(`/h/${HOTEL}/calendar`);
-  document.elementFromPoint = () => under;
+  document.elementsFromPoint = () => (under ? [under] : []);
   opened.length = 0;
   /* A touch on a bar opens its tip, which measures itself; jsdom has no ResizeObserver. */
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
@@ -52,7 +52,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  document.elementFromPoint = realElementFromPoint;
+  document.elementsFromPoint = realElementsFromPoint;
   under = null;
 });
 

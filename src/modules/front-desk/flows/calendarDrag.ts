@@ -95,9 +95,12 @@ const EDGE = 36;
 const STEP = 14;
 const TICK_MS = 30;
 
-/** The spot under a screen point: the day cell (`data-night`) in its row. */
+/** The spot under a screen point: the day cell (`data-night`) in its row,
+    looking through whatever lies on it - a bar, or the bar's tip, which a
+    long press on a phone opens over the very row it is dragged to. */
 function spotAt(x: number, y: number): Spot | null {
-  const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-night]");
+  const cell = document.elementsFromPoint(x, y)
+    .map((e) => e.closest<HTMLElement>("[data-night]")).find(Boolean);
   const row = cell?.closest<HTMLElement>("[data-room-row]");
   return cell && row ? { room: row.dataset.roomRow!, night: Number(cell.dataset.night) } : null;
 }

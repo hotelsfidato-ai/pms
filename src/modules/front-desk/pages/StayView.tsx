@@ -677,8 +677,7 @@ export default function StayViewPage({ view }: {
         <div ref={scroller} className={cn(
           "flex-1 min-h-0 overflow-auto overscroll-x-contain scrollbar-quiet",
           CHART_VARS,
-          /* While dragging, the bars let the pointer find the night under them. */
-          drag.preview && "cursor-grabbing [&_[data-booking-bar]]:pointer-events-none",
+          drag.preview && "cursor-grabbing",
           "max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-pl-[72px]",
           "max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-16px),transparent)]",
         )}>
