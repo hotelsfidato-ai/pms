@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
@@ -59,5 +60,13 @@ describe("Sign in with Google", () => {
     fb.popup.mockRejectedValue({ code: "auth/popup-blocked" });
     await useSession.getState().signInWithGoogle();
     expect(fb.redirect).toHaveBeenCalledOnce();
+  });
+
+  /* The live header blocked it from 8 to 22 December, with every test above green (MEMORY 523). */
+  it("may load Google's own script on the live site", () => {
+    const policy = /"Content-Security-Policy", "value": "([^"]+)"/.exec(readFileSync("firebase.json", "utf8"))![1]!;
+    const part = (name: string) => policy.split("; ").find((d) => d.startsWith(`${name} `));
+    expect(part("script-src")).toContain("https://apis.google.com");
+    expect(part("frame-src")).toContain("https://*.firebaseapp.com");
   });
 });

@@ -6561,6 +6561,15 @@ copy will see of theirs.**
 
 ---
 
+### 523 · Sign in with Google could never have worked on the live site (22 December)
+
+Built on 8 December and proved on Firebase's emulator and in tests, but the website's security header
+(`firebase.json`, enforced since 12 November) allowed scripts from our own site and googletagmanager.com only.
+Google sign-in first loads `https://apis.google.com/js/api.js`, so the button could only have failed once Google was
+switched on. The packages lane found it by serving a page with the exact header. **Fixed** in release 46: that one
+address added, and a test reads the header. **Rule: anything the website loads from another company is tried under
+the live header, not only on the dev server, which sends none.**
+
 ### 522 · Release 45 was "ready" and would have stopped at its database step on the live server (22 December)
 
 **What happened.** A deploy replays every migration from 001 over live rows. 087 drops and re-adds the list of first
