@@ -340,7 +340,7 @@ end $$;
 do $$
 declare
   h uuid; dlx uuid; g uuid; quiet_g uuid; src uuid; past uuid; firm uuid; soon uuid; early uuid; quiet uuid;
-  n int; failed boolean;
+  n int; failed boolean; paid uuid; bill uuid; grp uuid; sib uuid; sib_paid uuid;
 begin
   h := app.provision_property_unchecked('HLX','Hold Release Test','Nowhere');
   select id into dlx from room_types where hotel_id = h and code = 'DLX';
@@ -411,12 +411,38 @@ begin
     not exists (select 1 from app.hold_reminders_owed() o where o.reservation_id = soon));
 
   -- ---------- 3 · automatic release ----------
+  -- Two more past their release with money held: one on its own bill, one
+  -- whose group's other room holds it.
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out,
+                            agreed_rate, booking_source_id, status, hold_release_at)
+  values (h, 'HLX-A', g, dlx, current_date + 22, current_date + 23, 3000, src, 'tentative', now() - interval '1 hour')
+  returning id into paid;
+  insert into folios (hotel_id, reservation_id) values (h, paid) returning id into bill;
+  insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount)
+  values (h, bill, current_date, 'payment', 'HLX advance', -1000);
+  insert into reservation_groups (name) values ('HLX group') returning id into grp;
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out,
+                            agreed_rate, booking_source_id, status, hold_release_at, group_id)
+  values (h, 'HLX-G1', g, dlx, current_date + 24, current_date + 25, 3000, src, 'tentative', now() - interval '1 hour', grp)
+  returning id into sib;
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out,
+                            agreed_rate, booking_source_id, status, hold_release_at, group_id)
+  values (h, 'HLX-G2', g, dlx, current_date + 24, current_date + 25, 3000, src, 'tentative', now() - interval '1 hour', grp)
+  returning id into sib_paid;
+  insert into folios (hotel_id, reservation_id) values (h, sib_paid) returning id into bill;
+  insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount)
+  values (h, bill, current_date, 'payment', 'HLX group advance', -500);
+
   update hotels set holds_auto_release = true where id = h;
   select count(*) into n from app.release_due_holds() r where r.hotel_id = h;
   perform test.ok('holds','auto-release on: exactly the one Waiting booking past its release goes', n = 1, n || ' released');
   perform test.ok('holds','it is cancelled, "Hold released", by nobody',
     exists (select 1 from reservations where id = past and status = 'cancelled'
                                          and cancel_reason = 'Hold released' and cancelled_by is null));
+  perform test.ok('holds','a hold with an advance on its bill is never released by itself',
+    exists (select 1 from reservations where id = paid and status = 'tentative'));
+  perform test.ok('holds','nor any room of a group whose money is held',
+    (select count(*) from reservations where id in (sib, sib_paid) and status = 'tentative') = 2);
   perform test.ok('holds','a confirmed booking past the same time is never released',
     exists (select 1 from reservations where id = firm and status = 'confirmed'));
   perform test.ok('holds','a hold not yet due stays waiting',
@@ -434,9 +460,13 @@ begin
 
   -- ---------- and the fixture goes ----------
   delete from messages_sent where hotel_id = h;
+  update reservations set group_id = null where group_id = grp;
+  alter table folio_postings disable trigger folio_postings_append_only;
   alter table hotels disable trigger hotels_no_delete;
   delete from hotels where id = h;
+  delete from reservation_groups where id = grp;
   alter table hotels enable trigger hotels_no_delete;
+  alter table folio_postings enable trigger folio_postings_append_only;
   alter table guests disable trigger guests_no_delete;
   delete from guests where id in (g, quiet_g);
   alter table guests enable trigger guests_no_delete;

@@ -42,6 +42,15 @@ confirms the whole group, so it cannot happen from the desk today.
 
 ## Fixed
 
+### RES-20 · Automatic release would have cancelled a Waiting booking whose advance was paid - FIXED 22 December, before release (347)
+
+**Found** - by the master, reading 347 before the merge: `app.release_due_holds()` asked the status and the time, not the
+money. An advance may be taken on a Waiting booking (315), so the guest's money would have sat on a cancelled booking.
+**Done** - never released while a payment is held on its bill, on another room of its group or on the group's bill; it stays
+marked past its release. Checked in a rolled-back transaction: the old function released four, three with money; the
+new one only the unpaid one. Two database tests added.
+**Rule** - anything that cancels by itself asks the bill first.
+
 ### RES-17 · New booking took an advance from a box it had hidden - FIXED 14 December (lane small-fixes-dec14)
 
 **Found** 14 December, reviewing lane bookings-answers: on New booking,

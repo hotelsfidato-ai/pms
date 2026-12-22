@@ -107,7 +107,7 @@ export default function FrontDeskPage() {
             <Switch checked={r.holdsAutoRelease === true} disabled={r.holdsReleaseOn !== true}
               onCheckedChange={(v) => void save({ holdsAutoRelease: v })}
               label="Cancel a Waiting booking by itself at its release time"
-              description="With no charge, and its room is free; the bell says so. Off: it is only marked past its release." />
+              description="With no charge, and its room is free; the bell says so. A booking with an advance paid is never cancelled this way. Off: it is only marked past its release." />
             <Switch checked={r.holdsGuestReminder === true} disabled={r.holdsReleaseOn !== true}
               onCheckedChange={(v) => void save({ holdsGuestReminder: v })}
               label="Email the guest the days before the release"

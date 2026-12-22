@@ -45,7 +45,7 @@ alter table hotels add column if not exists holds_guest_reminder boolean not nul
 comment on column hotels.holds_release_on is
   'D22D-6: a Waiting booking may carry a release date and time and a guest reminder. Off (the default): neither is offered or kept.';
 comment on column hotels.holds_auto_release is
-  'D22D-6: at its release time a still-Waiting booking is cancelled, reason "Hold released", no fee. Off (the default): it is only marked past its release.';
+  'D22D-6: at its release time a still-Waiting booking is cancelled, reason "Hold released", no fee; never one with a payment held. Off (the default): it is only marked past its release.';
 comment on column hotels.holds_guest_reminder is
   'D22D-6: the guest is emailed N days before the release of their Waiting booking. Off (the default): nothing is sent.';
 grant update (holds_release_on, holds_auto_release, holds_guest_reminder) on hotels to pms_app;
@@ -111,6 +111,18 @@ as $fn$
      and h.holds_release_on and h.holds_auto_release
      and r.status = 'tentative'
      and r.hold_release_at is not null and r.hold_release_at <= now()
+     -- MONEY HELD IS A PERSON'S DECISION. An advance may be taken on a Waiting
+     -- booking (315): with any still held on its bill, on another room of its
+     -- group or on the group's bill, it is not released, only marked past its
+     -- release, until somebody confirms it or refunds and cancels it.
+     and not exists (
+       select 1 from folio_postings fp
+         join folios f on f.id = fp.folio_id
+         left join reservations o on o.id = f.reservation_id
+        where fp.category in ('payment', 'refund')
+          and (f.reservation_id = r.id
+               or (r.group_id is not null and (f.group_id = r.group_id or o.group_id = r.group_id)))
+       having sum(fp.amount) < 0)
   returning r.id, r.hotel_id, r.reference
 $fn$;
 
