@@ -60,7 +60,7 @@ export default function PricingRulesPage() {
               label="Pricing rules"
               description={d.on
                 ? "On. A night a rule fits is suggested by the rule; any other night as before."
-                : `Off. Suggested rates come from the hotel's figures alone.${kept ? ` ${kept === 1 ? "The rule you made is" : `The ${kept} rules you made are`} kept.` : ""}`} />
+                : `Off. Suggested rates work as they did, without rules.${kept ? ` ${kept === 1 ? "The rule you made is" : `The ${kept} rules you made are`} kept.` : ""}`} />
           </Card>
           {d.on && (
             <Card>
@@ -196,7 +196,7 @@ function RuleDialog({ hotel, setup, rule, onClose, onSaved }: {
         }>
         <div className="flex flex-col gap-4">
           <div className={two}>
-            <Field label="Name" required hint="The suggestion says it.">
+            <Field label="Name" required hint="Shown with each suggestion it makes.">
               {(p) => <Input {...fieldProps(p)} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} />}
             </Field>
             <Field label="Applies by">
