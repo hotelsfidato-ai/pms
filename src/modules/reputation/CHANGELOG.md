@@ -26,7 +26,7 @@ what it is, and what it still waits on, is in `MODULE.md`.
 
 **Found:** the website keeps some reads on the computer's disk for a week and holds some writes to send later. Neither may touch a review or a reply, and neither does; `googleReviews.test.tsx` holds both. `test_hotel_classes` had moved `messages_sent` out of "never" (288), so 351 patches beside `crs_hotels`.
 
-**Proved:** NUMBERS
+**Proved:** on the branch with cp6 merged in: API 284 of 284 (8 files, 22 of them new); web 2,174 of 2,175, the one red being the migration-number gap (349 and 350 are on lanes not merged); `db/tests/run.sh` 2,481 assertions (13 new); `rerun.sh` 349 migrations re-runnable; both typechecks and the strip check clean. Broken on purpose and seen red: 13 of 13 on the server, 9 of 9 on the screen. Every state opened on the screen with the switch on and off, on a phone too, against a stand-in for Google; Google itself was never called.
 
 **Left open:** the owner's steps (Google's approval first), and the questions in `.local/lanes/reviews-google-report.md`.
 
