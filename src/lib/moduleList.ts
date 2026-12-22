@@ -99,6 +99,9 @@ export const MODULE_GROUPS: readonly { title: string; line: string; modules: rea
       { module: "feedback_survey", label: "Feedback survey",
         note: "After check-out the guest's own page asks for scores out of 5 and a comment, once a stay, " +
           "and a review request carries the link. Off means nobody is asked." },
+      { module: "google_reviews", label: "Google reviews",
+        note: "Off until you turn it on. On, Reviews shows this hotel's Google reviews as Google sends them, and the " +
+          "owner, an Admin or the GM can reply. Off, Reviews is as before and nothing is read from Google." },
     ],
   },
   {

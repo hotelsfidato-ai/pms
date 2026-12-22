@@ -962,6 +962,10 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   /* reputation */
   [`PUT ${H}/reviews/link`]: own("reputation/reputation.ts: its own role lists"),
   [`POST ${H}/reviews/:id/ask`]: own("reputation/reputation.ts: its own role lists"),
+  /* Google reviews (D22D-9), behind the hotel's switch. */
+  [`PUT ${H}/reviews/google/profile`]: own("reputation/googleReviews.ts: LINK_ROLES"),
+  [`PUT ${H}/reviews/google/:reviewId/reply`]: own("reputation/googleReviews.ts: REPLY_ROLES"),
+  [`DELETE ${H}/reviews/google/:reviewId/reply`]: own("reputation/googleReviews.ts: REPLY_ROLES"),
 };
 
 /* ══════════════════════════════════════════════════════════════════
@@ -1131,6 +1135,8 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/report-schedules`]: see("room_config", "the reports sent on a schedule"),
   [`GET ${H}/reports/:key/email`]: own("reports/emails.ts: the report's own read rule (READ_RULES)"),
   [`GET ${H}/reviews`]: own("reputation/reputation.ts: VIEW_ROLES"),
+  [`GET ${H}/reviews/google`]: own("reputation/googleReviews.ts: VIEW_ROLES"),
+  [`GET ${H}/reviews/google/profiles`]: own("reputation/googleReviews.ts: LINK_ROLES"),
   /* D27-383 item 10: what guests answered after check-out, for the GM. */
   [`GET ${H}/feedback`]: own("reputation/feedback.ts: FEEDBACK_ROLES"),
   /* D27-383 item 10: guests' preferences, where they help - whoever reads

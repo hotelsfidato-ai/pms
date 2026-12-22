@@ -14,6 +14,7 @@ import { withSession } from "./auth.ts";
 const NAMES = {
   minibar: "Minibar", wake_up_calls: "Wake-up calls", lost_property: "Lost property",
   work_orders: "Work orders", checklists: "Checklists", guest_requests: "Guest requests",
+  google_reviews: "Google reviews",
 } as const;
 
 export type GatedModule = keyof typeof NAMES;

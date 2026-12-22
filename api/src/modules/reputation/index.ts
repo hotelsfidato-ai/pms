@@ -1,6 +1,7 @@
 import type { Mount } from "../../mount.ts";
 import { reputation } from "./reputation.ts";
 import { feedback } from "./feedback.ts";
+import { googleReviews } from "./googleReviews.ts";
 
 /* Guest feedback (D27-383 item 10): who reads it, and what a low answer is -
    for the bell (routes/notifications.ts). */
@@ -18,4 +19,6 @@ export { FEEDBACK_ROLES, lowScore } from "./feedback.ts";
 export const mounts: readonly Mount[] = [
   ["/api/hotels", reputation],
   ["/api/hotels", feedback],
+  /* D22D-9: Google reviews, behind the hotel's switch. */
+  ["/api/hotels", googleReviews],
 ];

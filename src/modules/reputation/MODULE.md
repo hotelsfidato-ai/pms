@@ -51,7 +51,8 @@ connected sender is not a link, and a link is not a connected sender.
 
 ## Nothing is pulled in
 
-No Google, no TripAdvisor, no booking sites (**D18-14**). The last card on the
+No TripAdvisor, no booking sites (**D18-14**), and no Google either unless the
+hotel has switched Google reviews on (below). The last card on the
 screen says so where a person would go looking for the reviews themselves,
 rather than leaving them to wonder why the page is empty.
 
@@ -75,6 +76,8 @@ uses in a shift. Find a screen reaches it under "reputation", "google reviews",
 | **Look** | `customer: view` | the matrix, copied into `api/src/modules/reputation/reputation.ts` and held to it by a test |
 | **Ask** | `customer: create` - so the accountant and a viewer read and send nothing | the same |
 | **Set the link** | `hotel: edit` - the owner and an administrator | the same |
+| **Match the Google profile** | the same two | the same |
+| **Reply on Google** | the owner, an administrator, the GM (D22D-9's brief) | `REPLY_ROLES`, `googleReviews.ts` |
 
 The owner answered all three on 19 September, asked with a recommendation.
 **Reviews sits on the Guests permission and widens nobody**: everybody who can
@@ -177,9 +180,56 @@ The survey on the guest's own page after check-out (online check-in's
 - **The switch:** Settings, Property, Modules, "Feedback survey" (admin's
   `SWITCHABLE` and `MODULE_COPY`), off until turned on (an absent row reads off).
 
+## Google reviews (D22D-5, D22D-9, 22 December 2026)
+
+A second view of the Reviews page (`?view=google`): the hotel's Google reviews as
+Google sends them, and replying. **A switch per hotel, OFF** (`google_reviews`,
+Settings, Modules; migration 351). Off, the page and its answer are as they were.
+
+| | |
+|---|---|
+| `components/GoogleReviews.tsx`, `data/googleReviews.ts` | the view and its seam |
+| `api/src/modules/reputation/google.ts` | the one file that talks to Google (v4.9 Reviews, Account Management v1, Business Information v1) |
+| `api/src/modules/reputation/googleReviews.ts` | the five routes |
+| `api/scripts/google-reviews-connect.mjs` | the owner runs it once on their own PC: the refresh token, onto the clipboard |
+| `api/test/modules/reputation/googleStandIn.ts` | a stand-in for Google, for the tests and for the screens |
+| `docs/go-live/google-reviews.md` | the owner's steps |
+
+| Route | Who |
+|---|---|
+| `GET /:code/reviews/google?page=` | everyone who opens Reviews (`VIEW_ROLES`) |
+| `GET /:code/reviews/google/profiles`, `PUT .../profile` | the owner and an Admin (`LINK_ROLES`) |
+| `PUT`, `DELETE /:code/reviews/google/:reviewId/reply` | the owner, an Admin, the GM (`REPLY_ROLES`) |
+
+**Google's rules, and where each is held** (developers.google.com/my-business/content/policies):
+
+- **Nothing of a review is kept.** Not the database (`google_review_profiles`: Google's
+  identifiers; `google_review_replies`: hotel, review id, who, when), not a log or an
+  error (a refusal is named by its status; the answer with it is never read), not the
+  browser's disk (the query is not in `App.tsx`'s PERSISTED list). In the server's
+  memory three minutes at most (`KEEP_MS`), dropped by a timer. No PDF, no Excel.
+- **Nothing is worked out.** The average and the count are Google's. No keywords,
+  moods or rivals. "No reply yet" only hides rows already on the screen.
+- **No reply goes on its own.** No sweep and no wording offered; the screen asks once;
+  offline a reply is refused, never held (`lib/offline.ts` does not name it).
+- **Google itself is never called outside production.** Only `GOOGLE_REVIEWS_STANDIN`,
+  which production refuses to run with. A test hotel is answered 409 before any of it
+  (`testHotels.ts`), and the database refuses it a profile.
+
+**The three settings** (`GOOGLE_REVIEWS_CLIENT_ID`, `_CLIENT_SECRET`, `_REFRESH_TOKEN`)
+are the server's only. Any missing: "Google is not connected yet", and nothing is asked.
+
+A reply is recorded BEFORE it is sent, in one transaction: Google's refusal takes the row
+back; a write Google never answered may have gone, so its row stays and the person is told.
+
+**To see it here:** in `api`, `npx tsx test/modules/reputation/googleStandIn.ts 8867`, then the
+API with `GOOGLE_REVIEWS_STANDIN=http://127.0.0.1:8867` and the stand-in's three values
+(`SIGN_IN` in that file).
+
 ## Not in this version
 
-Pulling reviews in from anywhere, replying to them, scoring or sentiment, and
+Reviews from TripAdvisor or the booking sites (later, through the channel manager,
+D22D-9), scoring or sentiment (Google forbids it for its reviews), and
 chasing somebody who did not answer (`docs/briefs/reputation.md`).
 
 ## Gates

@@ -30,7 +30,8 @@ import { surveyLinkFor } from "../../routes/guestSurvey.ts";
        and never writes `messages_sent`. The sender records the attempt
        itself, and records NOTHING when nothing was attempted.
 
-     NOTHING IS PULLED IN. No Google, no booking sites (D18-14). The
+     NOTHING IS PULLED IN HERE. No booking sites (D18-14); Google's reviews
+       are googleReviews.ts, behind the hotel's switch (D22D-9). The
        reply column is empty at every property and the screen says so
        where a person would go looking for it. There is no route here
        that reads a review, because there is nothing to read.

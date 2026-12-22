@@ -146,6 +146,19 @@ rather than being re-decided per service. **Fixed:** the test pins the real
 behaviour, and says in place that the expectation was the other way round, so
 the day it changes it changes on purpose.
 
+### REV-5 · A length written inside a Postgres pattern stops every insert
+
+**Found** 22 December 2026, by the first run of `googleReviews.test.ts`, before
+the lane was merged: every reply answered 500. `google_review_replies` checked
+the id with `~ '^[...]{1,300}$'`; Postgres counts to 255 at most in a pattern
+and raises 2201B. The migration itself ran clean, because a check is only
+worked out when a row goes in.
+
+**Fixed:** the pattern and the length are two conditions (migration 351).
+
+**The rule:** a check constraint is not proved by its migration running. Put a
+good row through it as well as a bad one.
+
 ---
 
 ## Adding one

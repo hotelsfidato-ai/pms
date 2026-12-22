@@ -48,6 +48,9 @@ export const SWITCHABLE = [
   /* D8-2, 8 December: big group bookings on New booking, per hotel, OFF
      until the hotel turns it on (308). */
   "group_bookings",
+  /* D22D-9, 22 December: Google reviews on the Reviews screen, per hotel, OFF
+     until turned on (351). */
+  "google_reviews",
 ] as const;
 
 

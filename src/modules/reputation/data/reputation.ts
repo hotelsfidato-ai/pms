@@ -83,7 +83,7 @@ export async function askForReview(
   return call(`/api/hotels/${code}/reviews/${stayId}/ask`, "POST", { channel });
 }
 
-async function call<T>(path: string, method: string, body?: unknown): Promise<Result<T>> {
+export async function call<T>(path: string, method: string, body?: unknown): Promise<Result<T>> {
   try {
     const out = await api<T & { ok?: boolean }>(path, {
       method,
