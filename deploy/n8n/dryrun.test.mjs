@@ -122,6 +122,17 @@ it("a connection health alert", () => {
   expect(out.binary).toBeUndefined();
 });
 
+it("repeated failed sign-ins, in words of their own", () => {
+  const out = read({
+    channel: "email", kind: "health-alert", hotel, to: { email: "owner@example.com" },
+    data: { connection: "Failed sign-ins", problem: "One account: 6 refused within 15 minutes.", hotelName: "",
+      at: "22/12/2026, 10:00", lastSuccess: "", lastError: "" },
+  });
+  expect(out.json).toMatchObject({ email: true, subject: "Fidato PMS: repeated failed sign-ins" });
+  expect(out.json.text).toBe("One account: 6 refused within 15 minutes.\n\n"
+    + "Noticed at 22/12/2026, 10:00. If it was not somebody here, set that person a new password in People.");
+});
+
 const confirmation = (extra) => read({
   channel: "email", kind: "booking-confirmation", hotel, to: { email: "asha@example.com" }, file: pdf,
   data: { guestName: "Asha Rao", hotelName: "5 Elements", reference: "5EL-1001", checkInText: "06/10/2026",

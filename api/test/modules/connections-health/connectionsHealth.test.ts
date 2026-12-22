@@ -46,6 +46,7 @@ const server = (over: Partial<ServerFacts> = {}): ServerFacts => ({
   },
   disk: { usedBytes: 50, freeBytes: 50 },
   files: { root: "/srv/fidato-files", problem: null, usedBytes: 50, freeBytes: 50 },
+  twoStep: { key: "ok", plain: 0, sealed: 1, unreadable: 0 },
   ...over,
 });
 const row = (key: string, h = facts(), s = server()) => judge(h, s, NOW).find((r) => r.key === key)!;

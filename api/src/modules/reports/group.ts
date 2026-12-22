@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
+import { noteFileTaken, rowsIn } from "../../filesTaken.ts";
 import type { Client } from "../../db.ts";
 import { READ_RULES, allows, refusalFor } from "../../roleGate.ts";
 import { can, type Role } from "../../permissions.ts";
@@ -315,7 +316,7 @@ export function lineUp(
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const CODE = /^[A-Z0-9]{2,10}$/;
 
-type Built = { status: 200; doc: ReportDoc; by: { name: string; at: Date; timezone: string } }
+type Built = { status: 200; doc: ReportDoc; hotelIds: string[]; by: { name: string; at: Date; timezone: string } }
   | { status: 400 | 403 | 404; error: string };
 
 async function build(subject: string, key: string, q: Record<string, string>, file: boolean): Promise<Built> {
@@ -403,7 +404,7 @@ async function build(subject: string, key: string, q: Record<string, string>, fi
         DASH_NOTE,
       ],
     };
-    return { status: 200 as const, doc, by: { name: session.fullName, at: new Date(), timezone: "Asia/Kolkata" } };
+    return { status: 200 as const, doc, hotelIds: hotels.map((h) => h.id), by: { name: session.fullName, at: new Date(), timezone: "Asia/Kolkata" } };
   });
 }
 
@@ -431,6 +432,10 @@ groupReports.get("/group/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c
     throw e;
   }
   const period = c.req.query("month") ?? made.doc.facts.find((f) => f.kind === "date" && f.label !== "Date From")?.value ?? "";
+  /* A line at each property it adds up (audit 18 Dec). */
+  for (const id of made.hotelIds) {
+    await noteFileTaken(c.get("subject"), id, `${doc.title} for the group, ${period}`, ext, rowsIn(doc));
+  }
   return c.body(new Uint8Array(body), 200, {
     "Content-Type": TYPES[ext],
     "Content-Disposition": `attachment; filename="GROUP-${key}-${period}.${ext}"`,

@@ -2,7 +2,7 @@ import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { env } from "./env.ts";
 import { withUser, type Client } from "./db.ts";
-import { noteSignIn, isSignedOut } from "./signIns.ts";
+import { noteSignIn, noteSignInFailure, isSignedOut } from "./signIns.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    AUTHENTICATION
@@ -153,6 +153,9 @@ export async function signInFor(headers: Headers): Promise<{ subject: string; au
        reason for is a rejection nobody can fix. */
     console.warn("[auth] token rejected:",
       error instanceof Error ? error.message : error);
+    /* Not a token of ours at all (audit 18 Dec). One that expired, was signed
+       out or could not be asked about at Google is somebody's own: not a try. */
+    if ((error as { code?: string }).code === "auth/argument-error") void noteSignInFailure("token", headers);
     throw new Unauthenticated("Token rejected.");
   }
 }

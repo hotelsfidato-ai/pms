@@ -75,3 +75,56 @@ export function noteSignIn(uid: string, authTime: number | undefined, headers: H
       console.warn("[sign-ins] not recorded:", error instanceof Error ? error.message : error);
     });
 }
+
+/* ── A sign-in that failed (audit 18 Dec, migration 352) ──────────
+   Kept so that repeated ones reach the owner and the Admins: on the bell
+   (routes/notifications.ts) and by the alert email (connections-health/
+   alerts.ts). The doors: the email sign-in (routes/signInByEmail.ts), a wrong
+   two-step code, and a token refused as nobody's here. A password refused by
+   Google itself never reaches this server.
+
+   Like the history above it never throws into the request, and keeps no email,
+   password or code: the database finds whose account it was and forgets the
+   rest. `once`: a token's sign-in, so an open screen asking again and again
+   counts as the one refusal it is. */
+const TOKENS_AN_ADDRESS = 30;
+export function noteSignInFailure(
+  door: "email" | "code" | "token", headers: Headers,
+  who: { email?: string; subject?: string; once?: string } = {},
+): Promise<void> {
+  const address = headers.get("x-real-ip")?.trim() || null;
+  if (who.once) {
+    if (seen.has(`failed:${who.once}`)) return Promise.resolve();
+    if (seen.size > 10_000) seen.clear();
+    seen.add(`failed:${who.once}`);
+  } else if (door === "token" && tooOften(`token:${address}`, TOKENS_AN_ADDRESS)) {
+    return Promise.resolve(); // counted enough to be told; made-up tokens must not fill the table
+  }
+  return withUser(who.subject ?? "", (client) => client.query(
+    "select app.note_sign_in_failure($1, $2, $3)", [door, who.email ?? null, address]))
+    .then(() => undefined, (error: unknown) => {
+      console.warn("[sign-ins] a failure not recorded:", error instanceof Error ? error.message : error);
+    });
+}
+
+/* ── How often something was tried ────────────────────────────────
+   ponytail: in this process only, like guestDoorKit's; a second API
+   process would double it. */
+const WINDOW_MS = 10 * 60_000;
+const tries = new Map<string, { since: number; n: number }>();
+
+export function tooOften(key: string, limit: number): boolean {
+  const now = Date.now();
+  if (tries.size > 10_000) {
+    for (const [k, t] of tries) if (now - t.since > WINDOW_MS) tries.delete(k);
+  }
+  const t = tries.get(key);
+  if (!t || now - t.since > WINDOW_MS) {
+    tries.set(key, { since: now, n: 1 });
+    return false;
+  }
+  t.n += 1;
+  return t.n > limit;
+}
+
+export const forgetTriesForTests = () => tries.clear();

@@ -1,5 +1,5 @@
 import { api, ApiError, downloadFile } from "@/lib/api";
-import { toCsv, downloadCsv, reportFilename } from "@/lib/csv";
+import { downloadListCsv } from "@/lib/listCsv";
 import { dayBookSheet } from "../../../../api/src/modules/accounting/sheet.ts";
 
 /* The layout of both files, from the one list the server's .xlsx is made
@@ -173,11 +173,7 @@ export const saveTallyLedgers = (hotelId: string, names: Record<string, string>)
 
 /** Hand the day book to the browser as a file somebody can find again. */
 export function downloadDayBook(book: DayBook): void {
-  const { headers, rows } = dayBookSheet(book);
-  downloadCsv(
-    reportFilename(book.property.name, "day book", `${book.from} to ${book.to}`),
-    toCsv(headers, rows),
-  );
+  downloadListCsv(book.property.code, "day book", `${book.from} to ${book.to}`, dayBookSheet(book), book.property.name);
 }
 
 /** A Tally file, made on the server. Throws the server's sentence if the range

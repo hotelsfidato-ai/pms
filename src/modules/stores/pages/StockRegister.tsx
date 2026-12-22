@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "react-router";
 import { Download } from "lucide-react";
 import { dateShort, moneyPrecise } from "@/lib/format";
-import { toCsv, downloadCsv, reportFilename } from "@/lib/csv";
+import { downloadListCsv } from "@/lib/listCsv";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 import {
@@ -90,11 +90,11 @@ export default function StockRegisterPage() {
   ];
   const csv = () => {
     const [rows, cols] = itemId ? [ledger.data?.rows ?? [], ledgerColumns] as const : [reg.data?.items ?? [], regColumns] as const;
-    downloadCsv(reportFilename(code, itemId ? "item ledger" : "stock register", `${from} to ${to}`),
-      toCsv(cols.map((c) => c.label), (rows as unknown[]).map((r) => (cols as ExportColumn<unknown>[]).map((c) => {
+    downloadListCsv(code, itemId ? "item ledger" : "stock register", `${from} to ${to}`,
+      { headers: cols.map((c) => c.label), rows: (rows as unknown[]).map((r) => (cols as ExportColumn<unknown>[]).map((c) => {
         const v = c.value(r);
         return v === null || v === undefined ? "" : String(v);
-      }))));
+      })) });
   };
   const openItem = (id: string | null) => {
     const next = new URLSearchParams(params);

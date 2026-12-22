@@ -6,6 +6,7 @@ import { withUser, type Client } from "../../db.ts";
 import { env } from "../../env.ts";
 import { canSend } from "../../sending.ts";
 import { storageRoot, storeFacts, type StoreFacts } from "../../storage.ts";
+import { twoStepKey } from "../../twoStepKey.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    CONNECTION HEALTH (the owner's D27-276, point 3)
@@ -33,6 +34,8 @@ import { storageRoot, storeFacts, type StoreFacts } from "../../storage.ts";
      files      the file store (storage.ts, UPLOAD_DIR as configured; the
                 100 GB volume of deploy/STORAGE-VOLUME.md is optional): there,
                 writable, and its disk's used and free space, red under 10% free
+     two-step   whether the authenticators' keys are kept encrypted
+                (api/src/twoStepKey.ts), and whether this server can read them
      rivals     rivals' prices: the last check day and the prices it kept
 
    The hotel's facts come through app.connection_facts (migration
@@ -42,7 +45,7 @@ import { storageRoot, storeFacts, type StoreFacts } from "../../storage.ts";
    ══════════════════════════════════════════════════════════════════ */
 
 export type Status = "green" | "amber" | "red" | "grey";
-export type Key = "email" | "whatsapp" | "crs" | "firebase" | "backups" | "disk" | "files" | "rivals";
+export type Key = "email" | "whatsapp" | "crs" | "firebase" | "backups" | "disk" | "files" | "two-step" | "rivals";
 
 export interface Row {
   key: Key;
@@ -73,7 +76,7 @@ export interface HotelFacts {
   /** Null: rivals' prices switched off here. */
   rivals: { lastRunOn: string | null; lastKept: string | null; keptSinceRun: boolean } | null;
   /** When the owner was last emailed about each connection, from this hotel. */
-  alerted: Partial<Record<Key, string>>;
+  alerted: Partial<Record<Key | "sign-ins", string>>;
 }
 
 export interface FirebaseFacts {
@@ -115,6 +118,15 @@ export interface DiskFacts {
   freeBytes: number;
 }
 
+/** The authenticators' keys: the server's setting, and how many are plain,
+    encrypted with it, or encrypted with a key this server does not have. */
+export interface TwoStepFacts {
+  key: "ok" | "none" | "bad";
+  plain: number;
+  sealed: number;
+  unreadable: number;
+}
+
 export interface ServerFacts {
   /** The sending settings are on the server (sending.ts). */
   sending: boolean;
@@ -123,6 +135,7 @@ export interface ServerFacts {
   /** Null: it could not be read. */
   disk: DiskFacts | null;
   files: StoreFacts;
+  twoStep: TwoStepFacts;
 }
 
 export const LABELS: Record<Key, string> = {
@@ -133,6 +146,7 @@ export const LABELS: Record<Key, string> = {
   backups: "Backups",
   disk: "Disk",
   files: "File store",
+  "two-step": "Two-step sign-in keys",
   rivals: "Rival prices",
 };
 
@@ -280,6 +294,24 @@ function files(f: StoreFacts): Omit<Row, "key" | "label"> {
     : { ...base, status: "green", summary: said };
 }
 
+function twoStep(f: TwoStepFacts): Omit<Row, "key" | "label"> {
+  const base = { lastSuccess: null, lastError: null };
+  if (f.unreadable) {
+    return { ...base, status: "red", summary: `${f.unreadable === 1 ? "One person's" : `${f.unreadable} people's`} codes cannot be checked: `
+      + "their keys were encrypted with a key this server does not have. Put the right TWO_STEP_KEY back in the server's settings; until then a recovery code lets them in." };
+  }
+  if (f.key === "bad") {
+    return { ...base, status: "red", summary: "TWO_STEP_KEY in the server's settings is not a key (32 bytes in base64), so it is not used and keys are kept unencrypted." };
+  }
+  if (f.key === "none") {
+    return f.plain
+      ? { ...base, status: "amber", summary: `Kept unencrypted (${f.plain}): TWO_STEP_KEY in the server's settings is empty.` }
+      : { ...base, status: "grey", summary: "Nobody uses two-step sign-in yet. TWO_STEP_KEY in the server's settings is empty, so a key would be kept unencrypted." };
+  }
+  return { ...base, status: "green", summary: f.plain
+    ? `Encrypted, except ${f.plain}: each is encrypted at that person's next code.` : "Kept encrypted." };
+}
+
 function rivals(f: HotelFacts["rivals"]): Omit<Row, "key" | "label"> {
   const base = { lastSuccess: f?.lastKept ?? null, lastError: null };
   if (!f) return { ...base, status: "grey", summary: "Switched off for this property." };
@@ -301,6 +333,7 @@ export function judge(h: HotelFacts, s: ServerFacts, now: Date): Row[] {
     backups: backups(s.backup, now),
     disk: disk(s.disk),
     files: files(s.files),
+    "two-step": twoStep(s.twoStep),
     rivals: rivals(h.rivals),
   };
   return (Object.keys(LABELS) as Key[]).map((key) => ({ key, label: LABELS[key], ...rows[key] }));
@@ -435,14 +468,22 @@ export async function firebaseFact(
   }
 }
 
+async function twoStepFacts(): Promise<TwoStepFacts> {
+  const k = twoStepKey();
+  const { rows } = await withUser("", (client) => client.query<Omit<TwoStepFacts, "key">>(
+    "select plain, sealed, unreadable from app.two_step_key_facts($1)", [typeof k === "string" ? null : k.id]));
+  return { key: typeof k === "string" ? k : "ok", ...rows[0]! };
+}
+
 export async function serverFacts(): Promise<ServerFacts> {
-  const [firebase, backup, disk, store] = await Promise.all([
+  const [firebase, backup, disk, store, twoStep] = await Promise.all([
     firebaseFact(!!env.firebaseServiceAccount, () => getAuth(firebaseApp()).listUsers(1)),
     backupFacts(),
     diskFacts(),
     storeFacts(),
+    twoStepFacts(),
   ]);
-  return { sending: canSend(), firebase, backup, disk, files: store };
+  return { sending: canSend(), firebase, backup, disk, files: store, twoStep };
 }
 
 /** The owner's address for the alert email: the server's setting, read when

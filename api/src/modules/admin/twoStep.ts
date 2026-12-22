@@ -2,6 +2,8 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
 import { withUser } from "../../db.ts";
+import { noteSignInFailure } from "../../signIns.ts";
+import { KeyUnreadable, isSealed, seal, unseal } from "../../twoStepKey.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    TWO-STEP SIGN-IN, WITH AN AUTHENTICATOR APP (D27-384, D27-396)
@@ -27,6 +29,8 @@ import { withUser } from "../../db.ts";
 
    THE CODE (RFC 6238): HMAC-SHA1 of the 30-second step, six digits, one step
    either side of now for a phone's clock, and never a step already taken.
+   The key is kept encrypted once TWO_STEP_KEY is in the server's settings
+   (api/src/twoStepKey.ts); one kept plain is encrypted at its next right code.
    ══════════════════════════════════════════════════════════════════ */
 
 export const twoStep = new Hono<{ Variables: { subject: string; authTime?: number } }>();
@@ -161,7 +165,7 @@ twoStep.post("/me/two-step/setup", async (c) => {
   const secret = base32(randomBytes(20));
   try {
     const { email, issuer } = await withSession(c.get("subject"), async (client, session) => {
-      await client.query("select app.two_step_begin($1)", [secret]);
+      await client.query("select app.two_step_begin($1)", [seal(secret, session.staffId)]);
       /* The group's name in the app, never a name written here (D21-27). */
       const name = (await client.query<{ name: string | null }>("select name from group_settings")).rows[0]?.name;
       return { email: session.email ?? session.userId, issuer: name || "Hotel PMS" };
@@ -189,7 +193,7 @@ twoStep.post("/me/two-step", async (c) => {
         attempt: string; secret: string; last_step: string | null; confirmed: boolean; recovery: string[];
       }>("select * from app.two_step_try(to_timestamp($1))", [authTime])).rows[0]!;
       const step = /^\d{6}$/.test(typed)
-        ? stepOf(t.secret, typed, t.last_step === null ? null : Number(t.last_step)) : null;
+        ? stepOf(unseal(t.secret, session.staffId), typed, t.last_step === null ? null : Number(t.last_step)) : null;
       const used = step === null && t.confirmed && t.recovery.includes(recoveryHash(typed))
         ? recoveryHash(typed) : null;
       if (step === null && used === null) {
@@ -201,14 +205,24 @@ twoStep.post("/me/two-step", async (c) => {
       const left = (await client.query<{ left: number }>(
         "select app.two_step_passed($1, $2, $3, $4) as left",
         [t.attempt, step, used, fresh?.map(recoveryHash) ?? null])).rows[0]!.left;
+      const kept = isSealed(t.secret) ? t.secret : seal(t.secret, session.staffId);
+      if (kept !== t.secret) await client.query("select app.two_step_seal($1)", [kept]);
       return { ok: true as const, recoveryLeft: left, ...(fresh ? { recoveryCodes: fresh } : {}) };
     });
     if (!answer) {
+      await noteSignInFailure("code", c.req.raw.headers, { subject: c.get("subject") });
       return c.json(refuse("That code is not right. The app shows a new one every 30 seconds: type the one showing now."), 409);
     }
     free.set(`${c.get("subject")}:${authTime}`, Date.now() + FREE_FOR_MS);
     return c.json(answer);
   } catch (error) {
+    /* The try is undone with the transaction, so it does not count towards the
+       five: a recovery code still gets the person in. */
+    if (error instanceof KeyUnreadable) {
+      console.error("[two-step] a key cannot be read: TWO_STEP_KEY is missing or not the one it was encrypted with");
+      return c.json(refuse("This server cannot check codes from the app just now. Use one of your recovery codes, "
+        + "or ask the owner or an Admin to switch two-step sign-in off for you."), 409);
+    }
     const r = refusalOf(error);
     return c.json(r.body, r.status);
   }

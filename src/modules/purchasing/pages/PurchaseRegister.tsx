@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { Download } from "lucide-react";
 import { dateShort, moneyPrecise } from "@/lib/format";
-import { toCsv, downloadCsv, reportFilename } from "@/lib/csv";
+import { downloadListCsv } from "@/lib/listCsv";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 import {
@@ -65,8 +65,8 @@ export default function PurchaseRegisterPage() {
   ];
   const facts: [string, string][] = [["Register", "Purchase register"], ["From", period?.from ?? ""], ["To", period?.to ?? ""],
     ["Supplier", form.data?.suppliers.find((s) => s.id === period?.supplier)?.name ?? "All"], ["Hotel's GSTIN", q.data?.hotelGstin ?? "-"]];
-  const csv = () => downloadCsv(reportFilename(code, "purchase register", `${period?.from} to ${period?.to}`),
-    toCsv(columns.map((c) => c.label), rows.map((r) => columns.map((c) => { const v = c.value(r); return v === null || v === undefined ? "" : String(v); }))));
+  const csv = () => downloadListCsv(code, "purchase register", `${period?.from} to ${period?.to}`,
+    { headers: columns.map((c) => c.label), rows: rows.map((r) => columns.map((c) => { const v = c.value(r); return v === null || v === undefined ? "" : String(v); })) });
 
   return (
     <Page>

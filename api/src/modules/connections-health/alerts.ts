@@ -25,6 +25,12 @@ import {
                           connection that turned red meanwhile is told
                           once emails work again (still not twice an hour)
 
+   REPEATED FAILED SIGN-INS go the same way (audit 18 Dec), as "sign-ins":
+   five for one account or twenty from one address within a quarter of an hour
+   (app.sign_in_alerts, 352), told while the last was within the hour. Not a
+   connection, so not on the page; the bell names the account to the owner and
+   the Admins (routes/notifications.ts), and the email names nobody.
+
    What "turned red" remembers lives in this process: after a restart a
    connection still red is told again, unless it was told within the hour.
    ══════════════════════════════════════════════════════════════════ */
@@ -40,7 +46,9 @@ const when = (at: string | Date, timeZone: string) => new Intl.DateTimeFormat("e
 }).format(new Date(at));
 
 /** What n8n receives. The words are the workflow's (D17-87); these are facts. */
-export function alertFor(hotel: HotelFacts, row: Row, to: string, now: Date): Message {
+type AlertRow = Omit<Row, "key"> & { key: Key | "sign-ins" };
+
+export function alertFor(hotel: HotelFacts, row: AlertRow, to: string, now: Date): Message {
   return {
     channel: "email",
     kind: "health-alert",
@@ -50,7 +58,7 @@ export function alertFor(hotel: HotelFacts, row: Row, to: string, now: Date): Me
       connection: row.label,
       problem: row.summary,
       /* Only where the fact is one hotel's: the backups are the server's. */
-      hotelName: PER_HOTEL.has(row.key) ? hotel.name : "",
+      hotelName: row.key !== "sign-ins" && PER_HOTEL.has(row.key) ? hotel.name : "",
       at: when(now, hotel.timezone),
       lastSuccess: row.lastSuccess ? when(row.lastSuccess, hotel.timezone) : "",
       lastError: row.lastError?.detail ?? "",
@@ -60,9 +68,34 @@ export function alertFor(hotel: HotelFacts, row: Row, to: string, now: Date): Me
   };
 }
 
+/** Repeated failures, one line each: one account's, or one address's. */
+export interface SignInFailures { account: boolean; tries: number; lastAt: Date }
+
+export const signInFailures = (): Promise<SignInFailures[]> => withUser("", async (client) =>
+  (await client.query<{ account: boolean; tries: number; last_at: Date }>(
+    "select account, tries, last_at from app.sign_in_alerts()")).rows
+    .map((r) => ({ account: r.account, tries: r.tries, lastAt: r.last_at })));
+
+/** The alert's row while the last was within the hour; null for none. */
+export function signInsRow(failures: SignInFailures[], now: Date): AlertRow | null {
+  const recent = failures.filter((f) => now.getTime() - f.lastAt.getTime() < HOUR_MS);
+  if (!recent.length) return null;
+  const say = (list: SignInFailures[], one: string, many: string) => (list.length === 0 ? null
+    : `${list.length === 1 ? one : `${list.length} ${many}`}: ${Math.max(...list.map((f) => f.tries))} refused within 15 minutes.`);
+  return {
+    key: "sign-ins", label: "Failed sign-ins", status: "red",
+    summary: [say(recent.filter((f) => f.account), "One account", "accounts, the most for one"),
+      say(recent.filter((f) => !f.account), "One internet address", "internet addresses, the most from one"),
+      "The bell names the account, for the owner and the Admins."].filter(Boolean).join(" "),
+    lastSuccess: null,
+    lastError: null,
+  };
+}
+
 export interface Deps {
   hotels?: () => Promise<HotelFacts[]>;
   server?: () => Promise<ServerFacts>;
+  signIns?: () => Promise<SignInFailures[]>;
   send?: (message: Message) => Promise<SendResult>;
   memory?: Set<string>;
   now?: Date;
@@ -77,23 +110,27 @@ export const alertHotels = (): Promise<HotelFacts[]> =>
 export async function runOnce({
   hotels = alertHotels,
   server = serverFacts,
+  signIns = signInFailures,
   send: sender = (message) => withUser("", (client) => send(client, message)),
   memory = wasRed,
   now = new Date(),
-}: Deps = {}): Promise<{ sent: Key[] }> {
+}: Deps = {}): Promise<{ sent: AlertRow["key"][] }> {
   const to = alertAddress();
   if (!to) return { sent: [] };
-  const [all, facts] = await Promise.all([hotels(), server()]);
+  const [all, facts, failures] = await Promise.all([hotels(), server(), signIns()]);
 
   /* Red anywhere is red; told about from the first hotel where it is. */
-  const red = new Map<Key, { hotel: HotelFacts; row: Row }>();
+  const red = new Map<AlertRow["key"], { hotel: HotelFacts; row: AlertRow }>();
   for (const hotel of all) {
     for (const row of judge(hotel, facts, now)) {
       if (row.status === "red" && !red.has(row.key)) red.set(row.key, { hotel, row });
     }
   }
 
-  const sent: Key[] = [];
+  const failed = signInsRow(failures, now);
+  if (failed && all[0]) red.set("sign-ins", { hotel: all[0], row: failed });
+
+  const sent: AlertRow["key"][] = [];
   if (facts.sending && !red.has("email")) {
     for (const [key, { hotel, row }] of red) {
       if (memory.has(key)) continue;
@@ -107,7 +144,7 @@ export async function runOnce({
   } else {
     /* Nothing can go: forget only what is no longer red, so what turned
        red meanwhile still counts as turning red when emails are back. */
-    for (const key of [...memory]) if (!red.has(key as Key)) memory.delete(key);
+    for (const key of [...memory]) if (!red.has(key as AlertRow["key"])) memory.delete(key);
   }
   return { sent };
 }

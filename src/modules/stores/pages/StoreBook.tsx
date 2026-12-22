@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { Download } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { dateShort, moneyPrecise } from "@/lib/format";
-import { toCsv, downloadCsv, reportFilename } from "@/lib/csv";
+import { downloadListCsv } from "@/lib/listCsv";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 import {
@@ -79,11 +79,11 @@ export default function StoreBookPage() {
     { label: "Undone", value: (e) => (e.cancelled ? "Yes" : "") },
   ];
   const facts: [string, string][] = [["Register", "Store day book"], ["From", period?.from ?? ""], ["To", period?.to ?? ""]];
-  const csv = () => downloadCsv(reportFilename(code, "store day book", `${period?.from} to ${period?.to}`),
-    toCsv(exportColumns.map((c) => c.label), entries.map((e) => exportColumns.map((c) => {
+  const csv = () => downloadListCsv(code, "store day book", `${period?.from} to ${period?.to}`,
+    { headers: exportColumns.map((c) => c.label), rows: entries.map((e) => exportColumns.map((c) => {
       const v = c.value(e);
       return v === null || v === undefined ? "" : typeof v === "number" ? v.toFixed(2) : String(v);
-    }))));
+    })) });
 
   return (
     <Page>

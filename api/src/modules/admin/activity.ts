@@ -46,6 +46,8 @@ const KINDS: Record<string, string> = {
   backfill_cash: "Backfilled cash",
   /* D27-383 item 7: Settings → Bring in old data. */
   data_imports: "Brought in from an old system",
+  /* Audit 18 Dec (352): who took a list or a report away as a file. */
+  files_taken: "List as a file",
 };
 const kindOf = (table: string) =>
   KINDS[table] ?? table.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -105,7 +107,19 @@ function recordOf(table: string, row: Json): string | null {
 const STAFF_FIELD = /(^| )(by|staff id)$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const ACTIONS: Record<string, string> = { INSERT: "Added", UPDATE: "Changed", DELETE: "Removed" };
+/* A file taken: which list, which kind, how many rows. One the browser made
+   is on the browser's word (api/src/filesTaken.ts). */
+const FORMATS: Record<string, string> = { pdf: "PDF", xlsx: "Excel", csv: "CSV", xml: "Tally", json: "GSTR-1" };
+function fileOf(row: Json): string {
+  const { title, format, rows, made_by } = (row ?? {}) as Record<string, unknown>;
+  return [title, FORMATS[String(format)] ?? format,
+    typeof rows === "number" ? `${rows.toLocaleString("en-IN")} row${rows === 1 ? "" : "s"}` : null,
+    made_by === "browser" ? "made in the browser" : null].filter(Boolean).join(" · ");
+}
+
+const ACTIONS: Record<string, string> = {
+  INSERT: "Added", UPDATE: "Changed", DELETE: "Removed", DOWNLOADED: "Downloaded",
+};
 
 async function hotelIdFor(client: Client, code: string) {
   const { rows } = await client.query<{ id: string }>(
@@ -175,7 +189,7 @@ activity.get("/:code/activity", async (c) => {
         actor: r.actor_name,
         kind: kindOf(r.table_name),
         table: r.table_name,
-        record: recordOf(r.table_name, r.after ?? r.before),
+        record: r.table_name === "files_taken" ? fileOf(r.after) : recordOf(r.table_name, r.after ?? r.before),
         action: ACTIONS[r.action] ?? r.action,
         changes: r.action === "UPDATE" ? changesOf(r.table_name, r.before, r.after) : [],
       }));

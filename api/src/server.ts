@@ -6,6 +6,7 @@ import { env } from "./env.ts";
 import { healthCheck, closePool, hotelInView, type Client } from "./db.ts";
 import { storageRoot, storeFacts } from "./storage.ts";
 import { signInFor, Unauthenticated } from "./auth.ts";
+import { noteSignInFailure } from "./signIns.ts";
 import { roleGate } from "./roleGate.ts";
 import { nothingLeavesTestHotels } from "./testHotels.ts";
 import { telemetry, routeOf, errorKind } from "./telemetry.ts";
@@ -383,6 +384,10 @@ for (const [prefix, router] of SERVICE_MOUNTS) app.route(prefix, router);
 
 app.onError((error, c) => {
   if (error instanceof Unauthenticated) {
+    /* A real sign-in that is nobody's here, or switched off: once each. */
+    if (c.get("subject")) {
+      void noteSignInFailure("token", c.req.raw.headers, { once: `${c.get("subject")}:${c.get("authTime")}` });
+    }
     return c.json({ error: error.message }, 401);
   }
 

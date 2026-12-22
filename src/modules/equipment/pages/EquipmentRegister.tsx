@@ -9,7 +9,7 @@ import {
 import { ImportDialog } from "@/components/flows/ImportDialog";
 import { useRole, useCurrentHotel } from "@/lib/session";
 import { can } from "@/lib/permissions";
-import { toCsv, downloadCsv, reportFilename } from "@/lib/csv";
+import { downloadListCsv } from "@/lib/listCsv";
 import {
   listEquipment, importEquipment, exportEquipment, listEquipmentApprovals,
   type EquipmentItem, type EquipmentStatus,
@@ -135,19 +135,18 @@ export default function EquipmentRegisterPage() {
       const all = await exportEquipment(code);
       /* A blank cell, not a dash, where nobody typed a figure: a spreadsheet
          sums a column, and "—" in it is text. Blank is still not zero. */
-      const csv = toCsv(
+      downloadListCsv(code, "equipment register", today ?? "today", { headers:
         ["Item", "Category", "Held as", "Tag", "How many", "Where", "Status",
          "Supplier", "Bought on", "Cost per piece", "Total cost", "Warranty ends",
          "Service contract ends", "Retired on", "Retired by", "Why retired"],
-        all.map((i) => [
+        rows: all.map((i) => [
           i.name, i.category ?? "", i.heldAs === "tagged" ? "tag" : "count",
           i.tag ?? "", i.quantity, i.place, STATUS_LABEL[i.status],
           i.supplier ?? "", i.purchaseDate ?? "", i.unitCost ?? "", i.totalCost ?? "",
           i.warrantyEnds ?? "", i.amcEnds ?? "",
           i.retired?.at.slice(0, 10) ?? "", i.retired?.by ?? "", i.retired?.reason ?? "",
         ]),
-      );
-      downloadCsv(reportFilename(code, "equipment register", today ?? "today"), csv);
+      });
     } catch (error) {
       toast.error("Not exported", error instanceof Error ? error.message : undefined);
     } finally {

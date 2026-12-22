@@ -10,6 +10,7 @@ import {
 } from "../modules/reports/index.ts";
 import { BAR_STOCK_OFF } from "../modules/stores/index.ts";
 import { renderPdf, renderXlsx, renderCsv, inTurn, FilesBusy } from "../reportRender.ts";
+import { noteFileTaken, rowsIn } from "../filesTaken.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    A REPORT AS A FILE - GET /api/hotels/:code/reports/:key.(pdf|xlsx|csv)
@@ -187,7 +188,7 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
        throw, so the server's error handler answers it and it is logged. */
     const doc = await buildReport(client, hotel.id, key, params);
     return {
-      status: 200 as const, doc, params,
+      status: 200 as const, doc, params, hotelId: hotel.id,
       by: { name: me.name, at: new Date(), timezone: hotel.timezone },
     };
   });
@@ -208,6 +209,7 @@ reportFiles.get("/:code/reports/:file{[a-z0-9-]+\\.(?:pdf|xlsx|csv)}", async (c)
     if (e instanceof FilesBusy) return c.json({ error: e.message }, 503);
     throw e;
   }
+  await noteFileTaken(c.get("subject"), result.hotelId, `${doc.title}, ${period}`, ext, rowsIn(doc));
 
   return c.body(new Uint8Array(body), 200, {
     "Content-Type": TYPES[ext],

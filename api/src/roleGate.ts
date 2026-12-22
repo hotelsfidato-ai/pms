@@ -496,6 +496,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   /* D27-383 item 1: a list screen as a PDF or Excel - the screen's own read rule,
      and the reports' download right for money and guests (asked by the route). */
   [`POST ${H}/exports/:file{[a-z0-9-]+\\.(?:pdf|xlsx)}`]: own("reports/listFiles.ts: the screen's read rule (READ_RULES), and REPORT_EXPORTERS for money and guests"),
+  /* A CSV the browser made, for the activity log (audit 18 Dec): whoever made it, at a hotel they work at. */
+  [`POST ${H}/exports/noted`]: own("reports/listFiles.ts: anybody at this hotel (app.note_file_taken)"),
   [`POST ${H}/report-schedules`]: grant("room_config", "edit", "Choosing which reports go by email on a schedule"),
   [`PUT ${H}/report-schedules/:id`]: grant("room_config", "edit", "Choosing which reports go by email on a schedule"),
   [`DELETE ${H}/report-schedules/:id`]: grant("room_config", "edit", "Choosing which reports go by email on a schedule"),

@@ -3,6 +3,7 @@ import { withSession } from "../../auth.ts";
 import { ROLES, can, type Role } from "../../permissions.ts";
 import { READ_RULES, allows, refusalFor } from "../../roleGate.ts";
 import { renderPdf, renderXlsx, inTurn, FilesBusy } from "../../reportRender.ts";
+import { noteFileTaken } from "../../filesTaken.ts";
 import { heading, propertyFor } from "./figures.ts";
 import type { Cell, CellKind, ReportDoc } from "./document.ts";
 import {
@@ -24,8 +25,12 @@ import {
    rule of the route the screen's rows come from; a list of money or of
    guests' details also needs the reports' download right.
 
-   NOT RECORDED: a report's download is not recorded either (routes/
-   reportFiles.ts), and an export is one.
+   RECORDED in the activity log (api/src/filesTaken.ts; audit 18 Dec), as a
+   report's download is, when it holds money, guests' details or anything with
+   an export right of its own: which list and how many rows, never a row. The
+   filters are left out: a search can be a guest's name.
+     POST /:code/exports/noted {title, rows}  the same line for a CSV the
+     browser made from what it already shows - as the browser says.
 
    ponytail: the rows come from the screen, which read them through its own
    routes under row security and roleGate; this route cannot re-prove each
@@ -183,6 +188,7 @@ listFiles.post("/:code/exports/:file{[a-z0-9-]+\\.(?:pdf|xlsx)}", async (c) => {
 
     return {
       status: 200 as const,
+      hotelId: property.id,
       doc: listDoc(screen, heading(property), body),
       by: { name: session.fullName, at: new Date(), timezone: property.timezone },
       filename: `${property.code}-${key}-${property.businessDate}.${ext}`,
@@ -198,9 +204,23 @@ listFiles.post("/:code/exports/:file{[a-z0-9-]+\\.(?:pdf|xlsx)}", async (c) => {
     if (e instanceof FilesBusy) return c.json({ error: e.message }, 503);
     throw e;
   }
+  if (screen.holds || screen.right) {
+    await noteFileTaken(c.get("subject"), result.hotelId, screen.title, ext, body.rows.length);
+  }
   return c.body(new Uint8Array(file), 200, {
     "Content-Type": TYPES[ext],
     "Content-Disposition": `attachment; filename="${result.filename}"`,
     "Cache-Control": "no-store",
   });
+});
+
+listFiles.post("/:code/exports/noted", async (c) => {
+  const b = await c.req.json<{ title?: unknown; rows?: unknown }>().catch(() => ({}) as { title?: unknown; rows?: unknown });
+  if (!text(b.title, 200) || !b.title.trim() || !Number.isInteger(b.rows) || Number(b.rows) < 0) {
+    return c.json({ error: "Say which list and how many rows." }, 400);
+  }
+  const property = await withSession(c.get("subject"), (client) => propertyFor(client, c.req.param("code")));
+  if (!property) return c.json({ error: "No such property." }, 404);
+  await noteFileTaken(c.get("subject"), property.id, b.title, "csv", Number(b.rows), "browser");
+  return c.json({ ok: true as const });
 });

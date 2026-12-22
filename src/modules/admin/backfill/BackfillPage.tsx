@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Pencil, Plus, Trash2 } from "lucide-react";
 import { useUi } from "@/lib/ui";
 import { addDays, dateCompact, dateShort, moneyPrecise } from "@/lib/format";
-import { downloadCsv, reportFilename, toCsv } from "@/lib/csv";
+import { downloadListCsv } from "@/lib/listCsv";
 import {
   Page, PageHeader, Card, CardBody, Button, Skeleton, ErrorState, DataTable, type Column,
   Tabs, TabsList, TabsTrigger, TabsContent, Dialog, DialogContent, Field, fieldProps, Input,
@@ -58,7 +58,7 @@ export default function BackfillPage() {
   }
   const v = view.data;
   const live = (rows: { removedAt: string | null }[]) => rows.filter((r) => !r.removedAt).length;
-  const file = (what: string) => reportFilename(hotelId, `backfill ${what}`, `before ${v.firstDay}`);
+  const save = (what: string, table: Table) => downloadListCsv(hotelId, `backfill ${what}`, `before ${v.firstDay}`, table);
 
   return (
     <Page>
@@ -86,7 +86,7 @@ export default function BackfillPage() {
 
         <TabsContent value="stays">
           <Toolbar mayWrite={v.mayWrite} addLabel="Add a stay" onAdd={() => setEditing({ kind: "stays", row: null })}
-            onExport={() => downloadCsv(file("stays"), staysCsv(v.stays))} />
+            onExport={() => save("stays", staysCsv(v.stays))} />
           <DataTable<BackfillStay> rows={v.stays} rowKey={(s) => s.id}
             columns={stayColumns(v, (row) => setEditing({ kind: "stays", row }),
               (s) => setRemoving({ kind: "stays", id: s.id, what: `${s.guestName}'s stay` }))}
@@ -97,7 +97,7 @@ export default function BackfillPage() {
           <Toolbar mayWrite={v.mayWrite} addLabel="Add a restaurant bill"
             blocked={v.outlets.length ? null : "No restaurant is set up at this hotel yet."}
             onAdd={() => setEditing({ kind: "bills", row: null })}
-            onExport={() => downloadCsv(file("restaurant bills"), billsCsv(v.bills))} />
+            onExport={() => save("restaurant bills", billsCsv(v.bills))} />
           <DataTable<BackfillBill> rows={v.bills} rowKey={(b) => b.id}
             columns={billColumns(v, (row) => setEditing({ kind: "bills", row }),
               (b) => setRemoving({ kind: "bills", id: b.id, what: `bill ${b.billNumber ?? DASH}` }))}
@@ -106,7 +106,7 @@ export default function BackfillPage() {
 
         <TabsContent value="cash">
           <Toolbar mayWrite={v.mayWrite} addLabel="Add cash in or out" onAdd={() => setEditing({ kind: "cash", row: null })}
-            onExport={() => downloadCsv(file("cash"), cashCsv(v.cash))} />
+            onExport={() => save("cash", cashCsv(v.cash))} />
           <DataTable<BackfillCash> rows={v.cash} rowKey={(c) => c.id}
             columns={cashColumns(v, (row) => setEditing({ kind: "cash", row }),
               (c) => setRemoving({ kind: "cash", id: c.id, what: `the cash line "${c.purpose}"` }))}
@@ -114,7 +114,7 @@ export default function BackfillPage() {
         </TabsContent>
 
         <TabsContent value="summary">
-          <Summary v={v} onExport={(csv) => downloadCsv(file("day by day"), csv)} />
+          <Summary v={v} onExport={(csv) => save("day by day", csv)} />
         </TabsContent>
       </Tabs>
 
@@ -256,7 +256,7 @@ function cashColumns(v: BackfillView, onCorrect: (c: BackfillCash) => void, onRe
 
 /* ── The day-by-day summary ───────────────────────────────────────── */
 
-function Summary({ v, onExport }: { v: BackfillView; onExport: (csv: string) => void }) {
+function Summary({ v, onExport }: { v: BackfillView; onExport: (table: Table) => void }) {
   const days = daySummary(v.stays, v.bills, v.cash);
   const methods = methodsIn(days);
   const total = { date: "Total", ...totalOf(days) } as DayRow;
@@ -275,12 +275,12 @@ function Summary({ v, onExport }: { v: BackfillView; onExport: (csv: string) => 
     { key: "in", header: "Cash in", numeric: true, hideBelow: "md", cell: (r) => fig(r.cashIn) },
     { key: "out", header: "Cash out", numeric: true, hideBelow: "md", cell: (r) => fig(r.cashOut) },
   ];
-  const csv = () => toCsv(
+  const csv = (): Table => ({ headers:
     ["Day", "Rooms sold", "Room charges", "GST", "Other charges", "Restaurant sales", "Restaurant GST",
      ...methods.map((m) => `Paid by ${m}`), "Cash in", "Cash out"],
-    rows.map((r) => [r.date, r.roomsSold, csvFig(r.roomCharges), csvFig(r.gst), csvFig(r.otherCharges),
+    rows: rows.map((r) => [r.date, r.roomsSold, csvFig(r.roomCharges), csvFig(r.gst), csvFig(r.otherCharges),
       csvFig(r.restaurantSales), csvFig(r.restaurantGst), ...methods.map((m) => csvFig(r.payments[m])),
-      csvFig(r.cashIn), csvFig(r.cashOut)]));
+      csvFig(r.cashIn), csvFig(r.cashOut)]) });
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -299,31 +299,35 @@ function Summary({ v, onExport }: { v: BackfillView; onExport: (csv: string) => 
 
 /* ── CSV of each tab: what the screen shows, a dash for a figure not typed ── */
 
+type Table = { headers: string[]; rows: unknown[][] };
 const trailCells = (r: { enteredBy: string | null; changedBy: string | null; changeReason: string | null;
   removedBy: string | null; removedReason: string | null }) =>
   [r.enteredBy ?? DASH, r.changedBy ?? DASH, r.changeReason ?? DASH, r.removedBy ?? DASH, r.removedReason ?? DASH];
 const TRAIL = ["Entered by", "Corrected by", "Correction reason", "Removed by", "Removal reason"];
 
-const staysCsv = (rows: BackfillStay[]) => toCsv(
-  ["Arrival", "Departure", "Room", "Guest", "Phone", "Email", "Nationality", "ID type", "ID number",
+const staysCsv = (rows: BackfillStay[]): Table => ({
+  headers: ["Arrival", "Departure", "Room", "Guest", "Phone", "Email", "Nationality", "ID type", "ID number",
    "Visa or OCI number", "Form C reference", "Adults", "Children", "Rate a night", "Room charges", "GST",
    "Other charges", "Other charges for", "Paid", "Paid by", "Hotel's bill number", "Bill sent", ...TRAIL],
-  rows.map((s) => [s.arrival, s.departure, s.room, s.guestName, s.phone ?? DASH, s.email ?? DASH, s.nationality,
+  rows: rows.map((s) => [s.arrival, s.departure, s.room, s.guestName, s.phone ?? DASH, s.email ?? DASH, s.nationality,
     ID_WORDS[s.idType] ?? s.idType, s.idNumber ?? DASH, s.visaNumber ?? DASH,
     s.nationality === "IN" ? DASH : s.formCReference ?? "Form C not recorded", s.adults, s.children,
     csvFig(s.rate), csvFig(s.roomCharges), csvFig(s.gst), csvFig(s.otherCharges), s.otherChargesFor ?? DASH,
     csvFig(s.paid), s.paidBy ?? DASH, s.billNumber ?? DASH,
-    !s.sendBill ? DASH : s.message?.status === "sent" ? "Sent" : "Not sent", ...trailCells(s)]));
+    !s.sendBill ? DASH : s.message?.status === "sent" ? "Sent" : "Not sent", ...trailCells(s)]),
+});
 
-const billsCsv = (rows: BackfillBill[]) => toCsv(
-  ["Date", "Restaurant", "Hotel's bill number", "Before GST", "GST", "Total", "Paid by", "Note", ...TRAIL],
-  rows.map((b) => [b.billDate, b.outlet, b.billNumber ?? DASH, csvFig(b.amount), csvFig(b.gst), csvFig(b.total),
-    b.paidBy ?? DASH, b.note ?? DASH, ...trailCells(b)]));
+const billsCsv = (rows: BackfillBill[]): Table => ({
+  headers: ["Date", "Restaurant", "Hotel's bill number", "Before GST", "GST", "Total", "Paid by", "Note", ...TRAIL],
+  rows: rows.map((b) => [b.billDate, b.outlet, b.billNumber ?? DASH, csvFig(b.amount), csvFig(b.gst), csvFig(b.total),
+    b.paidBy ?? DASH, b.note ?? DASH, ...trailCells(b)]),
+});
 
-const cashCsv = (rows: BackfillCash[]) => toCsv(
-  ["Date", "In or out", "Amount", "What for", "Who", ...TRAIL],
-  rows.map((c) => [c.cashDate, c.direction === "in" ? "Money in" : "Money out", csvFig(c.amount), c.purpose,
-    c.person, ...trailCells(c)]));
+const cashCsv = (rows: BackfillCash[]): Table => ({
+  headers: ["Date", "In or out", "Amount", "What for", "Who", ...TRAIL],
+  rows: rows.map((c) => [c.cashDate, c.direction === "in" ? "Money in" : "Money out", csvFig(c.amount), c.purpose,
+    c.person, ...trailCells(c)]),
+});
 
 /* ── The dialogs ──────────────────────────────────────────────────── */
 
