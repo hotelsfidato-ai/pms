@@ -20,3 +20,6 @@ export { QuickBookingProvider, useQuickBooking, NewBookingButton, type QuickStar
 export { BillToFlow } from "./flows/BillToFlow";
 /* D8-3: front desk's check-in names a group room with no guest's name yet. */
 export { saveRoomingList } from "./data/roomingList";
+/* D22D-6 (347): a Waiting booking's release - its words for the lists and
+   the calendar, and the panel's Release date dialog. */
+export { HoldMark, HoldReleaseFlow, holdWords } from "./flows/HoldRelease";

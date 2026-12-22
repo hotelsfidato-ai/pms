@@ -518,9 +518,27 @@
   <p>A booking the hotel has not accepted yet: the room is held, and nothing goes to the guest. Bookings from the CRS arrive this way (A2.11). The desk can make one too.</p>
   <ol class="steps">
     <li>On New booking, open <span class="ui">Booking details</span> and choose <span class="ui">Waiting for the hotel</span> (Figure A2-05). It says <span class="msg">“Waiting holds the room and sends the guest nothing until it is confirmed.”</span></li>
+    <li>Where Settings has <span class="ui">Release dates on Waiting bookings</span> on (A17, Front desk rules; off to start), two more boxes come under it: <span class="ui">Release on</span>, the date and time the hold is let go, no later than the arrival day, and <span class="ui">Remind the guest, days before</span>, blank for no reminder. Both may stay empty. On a booking already made, <span class="ui">More options</span> has <span class="ui">Release date</span> to set, change or clear them.</li>
     <li>Save booking. The page says <span class="ui">Held, waiting for the hotel</span>.</li>
     <li>When the hotel accepts it, tap <span class="ui">Confirm the booking</span>: here, or later in the booking's <span class="ui">More options</span>. The message says <span class="msg">“Confirmed”</span> and <span class="msg">“the voucher can go now.”</span></li>
   </ol>
+  <p>With release dates on, a Waiting booking past its release, or within a day of it, is listed at the top of All bookings under <span class="ui">Waiting bookings at their release</span>; tap one to open it and confirm or cancel it. Its Status reads <span class="ui">Release 24 Dec, 14:00</span>, or <span class="ui">Past its release</span> in red. If the hotel has <span class="ui">Cancel a Waiting booking by itself</span> on, a booking still waiting at its release is cancelled with the reason <span class="ui">Hold released</span>, with no charge, and the bell says so.</p>
+  <figure class="shot" id="fig-A2-43">
+    <img src="img/A2-43.png" alt="New booking, Waiting for the hotel, with Release on and Remind the guest, days before under it">
+    <figcaption><b>Figure A2-43.</b> A Waiting booking's release, where the hotel has release dates on.</figcaption>
+    <ol class="callouts">
+      <li>Release on: the date and time the hold is let go</li>
+      <li>Remind the guest, days before: blank for no reminder</li>
+    </ol>
+  </figure>
+  <figure class="shot" id="fig-A2-44">
+    <img src="img/A2-44.png" alt="All bookings: Waiting bookings at their release, a booking past its release in red">
+    <figcaption><b>Figure A2-44.</b> Waiting bookings at their release, on All bookings.</figcaption>
+    <ol class="callouts">
+      <li>Past its release, or within a day of it</li>
+      <li>Tap to open the booking and confirm or cancel it</li>
+    </ol>
+  </figure>
 
   <figure class="shot" id="fig-A2-15">
     <img src="img/A2-15.png" alt="Held, waiting for the hotel: The room is held. Nothing is sent to the guest until the booking is confirmed. Confirm the booking">

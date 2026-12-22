@@ -376,6 +376,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   /* D27-64: a booking waiting for the hotel is cancelled by whoever may
      cancel a booking - the same grant as the void. */
   [`POST ${H}/stays/:id/cancel`]: grant("reservation", "cancel", "Cancelling a booking"),
+  /* D22D-6 (347): a Waiting booking's release date and reminder. */
+  [`PUT ${H}/stays/:id/hold`]: CHANGE_BOOKING,
   [`POST ${H}/stays/:id/confirmation`]: grant("reservation", "create", "Sending a booking's voucher"),
   [`PUT ${H}/sales-people`]: own("reservations/desk.ts: owner, admin, GM"),
   /* D27-371: the guest's company and GSTIN on a stay, for its tax invoice. */

@@ -468,6 +468,37 @@ Tests: `quickBooking.test.tsx`, `gstinFacts.test.ts`; server
 `api/test/modules/reservations/guestCompany.test.ts` ("a GSTIN the group
 already knows").
 
+## Holds and required fields (lane booking-form, 22 December, D22D-6 and D22D-7)
+
+Every part is a hotel's switch in Settings > Front desk rules, off for every
+hotel (migration 347); off, the screens and the API are as before.
+
+- **A Waiting booking's release.** `holds_release_on`: New booking's Release on
+  and Remind the guest, days before, under Waiting for the hotel; the panel's
+  Release date (`flows/HoldRelease.tsx`, `PUT /:code/stays/:id/hold`); a stay
+  carries `hold { releaseAt, remindDays, past, soon }` (front desk's stays.ts)
+  and `HoldMark`/`holdWords` draw it in the list, the panel and the calendar
+  bar's card; All bookings lists the ones past or within a day. Off, the two
+  fields are refused (`HOLDS_OFF`) and no stay carries `hold`.
+- **Automatic release.** `holds_auto_release`: `app.release_due_holds()` from
+  `runHolds` in guest messaging's minute (`jobs.ts`): cancelled, "Hold
+  released", by nobody, no fee, its room free (073); the bell says "Hold
+  released". Off: only marked past its release.
+- **The guest reminder.** `holds_guest_reminder`: `app.hold_reminders_owed()`,
+  one email per booking (a group's first room), never for record only, three
+  tries; kind `hold-reminder` through `sending.ts`; nothing until sending is
+  set up. Email only: there is no WhatsApp template for it.
+- **Required fields.** `required_booking_fields` (192) gained title,
+  expectedDeparture, company, companyGstin; `required_walk_in_fields` is read
+  for a booking whose source is a walk-in. `missingField` (groups.ts) is the
+  server's check; New booking and Quick booking say it first. Only the desk's
+  door: RES-19.
+
+Tests: `api/test/modules/reservations/holdsAndRequired.test.ts`,
+`src/modules/reservations/holdsAndRequired.test.tsx`, front desk's
+`deskSettings.test.tsx` (the settings), `db/tests/modules/reservations.sql`
+(holds).
+
 ## Requests from other services
 
 - **18 September, channel manager:** a booking door a machine can call, in

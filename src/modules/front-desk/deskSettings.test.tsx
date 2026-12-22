@@ -130,6 +130,35 @@ describe("the Front desk page", () => {
   });
 });
 
+/* D22D-7, D22D-6 (347): the walk-in list, and Waiting bookings' three switches. */
+describe("Required on a booking and a walk-in, and Waiting bookings", () => {
+  it("the name and the source are ticked and locked; the walk-in list saves on its own", async () => {
+    useSession.setState((s) => ({ hotels: s.hotels.map((h) => ({ ...h,
+      deskRules: { ...RULES, requiredBookingFields: ["phone"], requiredWalkInFields: [] } })) }));
+    const saved = vi.spyOn(lists, "saveDeskSettings").mockResolvedValue({ ok: true });
+    wrap(<FrontDeskPage />);
+    for (const box of screen.getAllByRole("checkbox", { name: "Guest's name" })) {
+      expect((box as HTMLInputElement).checked && (box as HTMLInputElement).disabled).toBe(true);
+    }
+    const walkInPhone = screen.getAllByRole("checkbox", { name: "Phone" })[1] as HTMLInputElement;
+    expect(walkInPhone.checked).toBe(false);
+    fireEvent.click(walkInPhone);
+    await waitFor(() => expect(saved).toHaveBeenCalledWith("AGR", { requiredWalkInFields: ["phone"] }));
+  });
+
+  it("the three hold switches start off, and the two automatic ones wait for the first", async () => {
+    const saved = vi.spyOn(lists, "saveDeskSettings").mockResolvedValue({ ok: true });
+    wrap(<FrontDeskPage />);
+    const first = screen.getByRole("switch", { name: /Release dates on Waiting bookings/ });
+    const auto = screen.getByRole("switch", { name: /Cancel a Waiting booking by itself/ });
+    const remind = screen.getByRole("switch", { name: /Email the guest the days before/ });
+    expect([first, auto, remind].map((s) => s.getAttribute("aria-checked"))).toEqual(["false", "false", "false"]);
+    expect((auto as HTMLButtonElement).disabled && (remind as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(first);
+    await waitFor(() => expect(saved).toHaveBeenCalledWith("AGR", { holdsReleaseOn: true }));
+  });
+});
+
 describe("a holiday's uplift (D14-30 RM-1)", () => {
   it("is typed on Add, blank is none, and changed in place", async () => {
     vi.spyOn(lists, "holidaysOf").mockResolvedValue([

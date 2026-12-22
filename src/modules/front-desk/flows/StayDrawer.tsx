@@ -21,7 +21,7 @@ import { StayMarks } from "@/modules/front-desk/flows/StayMarks";
 import { AddIdPhotoAtDesk, GuestPhonesAtDesk } from "@/modules/online-checkin";
 import { CrsFacts } from "@/modules/crs";
 import { GuestMarks } from "@/modules/front-desk/flows/GuestMarks";
-import { GroupRoomsList } from "@/modules/reservations";
+import { GroupRoomsList, HoldMark } from "@/modules/reservations";
 import { KeyCards } from "@/modules/room-systems";
 import { useCurrentHotel, useRole } from "@/lib/session";
 import { dayUseHours } from "@/modules/front-desk/data/dayUse";
@@ -196,6 +196,8 @@ function StayBody({
       <div className="min-w-0 space-y-5">
         <div className="flex flex-wrap items-center gap-2">
           {status && <StatusPill tone={status.tone} dot>{status.label}</StatusPill>}
+          {/* A Waiting booking's release (D22D-6), where the hotel has them on. */}
+          {stay.hold && <span className="inline-flex"><HoldMark stay={stay} /></span>}
           <StayMarks stay={stay} />
           <PreferenceMark hotelId={hotelId} guestId={stay.guestId} />
           {/* The toggle, not a mark — it CHANGES the guest rather than
