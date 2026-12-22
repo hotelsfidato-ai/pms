@@ -1,6 +1,7 @@
 import type { Mount } from "../../mount.ts";
 import { checklist } from "./checklist.ts";
 import { nightAudit } from "./nightAudit.ts";
+import { automatic } from "./automatic.ts";
 
 /* The front door of the night audit service on the server — the only file
    the core or another service may import (src/test/boundaries.test.ts).
@@ -8,6 +9,8 @@ import { nightAudit } from "./nightAudit.ts";
 export const mounts: readonly Mount[] = [
   ["/api/hotels", checklist],
   ["/api/hotels", nightAudit],
+  /* The automatic steps' settings (D22D-8). */
+  ["/api/hotels", automatic],
 ];
 
 /* A closed day's charge put right, one correction for every caller: the
@@ -26,3 +29,6 @@ export { leavingEarly, type LeavingEarly } from "./roomNight.ts";
 /* Where a line first came from, through corrections (139): the bill's
    sections place a corrected fee by it (D27-223). */
 export { ORIGIN } from "./nightAudit.ts";
+/* The automatic audit (D22D-8): its once-a-minute step, asked by guest
+   messaging's sweep, and the bell's "it stopped, and why". */
+export { runAutomaticAudits, automaticAuditStopped } from "./automatic.ts";

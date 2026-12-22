@@ -39,6 +39,8 @@ export interface NightAuditState {
   lastCompletedAt?: string | null;
   /** The 16 hours, for this person: null when they do not apply. */
   early?: EarlyAudit | null;
+  /** The hotel's automatic steps (D22D-8). Absent from a server before it. */
+  automatic?: AutomaticSettings;
 }
 
 export interface AuditBlocker {
@@ -262,6 +264,11 @@ export interface NightAuditResult {
   noShowsWithoutTerms?: number;
   /** Allotment rooms nobody booked, back on sale from the next day (267). */
   allotmentRoomsReleased?: number;
+  /** What the hotel's switches did by themselves (D22D-8): empty with them off. */
+  automatic?: AutomaticAct[];
+  /** Arrivals that never came, left as they are because money is held on
+      the booking or its group (RES-20): named for the desk. */
+  leftForTheDesk?: string[];
   blockers?: Array<{ id: string; reason: string; rooms: string[] }>;
 
   /** The restaurant's day, READ from settled orders — the audit does
@@ -333,4 +340,40 @@ export async function runNightAudit(
     /* The reason only when the 16 hours ask for one (D27-389). */
     body: JSON.stringify({ businessDate: closing, ...(reason ? { reason } : {}) }),
   });
+}
+
+/* ── The automatic steps (D22D-8, migration 348): each a hotel's switch, off ── */
+
+export interface AutomaticSettings {
+  auto: boolean;
+  /** HH:MM, the hotel's clock. */
+  at: string | null;
+  unarrived: "no_show" | "cancel";
+  cancelReason: string | null;
+  extend: boolean;
+  checkOut: boolean;
+}
+
+export interface AutomaticAct {
+  act: "checked_out" | "extended" | "cancelled";
+  reservationId: string;
+  room: string;
+  guest: string;
+  detail: string;
+}
+
+export interface AutomaticSetup extends AutomaticSettings {
+  /** The hotel's own cancellation reasons (Settings › Lists). */
+  cancelReasons: string[];
+  /** The owner, an Admin or the GM: the server asks the same. */
+  mayChange: boolean;
+}
+
+export async function getAutomatic(hotelId: string): Promise<AutomaticSetup | null> {
+  if (!hotelId) return null;
+  return fetchOr<AutomaticSetup | null>(`/api/hotels/${hotelId}/night-audit/automatic`, null);
+}
+
+export async function saveAutomatic(hotelId: string, s: AutomaticSettings) {
+  return put<AutomaticSettings>(`/api/hotels/${hotelId}/night-audit/automatic`, s);
 }

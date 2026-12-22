@@ -21,3 +21,8 @@ export const mounts: readonly Mount[] = [
 /* The front desk's request behind an approval, done or rejected by the GM
    (routes/approvals.ts), as the restaurant's is (D27-363). */
 export { performStayRequest, rejectStayRequest } from "./afterCheckIn.ts";
+
+/* The night audit's automatic steps (D22D-8, each a hotel's switch, off):
+   the desk's own check-out and change of dates, so a step the audit takes is
+   the step a person takes. */
+export { checkOutStay, amendBooking } from "./operations.ts";

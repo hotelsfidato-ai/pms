@@ -78,7 +78,27 @@ All hang from `/api/hotels`, in two files mounted by
 | PUT | `/:code/night-audit/undo-mode` | the group's setting: `any_date` (default) or `one_at_a_time`. Owner and Admin |
 | GET | `/:code/night-audit/undos` | every cancel at the hotel, newest first, with its reason: the screen's Cancelled audits. Reports readers |
 
-10 endpoints. The checklist imports `blockersFor` and `earlyAudit` from
+**Since 22 December (D22D-8, migration 348)**, in `automatic.ts`:
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/:code/night-audit/automatic` | the hotel's four automatic steps (all off to begin), its cancellation reasons (`hotel_lists` `reason_cancel`) and whether this person may change them (`app.manages_hotel`). Setup readers (`room_config` view) |
+| PUT | `/:code/night-audit/automatic` | `{ auto, at, unarrived, cancelReason, extend, checkOut }`. The owner, an Admin or the GM (`SETUP_CHANGE`, and the route asks `app.manages_hotel`). Putting the timer on makes the hotel's "Automatic night audit" account (`app.night_audit_account_make`) and records when (`night_audit_auto_since`) |
+
+12 endpoints. POST /run's body of work is `closeDay` (the route and the timer
+call it): with the due-out steps on, the `departures` blocker is answered by
+`answerDueOuts` first (front desk's own `checkOutStay` and `amendBooking`,
+through its door) under a savepoint, and a guest left over rolls every step
+back and refuses naming each room and why; with `unarrived = 'cancel'`,
+`cancelUnarrived` cancels through reservations' `cancelBooking` in the same
+savepoint; the answer gains `automatic` (empty with the switches off). The
+timer is `runAutomaticAudits`, asked once a minute by guest messaging's sweep
+(its `jobs.ts`); `autoAuditHotel` closes the day as the account, once per
+business date (`night_audit_auto_tries`, primary key), never while a person's
+audit holds the lock (`pg_try_advisory_xact_lock`). A stop is shown on the
+bell (`automaticAuditStopped`, `routes/notifications.ts`).
+
+Before them, 10 endpoints. The checklist imports `blockersFor` and `earlyAudit` from
 `nightAudit.ts`, beside it, so what the screen shows and what the run refuses
 are one function; it also answers `calendarDate`, `lastCompletedAt` and
 `early` for the window before Run.
@@ -137,6 +157,8 @@ migrations that made or changed them:
 | `night_audit_runs` | one row per hotel per day: running, then completed (or failed); `run_by` is who pressed Run (written since 17 September) | created `006_folio.sql` (unique per hotel and date — the safety net against a second run); `014_simulation_fixes.sql` (a completed run must carry its finish; the audit writes `running` first, posts, then completes), `016_audit_coverage.sql` (audited), **`100_closed_day_record_needs_gm.sql`** (a completed run is corrected only by the property's owner or GM, or a group administrator — D17-12) |
 | `closed_day_corrections` | one row per correction of a closed day: the line, old and new figure, reason, who, when. Append-only; written only by the owner, an administrator or the GM there, or a group administrator (`app.corrects_closed_days`) | **`134_closed_day_corrections.sql`** (D22-18); `139_closed_day_other_charges.sql` adds `origin` (D25-10) — also replaces 012's `app.reject_closed_business_date` with one exception: a line may carry a closed date when it names a correction of the same property and day, posted by someone who may correct it |
 | `night_audit_undos` | one row per cancel (D27-390): back to which day, the last day undone, the reason (a mistake), who, when, the setting, each audit as it stood and what was done. Written only by `app.undo_night_audits`; pms_app may read it, never write it | **`255_night_audit_guard_and_undo.sql`** - also `night_audit_runs.early_reason`/`early_by` and status `cancelled`, `group_settings.night_audit_undo`, `app.undoes_night_audits` (owner, Admin, group administrator), and `app.audit_undo_allows`, which five guards ask (forbid_mutation, the cashier shift's, the till day's, the deposit's) so a cancel's own transaction may move a row's business date and nothing else |
+| `night_audit_automatic` | one row per act the audit did by itself (D22D-8): checked out, extended, cancelled - the day, the stay, the words, who (the person who ran it, or the Automatic night audit account). pms_app may read and add, never change or delete; audited (write_audit), and printed on the Night audit report under "Done automatically" | **`348_night_audit_automatic.sql`** - also `hotels.night_audit_auto`/`_at`/`_since`, `night_audit_unarrived`/`_cancel_reason`, `night_audit_extend`, `night_audit_check_out` (all off), the account functions and `app.night_audit_auto_hotels()` |
+| `night_audit_auto_tries` | the timer's one try per hotel and business date, completed or stopped with the reason; its primary key is the lock against a second try. Read only and added to | **`348_night_audit_automatic.sql`** |
 
 **Cancelling (`app.undo_night_audits`, D27-390).** One transaction under the
 run's advisory lock. Refused before any write: not the owner, an Admin or a
@@ -214,6 +236,13 @@ record - rooms posted, revenue posted - is what the RUN wrote** (the owner,
 D27-205): an arrival's first night is not in it; the day's reports read every
 room line by its date and do not move.
 
+Since 22 December (D22D-8): on the web `AutomaticCard`, for Settings › Times
+and rules (admin's `ConsolePages.tsx`); on the server `runAutomaticAudits`
+(guest messaging's sweep asks it) and `automaticAuditStopped` (the bell). The
+automatic steps use, through their doors, front desk's `checkOutStay` and
+`amendBooking`, reservations' `cancelBooking` and finance's `stayBills` and
+`issueFolioInvoice` - the desk's own acts, never a copy.
+
 ## Leans on
 
 - On the web: no other service's door. The core only —
@@ -225,14 +254,24 @@ room line by its date and do not move.
 
 ## Rules that bind it
 
-- **The night audit is run by a person. It is not scheduled and should not
-  be** (owner; `HANDOVER.md` § 4 "earlier"; `PROGRESS.md`, "What the owner
-  has decided" — "a hotel that forgets simply stays on yesterday, which is
-  safe and visible").
+- **The night audit is run by a person, unless the hotel puts its timer on**
+  (the owner's D22D-8, 22 December: "Add all the options, but don't make it
+  default right now. Don't break the current system."). The timer, the
+  arrivals that never came cancelled instead of no-show, a guest due out kept
+  on one more night, a paid guest due out checked out: each a hotel's switch,
+  every one off; off, the audit is exactly what it was
+  (`api/test/modules/night-audit/automatic.test.ts`, "with every switch
+  off"). The automatic run stops before changing anything wherever a person
+  would be asked, and never checks a guest in (the owner is asked). An
+  arrival that never came with money held on its bill or its group's is never
+  cancelled or marked no-show BY ITSELF - the cancel option, the timer - but
+  left for the desk and named (`app.money_held`, RES-20's rule).
 - **Never deploy during the night audit** (`HANDOVER.md` § 9); production
   deploys are the owner's (`HANDOVER.md` § 5).
 - **It will not check anybody out** — a guest still due out is a question
-  for a person, so it refuses and names the rooms (`nightAudit.ts` header).
+  for a person, so it refuses and names the rooms (`nightAudit.ts` header) -
+  unless the hotel put on its check-out of a paid guest or its extension
+  (D22D-8); even then a guest it cannot answer stops it, named.
 - **A hotel's date moves when its night audit completes, never with the
   clock** (MEMORY 19; 023).
 - **Never a day that has not begun; 16 hours between audits of today's
