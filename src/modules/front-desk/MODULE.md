@@ -67,6 +67,23 @@ Seven addresses, four page files. The menu gate is `dashboard` for Rooms and
   header).
 - `StayTable` is also used by reservations' All bookings and finance's
   Folios.
+- **Drag on the Calendar** (the owner's D22D-2, `flows/calendarDrag.ts`,
+  migration 346 `hotels.calendar_drag`): a switch per hotel on Settings ›
+  Front desk rules › The Calendar, OFF at every hotel. Off, `useCalendarDrag`
+  attaches nothing and the cells carry no `data-night`: the Calendar as it
+  was. On: across empty nights opens Quick booking (`open({ room, date, to })`
+  - `to`, the departure, is reservations' `QuickStart.to`); a bar on another
+  row opens `MoveRoomFlow` with `initialRoom` and the booking's OWN first
+  night (never the column grabbed - Yanolja's trap); a bar's end opens
+  `AmendStayFlow` with `initialDeparture` (no end on a day use or a bar past
+  the fortnight). A drop saves nothing. Checked-out, cancelled/void and
+  no-show bars refuse in one line; a move the menu refuses, in the menu's
+  words (`moveRefusal`, one copy for `StayActions` and the drag). Cells for
+  `reservation: create`, bars for `reservation: edit`, as the buttons; the
+  server's gates are the dialogs' own, unchanged. Mouse after 4 px, touch
+  after a 450 ms press, Escape cancels, the chart scrolls at its edges.
+  Proved by `calendarDrag.test.tsx` (12) and reservations'
+  `quickBooking.test.tsx` (opened with a departure).
 
 ## Server endpoints
 

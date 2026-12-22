@@ -20,6 +20,13 @@ Nothing open (25 October audit).
 
 ## Fixed — the solution is here; do not work it out again
 
+### FD-38 · The Calendar's drag (D22D-2) dropped nowhere on a phone, and did not scroll at the edge in a background page - FIXED 22 December, before it shipped
+
+**Found:** on the lane's own screen, switch on. (1) A long press on a bar opens its tip, which lies over the row below - the very row a bar is dragged to - and `document.elementFromPoint` answered the tip, so the drop found no night and nothing opened. (2) The edge scroll ran on `requestAnimationFrame`, which a background tab or a hidden pane never calls: held at the chart's edge, nothing scrolled. (3) Escape during a drag, then letting go on the night it started, was a click on that night and opened New booking.
+**Done:** `spotAt` asks `document.elementsFromPoint` and takes the first day cell under everything on it; the edge scroll is a 30 ms interval (seen: 412 px in a second); after Escape the click up to the release is swallowed, as after a drop.
+**Guard:** `calendarDrag.test.tsx` - "keeps the chart scrolling while the pointer is held near its edge" and "Escape during a drag drops nothing" (both seen failing with the scroll and the swallow taken out). The tip: on screen only (jsdom lays nothing out).
+**Rule:** a drag finds what is under the pointer with `elementsFromPoint`, never `elementFromPoint` - a tip, a toast or the dragged thing itself can be on top.
+
 ### FD-37 · A day use checked in at its booked hour was an early check-in - FIXED 14 December (DU-1, the owner's D14-30)
 
 **Found** by the release 39 lanes (`.local/dec07/questions.md`, DU-1): a day
