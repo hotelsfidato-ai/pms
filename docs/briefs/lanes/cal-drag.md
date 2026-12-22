@@ -41,7 +41,7 @@ version is clearly worse, and then ask in the report first.
 **Proof:** a test that fails before and passes after (seen failing first) for each rule, including "switch off =
 unchanged". Database changes as replay-safe migrations with the next free numbers (look in `db/migrations`;
 another lane may take one: if you collide, take the next and say so). Run `db/tests/run.sh`, `db/tests/rerun.sh`,
-the touched API and web tests only (`--maxWorkers=2 --minWorkers=1`), `npx tsc -b --force` and the API typecheck,
+the touched API and web tests only (`--maxWorkers=2 --minWorkers=1`; EVERY migrate or API test run through `bash "/d/fidato pms/.local/dbq.sh"`), `npx tsc -b --force` and the API typecheck,
 then `bash scripts/gates.sh cal-drag quick` (only one gate run on this PC at a time: if `.local/gates` shows another
 running, wait). Open each new thing on the screen with the switch on AND off before claiming it works; save
 pictures in `D:\fidato pms\.local\lanes\cal-drag\`. Permissions are checked by the server, not only hidden on screen. No default

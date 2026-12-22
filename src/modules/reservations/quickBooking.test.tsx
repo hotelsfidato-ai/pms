@@ -106,7 +106,11 @@ afterEach(() => {
 /** A cell opener, as the Calendar's empty cell is. */
 function Cell() {
   const quick = useQuickBooking();
-  return <button type="button" onClick={() => quick?.open({ hotelId: "5EL", room: "102", date: "2026-08-27" })}>Book room 102</button>;
+  return <>
+    <button type="button" onClick={() => quick?.open({ hotelId: "5EL", room: "102", date: "2026-08-27" })}>Book room 102</button>
+    {/* The Calendar's drag across nights (front desk, D22D-2): the departure too. */}
+    <button type="button" onClick={() => quick?.open({ hotelId: "5EL", room: "102", date: "2026-08-27", to: "2026-08-30" })}>Drag room 102</button>
+  </>;
 }
 
 function show() {
@@ -170,6 +174,19 @@ describe("Quick booking", () => {
     await waitFor(() => expect((box("Room") as HTMLSelectElement).value).toBe("102"));
     expect((box("Arrival") as HTMLInputElement).value).toBe("2026-08-27");
     expect((box("Room type") as HTMLSelectElement).selectedOptions[0]!.textContent).toBe("Deluxe");
+  });
+
+  it("from a drag across nights on the Calendar: that room, arrival and departure; Escape saves nothing", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Drag room 102" }));
+    const d = await dialog();
+    await waitFor(() => expect((box("Room") as HTMLSelectElement).value).toBe("102"));
+    expect((box("Arrival") as HTMLInputElement).value).toBe("2026-08-27");
+    expect((box("Nights") as HTMLInputElement).value).toBe("3");
+    expect(within(d).getByText("Out 30 Aug 2026")).toBeTruthy();
+    fireEvent.keyDown(d, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(calls).toEqual([]);
   });
 
   it("finds the returning guest from the phone: Same person fills the name, and their company on a tap", async () => {

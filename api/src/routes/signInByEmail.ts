@@ -48,7 +48,7 @@ const PER_EMAIL = 10;
 const PER_ADDRESS = 30;
 const tries = new Map<string, { since: number; n: number }>();
 
-function tooOften(key: string, limit: number): boolean {
+export function tooOften(key: string, limit: number): boolean {
   const now = Date.now();
   if (tries.size > 10_000) {
     for (const [k, t] of tries) if (now - t.since > WINDOW_MS) tries.delete(k);
@@ -73,8 +73,9 @@ export const FLOOR_MS = { value: 1_500 };
 
 let warned = false;
 
-/** Does Firebase take this password on this account? Only its own yes counts. */
-async function passwordFits(userId: string, firebaseUid: string, password: string): Promise<boolean> {
+/** Does Firebase take this password on this account? Only its own yes counts.
+    Also asked by the forced "Set your own password" box (admin.ts, D18-9). */
+export async function passwordFits(address: string, firebaseUid: string, password: string): Promise<boolean> {
   if (!env.firebaseWebApiKey) {
     if (!warned) {
       console.error("[sign-in] FIREBASE_WEB_API_KEY is not set: signing in with an email "
@@ -90,7 +91,7 @@ async function passwordFits(userId: string, firebaseUid: string, password: strin
       {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: addressForUserId(userId), password, returnSecureToken: true }),
+        body: JSON.stringify({ email: address, password, returnSecureToken: true }),
         signal: AbortSignal.timeout(10_000),
       });
     if (res.status !== 200) return false;
@@ -126,7 +127,7 @@ signInByEmail.post("/email", async (c) => {
     const { rows } = await pool.query<{ user_id: string; firebase_uid: string }>(
       "select user_id, firebase_uid from app.sign_in_by_email($1)", [typed]);
     const who = rows.length === 1 ? rows[0]! : null;
-    if (!who || !(await passwordFits(who.user_id, who.firebase_uid, password))) return refuse();
+    if (!who || !(await passwordFits(addressForUserId(who.user_id), who.firebase_uid, password))) return refuse();
     const token = await getAuth(firebaseApp()).createCustomToken(who.firebase_uid);
     return c.json({ token });
   } catch (error) {

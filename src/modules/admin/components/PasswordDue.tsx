@@ -5,6 +5,7 @@ import {
 } from "@/components/ui";
 import { useSession } from "@/lib/session";
 import { getPasswordDue, setStaffPassword } from "@/modules/admin/data/admin";
+import { signsInWithPassword } from "@/modules/admin/components/ChangePassword";
 
 /* ══════════════════════════════════════════════════════════════════
    A LONGER PASSWORD, BEFORE GOING ON (D27-245)
@@ -15,28 +16,37 @@ import { getPasswordDue, setStaffPassword } from "@/modules/admin/data/admin";
    this asks once per sign-in and cannot be closed until it is set. The
    new password goes through the same route as any other, which checks
    the length again and clears what is due.
+
+   The current password first (D18-9), so whoever sits down at a desk left
+   signed in cannot set it; the server checks it. Somebody signed in with
+   Google has none to type: the server asks them for a recent sign-in
+   instead, so the box, which cannot be closed, has a Sign out.
    ══════════════════════════════════════════════════════════════════ */
 export function PasswordDue() {
   const qc = useQueryClient();
   const me = useSession((s) => s.scope?.staffId);
+  const signOut = useSession((s) => s.signOut);
   const due = useQuery({
     queryKey: ["password-due", me],
     queryFn: getPasswordDue,
     enabled: Boolean(me),
     staleTime: Infinity,
   });
+  const [current, setCurrent] = useState("");
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
 
   if (!me || !due.data?.due) return null;
   const min = due.data.min;
+  const asksCurrent = signsInWithPassword();
 
   const submit = async () => {
     setBusy(true);
-    const res = await setStaffPassword(me, value);
+    const res = await setStaffPassword(me, value, asksCurrent ? current : undefined);
     setBusy(false);
     if (!res.ok) return toast.error("Not set", res.reason);
     toast.success("Your new password is set", "Use it the next time you sign in.");
+    setCurrent("");
     setValue("");
     void qc.invalidateQueries({ queryKey: ["password-due"] });
   };
@@ -52,19 +62,35 @@ export function PasswordDue() {
         size="sm"
         closable={false}
         footer={
-          <Button variant="primary" size="lg" loading={busy}
-                  disabled={value.length < min} onClick={() => void submit()}>
-            Set it
-          </Button>
+          <>
+            <Button variant="ghost" size="lg" onClick={() => void signOut().then(() => qc.clear())}>
+              Sign out
+            </Button>
+            <Button variant="primary" size="lg" loading={busy}
+                    disabled={value.length < min || (asksCurrent && !current)} onClick={() => void submit()}>
+              Set it
+            </Button>
+          </>
         }
       >
-        <Field label="A new password" hint={`At least ${min} characters.`}>
-          {(f) => (
-            <Input {...fieldProps(f)} type="password" autoComplete="new-password"
-                   value={value} className="h-12 text-base"
-                   onChange={(e) => setValue(e.target.value)} />
+        <div className="space-y-3">
+          {asksCurrent && (
+            <Field label="Current password">
+              {(f) => (
+                <Input {...fieldProps(f)} type="password" autoComplete="current-password"
+                       value={current} className="h-12 text-base"
+                       onChange={(e) => setCurrent(e.target.value)} />
+              )}
+            </Field>
           )}
-        </Field>
+          <Field label="A new password" hint={`At least ${min} characters.`}>
+            {(f) => (
+              <Input {...fieldProps(f)} type="password" autoComplete="new-password"
+                     value={value} className="h-12 text-base"
+                     onChange={(e) => setValue(e.target.value)} />
+            )}
+          </Field>
+        </div>
       </DialogContent>
     </Dialog>
   );

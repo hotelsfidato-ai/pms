@@ -117,6 +117,14 @@ export default function FrontDeskPage() {
             description="On: New booking offers Day use, with the hours from and to. Off: it does not; day uses already booked stay as they are." />
         </Section>
 
+        {/* D22D-2 (346): off unless the hotel switches it on. */}
+        <Section title="The Calendar"
+          why="Drag with the mouse, or press and hold on a touch screen. A drag only opens the dialog, filled in: nothing is saved until its own Save or Move.">
+          <Switch checked={r.calendarDrag === true} onCheckedChange={(v) => void save({ calendarDrag: v })}
+            label="Drag on the calendar"
+            description="On: drag across empty nights for a new booking, a booking to another room's row to move it, or its end to change the departure. Off: the Calendar as it was; the buttons do all of it either way." />
+        </Section>
+
         <Section title="How the figures count"
           why="Occupancy = rooms sold ÷ rooms available. ADR (average daily rate) = room revenue ÷ rooms sold. RevPAR = room revenue ÷ rooms available. Rooms available leave out rooms blocked that night.">
           <p className="text-sm text-grey-600">

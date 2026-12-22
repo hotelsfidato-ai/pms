@@ -9,6 +9,7 @@ import { Menu, MenuItem, MenuLabel, MenuSeparator, toast } from "@/components/ui
 import { confirmWaiting, viewVoucher, CancelWaitingFlow, CancelConfirmedFlow, BillToFlow } from "@/modules/reservations";
 import { AmendStayFlow } from "@/modules/front-desk/flows/AmendStayFlow";
 import { MoveRoomFlow } from "@/modules/front-desk/flows/MoveRoomFlow";
+import { moveRefusal } from "@/modules/front-desk/flows/calendarDrag";
 import { AssignRoomFlow } from "@/modules/front-desk/flows/AssignRoomFlow";
 import { VoidFlow } from "@/modules/front-desk/flows/VoidFlow";
 import { ExchangeRoomFlow } from "@/modules/front-desk/flows/ExchangeRoomFlow";
@@ -57,8 +58,10 @@ export function StayActions({ hotelId, stay, businessDate }: {
 
   const arrived = stay.status === "in-house" || stay.status === "due-out";
   /* Due in with a room already: Move changes it before they arrive (the
-     server's move takes a confirmed booking; Assign refuses one placed). */
-  const movable = arrived || (stay.status === "due-in" && !!stay.roomNumber);
+     server's move takes a confirmed booking; Assign refuses one placed).
+     One rule for this menu and the Calendar's drag (D22D-2). */
+  const cannotMove = moveRefusal(stay);
+  const movable = cannotMove === null;
   /* The statuses this type actually has. `void` is a BAR TONE on the
      chart, not a stay status — the stay type carries due-in, in-house,
      due-out and no-show, and a comparison against a value outside that
@@ -150,13 +153,9 @@ export function StayActions({ hotelId, stay, businessDate }: {
             icon={ArrowLeftRight}
             onSelect={() => setMove(true)}
             disabled={!movable}
-            reason={
-              /* A move needs a room to move from: in the house, or given
-                 before arrival. With none yet, Assign room gives one. */
-              over ? "This stay is over."
-                   : placeable ? "They have no room yet - give them one with Assign room."
-                   : "Only a confirmed booking with a room can be moved."
-            }
+            /* A move needs a room to move from: in the house, or given
+               before arrival. With none yet, Assign room gives one. */
+            reason={cannotMove ?? undefined}
           >
             Move to another room
           </MenuItem>

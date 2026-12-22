@@ -236,7 +236,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="foot">
     The screens in this book are from the test hotel, 5 Elements Akkalkot. Every guest in it is made up.<br>
     Decision numbers such as D27-249 are the owner's decisions; the list is kept in <code style="background:none;color:inherit">docs/briefs/decisions-*.md</code>.<br>
-    527 pictures. Built from the chapters in docs/manual/chapters.
+    532 pictures. Built from the chapters in docs/manual/chapters.
   </div>
 </section>
 
@@ -371,8 +371,8 @@ figure.shot.phone img { max-width: 72mm; }
       <li><span class="msg">“No active staff record for this account.”</span> Your password was right, but your account is switched off or not set up at any property. Ask your general manager.</li>
       <li><span class="msg">“This Google account is not linked to anybody at this property. Ask your manager to put this email on your record in People.”</span> Google let you in, but its email is not the one on your record. Pick another Google account, sign in with your password, or ask your manager to put this email on your record.</li>
       <li><b>Forgot your password?</b> The page says it: <span class="msg">“Trouble signing in? Your general manager can reset your password from the People screen.”</span> (On a phone the line is under the form and stops at “reset your password”.)</li>
-      <li><b>“Set your own password”.</b> If your general manager set a password for you (a new one, after you forgot yours), this box appears right after you sign in with it. It cannot be closed. Type a password only you know and click <span class="ui">Set it</span>. From then on, only you know it.</li>
-      <li><b>“Set a longer password”.</b> If your role was raised to owner, Admin or General Manager and your password is shorter than 10 characters, this box appears right after you sign in. It cannot be closed. Type a new password and click <span class="ui">Set it</span>. Everybody else needs at least 8 characters.</li>
+      <li><b>“Set your own password”.</b> If your general manager set a password for you (a new one, after you forgot yours), this box appears right after you sign in with it. It cannot be closed. Type the one you were given in <span class="ui">Current password</span>, then a new one only you know, and click <span class="ui">Set it</span>. From then on, only you know it. If you do not have the one you were given, click <span class="ui">Sign out</span> and ask your general manager to set it again.</li>
+      <li><b>“Set a longer password”.</b> If your role was raised to owner, Admin or General Manager and your password is shorter than 10 characters, this box appears right after you sign in. It cannot be closed. Type your <span class="ui">Current password</span>, then a new one, and click <span class="ui">Set it</span>. Everybody else needs at least 8 characters. Signed in with Google, you are not asked for a current password; if the box says to sign in again, click <span class="ui">Sign out</span>, sign in, and set it straight away.</li>
       <li>The first sign-in on a device needs the internet. After that, if the line drops, a reload keeps you signed in (A0.8).</li>
     </ul>
   </div>
@@ -1250,6 +1250,40 @@ figure.shot.phone img { max-width: 72mm; }
     <ol class="callouts"><li>Swipe for more nights</li><li>Room numbers stay put</li></ol>
   </figure>
 
+  <h3>Dragging on the chart</h3>
+  <p>Only where the hotel has switched on <span class="ui">Drag on the calendar</span> (Settings, Front desk rules, A17.11). It is off at every hotel to begin with, and off the Calendar works exactly as above. A drag only opens the dialog the buttons open, filled in: <b>nothing is saved until you press that dialog's own Save, Move or Book</b>. Press <span class="ui">Esc</span> during a drag, or close the dialog, and nothing changes.</p>
+  <ol class="steps">
+    <li><b>A new booking:</b> press on an empty night of a room and drag along the row to the last night. The nights go orange as you drag. Let go: <span class="ui">Quick booking</span> opens on that room, with the arrival and the number of nights filled in (A2.2). Nights that already hold a booking are refused: <span class="msg">“Room 209 is booked on some of those nights.”</span></li>
+    <li><b>Move a guest:</b> press on a booking's bar and drag it onto another room's row. The Move window opens with that room chosen. The first night in the new room is the booking's own (today, or its arrival if it is still to come), never the night you happened to grab the bar by. A room that is taken, dirty or out of service is refused when you press Move, as it is from the guest's menu (A2.8).</li>
+    <li><b>Change the departure:</b> press on the right-hand end of a bar and drag it to the new last night. The Amend window opens with the new departure filled in. Not on a day use, and not on a bar that runs past the fortnight shown.</li>
+  </ol>
+  <ul>
+    <li>With a mouse a drag starts once the pointer moves; a plain click still opens the booking or the empty night, as before. On a touch screen, press and hold for half a second, then drag; a quick swipe scrolls the chart as always.</li>
+    <li>Held near an edge of the chart, it keeps scrolling.</li>
+    <li>A checked-out, cancelled, void or no-show booking does not move; one line says why, for example <span class="msg">“They have checked out: this stay is over.”</span></li>
+    <li>Nobody gains a right: only someone who may make a booking can drag across nights, and only someone who may change a booking can drag a bar. The keyboard keeps the buttons.</li>
+  </ul>
+  <figure class="shot" id="fig-A1-20">
+    <img src="img/A1-20.png" alt="The Calendar while dragging across five empty nights of room 209: the nights are washed orange">
+    <figcaption><b>Figure A1-20.</b> Dragging across empty nights.</figcaption>
+    <ol class="callouts"><li>The nights being dragged over</li></ol>
+  </figure>
+  <figure class="shot" id="fig-A1-19">
+    <img src="img/A1-19.png" alt="Quick booking opened by a drag: Arrival 30-12-2026, Nights 4, Out 3 Jan 2027, Room 201">
+    <figcaption><b>Figure A1-19.</b> Let go: Quick booking on that room and those nights.</figcaption>
+    <ol class="callouts"><li>The arrival and the nights dragged</li><li>The room dragged on</li></ol>
+  </figure>
+  <figure class="shot" id="fig-A1-21">
+    <img src="img/A1-21.png" alt="Move Imran Shaikh opened by dragging his bar onto room 209: room 209 chosen, From which night 24-12-2026">
+    <figcaption><b>Figure A1-21.</b> A bar dropped on room 209: the Move window, on the booking's own first night.</figcaption>
+    <ol class="callouts"><li>The room it was dropped on</li><li>The booking's own night, not the one grabbed</li></ol>
+  </figure>
+  <figure class="shot" id="fig-A1-22">
+    <img src="img/A1-22.png" alt="Amend Imran Shaikh opened by dragging the end of his bar: Departure 29-12-2026, 3 to 5 nights">
+    <figcaption><b>Figure A1-22.</b> The end of a bar dragged two nights on: Amend, with the new departure.</figcaption>
+    <ol class="callouts"><li>The new departure</li><li>3 → 5 nights</li></ol>
+  </figure>
+
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
@@ -1261,7 +1295,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="box why">
     <h4>Why it works this way</h4>
     <p>Room type groups always open: <span class="d">D27-237</span> (4.1). Each hotel picks its weekend days, for shading only: <span class="d">D27-243</span>. Holidays shaded with their name, with no effect on price, and the hotel's own colours for each state: <span class="d">D27-260</span>.
-       The foot's occupancy is the Manager report's rule (complimentary in; no-shows, waiting bookings and day use out): <span class="d">D27-151</span>. Out of service follows the dated block: <span class="d">D17-11</span>.</p>
+       The foot's occupancy is the Manager report's rule (complimentary in; no-shows, waiting bookings and day use out): <span class="d">D27-151</span>. Out of service follows the dated block: <span class="d">D17-11</span>. Dragging on the chart, a switch off at every hotel, and the dates of a move kept from the booking (another system shifted a stay by a day when a bar was grabbed in its middle): <span class="d">D22D-2</span>.</p>
   </div>
 
   <!-- A1.9 -->
@@ -3521,7 +3555,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li><b>Day by day</b>: on the day's line, click <span class="ui">Record deposit</span>. The day is chosen; type the <span class="ui">Amount deposited</span>, pick <span class="ui">Deposited on</span>, type the <span class="ui">Bank</span> and the <span class="ui">Slip number</span>, add the slip's photo if you have it, and click <span class="ui">Record deposit</span>.</li>
     <li><b>Several days on one slip</b> (after a bank holiday, when two or three days' cash goes to the bank together): click <span class="ui">Several days, one slip</span> above the days, or choose it at the top of the dialog. Tick each day the slip banks: each shows its cash to deposit and what is already banked, and its amount is filled with the cash still to bank. Change a day's amount if the bank took a different figure; a day whose cash to deposit is not known stays empty and must be typed. Type <span class="ui">The slip's total</span> as printed on it - the days must add up to it - then the date, bank, one slip number and the photo, and click <span class="ui">Record the slip</span>. Every day is written, or none.</li>
   </ol>
-  <p>A slip of several days is one row in the list - <b>Slip 4471 · 3 days · 29 Nov 2026–1 Dec 2026</b> and its total - with <span class="ui">The days on it</span> opening to each day's amount. Its photo, <span class="ui">Verify</span> and <span class="ui">Reverse</span> act on the whole slip: one photo, one verification, one reason to reverse every day on it. <span class="ui">Print slip</span> prints the slip on A4 - the hotel, the slip number, the bank, the date, each day and its amount, the total, and lines to sign for whoever deposited it and whoever verified it - for the bank's counterfoil file.</p>
+  <p>A slip of several days is one row in the list - <b>Slip 4471 · 3 days · 29 Nov 2026–1 Dec 2026</b> and its total - with <span class="ui">The days on it</span> opening to each day's amount. Its photo, <span class="ui">Verify</span> and <span class="ui">Reverse</span> act on the whole slip: one photo, one verification, one reason to reverse every day on it. Once a deposit is verified, its slip photo cannot be changed. <span class="ui">Print slip</span> prints the slip on A4 - the hotel, the slip number, the bank, the date, each day and its amount, the total, and lines to sign for whoever deposited it and whoever verified it - for the bank's counterfoil file.</p>
   <p><span class="ui">Cash reconciliation</span> at the top opens the report that sets the cash beside the deposits, day by day (A11.6). A slip number in it opens Cash deposits on that slip; <span class="ui">Every deposit</span> shows the rest again.</p>
 
   <p><span class="ui">PDF</span> and <span class="ui">Excel</span> on <span class="ui">Cash deposits</span> save the deposits on the page shown, newest first: it carries money, so it is for those who download reports (A11.2, <span class="d">D27-383</span>).</p>
@@ -13013,14 +13047,14 @@ figure.shot.phone img { max-width: 72mm; }
 
   <p><span class="ui">Night audit opens at</span> (16:00 to begin) is the time, on the hotel's own clock, before which nobody can run today's night audit; a day already behind can always be closed (A7.3). Only the owner or an administrator can change it; the GM still saves the other hours.</p>
 
-  <p>Under them, <span class="ui">Night audit: automatic steps</span> shows <span class="ui">Night audit by itself</span>, <span class="ui">Arrivals that never came</span>, <span class="ui">Guest still in, due out</span> and <span class="ui">Paid guest due out</span>, each <span class="ui">Off</span> to begin (Figure A17-69). The owner, an administrator or the GM changes them with <span class="ui">Edit</span> (Figure A17-70); what each does is in A7.4.</p>
-  <figure class="shot" id="fig-A17-69">
-    <img src="img/A17-69.png" alt="Times and rules with the Night audit: automatic steps card, every step Off and Arrivals that never came Marked no-show">
-    <figcaption><b>Figure A17-69.</b> The night audit's automatic steps, all off.</figcaption>
-  </figure>
+  <p>Under them, <span class="ui">Night audit: automatic steps</span> shows <span class="ui">Night audit by itself</span>, <span class="ui">Arrivals that never came</span>, <span class="ui">Guest still in, due out</span> and <span class="ui">Paid guest due out</span>, each <span class="ui">Off</span> to begin (Figure A17-70). The owner, an administrator or the GM changes them with <span class="ui">Edit</span> (Figure A17-71); what each does is in A7.4.</p>
   <figure class="shot" id="fig-A17-70">
-    <img src="img/A17-70.png" alt="The Night audit: automatic steps window with its four switches, the time, and the reason cancelled arrivals carry">
-    <figcaption><b>Figure A17-70.</b> Putting the steps on (not saved).</figcaption>
+    <img src="img/A17-70.png" alt="Times and rules with the Night audit: automatic steps card, every step Off and Arrivals that never came Marked no-show">
+    <figcaption><b>Figure A17-70.</b> The night audit's automatic steps, all off.</figcaption>
+  </figure>
+  <figure class="shot" id="fig-A17-71">
+    <img src="img/A17-71.png" alt="The Night audit: automatic steps window with its four switches, the time, and the reason cancelled arrivals carry">
+    <figcaption><b>Figure A17-71.</b> Putting the steps on (not saved).</figcaption>
   </figure>
 
   <figure class="shot" id="fig-A17-37">
@@ -13077,8 +13111,14 @@ figure.shot.phone img { max-width: 72mm; }
       <li>A complimentary room counts as sold</li>
     </ol>
   </figure>
+  <figure class="shot" id="fig-A17-69">
+    <img src="img/A17-69.png" alt="Front desk rules: The Calendar, with the switch Drag on the calendar turned on">
+    <figcaption><b>Figure A17-69.</b> Drag on the calendar, switched on.</figcaption>
+    <ol class="callouts"><li>What a drag does, and that it saves nothing</li><li>The switch, off at every hotel to begin with</li></ol>
+  </figure>
   <ul>
     <li><b>Day use</b>, above How the figures count: <span class="ui">Day use bookings</span>, off until the hotel switches it on. On, New booking offers <span class="ui">Day use</span> with its hours From and To (A2); off, it does not, and the server refuses one. Day uses already booked stay as they are, either way.</li>
+    <li><b>The Calendar</b>, under Day use: <span class="ui">Drag on the calendar</span>, off until the hotel switches it on (<span class="d">D22D-2</span>). On, the Calendar takes a drag across empty nights (a new booking), a bar onto another room (a move) and a bar's end (a new departure); each only opens the window the buttons open, filled in, and nothing is saved until its own Save or Move (A1.8). Off, the Calendar is as it was. Nobody gains a right by it.</li>
     <li><b>The restaurant's round-off</b>: <span class="ui">Manual: the Round off button</span>, <span class="ui">Automatic: every bill paid there, to ₹1</span>, or <span class="ui">Off: no Round off button</span>. A restaurant bill paid in cash is always taken to the rupee. Room bills and invoices are never rounded.</li>
     <li><b>How the figures count</b>: occupancy = rooms sold ÷ rooms available; ADR = room revenue ÷ rooms sold; RevPAR = room revenue ÷ rooms available. Rooms blocked that night are not available. Two switches: <span class="ui">A complimentary room counts as sold</span> and <span class="ui">A day use counts as half a room sold</span>. The Manager report and the statistics reports (Monthly occupancy, Monthly statistics, Yearly statistics) follow them (A11).</li>
   </ul>

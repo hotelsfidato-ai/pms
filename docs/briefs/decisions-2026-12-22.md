@@ -16,16 +16,20 @@ Numbered D22D-n (D for December; D22-1 to D22-9 are 22 September's).
 | D22D-7 | Required fields set by each hotel | **Build it** | Lane `booking-form`. A hotel may ADD required fields, separately for bookings and walk-ins; it cannot remove one the law or the code needs. Nothing extra is required until a hotel sets it |
 | D22D-8 | Night audit on a timer, auto no-show, auto-extend, auto check-out | **Add the options, not default** | Lane `audit-timer`. Each a switch per hotel, OFF. The manual audit is unchanged |
 
-Not decided (the owner did not mention them): editable email templates with a Send button per booking (gap 7),
-and the channel extras: daily stop-sell, a push log, travel agents with commission (gap 10).
+## The three questions, answered 22 December: "yes to all three as recommended"
 
-## Open questions for the owner
+| # | Question | Answer |
+|---|---|---|
+| D22D-9 | Where reviews come from (D22D-5) | **Google first**, through the Google Business Profile API; the owner registers and gives access (D14-29). The booking sites' reviews later, through the channel manager once it is connected. Never by reading the sites' pages. Lane `reviews-google`, a switch per hotel, OFF |
+| D22D-10 | Automatic check-in | **Not built.** The desk sees the guest and their ID at arrival |
+| D22D-11 | Email templates each hotel can edit, with a Send button on the booking (gap 7) | **Build now.** Lane `email-templates`, a switch per hotel, OFF |
+| D22D-12 | Channel extras: daily stop-sell, a log of updates sent, travel agents with commission (gap 10) | **Once the channel manager is connected**, not before |
 
-1. **D22D-5, where reviews come from.** Recommendation: Google reviews through the Google Business Profile API
-   (the owner registers the app and gives access, D14-29), plus the booking sites' reviews through the channel
-   manager once it is connected. Not by reading the booking sites' pages (their terms forbid it). Until a
-   source is connected the screen stays off.
-2. **D22D-8, auto check-in.** Yanolja can check guests in on its own. Recommendation: do NOT build it. Indian
-   hotels must see the guest and their ID at arrival (the guest register, Form C for foreigners). Auto
-   check-out is built, only for a bill paid in full.
-3. Gaps 7 and 10 above: build now, later, or not.
+## What Google allows (read 22 December from developers.google.com/my-business/content/policies and /prereqs)
+
+- Review content may be kept at most 30 days, and may not be manipulated or aggregated. So Fidato shows reviews as
+  Google sends them and keeps none: no keyword cloud, no moods, no figures of our own from their text.
+- No reply is sent on its own. A person writes and sends each one.
+- A hotel outside the owner's group that uses Fidato needs its own Google project and its own sign-in (Kyadou).
+- Access: a Google profile verified and active 60 days or more with the hotel's website on it, a Google Cloud project,
+  then Google's contact form, "Application for Basic API Access". Approved = the quota reads 300 a minute, not 0.

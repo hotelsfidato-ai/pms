@@ -192,6 +192,38 @@ describe("the front desk's settings", () => {
   });
 });
 
+/* D22D-2 (346): drag on the Calendar. The server has nothing new to allow -
+   a drop only opens the dialog, whose confirm is the same move, amend or
+   booking as from the menu, under the same gates - so the switch is all. */
+describe("drag on the Calendar", () => {
+  it("is off until the hotel switches it on, a yes or a no, read with the hotel", async () => {
+    const rules = async () => ((await (await app.request("/api/hotels", { headers: { "x-dev-staff-id": "dev-owner" } }))
+      .json()) as { hotels: Array<{ code: string; deskRules: { calendarDrag: boolean } }> })
+      .hotels.find((h) => h.code === CODE)!.deskRules.calendarDrag;
+    expect(await rules()).toBe(false);
+    expect(await sql("select 1 from hotels where calendar_drag")).toHaveLength(0);
+    const bad = await call("/desk-settings", "PATCH", { calendarDrag: "yes" });
+    expect(bad.status).toBe(409);
+    expect(await reason(bad)).toBe("A switch is on or off.");
+    expect((await call("/desk-settings", "PATCH", { calendarDrag: true })).status).toBe(200);
+    expect(await rules()).toBe(true);
+    /* Saving another setting leaves it as it is. */
+    expect((await call("/desk-settings", "PATCH", { kpiCompAsSold: true })).status).toBe(200);
+    expect(await rules()).toBe(true);
+    expect((await call("/desk-settings", "PATCH", { calendarDrag: false })).status).toBe(200);
+    expect(await rules()).toBe(false);
+  });
+
+  it("is switched only by whoever may change the hotel's setup", async () => {
+    const res = await app.request("/api/hotels/AGR/desk-settings", {
+      method: "PATCH", headers: { "x-dev-staff-id": "dev-agra", "content-type": "application/json" },
+      body: JSON.stringify({ calendarDrag: true }),
+    });
+    expect(res.status).toBe(403);
+    expect(await sql("select 1 from hotels where code = 'AGR' and calendar_drag")).toHaveLength(0);
+  });
+});
+
 describe("a room back from a block", () => {
   const block = async (room: string) =>
     ((await (await call(`/rooms/${room}/block`, "POST", { reason: "out_of_order", from: TODAY })).json()) as { id: string }).id;

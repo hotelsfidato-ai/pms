@@ -47,8 +47,9 @@ import {
    ══════════════════════════════════════════════════════════════════ */
 
 /** Where Quick booking was opened from: a hotel (else the one in use), and
-    a room and night (an empty Calendar cell). */
-export interface QuickStart { hotelId?: string; room?: string; date?: string }
+    a room and night (an empty Calendar cell); `to`, the departure, when the
+    nights were dragged across on the Calendar (front desk, D22D-2). */
+export interface QuickStart { hotelId?: string; room?: string; date?: string; to?: string }
 
 /** Everything typed, for the full page (More details), in router state. */
 export interface QuickCarry {
@@ -129,7 +130,8 @@ export function QuickBooking({ hotelId, start, onClose }: {
   const rules = useSession((s) => s.hotels.find((h) => h.code === hotelId))?.deskRules;
   /* The full page's own starting values (no new defaults). */
   const [from, setFrom] = useState<string | null>(null);
-  const [nights, setNights] = useState(1);
+  const [nights, setNights] = useState(() => start.date && start.to
+    ? Math.max(1, Math.round((Date.parse(start.to) - Date.parse(start.date)) / 86_400_000)) : 1);
   const [line, setLine] = useState<Line | null>(null);
   const [guestName, setGuestName] = useState("");
   const [phone, setPhone] = useState("");

@@ -143,6 +143,22 @@ describe("a bill on a record", () => {
       .toBe(createHash("sha256").update(PNG).digest("hex"));
   });
 
+  /* D18-10: the slip is the proof the deposit was checked against; once it is
+     verified, nobody adds another photo to it. */
+  it("refuses a new slip photo once the deposit is verified", async () => {
+    const subject = await deposit();
+    const db = await admin();
+    try {
+      await db.query("update cash_deposits set verified_by = $2, verified_at = now() where id = $1", [subject, ownerId]);
+    } finally {
+      await db.end();
+    }
+    const res = await upload(ownerUid, "AGR", "cash_deposits", subject, PNG, "image/png", "bill.png");
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { reason: string }).reason).toBe(
+      "This deposit is verified, so its slip photo cannot be changed.");
+  });
+
   it("refuses anything that is not a photo or a PDF, in a sentence", async () => {
     const res = await upload(
       ownerUid, "AGR", "cash_deposits", await deposit(),
