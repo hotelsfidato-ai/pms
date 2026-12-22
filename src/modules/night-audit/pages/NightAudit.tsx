@@ -408,6 +408,14 @@ export default function NightAuditPage() {
 
                 {/* What the hotel's switches did by themselves (D22D-8):
                     nothing drawn with them off. */}
+                {(result.leftForTheDesk ?? []).length > 0 && (
+                  <div className="pt-2 mt-2 border-t border-success-100" data-left-for-the-desk>
+                    <p className="text-sm font-medium text-ink-900">Left for the desk</p>
+                    <ul className="text-sm text-ink-900 mt-0.5 space-y-0.5">
+                      {result.leftForTheDesk!.map((l) => <li key={l}>{l}</li>)}
+                    </ul>
+                  </div>
+                )}
                 {(result.automatic ?? []).length > 0 && (
                   <div className="pt-2 mt-2 border-t border-success-100" data-automatic-acts>
                     <p className="text-sm font-medium text-success-600">Done automatically</p>

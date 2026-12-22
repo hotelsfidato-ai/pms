@@ -225,3 +225,27 @@ begin
       $q$('night_audit_auto', false), ('night_audit_auto_at', false), ('night_audit_auto_since', false), ('night_audit_unarrived', false), ('night_audit_cancel_reason', false), ('night_audit_extend', false), ('night_audit_check_out', false), ('id', false)$q$);
   end if;
 end $$;
+
+-- A guest's money held on a booking, on another room of its group or on the
+-- group's bill (RES-20's rule, the coordinator, 22 December): the automatic
+-- steps never cancel or mark no-show such a booking by themselves.
+-- ponytail: 347's hold release asks the same thing inline; point it here when
+-- the two are next touched.
+create or replace function app.money_held(p_reservation uuid)
+returns boolean
+language sql
+stable
+as $fn$
+  select exists (
+    select 1 from reservations r
+     where r.id = p_reservation
+       and exists (
+         select 1 from folio_postings fp
+           join folios f on f.id = fp.folio_id
+           left join reservations o on o.id = f.reservation_id
+          where fp.category in ('payment', 'refund')
+            and (f.reservation_id = r.id
+                 or (r.group_id is not null and (f.group_id = r.group_id or o.group_id = r.group_id)))
+         having sum(fp.amount) < 0));
+$fn$;
+grant execute on function app.money_held(uuid) to pms_app;

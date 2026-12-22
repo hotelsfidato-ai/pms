@@ -262,7 +262,10 @@ automatic steps use, through their doors, front desk's `checkOutStay` and
   every one off; off, the audit is exactly what it was
   (`api/test/modules/night-audit/automatic.test.ts`, "with every switch
   off"). The automatic run stops before changing anything wherever a person
-  would be asked, and never checks a guest in (the owner is asked).
+  would be asked, and never checks a guest in (the owner is asked). An
+  arrival that never came with money held on its bill or its group's is never
+  cancelled or marked no-show BY ITSELF - the cancel option, the timer - but
+  left for the desk and named (`app.money_held`, RES-20's rule).
 - **Never deploy during the night audit** (`HANDOVER.md` § 9); production
   deploys are the owner's (`HANDOVER.md` § 5).
 - **It will not check anybody out** — a guest still due out is a question

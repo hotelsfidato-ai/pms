@@ -91,6 +91,14 @@ const owe = (folioId: string, amount: number) =>
   sql(`insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount)
        values ($1, $2, app.business_date($1), 'misc', 'minibar', $3)`, [puneId, folioId, amount]);
 
+/** An advance on a booking's own bill (opened here when it has none). */
+async function advance(reservationId: string, amount: number) {
+  const [f] = await sql<{ id: string }>(
+    "insert into folios (hotel_id, reservation_id, status) values ($1, $2, 'open') returning id", [puneId, reservationId]);
+  await sql(`insert into folio_postings (hotel_id, folio_id, business_date, category, description, amount)
+             values ($1, $2, app.business_date($1), 'payment', 'advance', $3)`, [puneId, f!.id, -amount]);
+}
+
 /** The desk's own work before a test: nobody due out, nobody expected. */
 async function clearHouse() {
   const bd = await day();
@@ -234,6 +242,28 @@ describe("arrivals that never came, cancelled", () => {
     const res = await setSwitches({ unarrived: "cancel" });
     expect(res.status).toBe(409);
   });
+
+  /* The coordinator, 22 December (RES-20's rule): a guest's money is never
+     left on a booking the audit cancelled by itself. Held on the booking, on
+     another room of its group or on the group's bill: left as it is, named. */
+  it("leaves a booking whose money is held - on its bill or its group's - and names it", async () => {
+    expect((await setSwitches({ unarrived: "cancel", cancelReason: "Did not arrive" })).status).toBe(200);
+    const paid = await stay(2, 0, 2000, "confirmed");
+    await advance(paid.id, 1000);
+    const [g] = await sql<{ id: string }>("insert into reservation_groups (name) values ($1) returning id", [`${tag} group`]);
+    const sib = await stay(2, 0, 2000, "confirmed");
+    const sibPaid = await stay(2, 0, 2000, "confirmed");
+    await sql("update reservations set group_id = $1 where id in ($2, $3)", [g!.id, sib.id, sibPaid.id]);
+    await advance(sibPaid.id, 500);
+    const unpaid = await stay(2, 0, 2000, "confirmed");
+
+    const body = await run();
+    expect(body.ok, JSON.stringify(body)).toBe(true);
+    for (const s of [paid, sib, sibPaid]) expect((await status(s.id)).status).toBe("confirmed");
+    expect((await status(unpaid.id)).status).toBe("cancelled");
+    expect((body.leftForTheDesk as string[]).length).toBe(3);
+    expect(JSON.stringify(body.leftForTheDesk)).toContain("money held");
+  });
 });
 
 describe("the timer", () => {
@@ -270,6 +300,17 @@ describe("the timer", () => {
       await person.query("rollback");
       person.release();
     }
+  });
+
+  it("marks no-shows as a person's run does, but leaves one whose money is held", async () => {
+    expect((await setSwitches({ auto: true, at: "00:30" })).status).toBe(200);
+    await sql("update hotels set night_audit_auto_since = now() - interval '400 days' where id = $1", [puneId]);
+    const paid = await stay(2, 0, 2000, "confirmed");
+    await advance(paid.id, 1000);
+    const unpaid = await stay(2, 0, 2000, "confirmed");
+    expect(await autoAuditHotel(puneId, (await account())!)).toBe("completed");
+    expect((await status(paid.id)).status).toBe("confirmed");
+    expect((await status(unpaid.id)).status).toBe("no_show");
   });
 
   /* After "waits": a stop is the day's one try. */

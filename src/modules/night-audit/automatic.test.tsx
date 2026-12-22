@@ -100,11 +100,13 @@ describe("the closed card", { timeout: 30_000 }, () => {
     server({ run: { ok: true, businessDate: SHOWN, roomsPosted: 1, automatic: [
       { act: "extended", reservationId: "r1", room: "204", guest: "Asha Rao",
         detail: "Kept on one more night, to 2026-09-17, at ₹2,400 before tax" },
-    ] } });
+    ], leftForTheDesk: ["FH-1 · Ravi Shah · money held on the booking or its group: left for the desk"] } });
     wrap(<NightAuditPage />);
     await close();
     expect(screen.getByText("Done automatically")).toBeTruthy();
     expect(document.body.textContent).toContain("Room 204 · Asha Rao · Kept on one more night");
+    expect(screen.getByText("Left for the desk")).toBeTruthy();
+    expect(document.body.textContent).toContain("FH-1 · Ravi Shah · money held");
   });
 
   it("with the switches off, says nothing about it", async () => {
@@ -112,5 +114,6 @@ describe("the closed card", { timeout: 30_000 }, () => {
     wrap(<NightAuditPage />);
     await close();
     expect(screen.queryByText("Done automatically")).toBeNull();
+    expect(screen.queryByText("Left for the desk")).toBeNull();
   });
 });

@@ -266,6 +266,9 @@ export interface NightAuditResult {
   allotmentRoomsReleased?: number;
   /** What the hotel's switches did by themselves (D22D-8): empty with them off. */
   automatic?: AutomaticAct[];
+  /** Arrivals that never came, left as they are because money is held on
+      the booking or its group (RES-20): named for the desk. */
+  leftForTheDesk?: string[];
   blockers?: Array<{ id: string; reason: string; rooms: string[] }>;
 
   /** The restaurant's day, READ from settled orders — the audit does

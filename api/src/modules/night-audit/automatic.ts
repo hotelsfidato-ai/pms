@@ -191,6 +191,7 @@ export async function cancelUnarrived(
     `select r.id::text, r.reference, g.full_name as guest, coalesce(app.stay_room(r.id), '-') as room
        from reservations r join guests g on g.id = r.guest_id
       where r.hotel_id = $1 and r.status = 'confirmed' and r.check_in <= $2::date
+        and not app.money_held(r.id)   -- left for the desk (RES-20): nightAudit.ts names them
       order by r.check_in, r.reference`, [hotelId, day]);
   const acts: AutomaticAct[] = [];
   for (const r of rows) {
@@ -298,7 +299,7 @@ export async function autoAuditHotel(hotelId: string, runAs: string): Promise<st
     await client.query("savepoint night_audit_timer");
     let result: Record<string, unknown>;
     try {
-      result = await closeDay(client, session, hotelId, w.day, "");
+      result = await closeDay(client, session, hotelId, w.day, "", true);
     } catch (error) {
       result = { ok: false, reason: error instanceof Error ? error.message : "The audit failed." };
     }

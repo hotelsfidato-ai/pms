@@ -427,6 +427,8 @@ nightAudit.post("/:code/night-audit/run", async (c) => {
 export async function closeDay(
   client: Client, session: Session,
   hotelId: string, closing: string, why: string,
+  /** The hotel's timer, not a person (automatic.ts). */
+  automatic = false,
 ): Promise<Record<string, unknown>> {
     /* ── One audit at a time per property (NA-3, D17-12) ──────────────
        Two presses at the same moment could not see each other's
@@ -470,6 +472,13 @@ export async function closeDay(
        first (below), and only one they could not answer stops the day. */
     const auto = await automaticSettings(client, hotelId);
     const dueOutSteps = auto.extend || auto.checkOut;
+    /* A guest's money is never left on a booking the audit cancelled or
+       marked no-show BY ITSELF (the coordinator, 22 December; RES-20's rule,
+       app.money_held): with the cancel option, or on the timer, an arrival
+       that never came with money held on its bill, on another room of its
+       group or on the group's bill is left as it is and named for the desk.
+       A person's run with the no-show option marks it as it always did. */
+    const leaveMoney = automatic || auto.unarrived === "cancel";
     const blockers = (await blockersFor(client, hotelId, businessDate))
       .filter((b) => !(dueOutSteps && b.id === "departures"));
     if (blockers.length > 0) {
@@ -528,6 +537,13 @@ export async function closeDay(
       await client.query("release savepoint night_audit_automatic");
       done.push(...steps.acts, ...cancelled.acts);
     }
+
+    const { rows: held } = leaveMoney ? await client.query<{ line: string }>(
+      `select r.reference || ' · ' || g.full_name || ' · money held on the booking or its group: left for the desk' as line
+         from reservations r join guests g on g.id = r.guest_id
+        where r.hotel_id = $1 and r.status = 'confirmed' and r.check_in <= $2::date
+          and app.money_held(r.id)
+        order by r.check_in, r.reference`, [hotelId, businessDate]) : { rows: [] };
 
     /* ── Open the run ────────────────────────────────────────────────
        'running', not 'completed'. The trigger in 012_integrity.sql
@@ -610,6 +626,9 @@ export async function closeDay(
         where r.hotel_id = $1
           and r.status = 'confirmed'
           and r.check_in <= $2::date
+          /* Left for the desk where the audit acts by itself (D22D-8, RES-20): a
+             guest's money held on the booking or its group is a person's to settle. */
+          and not ($3 and app.money_held(r.id))
       returning r.id::text,
                 (select f.id::text from folios f
                   where f.reservation_id = r.id
@@ -620,7 +639,7 @@ export async function closeDay(
                    accommodation was worth, not by what is being kept
                    of it. */
                 r.agreed_rate::text as agreed_rate`,
-      [hotelId, businessDate],
+      [hotelId, businessDate, leaveMoney],
     );
     const noShows = missed.length;
 
@@ -838,6 +857,8 @@ export async function closeDay(
       allotmentRoomsReleased,
       /* What the hotel's switches did by themselves (D22D-8): none with them off. */
       automatic: done,
+      /* Arrivals that never came, left as they are: money held (RES-20). */
+      leftForTheDesk: held.map((h) => h.line),
     } as Record<string, unknown>;
 }
 
