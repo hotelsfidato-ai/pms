@@ -427,7 +427,7 @@ it("nothing new goes by itself: a cancelled, a held and a departed booking are s
   await turn(true);
   for (const kind of Object.keys(TEMPLATES)) await write(kind, "S", "B");
   await sql("update hotels set holds_release_on = false, holds_guest_reminder = false where id = $1", [hotelId]);
-  const made = [];
+  const made: string[] = [];
   for (const status of ["cancelled", "tentative", "checked_out"]) {
     const b = await book(`Quiet ${status}`);
     await now(b.id, status);
