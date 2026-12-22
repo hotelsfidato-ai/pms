@@ -116,6 +116,12 @@ export const OFFER_WORDS: Record<Exclude<Offer, null>, string> = {
 
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
+/** How far a suggestion is from the rate now: "+8%", "-5%" or "no change". */
+export function changeWords(suggested: number, current: number): string {
+  const change = Math.round(((suggested - current) / current) * 100);
+  return change === 0 ? "no change" : `${change > 0 ? "+" : ""}${change}%`;
+}
+
 /** The suggestion in one plain line, as the brief writes it:
     "62% expected (now 40%, pace 1.3x last year); nearby middle ₹3,450; +8%". */
 export function reasonLine(
@@ -124,13 +130,12 @@ export function reasonLine(
 ): string {
   const pace = hadLastYear ? `pace ${o.pace}x last year` : "no bookings this far out last year";
   const comp = o.compMedian !== null ? `nearby middle ${rupees(o.compMedian)}` : (compNote ?? "no nearby prices, left out");
-  const change = Math.round(((o.suggested - current) / current) * 100);
   const parts = [`${o.expectedPct}% expected (now ${o.nowPct}%, ${pace})`, comp];
   if (holiday) {
     parts.push(upliftPct != null
       ? `${holiday} that day, ${upliftPct.toLocaleString("en-IN")}% holiday uplift counted`
       : `${holiday} that day, not priced in`);
   }
-  parts.push(change === 0 ? "no change" : `${change > 0 ? "+" : ""}${change}%`);
+  parts.push(changeWords(o.suggested, current));
   return parts.join("; ");
 }
