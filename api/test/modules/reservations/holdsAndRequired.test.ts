@@ -119,7 +119,7 @@ afterAll(async () => {
     await sql("alter table folio_postings enable trigger folio_postings_append_only");
     await sql("alter table hotels enable trigger hotels_no_delete");
   }
-  await sql("delete from companies where id = $1", [noGstin]);
+  await sql("delete from companies where id = $1 or name = 'HLD Guest Co'", [noGstin]);
   await sql("alter table guests disable trigger guests_no_delete");
   try { await sql("delete from guests where full_name like 'HLD %'"); }
   finally { await sql("alter table guests enable trigger guests_no_delete"); }

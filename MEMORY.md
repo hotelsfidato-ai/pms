@@ -6561,6 +6561,16 @@ copy will see of theirs.**
 
 ---
 
+### 524 · MINE: release 46's first complete run was red, nine API tests in four files, all from test files that had only been run on their own (22 December)
+
+The product was right each time; the new lanes' tests were not. **Automatic night audit** left bookings at Pune whose
+references ended in the clock's milliseconds, and `app.next_reference` counts on from the highest number a reference
+ends in. **Required fields** left "HLD Guest Co" behind with the GSTIN two other files use for their own company.
+**The clock guard** did not know `night_audit_auto_at`, which is a time of day, not a moment. **Fixed**, and proved in
+the failing order on one database (26, then 19). I had merged seven lanes on their touched files alone.
+**Rule: a test's reference never ends in a clock time at a shared hotel, a test removes the company a booking makes,
+and lanes merged together get one complete API run before a release is called near.**
+
 ### 523 · Sign in with Google could never have worked on the live site (22 December)
 
 Built on 8 December and proved on Firebase's emulator and in tests, but the website's security header

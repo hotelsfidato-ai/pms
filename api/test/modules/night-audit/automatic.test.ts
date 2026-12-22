@@ -32,6 +32,9 @@ let ownerId: string;
 let clerkId: string;
 let puneId: string;
 const tag = `AUTO-${process.pid}`;
+/* Not a clock time: these bookings stay at Pune, and app.next_reference
+   counts on from the highest number a reference ends in (MEMORY 524). */
+let stays = 0;
 
 const as = (who: string, path: string, method = "GET", body?: unknown) =>
   app.request(`/api/hotels/PUN${path}`, {
@@ -75,7 +78,7 @@ async function stay(nights: number, ago: number, rate: number | null, status = "
     `insert into reservations (hotel_id, guest_id, room_type_id, reference, check_in, check_out,
                                adults, status, source, agreed_rate)
      values ($1,$2,$3,$4,$5::date,$6::date,1,$7,'direct',$8) returning id`,
-    [puneId, g!.id, r!.type_id, `${tag}-${r!.number}-${Date.now()}`, checkIn, plus(checkIn, nights), status, rate]);
+    [puneId, g!.id, r!.type_id, `${tag}-${r!.number}-${++stays}`, checkIn, plus(checkIn, nights), status, rate]);
   let folioId = "";
   if (status === "checked_in") {
     await sql(`insert into room_assignments (hotel_id, reservation_id, room_id, from_date, to_date, reason)
