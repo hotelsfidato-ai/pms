@@ -11,6 +11,16 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-22 · The forced password box asks for the current password (D18-9, for release 46)
+
+**Asked for:** the owner's D18-9: "Set your own password" and "Set a longer password" skipped the fresh sign-in rule (D18-5), so whoever sat down at a desk left signed in could set it.
+**Shipped:** `PasswordDue.tsx` has a Current password box and a Sign out; `POST /admin/staff/:id/password` takes `current` and asks Firebase about it (`passwordFits`, shared with the email sign-in), 10 tries in 10 minutes. No current sent (somebody signed in with Google), or no `FIREBASE_WEB_API_KEY` on the server: a sign-in under 5 minutes old instead. No migration.
+**Found:** checking it in the browser, as Change my password does, makes a new sign-in, and two-step sign-in then owes a code before the password can be set; so the server checks it.
+**Proved:** API passwordRules on the old code: 2 new tests failed, 6 passed; on the new code passwordRules, signInByEmail, attachments and twoStep together 47 passed of 47. Website changePassword.test: 2 new tests failed on the old box, 7 of 7 on the new; admin.test 46 of 46. Both typechecks exit 0, oxlint 0. NOT seen on a screen: the local demo signs in without a password, so the Current password box never shows there. Full gates not run.
+**Left open:** without `FIREBASE_WEB_API_KEY` in the server's `api/.env` the current password is not checked (the sign-in's age is). It has been an owner's step since the email sign-in; not looked at on the server.
+
+---
+
 ## 2026-12-14 · The activity log names a child on a stay (lane small-fixes-dec14)
 
 **Asked for:** the master: the activity log showed migration 338's `stay_children` by its raw name; a plain label.

@@ -10,6 +10,7 @@ import { isTestHotelCodeIn } from "../../testHotels.ts";
 import type { PoolClient as Client } from "pg";
 import { env } from "../../env.ts";
 import { markSignedOut } from "../../signIns.ts";
+import { passwordFits, tooOften, TOO_OFTEN } from "../../routes/signInByEmail.ts";
 import { phoneProblem } from "../../validate.ts";
 
 /* No Firebase service account on this server (QA AD-5): the account calls
@@ -1415,10 +1416,11 @@ admin.post("/admin/staff", async (c) => {
    nothing else.
    ═══════════════════════════════════════════════════════════════════ */
 admin.post("/admin/staff/:id/password", async (c) => {
-  type Body = { password?: string };
+  type Body = { password?: string; current?: unknown };
   const input = await c.req.json<Body>().catch(() => ({}) as Body);
 
   const password = input.password ?? "";
+  const current = typeof input.current === "string" && input.current.length <= 1024 ? input.current : "";
   if (!password) return c.json(refuse("What should it be?"), 409);
 
   const result = await withSession(c.get("subject"), async (client, session) => {
@@ -1435,15 +1437,29 @@ admin.post("/admin/staff/:id/password", async (c) => {
     if (!rows[0]) return refuse("No such person.");
     /* Audit 18 Dec, item 2: your own password needs a sign-in under 5
        minutes old, so whoever sits down at a desk left signed in cannot
-       set it. Not when the server itself asks for a new one (PasswordDue:
-       the forced screen has no current password to check). A test sign-in
-       with no time (x-dev-sign-in unset) counts as recent: it cannot exist
-       in production (env.ts). */
+       set it. When the server itself asks for a new one (PasswordDue), the
+       box sends the current password and Firebase's yes to it is the proof
+       (D18-9). Checked HERE, not by signing in again in the browser: that is a
+       new sign-in, which would owe the two-step code before this could run. A
+       test sign-in with no time (x-dev-sign-in unset) counts as recent: it
+       cannot exist in production (env.ts). */
     const at = c.get("authTime") ?? 0;
     const recent = (env.allowDevAuth && at === 0) || Date.now() / 1000 - at <= 300;
-    if (c.req.param("id") === session.staffId && !rows[0].due && !recent) {
-      return refuse("To change your own password, use Change my password in your account menu, "
-        + "or sign out and sign in again first.");
+    if (c.req.param("id") === session.staffId) {
+      const { due, uid, user_id, email } = rows[0];
+      /* No web key on this server: nothing can check it, so the sign-in's age decides. */
+      if (due && current && uid && env.firebaseWebApiKey) {
+        if (tooOften(`own-password:${session.staffId}`, 10)) return refuse(TOO_OFTEN);
+        if (!(await passwordFits(user_id ? addressForUserId(user_id) : email!, uid, current))) {
+          return refuse("That is not your current password, or it could not be checked. "
+            + "Try again, or sign out and sign in again.");
+        }
+      } else if (!recent) {
+        return refuse(due
+          ? "Sign out, sign in again, and set it straight away."
+          : "To change your own password, use Change my password in your account menu, "
+            + "or sign out and sign in again first.");
+      }
     }
     /* D27-243 (5.3): the length follows THEIR role, so it is asked here. */
     const bad = passwordProblem(password, minPasswordFor(rows[0].roles, rows[0].is_group_admin));

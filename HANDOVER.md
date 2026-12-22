@@ -1092,6 +1092,12 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **22 December. Release 45 is still NOT launched** (live loads `index-BEEzn186.js`, release 39). Release 46 is building
+> on cp6: D19-2, D18-9 and D18-10 are done; lanes `lane/cal-drag`, `lane/booking-form` and `lane/audit-timer` are
+> running (briefs in `docs/briefs/lanes/`, reports to `.local/lanes/`), `price-rules` starts when one frees. Every
+> new option is a per-hotel switch, OFF. Waiting on the owner: where reviews come from (D22D-5), no auto check-in,
+> gaps 7 and 10 (`docs/briefs/decisions-2026-12-22.md`). Every database build goes through `.local/dbq.sh`.
+
 > **19 December, afternoon. RELEASE 45 READY AT `release/r45` d6257138** (D19-1: it now carries the Item sales fix,
 > REP-23). Full gates `r45d` green in the release copy (10 of 10, 3,934 API tests), `node scripts/release.mjs
 > release/r45` OK, website `index-BNG8Vn2D.js`, migrations 311-345. `.local/LAUNCH-r45.md` names the new commit and

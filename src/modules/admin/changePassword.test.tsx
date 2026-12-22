@@ -14,7 +14,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const fb = vi.hoisted(() => ({
   user: null as null | { email: string; providerData: Array<{ providerId: string }> },
-  reauth: vi.fn(), update: vi.fn(), due: vi.fn(),
+  reauth: vi.fn(), update: vi.fn(), due: vi.fn(), set: vi.fn(),
 }));
 vi.mock("@/lib/firebase", () => ({ get auth() { return { currentUser: fb.user }; }, isConfigured: true }));
 vi.mock("firebase/auth", async (orig) => ({
@@ -25,9 +25,12 @@ vi.mock("firebase/auth", async (orig) => ({
 vi.mock("@/modules/admin/data/admin", async (orig) => ({
   ...(await orig<typeof import("@/modules/admin/data/admin")>()),
   getPasswordDue: fb.due,
+  setStaffPassword: fb.set,
 }));
 
 import { ChangePasswordDialog, signsInWithPassword, newPasswordProblem } from "@/modules/admin/components/ChangePassword";
+import { PasswordDue } from "@/modules/admin/components/PasswordDue";
+import { useSession } from "@/lib/session";
 
 const typeIn = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -94,5 +97,38 @@ describe("Change my password", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Change it" })); });
     expect(screen.getByRole("alert").textContent).toBe("That is not your current password.");
     expect(fb.update).not.toHaveBeenCalled();
+  });
+});
+
+/* D18-9: the box that must be answered asks for the current password too. */
+describe("Set your own password", () => {
+  const show = async () => {
+    fb.due.mockResolvedValue({ due: true, temporary: true, min: 8 });
+    fb.set.mockReset().mockResolvedValue({ ok: false, reason: "That is not your current password." });
+    useSession.setState({ scope: { staffId: "me-1" } as never });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={qc}><PasswordDue /></QueryClientProvider>);
+    await screen.findByText("Set your own password");
+    return screen.getByRole("button", { name: "Set it" }) as HTMLButtonElement;
+  };
+
+  it("needs the current password, and sends it with the new one", async () => {
+    const set = await show();
+    typeIn("A new password", "newpass12");
+    expect(set.disabled).toBe(true);
+    typeIn("Current password", "given-to-me");
+    expect(set.disabled).toBe(false);
+    await act(async () => { fireEvent.click(set); });
+    expect(fb.set).toHaveBeenCalledWith("me-1", "newpass12", "given-to-me");
+  });
+
+  it("asks nobody signed in with Google for one they do not have, and offers Sign out", async () => {
+    fb.user = { email: "x@gmail.com", providerData: [{ providerId: "google.com" }] };
+    const set = await show();
+    expect(screen.queryByLabelText("Current password")).toBeNull();
+    typeIn("A new password", "newpass12");
+    await act(async () => { fireEvent.click(set); });
+    expect(fb.set).toHaveBeenCalledWith("me-1", "newpass12", undefined);
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
   });
 });

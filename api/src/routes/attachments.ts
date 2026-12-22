@@ -139,6 +139,11 @@ attachments.post("/:code/attachments", async (c) => {
     const hotelId = await hotelFor(client, c.req.param("code"));
     if (!hotelId) return null;
     if (!(await isHere(client, UPLOADS, table, subject, hotelId))) return refuse("No such record here.");
+    /* D18-10: the slip is what the deposit was checked against. A slip is verified
+       whole (finance/deposits.ts), so its own line answers for it. */
+    const { rows: held } = await client.query<{ verified: boolean }>(
+      "select verified_at is not null as verified from cash_deposits where id = $1::uuid", [subject]);
+    if (held[0]?.verified) return refuse("This deposit is verified, so its slip photo cannot be changed.");
 
     const stored = await storage.put(hotelId, contentType, bytes);
 

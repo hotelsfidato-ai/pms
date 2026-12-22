@@ -50,6 +50,25 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-22 · The Yanolja audit, the owner's picks from it, and D18-9 and D18-10
+
+**Asked for:** an audit of Yanolja Cloud Solution's demo against Fidato; then "add all the options, but don't make it
+default", and what is pending to launch.
+
+**Shipped**
+- The audit: `.local/yanolja-audit/REPORT.md` (95 screenshots). Its email and WhatsApp tests did not work.
+- Decisions D22D-1 to D22D-8 and four lane briefs (3c8a03ce). Three lanes are building: cal-drag, booking-form,
+  audit-timer. price-rules starts when one frees.
+- D18-9: the password box that must be answered asks for the current password (`src/modules/admin/CHANGELOG.md`).
+- D18-10: a verified deposit's slip photo cannot be changed (`src/modules/finance/CHANGELOG.md`).
+
+**Found:** the local Postgres was not running (last log 19 December); started at 12:15. MEMORY 520.
+**Proved:** in the two module entries. Full gates NOT run on cp6.
+**Next:** the owner's launch of release 45 (live is still release 39: `index-BEEzn186.js`, read 22 December). Merge
+the lanes, then price-rules, the package upgrades and release 46's gates. Questions waiting: `decisions-2026-12-22.md`.
+
+---
+
 ## 2026-12-19, afternoon · Release 45 carries the Item sales fix (D19-1); the other reports name the Owner (D19-2)
 
 **Asked for:** "yes to both as recommended" and "continue when the gates finish".

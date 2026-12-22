@@ -191,8 +191,10 @@ export const getPasswordDue = () =>
     manager would become one. The server decides, and says so. */
 export function setStaffPassword(
   staffId: string, password: string,
+  /** The person's own current one, from the box that must be answered (D18-9). */
+  current?: string,
 ): Promise<AdminResult<{ linked: boolean; temporary?: boolean }>> {
-  return write(`/api/admin/staff/${staffId}/password`, { password });
+  return write(`/api/admin/staff/${staffId}/password`, { password, ...(current ? { current } : {}) });
 }
 
 export function grantAccess(

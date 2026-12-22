@@ -17,6 +17,7 @@ vi.mock("../../../src/identity.ts", async (original) => ({
 
 const { app } = await import("../../../src/server.ts");
 const { closePool } = await import("../../../src/db.ts");
+const { env } = await import("../../../src/env.ts");
 
 const SUPER =
   process.env["SUPER_DATABASE_URL"] ??
@@ -127,6 +128,54 @@ describe("your own password needs a recent sign-in (audit 18 Dec, item 2)", () =
   it("leaves somebody else's as it was, whatever the sign-in's age", async () => {
     expect((await postAt(owner, `/admin/staff/${gm}/password`, { password: TEN }, now() - 86400)).status)
       .toBe(200);
+  });
+});
+
+describe("the box that must be answered asks for the current password (D18-9)", () => {
+  const CURRENT = "the-temporary-one";
+  const uid = `test-uid-pw-desk-${RUN}@fidato.in`;
+  /* Google stood in for: a yes for this account only to its own password. */
+  const google = vi.fn(async (_url: string | URL, init?: RequestInit) => {
+    const { email, password } = JSON.parse(String(init?.body)) as { email: string; password: string };
+    return email === `pw-desk-${RUN}@fidato.in` && password === CURRENT
+      ? new Response(JSON.stringify({ localId: uid }), { status: 200 })
+      : new Response("{}", { status: 400 });
+  });
+  const set = (body: unknown, signedInAt = Math.floor(Date.now() / 1000) - 600) =>
+    app.request(`/api/admin/staff/${desk}/password`, {
+      method: "POST",
+      headers: { "x-dev-staff-id": desk, "x-dev-sign-in": String(signedInAt), "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const key = env.firebaseWebApiKey;
+  const mustSet = () => sql("update staff set must_change_password = true where id = $1", [desk]);
+  beforeAll(async () => {
+    vi.stubGlobal("fetch", google);
+    await mustSet();
+  });
+  afterAll(() => {
+    vi.unstubAllGlobals();
+    (env as { firebaseWebApiKey: string }).firebaseWebApiKey = key;
+  });
+
+  it("refuses without it, or with a wrong one, and takes the right one, on an old sign-in", async () => {
+    (env as { firebaseWebApiKey: string }).firebaseWebApiKey = "a-key";
+    const none = await set({ password: TEN });
+    expect(none.status).toBe(409);
+    expect(await reason(none)).toContain("sign in again");
+    const wrong = await set({ password: TEN, current: "a-guess" });
+    expect(wrong.status).toBe(409);
+    expect(await reason(wrong)).toContain("not your current password");
+    /* A wrong one is refused however recent the sign-in. */
+    expect((await set({ password: TEN, current: "a-guess" }, Math.floor(Date.now() / 1000))).status).toBe(409);
+    expect((await set({ password: TEN, current: CURRENT })).status).toBe(200);
+  });
+
+  it("falls back to a recent sign-in on a server that cannot check it", async () => {
+    await mustSet();
+    (env as { firebaseWebApiKey: string }).firebaseWebApiKey = "";
+    expect((await set({ password: TEN, current: CURRENT })).status).toBe(409);
+    expect((await set({ password: TEN, current: CURRENT }, Math.floor(Date.now() / 1000) - 60)).status).toBe(200);
   });
 });
 

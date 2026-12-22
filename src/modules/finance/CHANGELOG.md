@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-22 · A verified deposit's slip photo cannot be changed (D18-10, for release 46)
+
+- **Asked for:** the owner's D18-10: a slip's photo could be replaced after the deposit was verified.
+- **Shipped:** the upload door (`api/src/routes/attachments.ts`) refuses a photo for a verified deposit: "This deposit
+  is verified, so its slip photo cannot be changed." The screen already hides the button once a photo is there.
+- **Proved:** attachments.test: the new test failed on the old code (200), 13 of 13 on the new (inside the 47 above); cashDeposits.test
+  16 of 16. Not opened on a screen: the button was already hidden there. Full gates not run.
+
 ## 2026-12-15 · The Owner's drawer by name (D15-14)
 
 - **Asked for:** the owner's yes: Cashiering's drawer screens name the Owner, not "-".

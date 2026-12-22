@@ -6561,6 +6561,18 @@ copy will see of theirs.**
 
 ---
 
+### 520 · MINE: I ran two test databases' builds at once, outside the queue, and three lane briefs did not name the queue (22 December)
+
+**What happened.** To save time I started two `npm test` runs together. Each builds its own database from every
+migration, and 202 changes a role, which belongs to the whole Postgres: one run stopped with "tuple concurrently
+updated" and the other took over five minutes on a PC already at full load with three helpers. `.local/dbq.sh`, one build
+at a time, has existed since 2 October. The briefs for cal-drag, booking-form and audit-timer did not mention it either.
+
+**The rule.** Every migrate or API test run goes through `.local/dbq.sh`, and every lane brief says so. Several test
+files go in ONE run. Old code first, then new, needs one database: `KEEP_TEST_DB=1`, then vitest against it.
+
+---
+
 ### 519 · MINE: backticks in SQL comments ended the query strings, and I had called the edits "written" before running anything (19 December)
 
 **What happened.** For D19-2 I added a comment above each changed name in six report queries, with the table name in
