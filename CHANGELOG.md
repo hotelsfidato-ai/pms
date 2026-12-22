@@ -50,6 +50,27 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-22, evening · Release 46's last two pieces: the audit's smaller findings and the packages
+
+**Asked for:** "fix all the findings as recommended" (18 December), and what is pending to launch.
+
+**Shipped**
+- **audit-low** (352): a temporary password is refused by the server; lists taken as files are in Activity; repeated
+  failed sign-ins reach the bell and one email; `/health` says only that it is up; two-step keys may be kept encrypted
+  (`docs/go-live/two-step-key.md`). Detail: `src/modules/admin/CHANGELOG.md`, `.local/lanes/audit-low-report.md`.
+- **packages**: production warnings from npm, website 4 to 0, server 11 to 1 (already fixed in our version).
+  `firebase-admin` 14.6.0; `firebase` stays on 12.19 (13 asks Node 24); `.local/lanes/packages-report.md`.
+- Sign in with Google: the site's header blocked Google's own script (MEMORY 523). One address added, and a test.
+- `ncAndItemSales.test.ts` no longer depends on which file ran before it.
+
+**Found:** MEMORY 523, by the packages lane.
+**Proved:** in the two reports; on audit-low's merge both typechecks and 102 API tests in 6 files. Live rows against 346-352,
+read only: none refused. The full gates run in the release copy.
+**Left open:** the main folder's `node_modules` are the OLD packages (release 45's copy uses them), so four test papers
+(`testHotel.real-*`) fail there until `npm ci` in both folders, after release 45 is launched.
+
+---
+
 ## 2026-12-22 · The Yanolja audit, the owner's picks from it, and D18-9 and D18-10
 
 **Asked for:** an audit of Yanolja Cloud Solution's demo against Fidato; then "add all the options, but don't make it

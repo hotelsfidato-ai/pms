@@ -31,6 +31,16 @@ Numbered D22D-n (D for December; D22-1 to D22-9 are 22 September's).
   price stays until somebody changes it. Recommendation: Fidato suggests going back to the hotel's own rate, and a person
   approves it as any other. Not built.
 
+## Questions from the last two lanes, asked 22 December (recommendations; nothing below is built)
+
+- **Q-1. After setting your own password the website says "Signed out" within a minute** (not new, ADM-26). Recommended:
+  go to the sign-in page with "Your password is set. Sign in with it."
+- **Q-2. A person's FIRST password, typed on People > Add, is not marked temporary.** Recommended: mark it, for people
+  with a user ID.
+- **Q-3. Should the server also insist on "Set a longer password"?** Recommended: yes, one release later.
+- **Q-4. Failed sign-ins: five for an account, twenty for an address, 15 minutes.** Built so. Look again after a month.
+- **Q-5. `lru-cache` (server only) has the BlueOak-1.0.0 licence**, new to us. Recommended: accept, and list it with LW-7.
+
 ## What Google allows (read 22 December from developers.google.com/my-business/content/policies and /prereqs)
 
 - Review content may be kept at most 30 days, and may not be manipulated or aggregated. So Fidato shows reviews as

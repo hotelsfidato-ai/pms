@@ -1096,15 +1096,16 @@ npx vitest run          197 passed, 13 files
 > website `index-BWzFesOA.js`, migrations 311-345, `.local/LAUNCH-r45.md` updated and sent to the owner. **Never launch
 > d6257138:** its step 5 would stop on the live server (MEMORY 522). Every rule 311-345 put on tables with live rows was
 > counted against them, read only: none refused. Live is release 39.
-> **Release 46 on cp6: every lane is merged**, each new option a per-hotel switch, OFF: D19-2, D18-9, D18-10, cal-drag (346),
-> booking-form (347; the master stopped automatic release cancelling a booking with money held, RES-20), audit-timer
-> (348), price-rules (349), email-templates (350) and reviews-google (351; never run against Google itself). Left: the
-> db suite and API tests on the last merge (after r45e), the package upgrades in a copy with its OWN install (release 45's
-> copy shares the main packages), then full gates.
-> **Waiting on the owner:** the launch of 45 once it is READY; Google's access request (`docs/go-live/google-reviews.md`,
-> steps 1 and 2); whether Fidato suggests going back to the hotel's own rate when an approved pricing rule stops
-> applying (recommended: yes; not built); part 8 of `deploy/n8n/OWNER-STEPS.md` before a hotel's own email wording goes on.
-> Each lane's open questions are in `.local/lanes/*-report.md`. Every database build goes through `.local/dbq.sh`.
+> **Release 46 = `release/r46`, copy `.claude/worktrees/release-r46` with its OWN `node_modules`** (the updated packages;
+> the main folder keeps the old ones until release 45 is launched, then `npm ci` in both folders). Every lane is merged,
+> each new option a per-hotel switch, OFF: D19-2, D18-9, D18-10, cal-drag (346), booking-form (347, RES-20), audit-timer
+> (348), price-rules (349), email-templates (350), reviews-google (351; never run against Google itself), audit-low (352),
+> the packages, and the header fix for Sign in with Google (MEMORY 523). Live rows against 346-352, read only: none refused.
+> Next: full gates in the release copy, `node scripts/release.mjs release/r46`, `.local/LAUNCH-r46.md`. It can only launch
+> after release 45. The mobile app wants one line for a refused temporary password (audit-low report, "For the master").
+> **Waiting on the owner:** the launch of 45; Google's access request (`docs/go-live/google-reviews.md`, steps 1 and 2);
+> part 8 of `deploy/n8n/OWNER-STEPS.md` before a hotel's own email wording goes on; the pricing question and Q-1 to Q-5
+> in `docs/briefs/decisions-2026-12-22.md`. Every database build goes through `.local/dbq.sh`.
 
 > **(Superseded, see above) 19 December, afternoon. RELEASE 45 READY AT `release/r45` d6257138** (D19-1: it now carries the Item sales fix,
 > REP-23). Full gates `r45d` green in the release copy (10 of 10, 3,934 API tests), `node scripts/release.mjs
