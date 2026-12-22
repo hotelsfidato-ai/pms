@@ -893,11 +893,11 @@ export const SHOTS = [
     id: "A17-75", title: "Pricing rules, switched on", as: "Owner",
     path: "/settings/rates/pricing-rules", steps: [{ waitFor: "text:Your rules", ms: 45000 }, LOADED, { wait: 800 }],
     marks: [
-      { n: 1, at: "css:main button[role=switch]", side: "right" },
+      { n: 1, at: "css:main button[role=switch]", side: "left" },
       { n: 2, at: "text:Add a rule", side: "top" },
       { n: 3, at: "text:Weekend", side: "left" },
       { n: 4, at: "text:10% up", side: "top" },
-      { n: 5, at: "label:Move Weekend down", side: "top" },
+      { n: 5, at: "label:Move Last two days up", side: "bottom" },
     ],
   },
   {
