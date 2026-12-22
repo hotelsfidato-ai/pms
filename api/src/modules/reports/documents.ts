@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
+import { noteFileTaken } from "../../filesTaken.ts";
 import { BUILT_KEYS, buildReport, paramsProblem, switchedOff } from "./build.ts";
 import { BAR_STOCK_OFF } from "../stores/index.ts";
 import { propertyFor, isoDateParam } from "./figures.ts";
@@ -140,6 +141,7 @@ documents.get("/:code/reports/gstr-1.json", async (c) => {
   if (data.problems.length) {
     return c.json({ error: `The GSTR-1 file was not made. ${data.problems.join(" ")}`, problems: data.problems }, 409);
   }
+  await noteFileTaken(c.get("subject"), property.id, `GSTR-1 file, ${data.month}`, "json", null);
   return c.body(JSON.stringify(gstr1Json(data)), 200, {
     "Content-Type": "application/json; charset=utf-8",
     "Content-Disposition": `attachment; filename="${property.code}-GSTR1-${data.gstin}-${data.month}.json"`,

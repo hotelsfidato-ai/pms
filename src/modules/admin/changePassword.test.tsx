@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, act, cleanup, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -130,5 +130,30 @@ describe("Set your own password", () => {
     await act(async () => { fireEvent.click(set); });
     expect(fb.set).toHaveBeenCalledWith("me-1", "newpass12", undefined);
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+  });
+
+  it("opens when the server refuses for it, though nothing was due when the person signed in", async () => {
+    fb.due.mockResolvedValue({ due: false, min: 8 });
+    useSession.setState({ scope: { staffId: "me-1" } as never });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={qc}><PasswordDue /></QueryClientProvider>);
+    await waitFor(() => expect(qc.getQueryData(["password-due", "me-1"])).toBeDefined());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fb.due.mockResolvedValue({ due: true, temporary: true, min: 8 });
+    act(() => { window.dispatchEvent(new Event("fidato:password-due")); });
+    expect(await screen.findByText("Set your own password")).toBeTruthy();
+  });
+
+  it("reads the screens behind it again once it is set", async () => {
+    const set = await show();
+    fb.set.mockResolvedValue({ ok: true });
+    fb.due.mockResolvedValue({ due: false, min: 8 });
+    const again = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+    typeIn("Current password", "given-to-me");
+    typeIn("A new password", "newpass12");
+    await act(async () => { fireEvent.click(set); });
+    expect(again).toHaveBeenCalledWith();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    again.mockRestore();
   });
 });

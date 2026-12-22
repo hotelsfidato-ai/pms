@@ -504,6 +504,27 @@ notifications.get("/:code/notifications", async (c) => {
       }
     }
 
+    /* REPEATED FAILED SIGN-INS (audit 18 Dec, 352), for a day: the owner's and
+       the Admins'. Whose the database decides (app.may_see_sign_ins: an Admin,
+       the people at their hotel); never an address or what was typed. The
+       newest try is in the id, so more of them make it unread again. */
+    if (session.isGroupAdmin || role === "owner" || role === "admin") {
+      const { rows: failed } = await client.query<{ account: boolean; name: string | null; tries: number; last_at: Date }>(
+        "select account, name, tries, last_at from app.sign_in_alerts()");
+      for (const f of failed) {
+        out.push({
+          id: `failed-sign-ins-${f.account ? "account" : "address"}-${f.last_at.getTime()}`, hotelId: code, category: "system",
+          title: f.account ? `${f.tries} failed sign-ins for ${f.name ?? "one account"}`
+            : `${f.tries} failed sign-ins from one internet address`,
+          body: f.account
+            ? "Within 15 minutes. Ask them if it was them. If not, set them a new password in People and look at their devices."
+            : "Within 15 minutes, for emails or sign-ins that are nobody's here, or several people's. "
+              + "If nobody at a desk was trying, tell whoever looks after the server.",
+          isRead: false, at: f.last_at.toISOString(), link: "/settings/people/devices", actionRequired: true,
+        });
+      }
+    }
+
     /* SET UP THIS HOTEL (the owner's D27-311): a step somebody asked to be
        reminded of, from its day on (the hotel's own date), until it is done or
        the choice is cleared - the hotel's owner, Admin and GM, `setting`. */

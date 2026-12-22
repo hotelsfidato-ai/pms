@@ -236,7 +236,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="foot">
     The screens in this book are from the test hotel, 5 Elements Akkalkot. Every guest in it is made up.<br>
     Decision numbers such as D27-249 are the owner's decisions; the list is kept in <code style="background:none;color:inherit">docs/briefs/decisions-*.md</code>.<br>
-    542 pictures. Built from the chapters in docs/manual/chapters.
+    544 pictures. Built from the chapters in docs/manual/chapters.
   </div>
 </section>
 
@@ -371,7 +371,7 @@ figure.shot.phone img { max-width: 72mm; }
       <li><span class="msg">“No active staff record for this account.”</span> Your password was right, but your account is switched off or not set up at any property. Ask your general manager.</li>
       <li><span class="msg">“This Google account is not linked to anybody at this property. Ask your manager to put this email on your record in People.”</span> Google let you in, but its email is not the one on your record. Pick another Google account, sign in with your password, or ask your manager to put this email on your record.</li>
       <li><b>Forgot your password?</b> The page says it: <span class="msg">“Trouble signing in? Your general manager can reset your password from the People screen.”</span> (On a phone the line is under the form and stops at “reset your password”.)</li>
-      <li><b>“Set your own password”.</b> If your general manager set a password for you (a new one, after you forgot yours), this box appears right after you sign in with it. It cannot be closed. Type the one you were given in <span class="ui">Current password</span>, then a new one only you know, and click <span class="ui">Set it</span>. From then on, only you know it. If you do not have the one you were given, click <span class="ui">Sign out</span> and ask your general manager to set it again.</li>
+      <li><b>“Set your own password”.</b> If your general manager set a password for you (a new one, after you forgot yours), this box appears right after you sign in with it. It cannot be closed. Type the one you were given in <span class="ui">Current password</span>, then a new one only you know, and click <span class="ui">Set it</span>. Until you do, nothing else opens, on a phone or anywhere else: the system refuses it. From then on, only you know it. If you do not have the one you were given, click <span class="ui">Sign out</span> and ask your general manager to set it again.</li>
       <li><b>“Set a longer password”.</b> If your role was raised to owner, Admin or General Manager and your password is shorter than 10 characters, this box appears right after you sign in. It cannot be closed. Type your <span class="ui">Current password</span>, then a new one, and click <span class="ui">Set it</span>. Everybody else needs at least 8 characters. Signed in with Google, you are not asked for a current password; if the box says to sign in again, click <span class="ui">Sign out</span>, sign in, and set it straight away.</li>
       <li>The first sign-in on a device needs the internet. After that, if the line drops, a reload keeps you signed in (A0.8).</li>
     </ul>
@@ -445,6 +445,7 @@ figure.shot.phone img { max-width: 72mm; }
       <li><span class="msg">“That code is not right. The app shows a new one every 30 seconds: type the one showing now.”</span> Type the code showing now. A code already used is not taken again; wait for the next one.</li>
       <li><span class="msg">“Five wrong codes in a quarter of an hour...”</span> Wait 15 minutes, then try again. Every code typed is kept on record.</li>
       <li><b>Lost your phone and your recovery codes?</b> The owner, or an Admin at your hotel, switches two-step sign-in off for you on the People screen (A16.6), with a reason. Then you set it up again on your new phone.</li>
+      <li><span class="msg">“This server cannot check codes from the app just now. Use one of your recovery codes, or ask the owner or an Admin to switch two-step sign-in off for you.”</span> Nothing is wrong with your phone or your code: the server's own key is missing. Choose <span class="ui">Use a recovery code instead</span>, and tell the owner.</li>
       <li><span class="msg">“Your role needs two-step sign-in. Set it up to go on.”</span> The owner made it required for your role. The page shows the same three steps as above; nothing else opens until it is done.</li>
       <li>Your account menu's <span class="ui">Two-step sign-in</span> says whether it is on for you and how many recovery codes are left.</li>
     </ul>
@@ -11817,7 +11818,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Type the <span class="ui">Password</span>: at least 8 characters, 10 for the owner, an Admin or a GM. They type it at a terminal in front of guests, so choose something they can remember. <span class="ui">Show</span> lets you read it back.</li>
     <li>Click <span class="ui">Set it</span>. Then tell them: <span class="msg">“Nothing is emailed - tell them yourself.”</span></li>
   </ol>
-  <p><b>A forgotten password, for somebody with a user ID.</b> There is no email to send a link to, so the owner, an Admin or the GM sets a temporary one here. The window says <span class="msg">“They are asked to choose their own the next time they sign in.”</span> When they sign in with it, <span class="msg">“Set your own password”</span> appears and cannot be closed until they have (A0.1). Setting it is in the audit log.</p>
+  <p><b>A forgotten password, for somebody with a user ID.</b> There is no email to send a link to, so the owner, an Admin or the GM sets a temporary one here. The window says <span class="msg">“They are asked to choose their own the next time they sign in.”</span> When they sign in with it, <span class="msg">“Set your own password”</span> appears and cannot be closed until they have (A0.1). Until then the system refuses them everything else, and somebody already signed in is stopped at once. Setting it is in the audit log.</p>
   <p><b>Your own password, from your own card,</b> needs a sign-in less than 5 minutes old (since 18 December), so whoever sits down at a desk left signed in cannot change it. Otherwise: <span class="msg">“To change your own password, use Change my password in your account menu, or sign out and sign in again first.”</span> Somebody else's is set as before.</p>
 
   <figure class="shot" id="fig-A16-14">
@@ -13423,6 +13424,12 @@ figure.shot.phone img { max-width: 72mm; }
     </ol>
   </figure>
   <p>A guest's details read “changed”: the values are never shown. The GM sees their own hotel's changes.</p>
+  <figure class="shot" id="fig-A17-90">
+    <img src="img/A17-90.png" alt="Activity with Kind List as a file: who downloaded which list, as what file and how many rows">
+    <figcaption><b>Figure A17-90.</b> Who took which list away as a file.</figcaption>
+    <ol class="callouts"><li>Kind: List as a file</li><li>The list, the kind of file and the rows</li></ol>
+  </figure>
+  <p><b>Who took a list away.</b> Every report, and every list of money, of guests or of people, saved as a PDF, Excel, CSV, Tally or GSTR-1 file leaves a line: who, when, which list, which kind of file and how many rows. Choose <span class="ui">List as a file</span> under <span class="ui">Kind</span>. What was in it is not kept, nor what was searched for. <span class="msg">“made in the browser”</span> means the person's own browser made the CSV from the screen, and the line is what it reported; one made while the internet was down leaves no line. A single bill or voucher is not a list.</p>
 
   <figure class="shot" id="fig-A17-45">
     <img src="img/A17-45.png" alt="Sign-ins and devices: Whose, Test Reception chosen, No sign-ins">
@@ -13434,6 +13441,15 @@ figure.shot.phone img { max-width: 72mm; }
     <li><span class="ui">Sign out this device</span>: that device must sign in again; the password still works.</li>
     <li>The owner sees everybody; an Admin sees the people at a hotel where they are Admin.</li>
   </ul>
+
+  <h3>When somebody keeps failing to sign in</h3>
+  <figure class="shot" id="fig-A17-91">
+    <img src="img/A17-91.png" alt="Notifications: 5 failed sign-ins for Test Reception, within 15 minutes">
+    <figcaption><b>Figure A17-91.</b> The bell: repeated failed sign-ins.</figcaption>
+    <ol class="callouts"><li>Whose sign-in, and how many</li></ol>
+  </figure>
+  <p>Five failed sign-ins for one person within 15 minutes, or twenty from one internet address, and the bell says so for a day: to the owner for anybody, and to an Admin for the people at their hotel. The owner also gets one email, which names nobody, when alert emails are on (A17.14). Ask the person if it was them. If not, set them a new password in <span class="ui">People</span> and look at their devices here.</p>
+  <p><b>What it cannot see.</b> Passwords are checked by Google, and Google does not tell us about a wrong one. The system counts: an email and password refused on the sign-in page, a wrong 6-digit code, and a Google account that is nobody's here. It does not see a wrong password typed with a <b>user ID</b>.</p>
 
   <figure class="shot" id="fig-A17-46">
     <img src="img/A17-46.png" alt="Signing in: the rules for passwords and sign-ins, and the Two-step sign-in card with its Required switch">
@@ -13575,10 +13591,11 @@ figure.shot.phone img { max-width: 72mm; }
       <li>Disk: how full the server's disk is, here Working</li>
     </ol>
   </figure>
-  <p>Every outside connection, for the hotel in the top bar: <span class="ui">Emails (n8n)</span>, <span class="ui">WhatsApp (Meta)</span>, <span class="ui">CRS bridge</span>, <span class="ui">Firebase sign-in</span>, <span class="ui">Backups</span>, <span class="ui">Disk</span>, <span class="ui">File store</span> and <span class="ui">Rival prices</span>. Backups, the disk, the file store and Firebase are the server's own. The line under the list says whether the owner is emailed when a connection turns red. Nothing is changed here: a connection is set up on the server.</p>
+  <p>Every outside connection, for the hotel in the top bar: <span class="ui">Emails (n8n)</span>, <span class="ui">WhatsApp (Meta)</span>, <span class="ui">CRS bridge</span>, <span class="ui">Firebase sign-in</span>, <span class="ui">Backups</span>, <span class="ui">Disk</span>, <span class="ui">File store</span>, <span class="ui">Two-step sign-in keys</span> and <span class="ui">Rival prices</span>. Backups, the disk, the file store, the two-step keys and Firebase are the server's own. The line under the list says whether the owner is emailed when a connection turns red. Nothing is changed here: a connection is set up on the server.</p>
   <ul>
     <li><span class="ui">Disk</span> says how full the server's disk is and how much is free. Needs a look from 80% used; Not working from 90%, because the database stops when the disk is full. Tell whoever looks after the server at once.</li>
     <li><span class="ui">File store</span> says where the hotel's files are kept (bill photos, receipts, and the copies kept of every invoice and voucher), how much of its disk is used and how much is free. Not working under 10% free, or when the server cannot write there: no more files can be kept. Tell whoever looks after the server at once.</li>
+    <li><span class="ui">Two-step sign-in keys</span> says whether the keys behind the 6-digit codes are kept encrypted. Needs a look while they are not: the owner puts a key in the server's settings (<code>docs/go-live/two-step-key.md</code>). Not working when that key is missing or changed: codes from the app are refused, recovery codes still work.</li>
     <li><span class="ui">Backups</span> turns Not working when last night's backup failed, when none has run for 26 hours, or, once copies have been going to the off-site bucket, when none has gone for 26 hours. Once restore to any minute is switched on, also when the database's change journal or its weekly base copy is not reaching the bucket. Also when the nightly copy of the uploaded files (bill photos, receipts) or n8n's own nightly copy failed or has not run for 26 hours; Needs a look while either has no bucket link, and the line says which stays on the server's disk only.</li>
   </ul>
 
@@ -13827,7 +13844,7 @@ figure.shot.phone img { max-width: 72mm; }
     <thead><tr><th style="width:34%">Address</th><th>What answers there</th></tr></thead>
     <tbody>
       <tr><td><code>pms.fidatohotels.com</code></td><td>The website, for staff. A guest's own page is <code>pms.fidatohotels.com/g/…</code>, the same website <span class="d">D21-60</span>.</td></tr>
-      <tr><td><code>api.fidatohotels.com</code></td><td>The API. <code>/health</code> says whether it is up. <code>/api/guest</code> is the guest's door, <code>/api/pos</code> an outside till's, <code>/api/channel</code> SU's.</td></tr>
+      <tr><td><code>api.fidatohotels.com</code></td><td>The API. <code>/health</code> says whether it is up, and nothing else. <code>/api/guest</code> is the guest's door, <code>/api/pos</code> an outside till's, <code>/api/channel</code> SU's.</td></tr>
       <tr><td><code>n8n.fidatohotels.com</code></td><td>n8n's own screen, open to the internet and protected by n8n's own sign-in; two-step sign-in is recommended for everybody who uses it <span class="d">D21-96</span>.</td></tr>
     </tbody>
   </table>
@@ -14120,7 +14137,7 @@ figure.shot.phone img { max-width: 72mm; }
     <thead><tr><th style="width:22%">Where</th><th>What it shows</th><th style="width:24%">Who sees it</th></tr></thead>
     <tbody>
       <tr><td>Audit log</td><td>The money: every line ever posted to a bill and every reversal, with who posted it, by name <span class="d">D17-14</span>. Nothing on a bill is overwritten, so this is the whole record.</td><td>Owner, Admin, GM</td></tr>
-      <tr><td>Activity</td><td>Every change to every record: who, when, which record, what changed, before and after. A guest's own details read only "changed" <span class="d">D27-243</span>.</td><td>Owner, Admin, GM for their hotel; changes that belong to no hotel (a guest, a person, a company, the group's settings) under <span class="ui">Across the group</span>, for the owner and an Admin <span class="d">D27-245</span></td></tr>
+      <tr><td>Activity</td><td>Every change to every record: who, when, which record, what changed, before and after. A guest's own details read only "changed" <span class="d">D27-243</span>. Who saved which report or list as a file, and how many rows, never the rows.</td><td>Owner, Admin, GM for their hotel; changes that belong to no hotel (a guest, a person, a company, the group's settings) under <span class="ui">Across the group</span>, for the owner and an Admin <span class="d">D27-245</span></td></tr>
       <tr><td>Sign-ins and devices</td><td>B2.5.</td><td>Owner; an Admin for their hotel's people</td></tr>
       <tr><td>The server's logs</td><td>Every request, the database's sign-ins, kept a year <span class="d">D27-21</span>.</td><td>Read on the server</td></tr>
     </tbody>
@@ -14171,7 +14188,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li><b>Two-step sign-in</b> for the owner, Admins and GMs: after this release, once the owner upgrades Firebase <span class="d">D27-243</span>.</li>
     <li><b>Roles per hotel</b>: one list for the group <span class="d">D22-24</span>.</li>
     <li><b>A person's own "my devices"</b>: later <span class="d">D27-255</span>.</li>
-    <li><b>The address a sign-in came from</b> is kept, not shown <span class="d">D27-243</span>.</li>
+    <li><b>The address a sign-in came from</b>, or a failed one, is kept, not shown <span class="d">D27-243</span>.</li>
   </ul>
 </section>
 
@@ -16123,7 +16140,7 @@ figure.shot.phone img { max-width: 72mm; }
     <thead><tr><th style="width:28%">Watcher</th><th>What it watches</th><th style="width:26%">Who is told, how</th></tr></thead>
     <tbody>
       <tr><td>System health (inside the PMS, owner and admins)</td><td>Each request's time and result, errors and slow queries, kept 180 days on our own server; each hotel's business date; the last backup (<span class="d">D27-91</span>, <span class="d">D27-92</span>, <span class="d">D27-113</span>, <span class="d">D27-114</span>).</td><td>Whoever opens it. Nothing leaves the server.</td></tr>
-      <tr><td>Connection health (Settings)</td><td>Email, WhatsApp, the CRS bridge, Firebase, backups, the server's disk and rivals' prices: green, amber or red, with the last success and the last error (<span class="d">D27-276</span>, <span class="d">D27-279</span>). The disk is amber from 80% used and red from 90% (<span class="d">D27-373</span>). Backups also covers the uploaded files' nightly copy and n8n's own: red when either failed or has not run for 26 hours (<span class="d">D27-377</span>).</td><td>One email when one turns red, at most once an hour per connection, to the address in <code>HEALTH_ALERT_EMAIL</code> (yours, <span class="d">D27-285</span>).</td></tr>
+      <tr><td>Connection health (Settings)</td><td>Email, WhatsApp, the CRS bridge, Firebase, backups, the server's disk, whether the two-step sign-in keys are kept encrypted (<code>TWO_STEP_KEY</code>, <code>docs/go-live/two-step-key.md</code>) and rivals' prices: green, amber or red, with the last success and the last error (<span class="d">D27-276</span>, <span class="d">D27-279</span>). The disk is amber from 80% used and red from 90% (<span class="d">D27-373</span>). Backups also covers the uploaded files' nightly copy and n8n's own: red when either failed or has not run for 26 hours (<span class="d">D27-377</span>).</td><td>One email when one turns red, at most once an hour per connection; the same for repeated failed sign-ins (the audit of 18 December), which the bell also tells the owner and the Admins; to the address in <code>HEALTH_ALERT_EMAIL</code> (yours, <span class="d">D27-285</span>).</td></tr>
       <tr><td>The n8n workflow "PMS alerts"</td><td>The nightly backup's result, a night with no backup report, and whether the API answers (every 5 minutes).</td><td>A WhatsApp to you on a failure, and when the API goes down or comes back. Needs the alert link of B9.6.</td></tr>
       <tr><td>UptimeRobot (free, outside)</td><td>Whether the API and n8n answer at all, from outside the server.</td><td>Email. It is the backstop for the one case n8n cannot report: the server itself down (<span class="d">D27-20</span>).</td></tr>
     </tbody>

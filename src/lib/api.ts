@@ -208,6 +208,11 @@ export const billTooBig = (file: File): string | null =>
       `photograph the bill rather than scanning it at full resolution.`
     : null;
 
+/* The server's 403 while a temporary password stands (audit 18 Dec): the box
+   that asks for their own (PasswordDue) opens on it, even where it had already
+   read "nothing due" - a manager may set one while the person is signed in. */
+export const PASSWORD_DUE = "fidato:password-due";
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const base = await apiBase();
 
@@ -298,8 +303,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as
-      | { error?: string; reason?: string; message?: string }
+      | { error?: string; reason?: string; message?: string; passwordDue?: boolean }
       | null;
+    if (response.status === 403 && body?.passwordDue) window.dispatchEvent(new Event(PASSWORD_DUE));
     /* `error` first, because that is what every route written before
        the till returns and what `setHousekeeping` reads. `reason` is
        the till's shape — a refusal a person acts on rather than a

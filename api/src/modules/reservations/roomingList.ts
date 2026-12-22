@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import ExcelJS from "exceljs";
 import { inflateRawSync } from "node:zlib";
 import { withSession } from "../../auth.ts";
+import { noteFileTaken } from "../../filesTaken.ts";
 import type { Client } from "../../db.ts";
 import { phoneProblem } from "../../validate.ts";
 import { renderPdf, renderXlsx, renderCsv } from "../../reportRender.ts";
@@ -104,10 +105,10 @@ rooming.get("/:code/groups/:id/rooming-list", async (c) => {
     const list = await listFor(client, hotelId, c.req.param("id"));
     if (!list || !as) return list;
     const { rows: h } = await client.query<{
-      code: string; name: string; address: string | null; gstin: string | null;
+      id: string; code: string; name: string; address: string | null; gstin: string | null;
       timezone: string; test: boolean; me: string | null;
     }>(
-      `select code, name, address_line as address, gstin, timezone, test_of is not null as test,
+      `select id::text, code, name, address_line as address, gstin, timezone, test_of is not null as test,
               (select full_name from staff where id = app.current_user_id()) as me
          from hotels where id = $1`, [hotelId]);
     return { ...list, hotel: h[0]! };
@@ -153,6 +154,7 @@ rooming.get("/:code/groups/:id/rooming-list", async (c) => {
   const file = as === "pdf" ? await renderPdf(doc, by)
     : as === "xlsx" ? await renderXlsx(doc, by)
     : Buffer.from(renderCsv(doc, by), "utf-8");
+  await noteFileTaken(c.get("subject"), hotel.id, "Rooming list", as!, rows.length);
   const name = `${hotel.code}-rooming-list-${group.name.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "")}.${as}`;
   return c.body(new Uint8Array(file), 200, {
     "Content-Type": as === "pdf" ? "application/pdf"

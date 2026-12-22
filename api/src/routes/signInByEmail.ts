@@ -4,6 +4,7 @@ import { firebaseApp } from "../auth.ts";
 import { pool } from "../db.ts";
 import { env } from "../env.ts";
 import { addressForUserId } from "../identity.ts";
+import { noteSignInFailure, tooOften } from "../signIns.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    SIGNING IN WITH THE EMAIL WHEN THE PERSON HAS A USER ID (SI-1, the
@@ -40,29 +41,10 @@ export const TOO_OFTEN = "Too many tries. Wait a few minutes and try again.";
 /* ── How often (per email, per address) ───────────────────────────
    Every try counts, before anything is looked up, so the limit says nothing
    about whether the email is staff. Per address is looser: a hotel's desks
-   share one. nginx's X-Real-IP, as guestDoorByRoom.ts.
-   ponytail: in this process only, like guestDoorKit's; a second API
-   process would double it. */
-const WINDOW_MS = 10 * 60_000;
+   share one. nginx's X-Real-IP, as guestDoorByRoom.ts. */
 const PER_EMAIL = 10;
 const PER_ADDRESS = 30;
-const tries = new Map<string, { since: number; n: number }>();
-
-export function tooOften(key: string, limit: number): boolean {
-  const now = Date.now();
-  if (tries.size > 10_000) {
-    for (const [k, t] of tries) if (now - t.since > WINDOW_MS) tries.delete(k);
-  }
-  const t = tries.get(key);
-  if (!t || now - t.since > WINDOW_MS) {
-    tries.set(key, { since: now, n: 1 });
-    return false;
-  }
-  t.n += 1;
-  return t.n > limit;
-}
-
-export const forgetTriesForTests = () => tries.clear();
+export { tooOften, forgetTriesForTests } from "../signIns.ts";
 
 const addressOf = (c: Context) =>
   c.req.header("x-real-ip")?.trim()
@@ -127,7 +109,11 @@ signInByEmail.post("/email", async (c) => {
     const { rows } = await pool.query<{ user_id: string; firebase_uid: string }>(
       "select user_id, firebase_uid from app.sign_in_by_email($1)", [typed]);
     const who = rows.length === 1 ? rows[0]! : null;
-    if (!who || !(await passwordFits(addressForUserId(who.user_id), who.firebase_uid, password))) return refuse();
+    if (!who || !(await passwordFits(addressForUserId(who.user_id), who.firebase_uid, password))) {
+      /* Inside the wait, and the same for an email nobody has. */
+      await noteSignInFailure("email", c.req.raw.headers, { email: typed });
+      return refuse();
+    }
     const token = await getAuth(firebaseApp()).createCustomToken(who.firebase_uid);
     return c.json({ token });
   } catch (error) {

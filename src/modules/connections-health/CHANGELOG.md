@@ -1,5 +1,11 @@
 # Changelog - connections-health
 
+## 2026-12-22 · Two-step sign-in keys, and failed sign-ins in the alert email (lane audit-low, migration 352)
+
+- `health.ts`: the row **Two-step sign-in keys**. `alerts.ts`: `sign-ins`, repeated failed sign-ins, by the same email
+  and the same hour's limit; the workflow's words for it in `deploy/n8n/pms-send-crs.json` (owner: paste Read the message).
+  The whole story is in `src/modules/admin/CHANGELOG.md`, 2026-12-22. Picture A17-49 retaken.
+
 ## 2026-12-02 · File store row (lane S, the owner's 2 December)
 
 See `src/modules/online-checkin/CHANGELOG.md`, 2026-12-02, and `deploy/STORAGE-VOLUME.md`.

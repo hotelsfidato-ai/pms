@@ -212,8 +212,8 @@ Two traps that have cost real time:
 
 - **A stale API answers for the new one.** `tsx` without `watch` does not
   reload, and a restart that hits `EADDRINUSE` fails into the log while the OLD
-  process keeps serving. `curl localhost:8787/health` reports `startedAt` —
-  check it moved. `npm run serve` frees the port first.
+  process keeps serving. Settings → System health shows when it started
+  (`/health` no longer says it to strangers) — check it moved. `npm run serve` frees the port first.
 - **A test that inserts nothing can never fail.** Assert the row count BEFORE
   asserting a refusal. This has been written twice in this codebase, by two
   different authors, in two different languages.

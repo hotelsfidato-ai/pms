@@ -320,6 +320,9 @@ POST   /api/admin/staff/:id/password     10 characters for a group admin or anyb
                                              admin or gm; 8 otherwise (D27-243 5.3); records whether it was long
 GET    /api/admin/staff/:id/sign-ins     time and device, 90 days (5.4): app.sign_ins_of decides who
 GET    /api/me/password                  the signed-in person's own: is a longer password due (D27-245)
+                                             While theirs is TEMPORARY (287) the server refuses every request
+                                             but GET /api/hotels, this one, two-step and setting their own
+                                             (twoStep.ts signInRefusal, 403 `passwordDue`; audit 18 Dec)
 POST   /api/admin/staff/:id/access           give a property and a role
 DELETE /api/admin/staff/:id/access/:code
 PUT    /api/admin/staff/:id/access/:code/shift   their shift there, {start,end} HH:MM or nulls (294; 4 December)
@@ -330,7 +333,9 @@ GET    /api/me/two-step                  two-step sign-in (D27-396, twoStep.ts):
                                              (off / passed / code / setup), recovery codes left, the group's setting
 POST   /api/me/two-step/setup            a new key (as text and an otpauth link), refused once on
 POST   /api/me/two-step                  a code: confirms the key (+10 recovery codes, once) or passes
-                                             this sign-in; a recovery code once; 5 wrong in 15 min -> 429
+                                             this sign-in; a recovery code once; 5 wrong in 15 min -> 429.
+                                             The key is kept encrypted with TWO_STEP_KEY (api/src/twoStepKey.ts,
+                                             352; docs/go-live/two-step-key.md)
 POST   /api/admin/staff/:id/two-step/off switched off for somebody, with a reason (app.may_see_sign_ins)
 PUT    /api/admin/two-step-required      the group's setting: owner or Admin, on only with their own on
 PUT    /api/me/preferences                   a person's own first screen, room grouping and

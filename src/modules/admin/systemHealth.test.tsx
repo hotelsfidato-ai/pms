@@ -13,6 +13,7 @@ const slot = { requests: 0, errors: 0, p95Ms: null };
 const traffic = { requests: 40, errors: 0, p95Ms: 250, series: Array(24).fill(slot) };
 const HEALTH: SystemHealth = {
   version: "abc1234", startedAt: "2026-09-28T00:00:00Z", uptimeSeconds: 3700,
+  live: { listening: false, screens: 0 },
   pool: { inUse: 1, waiting: 0, max: 10 }, disk: null,
   backup: { state: "none", at: null, offsite: null }, databaseBytes: 50 * 1024 ** 2,
   traffic: { hour: traffic, day: traffic, week: traffic },
@@ -48,6 +49,8 @@ describe("System health", () => {
     expect((await screen.findAllByText("Yesterday not closed yet")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Behind by 2 days").length).toBeGreaterThan(0);
     expect(screen.getByText("within 250 ms")).toBeTruthy();
+    /* From /health, which no longer says it to a stranger (audit 18 Dec). */
+    expect(screen.getByText("Live updates").parentElement!.textContent).toBe("Live updatesOff");
     expect(screen.getByText("No nightly backup has run on this server.")).toBeTruthy();
   });
 });

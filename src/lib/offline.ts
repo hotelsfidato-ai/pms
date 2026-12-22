@@ -409,8 +409,14 @@ export async function drain(
       }
 
       const body = (await response.json().catch(() => null)) as
-        | { reason?: string; error?: string }
+        | { reason?: string; error?: string; passwordDue?: boolean }
         | null;
+      /* Refused because this person must first choose their own password: the
+         change itself was not judged. It waits, in order, for the next try. */
+      if (response.status === 403 && body?.passwordDue) {
+        result.stopped = true;
+        return result;
+      }
       await update({
         ...entry,
         status: "rejected",

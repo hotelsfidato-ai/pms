@@ -11,6 +11,7 @@ import type { PoolClient as Client } from "pg";
 import { env } from "../../env.ts";
 import { markSignedOut } from "../../signIns.ts";
 import { passwordFits, tooOften, TOO_OFTEN } from "../../routes/signInByEmail.ts";
+import { askSignInsAgain } from "./twoStep.ts";
 import { phoneProblem } from "../../validate.ts";
 
 /* No Firebase service account on this server (QA AD-5): the account calls
@@ -1507,6 +1508,8 @@ admin.post("/admin/staff/:id/password", async (c) => {
     }
   });
 
+  /* From their next request, not the end of a sign-in's free minute. */
+  if ("temporary" in result && result.temporary) askSignInsAgain();
   return c.json(result!, "ok" in result! && result!.ok ? 200 : 409);
 });
 

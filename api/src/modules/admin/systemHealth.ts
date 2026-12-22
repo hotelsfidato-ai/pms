@@ -4,6 +4,7 @@ import { readFile, stat, statfs } from "node:fs/promises";
 import { withSession } from "../../auth.ts";
 import { pool, type Client } from "../../db.ts";
 import { STEPS_MS } from "../../telemetry.ts";
+import { isListening, watcherCount } from "../../realtime.ts";
 import { readBackupStatus, backupLog } from "../connections-health/index.ts";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -207,6 +208,11 @@ systemHealth.get("/:code/system-health", async (c) => {
       waiting: pool.waitingCount,
       max: pool.options.max ?? 20,
     },
+    /* THE FIRST THING WORTH KNOWING when somebody says the kitchen has
+       stopped updating (from /health, audit 18 Dec). Not listening, every
+       screen has silently fallen back to its slow poll - which looks identical
+       to working until a waiter shouts. */
+    live: { listening: isListening(), screens: watcherCount().screens },
     disk: space,
     backup,
     ...found,

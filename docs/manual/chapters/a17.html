@@ -1416,6 +1416,12 @@
     </ol>
   </figure>
   <p>A guest's details read “changed”: the values are never shown. The GM sees their own hotel's changes.</p>
+  <figure class="shot" id="fig-A17-90">
+    <img src="img/A17-90.png" alt="Activity with Kind List as a file: who downloaded which list, as what file and how many rows">
+    <figcaption><b>Figure A17-90.</b> Who took which list away as a file.</figcaption>
+    <ol class="callouts"><li>Kind: List as a file</li><li>The list, the kind of file and the rows</li></ol>
+  </figure>
+  <p><b>Who took a list away.</b> Every report, and every list of money, of guests or of people, saved as a PDF, Excel, CSV, Tally or GSTR-1 file leaves a line: who, when, which list, which kind of file and how many rows. Choose <span class="ui">List as a file</span> under <span class="ui">Kind</span>. What was in it is not kept, nor what was searched for. <span class="msg">“made in the browser”</span> means the person's own browser made the CSV from the screen, and the line is what it reported; one made while the internet was down leaves no line. A single bill or voucher is not a list.</p>
 
   <figure class="shot" id="fig-A17-45">
     <img src="img/A17-45.png" alt="Sign-ins and devices: Whose, Test Reception chosen, No sign-ins">
@@ -1427,6 +1433,15 @@
     <li><span class="ui">Sign out this device</span>: that device must sign in again; the password still works.</li>
     <li>The owner sees everybody; an Admin sees the people at a hotel where they are Admin.</li>
   </ul>
+
+  <h3>When somebody keeps failing to sign in</h3>
+  <figure class="shot" id="fig-A17-91">
+    <img src="img/A17-91.png" alt="Notifications: 5 failed sign-ins for Test Reception, within 15 minutes">
+    <figcaption><b>Figure A17-91.</b> The bell: repeated failed sign-ins.</figcaption>
+    <ol class="callouts"><li>Whose sign-in, and how many</li></ol>
+  </figure>
+  <p>Five failed sign-ins for one person within 15 minutes, or twenty from one internet address, and the bell says so for a day: to the owner for anybody, and to an Admin for the people at their hotel. The owner also gets one email, which names nobody, when alert emails are on (A17.14). Ask the person if it was them. If not, set them a new password in <span class="ui">People</span> and look at their devices here.</p>
+  <p><b>What it cannot see.</b> Passwords are checked by Google, and Google does not tell us about a wrong one. The system counts: an email and password refused on the sign-in page, a wrong 6-digit code, and a Google account that is nobody's here. It does not see a wrong password typed with a <b>user ID</b>.</p>
 
   <figure class="shot" id="fig-A17-46">
     <img src="img/A17-46.png" alt="Signing in: the rules for passwords and sign-ins, and the Two-step sign-in card with its Required switch">
@@ -1568,10 +1583,11 @@
       <li>Disk: how full the server's disk is, here Working</li>
     </ol>
   </figure>
-  <p>Every outside connection, for the hotel in the top bar: <span class="ui">Emails (n8n)</span>, <span class="ui">WhatsApp (Meta)</span>, <span class="ui">CRS bridge</span>, <span class="ui">Firebase sign-in</span>, <span class="ui">Backups</span>, <span class="ui">Disk</span>, <span class="ui">File store</span> and <span class="ui">Rival prices</span>. Backups, the disk, the file store and Firebase are the server's own. The line under the list says whether the owner is emailed when a connection turns red. Nothing is changed here: a connection is set up on the server.</p>
+  <p>Every outside connection, for the hotel in the top bar: <span class="ui">Emails (n8n)</span>, <span class="ui">WhatsApp (Meta)</span>, <span class="ui">CRS bridge</span>, <span class="ui">Firebase sign-in</span>, <span class="ui">Backups</span>, <span class="ui">Disk</span>, <span class="ui">File store</span>, <span class="ui">Two-step sign-in keys</span> and <span class="ui">Rival prices</span>. Backups, the disk, the file store, the two-step keys and Firebase are the server's own. The line under the list says whether the owner is emailed when a connection turns red. Nothing is changed here: a connection is set up on the server.</p>
   <ul>
     <li><span class="ui">Disk</span> says how full the server's disk is and how much is free. Needs a look from 80% used; Not working from 90%, because the database stops when the disk is full. Tell whoever looks after the server at once.</li>
     <li><span class="ui">File store</span> says where the hotel's files are kept (bill photos, receipts, and the copies kept of every invoice and voucher), how much of its disk is used and how much is free. Not working under 10% free, or when the server cannot write there: no more files can be kept. Tell whoever looks after the server at once.</li>
+    <li><span class="ui">Two-step sign-in keys</span> says whether the keys behind the 6-digit codes are kept encrypted. Needs a look while they are not: the owner puts a key in the server's settings (<code>docs/go-live/two-step-key.md</code>). Not working when that key is missing or changed: codes from the app are refused, recovery codes still work.</li>
     <li><span class="ui">Backups</span> turns Not working when last night's backup failed, when none has run for 26 hours, or, once copies have been going to the off-site bucket, when none has gone for 26 hours. Once restore to any minute is switched on, also when the database's change journal or its weekly base copy is not reaching the bucket. Also when the nightly copy of the uploaded files (bill photos, receipts) or n8n's own nightly copy failed or has not run for 26 hours; Needs a look while either has no bucket link, and the line says which stays on the server's disk only.</li>
   </ul>
 

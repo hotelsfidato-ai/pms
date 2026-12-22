@@ -181,3 +181,20 @@ describe("the 95% figure", () => {
     expect(p95([0, 0, 0, 0, 0, 0, 0, 0, 0, 1])).toBe(-1);
   });
 });
+
+/* Audit 18 Dec: a stranger learned when the server started, its database role
+   and how many screens were open. The launch steps, n8n's check and UptimeRobot
+   read `"ok":true` and `"database":"reachable"`; the rest is on System health. */
+describe("/health", () => {
+  it("tells a stranger that it is up, and nothing else", async () => {
+    const res = await app.request("/health");
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('{"ok":true,"database":"reachable"}');
+  });
+
+  it("leaves what it used to say to the owner and an Admin", async () => {
+    const said = await (await get(owner, "/system-health")).json() as Record<string, unknown>;
+    expect(said).toMatchObject({ startedAt: expect.any(String), live: { listening: false, screens: 0 } });
+    expect((await get(people.desk, "/system-health")).status).toBe(403);
+  });
+});

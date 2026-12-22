@@ -7,7 +7,7 @@ import {
 } from "@/components/ui";
 import { downloadFile, ApiError } from "@/lib/api";
 import type { TermKey } from "@/lib/glossary";
-import { toCsv, downloadCsv, reportFilename } from "@/lib/csv";
+import { downloadListCsv } from "@/lib/listCsv";
 import { useDocumentIdentity } from "@/lib/documentIdentity";
 import { SCREEN_TH } from "./ReportView";
 import { useUi } from "@/lib/ui";
@@ -94,7 +94,8 @@ export function ReportShell({
   const identity = useDocumentIdentity();
   const propertyName = property ?? identity.property ?? DASH;
   /* The group's name and logo on every printed document (D27-53). */
-  const group = useGroupSettings(useUi((s) => s.hotelId) ?? "");
+  const hotelId = useUi((s) => s.hotelId);
+  const group = useGroupSettings(hotelId ?? "");
   /* WHO RAN IT. The footer said "front desk" whoever was signed in. An
      accountant reading a stamp needs the person, and the session has
      had their name all along. */
@@ -136,13 +137,7 @@ export function ReportShell({
                 size="sm"
                 disabled={!!csvRefusal}
                 title={csvRefusal ?? undefined}
-                onClick={() => {
-                  const { headers, rows } = csv();
-                  downloadCsv(
-                    reportFilename(propertyName, title, period),
-                    toCsv(headers, rows),
-                  );
-                }}
+                onClick={() => downloadListCsv(hotelId ?? "", title, period, csv(), propertyName)}
               >
                 <FileSpreadsheet className="size-4" />
                 {/* CSV and not "Excel". It writes a .csv, Excel opens it,

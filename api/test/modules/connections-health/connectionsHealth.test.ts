@@ -46,6 +46,7 @@ const server = (over: Partial<ServerFacts> = {}): ServerFacts => ({
   },
   disk: { usedBytes: 50, freeBytes: 50 },
   files: { root: "/srv/fidato-files", problem: null, usedBytes: 50, freeBytes: 50 },
+  twoStep: { key: "ok", plain: 0, sealed: 1, unreadable: 0 },
   ...over,
 });
 const row = (key: string, h = facts(), s = server()) => judge(h, s, NOW).find((r) => r.key === key)!;
@@ -399,7 +400,7 @@ describe("the page's read", () => {
     const res = await call(gmId);
     expect(res.status).toBe(200);
     const body = await res.json() as { alertsTo: boolean; connections: Array<{ key: string; status: string }> };
-    expect(body.connections.map((c) => c.key)).toEqual(["email", "whatsapp", "crs", "firebase", "backups", "disk", "files", "rivals"]);
+    expect(body.connections.map((c) => c.key)).toEqual(["email", "whatsapp", "crs", "firebase", "backups", "disk", "files", "two-step", "rivals"]);
     expect(body.connections.find((c) => c.key === "email")!.status, "no sending settings in the tests").toBe("grey");
     /* pg_stat_archiver read for real: archiving is off here, so the Backups
        row is the log's alone (no log on this PC: grey). */
@@ -418,6 +419,24 @@ describe("the page's read", () => {
     expect(refused.status).toBe(403);
     expect(((await refused.json()) as { reason: string }).reason).toMatch(/is for the owner, an administrator or the general manager/);
     expect((await call(outsiderId)).status).toBe(404);
+  });
+});
+
+describe("the two-step sign-in keys (audit 18 Dec)", () => {
+  const keys = (over: Partial<ServerFacts["twoStep"]>) =>
+    row("two-step", facts(), server({ twoStep: { key: "ok", plain: 0, sealed: 0, unreadable: 0, ...over } }));
+  it("is grey with no key and nobody using it, amber once somebody's is kept plain", () => {
+    expect(keys({ key: "none" }).status).toBe("grey");
+    expect(keys({ key: "none", plain: 2 })).toMatchObject({ status: "amber", summary: expect.stringContaining("Kept unencrypted (2)") });
+  });
+  it("is green with a key, and counts who is still to be encrypted", () => {
+    expect(keys({ sealed: 3 })).toMatchObject({ status: "green", summary: "Kept encrypted." });
+    expect(keys({ sealed: 3, plain: 1 }).summary).toContain("except 1");
+  });
+  it("is red when this server cannot read them, or the setting is not a key", () => {
+    expect(keys({ key: "none", unreadable: 1 })).toMatchObject({ status: "red", summary: expect.stringContaining("One person's codes") });
+    expect(keys({ unreadable: 2 }).status).toBe("red");
+    expect(keys({ key: "bad" }).status).toBe("red");
   });
 });
 

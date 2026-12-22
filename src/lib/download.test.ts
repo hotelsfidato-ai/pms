@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { downloadFile, filenameFrom, ApiError } from "./api";
+import { api, downloadFile, filenameFrom, ApiError, PASSWORD_DUE } from "./api";
 
 /* src/test/setup.ts stands a stub in for the whole API client; this file tests the real one. */
 vi.unmock("@/lib/api");
@@ -72,4 +72,18 @@ describe("downloading a file", () => {
     expect((failure as ApiError).message).toContain("the file was not downloaded");
     expect(click).not.toHaveBeenCalled();
   });
+});
+
+/* Audit 18 Dec: the server refuses everything while a temporary password stands,
+   and the box that asks for their own (PasswordDue) listens for it. */
+it("says so when the server refuses for a temporary password, and for nothing else", async () => {
+  const heard = vi.fn();
+  window.addEventListener(PASSWORD_DUE, heard);
+  answer(() => Response.json({ error: "Your role cannot." }, { status: 403 }));
+  await expect(api("/api/hotels/5EL/stays")).rejects.toThrow("Your role cannot.");
+  expect(heard).not.toHaveBeenCalled();
+  answer(() => Response.json({ error: "Choose your own to go on.", passwordDue: true }, { status: 403 }));
+  await expect(api("/api/hotels/5EL/stays")).rejects.toThrow("Choose your own to go on.");
+  expect(heard).toHaveBeenCalledOnce();
+  window.removeEventListener(PASSWORD_DUE, heard);
 });

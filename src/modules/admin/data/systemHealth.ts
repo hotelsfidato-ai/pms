@@ -27,6 +27,9 @@ export interface SystemHealth {
   version: string;
   startedAt: string;
   uptimeSeconds: number;
+  /** The live updates to the kitchen and till screens, and how many are
+      open. Absent from a server older than it. */
+  live?: { listening: boolean; screens: number };
   pool: { inUse: number; waiting: number; max: number };
   disk: { freeBytes: number; totalBytes: number } | null;
   backup: {

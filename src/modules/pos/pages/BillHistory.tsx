@@ -4,7 +4,7 @@ import { useParams, useSearchParams } from "react-router";
 import { Download, Printer, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { moneyPrecise, dateShort } from "@/lib/format";
-import { toCsv, downloadCsv, reportFilename } from "@/lib/csv";
+import { downloadListCsv } from "@/lib/listCsv";
 import { useSession } from "@/lib/session";
 import {
   Page, PageHeader, Card, CardBody, Button, Field, fieldProps, Input, NativeSelect, DataTable,
@@ -154,18 +154,17 @@ export default function BillHistoryPage() {
        its own column (D27-394), so Total still sums only what was paid; a
        blank is not a zero. The bill's own date, 2026-10-27, sorts there. */
     /* The voluntary service charge is inside Total; the tip is not (260). */
-    const csv = toCsv(
+    downloadListCsv(code, "bill history", `${applied?.from || "start"} to ${applied?.to || "end"}`, { headers:
       ["Bill", "Date", "Settled at", "Outlet", "Table", "Guest", "Room", "Phone", "Waiter", "Paid by", "Reference", "Total",
        "Service charge", "Tip", "NC value", "State"],
-      (fileRows ?? []).map((b) => [
+      rows: (fileRows ?? []).map((b) => [
         b.orderNo, b.businessDate, b.settledAt ?? "", outletName(b.outlet), b.table ?? "", guestOf(b) ?? "",
         b.room ?? "", b.phone ?? "", b.waiter ?? "", b.modes.map((m) => MODE_WORD[m] ?? m).join(", "), refsWords(b),
         b.status === "no_charge" ? "" : b.payable.toFixed(2),
         b.serviceCharge ? b.serviceCharge.toFixed(2) : "", b.tip ? b.tip.toFixed(2) : "",
         b.status === "no_charge" ? b.net.toFixed(2) : "", STATE[b.status]?.words ?? b.status,
       ]),
-    );
-    downloadCsv(reportFilename(code, "bill history", `${applied?.from || "start"} to ${applied?.to || "end"}`), csv);
+    });
   };
 
   /* The CSV's columns, as a real Excel and a PDF (D27-383 item 1). An NC
@@ -418,10 +417,10 @@ function DuplicatePrints({ hotelId, from, to, onOpen }: {
   ];
   /* A file Excel opens, as the bills' CSV (the reports' Excel and PDF are the
      reports lane's registry, not touched here). A blank is not a zero. */
-  const download = () => downloadCsv(reportFilename(hotelId, "duplicate prints", `${from} to ${to}`), toCsv(
+  const download = () => downloadListCsv(hotelId, "duplicate prints", `${from} to ${to}`, { headers:
     ["Bill", "Bill date", "Printed on", "At", "Outlet", "Table", "Total", "By", "Why", "Where"],
-    (q.data ?? []).map((r) => [r.orderNo, r.businessDate, r.printedOn, r.printedAt, r.outlet, r.table ?? "",
-      r.amount.toFixed(2), r.by ?? "", r.reason ?? "", r.where ?? "On a device"])));
+    rows: (q.data ?? []).map((r) => [r.orderNo, r.businessDate, r.printedOn, r.printedAt, r.outlet, r.table ?? "",
+      r.amount.toFixed(2), r.by ?? "", r.reason ?? "", r.where ?? "On a device"]) });
   return (
     <section className="mt-8" data-duplicate-prints>
       <div className="flex items-center gap-3 mb-2 flex-wrap">

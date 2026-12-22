@@ -7,7 +7,7 @@ import { moneyPrecise, dateShort } from "@/lib/format";
 import { useUi } from "@/lib/ui";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
-import { toCsv, downloadCsv, reportFilename } from "@/lib/csv";
+import { downloadListCsv } from "@/lib/listCsv";
 import {
   Page, PageHeader, Card, CardBody, CardHeader, DataTable, EmptyState, FilterBar, Button, Dialog, DialogContent,
   Field, fieldProps, Input, Textarea, NativeSelect, Checkbox, toast, type Column,
@@ -124,8 +124,8 @@ export default function BtcPage() {
     search.trim() && `Search: ${search.trim()}`,
   ].filter((x): x is string => Boolean(x));
 
-  const csv = () => downloadCsv(reportFilename(hotelId, "btc bills", q.data?.businessDate ?? "today"), toCsv(
-    EXPORT.map((c) => c.label), rows.map((b) => EXPORT.map((c) => c.value(b) ?? ""))));
+  const csv = () => downloadListCsv(hotelId, "btc bills", q.data?.businessDate ?? "today",
+    { headers: EXPORT.map((c) => c.label), rows: rows.map((b) => EXPORT.map((c) => c.value(b) ?? "")) });
 
   return (
     <Page>

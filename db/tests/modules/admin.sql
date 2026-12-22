@@ -2238,3 +2238,125 @@ begin
   select 'sign-ins guard', x ->> 'n', coalesce((x ->> 'ok')::boolean, false), x ->> 'd'
     from jsonb_array_elements(res) x;
 end $$;
+
+
+-- =============================================================================
+-- THE AUDIT'S LOW POINTS (18 December; the migration of the same name)
+-- =============================================================================
+-- A file taken is one line in the activity log, of a hotel the person works at,
+-- and says nothing of its rows. A failed sign-in keeps the door, the account and
+-- the address, never what was typed; four are nobody's business, five are told
+-- to the owner and that hotel's Admin, and with nobody signed in without a name.
+-- A two-step key may be kept sealed, a plain one is replaced by its own person
+-- once, and a sealed one is never put back to plain. All undone at the end.
+do $$
+declare
+  h uuid; other uuid; adm uuid; gm uuid; clerk uuid; away uuid; owner uuid;
+  v text; n int; r record; res jsonb := '[]';
+  sealed constant text := 'v1:0123abcd:' || repeat('A', 80);
+begin
+  begin
+    h := app.provision_property_unchecked('ALP', 'Audit Low Test', 'Nowhere');
+    other := app.provision_property_unchecked('ALQ', 'Audit Low Other', 'Nowhere');
+    select id into owner from staff where email = 'owner@fidato.in';
+    insert into staff (email, full_name) values ('alp-admin@fidato.in', 'ALP Admin') returning id into adm;
+    insert into staff (email, full_name) values ('alp-gm@fidato.in', 'ALP GM') returning id into gm;
+    insert into staff (email, full_name) values ('alp-clerk@fidato.in', 'ALP Clerk') returning id into clerk;
+    insert into staff (email, full_name) values ('alp-away@fidato.in', 'ALP Away') returning id into away;
+    insert into staff_hotels (staff_id, hotel_id, role) values
+      (adm, h, 'admin'), (gm, h, 'gm'), (clerk, h, 'front_desk'), (away, other, 'admin');
+    delete from sign_in_failures;
+    set local role pms_app;
+
+    -- 1 · a file taken
+    perform set_config('app.user_id', gm::text, true);
+    perform app.note_file_taken(h, 'Guests', 'xlsx', 12, 'server');
+    select * into r from audit_log where hotel_id = h and table_name = 'files_taken';
+    res := res || jsonb_build_object('n', 'a file taken: who, which list, how many rows',
+      'ok', r.actor = gm and r.action = 'DOWNLOADED'
+            and r.after = jsonb_build_object('title', 'Guests', 'format', 'xlsx', 'rows', 12, 'made_by', 'server'),
+      'd', r.after::text);
+    v := null;
+    begin perform app.note_file_taken(other, 'Guests', 'xlsx', 12, 'server'); exception when others then v := sqlstate; end;
+    res := res || jsonb_build_object('n', 'not at a hotel the person does not work at', 'ok', v = '42501', 'd', v);
+    v := null;
+    begin perform app.note_file_taken(h, 'Guests', 'docx', 12, 'server'); exception when others then v := sqlstate; end;
+    res := res || jsonb_build_object('n', 'nor a kind of file there is none of', 'ok', v = '23514', 'd', v);
+
+    -- 2 · failed sign-ins
+    v := null;
+    begin perform count(*) from sign_in_failures; exception when others then v := sqlstate; end;
+    res := res || jsonb_build_object('n', 'the API''s own role cannot read the failures', 'ok', v = '42501', 'd', v);
+    perform set_config('app.user_id', '', true);
+    for i in 1..4 loop perform app.note_sign_in_failure('email', ' ALP-Clerk@fidato.in ', '10.0.0.1'); end loop;
+    perform app.note_sign_in_failure('email', 'nobody@nowhere.example', 'not an address');
+    reset role;
+    res := res || jsonb_build_object('n', 'kept: the door, whose account, the address; nothing of an unknown email',
+      'ok', (select count(*) from sign_in_failures where door = 'email' and staff_id = clerk and host(address) = '10.0.0.1') = 4
+            and (select count(*) from sign_in_failures where staff_id is null and address is null) = 1);
+    set local role pms_app;
+    select count(*) into n from app.sign_in_alerts();
+    res := res || jsonb_build_object('n', 'four are not told', 'ok', n = 0, 'd', n::text);
+    perform app.note_sign_in_failure('email', 'alp-clerk@fidato.in', '10.0.0.1');
+    select * into r from app.sign_in_alerts();
+    res := res || jsonb_build_object('n', 'five are; with nobody signed in, no name',
+      'ok', r.account and r.tries = 5 and r.name is null, 'd', r::text);
+    perform set_config('app.user_id', adm::text, true);
+    select * into r from app.sign_in_alerts();
+    res := res || jsonb_build_object('n', 'that hotel''s Admin reads whose', 'ok', r.name = 'ALP Clerk', 'd', r::text);
+    perform set_config('app.user_id', owner::text, true);
+    select * into r from app.sign_in_alerts();
+    res := res || jsonb_build_object('n', 'so does the owner', 'ok', r.name = 'ALP Clerk', 'd', r::text);
+    perform set_config('app.user_id', gm::text, true);
+    select count(*) into n from app.sign_in_alerts();
+    perform set_config('app.user_id', away::text, true);
+    select n + count(*) into n from app.sign_in_alerts();
+    res := res || jsonb_build_object('n', 'not the GM, nor another hotel''s Admin', 'ok', n = 0, 'd', n::text);
+    -- Tries at the owner's account are the owner's alone (345).
+    perform set_config('app.user_id', '', true);
+    for i in 1..5 loop perform app.note_sign_in_failure('email', 'owner@fidato.in', null); end loop;
+    perform set_config('app.user_id', adm::text, true);
+    select count(*) into n from app.sign_in_alerts() a where a.name <> 'ALP Clerk';
+    res := res || jsonb_build_object('n', 'an Admin is not told about the owner''s account', 'ok', n = 0, 'd', n::text);
+    -- Old ones go with the next.
+    reset role;
+    update sign_in_failures set at = now() - interval '91 days';
+    set local role pms_app;
+    perform app.note_sign_in_failure('token', null, '10.0.0.2');
+    reset role;
+    res := res || jsonb_build_object('n', 'kept 90 days', 'ok', (select count(*) from sign_in_failures) = 1);
+
+    -- 3 · a two-step key, sealed
+    set local role pms_app;
+    perform set_config('app.user_id', clerk::text, true);
+    perform app.two_step_begin('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP');
+    perform app.two_step_seal('NOTSEALEDNOTSEALEDNOTSEALEDNOTSE');
+    reset role;
+    res := res || jsonb_build_object('n', 'a plain key is not replaced by another plain one',
+      'ok', (select secret from staff_two_step where staff_id = clerk) = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP');
+    set local role pms_app;
+    perform app.two_step_seal(sealed);
+    perform app.two_step_seal('v1:ffffffff:' || repeat('B', 80));
+    reset role;
+    res := res || jsonb_build_object('n', 'it is replaced by its sealed form, once',
+      'ok', (select secret from staff_two_step where staff_id = clerk) = sealed);
+    set local role pms_app;
+    perform set_config('app.user_id', '', true);
+    select * into r from app.two_step_key_facts('0123abcd');
+    res := res || jsonb_build_object('n', 'counted as this server''s to read', 'ok', r.sealed >= 1, 'd', r::text);
+    select * into r from app.two_step_key_facts(null);
+    res := res || jsonb_build_object('n', 'and as unreadable with no key', 'ok', r.sealed = 0 and r.unreadable >= 1, 'd', r::text);
+    perform set_config('app.user_id', gm::text, true);
+    v := null;
+    begin perform app.two_step_begin('v1:short'); exception when others then v := sqlstate; end;
+    res := res || jsonb_build_object('n', 'nothing else is taken for a key', 'ok', v = '23514', 'd', v);
+
+    raise exception using errcode = 'ALP01', message = 'undo';
+  exception when sqlstate 'ALP01' then
+    null;
+  end;
+
+  insert into test.results (suite, name, passed, detail)
+  select 'the audit''s low points', x ->> 'n', coalesce((x ->> 'ok')::boolean, false), x ->> 'd'
+    from jsonb_array_elements(res) x;
+end $$;

@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { withSession } from "../../auth.ts";
+import { noteFileTaken } from "../../filesTaken.ts";
 import type { Client } from "../../db.ts";
 import { propertyFor, isoDateParam, type Property } from "../reports/index.ts";
 import { dayBook, dayBookXlsx, NoRoomRate } from "./dayBook.ts";
@@ -149,7 +150,10 @@ accounting.get("/:code/accounting/:file{day-book(?:\\.xlsx)?}", async (c) => {
     return c.json(answer.body, answer.status);
   }
   const name = `${slug(answer.body.property.name)}-day-book-${answer.from}-to-${answer.to}.xlsx`;
-  return c.body(new Uint8Array(await dayBookXlsx(answer.body)), 200, {
+  const file = await dayBookXlsx(answer.body);
+  await noteFileTaken(c.get("subject"), answer.property.id, `Day book, ${answer.from} to ${answer.to}`, "xlsx",
+    answer.body.days.length);
+  return c.body(new Uint8Array(file), 200, {
     "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "Content-Disposition": `attachment; filename="${name}"`,
     "Cache-Control": "no-store",
@@ -163,7 +167,10 @@ accounting.get("/:code/accounting/:file{tally-(?:prime|erp9)\\.xml}", async (c) 
   if (answer.status !== 200) return c.json(answer.body, answer.status);
   const version: TallyVersion = c.req.param("file") === "tally-prime.xml" ? "prime" : "erp9";
   const name = `${slug(answer.property.name)}-tally-${version}-${answer.from}-to-${answer.to}.xml`;
-  return c.body(tallyXml(answer.body, version), 200, {
+  const file = tallyXml(answer.body, version);
+  await noteFileTaken(c.get("subject"), answer.property.id, `Tally file, ${answer.from} to ${answer.to}`, "xml",
+    answer.body.length);
+  return c.body(file, 200, {
     "Content-Type": "application/xml",
     "Content-Disposition": `attachment; filename="${name}"`,
     "Cache-Control": "no-store",

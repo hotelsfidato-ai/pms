@@ -70,6 +70,7 @@ vi.mock("@/lib/api", () => ({
      rethrow it BECAUSE it is not an ApiError, so the stub has to be a
      distinct class here too or a held write would look like a refusal. */
   HeldError: class StubHeldError extends Error {},
+  PASSWORD_DUE: "fidato:password-due",
   devAuth: false,
   setDevSubject: () => {},
   getDevSubject: () => null,

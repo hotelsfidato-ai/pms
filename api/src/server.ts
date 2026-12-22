@@ -6,6 +6,7 @@ import { env } from "./env.ts";
 import { healthCheck, closePool, hotelInView, type Client } from "./db.ts";
 import { storageRoot, storeFacts } from "./storage.ts";
 import { signInFor, Unauthenticated } from "./auth.ts";
+import { noteSignInFailure } from "./signIns.ts";
 import { roleGate } from "./roleGate.ts";
 import { nothingLeavesTestHotels } from "./testHotels.ts";
 import { telemetry, routeOf, errorKind } from "./telemetry.ts";
@@ -45,9 +46,7 @@ import * as contracts from "./modules/contracts/index.ts";
 import * as marketRates from "./modules/market-rates/index.ts";
 import * as connectionsHealth from "./modules/connections-health/index.ts";
 import { live } from "./routes/live.ts";
-import {
-  startListening, stopListening, watcherCount, isListening,
-} from "./realtime.ts";
+import { startListening, stopListening } from "./realtime.ts";
 import { approvals } from "./routes/approvals.ts";
 import { myShift } from "./routes/myShift.ts";
 import { places } from "./routes/places.ts";
@@ -81,7 +80,7 @@ type Env = {
 
 const app = new Hono<Env>();
 
-/* When THIS process started. Reported by /health so a stale server is
+/* When THIS process started. Printed as it starts, so a stale server is
    visible rather than merely suspected — twice during CP9 a restart
    failed into the log with EADDRINUSE while the OLD process kept
    answering, and correct query output was read as wrong. */
@@ -164,37 +163,22 @@ app.use("/api/*", bodyLimit({
 /* ── Health ──────────────────────────────────────────────────────
    Unauthenticated on purpose: a load balancer has no token, and a
    health check that needs one tells you nothing about the database.
-   It reports reachability and says nothing about any hotel.       ═══ */
+   It says whether the database answers and nothing else (audit 18 Dec):
+   when this process started and whether the live updates listen are on
+   System health, for the owner and an Admin (modules/admin/systemHealth.ts).
+   The owner's launch steps and the monitors read `"ok":true`.     ═══ */
 app.get("/health", async (c) => {
   try {
     const { rows } = await healthCheck((client) =>
-      client.query<{ role: string; now: string }>(
-        "select current_user as role, now()::text as now",
-      ),
-    );
-    const row = rows[0];
+      client.query<{ role: string }>("select current_user as role"));
 
     /* Connecting as anything but pms_app means RLS is bypassed and
        every isolation guarantee in the schema is decorative. That is
-       worth failing the health check over, not logging. */
-    const ok = row?.role === "pms_app";
+       worth failing the health check over. Which role is for the log. */
+    const ok = rows[0]?.role === "pms_app";
+    if (!ok) console.error(`[health] connected as ${rows[0]?.role}, not pms_app: check DATABASE_URL`);
 
-    return c.json(
-      {
-        ok,
-        database: "reachable",
-        role: row?.role ?? null,
-        startedAt: STARTED_AT,
-        /* THE FIRST THING WORTH KNOWING when somebody says the kitchen
-           has stopped updating. `live` false means the listener has no
-           database connection, so every screen has silently fallen back
-           to its slow poll — which looks identical to working until a
-           waiter shouts. `screens` is how many are attached right now. */
-        realtime: { live: isListening(), ...watcherCount() },
-        ...(ok ? {} : { error: "Connected as the wrong role. Expected pms_app." }),
-      },
-      ok ? 200 : 503,
-    );
+    return c.json({ ok, database: "reachable" }, ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, database: "unreachable" }, 503);
   }
@@ -297,9 +281,10 @@ app.use("/api/*", async (c, next) => {
   c.set("subject", signIn.subject);
   c.set("authTime", signIn.authTime);
   /* Two-step sign-in (D27-396): a sign-in that owes a code reaches the
-     two-step routes and nothing else. Asked once a minute per sign-in. */
-  const twoStep = await admin.twoStepRefusal(signIn.subject, signIn.authTime, c.req.path);
-  if (twoStep) return c.json(twoStep, 403);
+     two-step routes and nothing else; one on a temporary password, only what
+     choosing their own needs. Asked once a minute per sign-in. */
+  const owed = await admin.signInRefusal(signIn.subject, signIn.authTime, c.req.method, c.req.path);
+  if (owed) return c.json(owed, 403);
   await next();
 });
 
@@ -399,6 +384,10 @@ for (const [prefix, router] of SERVICE_MOUNTS) app.route(prefix, router);
 
 app.onError((error, c) => {
   if (error instanceof Unauthenticated) {
+    /* A real sign-in that is nobody's here, or switched off: once each. */
+    if (c.get("subject")) {
+      void noteSignInFailure("token", c.req.raw.headers, { once: `${c.get("subject")}:${c.get("authTime")}` });
+    }
     return c.json({ error: error.message }, 401);
   }
 
