@@ -153,6 +153,22 @@ describe("a recovery code", () => {
   });
 });
 
+describe("two-step and a temporary password (audit 18 Dec)", () => {
+  it("asks the code first, and a right code does not open more than choosing a password", async () => {
+    await forgetStep();
+    await sql("update staff set password_temporary = true where id = $1", [ids["gm"]]);
+    const at = fresh();
+    expect(await (await as(ids["gm"]!, at, "/api/hotels")).json()).toMatchObject({ twoStep: "code" });
+    expect((await code(ids["gm"]!, at, now(secret))).status).toBe(200);
+    const next = await as(ids["gm"]!, at, "/api/hotels/5EL/stays");
+    expect(next.status).toBe(403);
+    expect(await next.json()).toMatchObject({ passwordDue: true });
+    expect((await as(ids["gm"]!, at, "/api/me/password")).status).toBe(200);
+    await sql("update staff set password_temporary = false where id = $1", [ids["gm"]]);
+    expect((await as(ids["gm"]!, at, "/api/hotels/5EL/stays")).status).toBe(200);
+  });
+});
+
 describe("the limit", () => {
   it("stops at five wrong codes in a quarter of an hour, a right one included, and keeps them", async () => {
     await sql("delete from two_step_log where staff_id = $1 and not ok", [ids["gm"]]);

@@ -11,6 +11,12 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-22 · Every file of a report or a list is in the activity log (lane audit-low, migration 352)
+
+`listFiles.ts`, `group.ts`, `documents.ts` (GSTR-1) and `ReportShell`'s CSV write one line each through
+`api/src/filesTaken.ts` or `src/lib/listCsv.ts`; `POST /:code/exports/noted` is the browser's. Never a row, nor the
+search. A new list with `holds` or a `right` is covered by having it. The whole story: `src/modules/admin/CHANGELOG.md`.
+
 ## 2026-12-19, afternoon · The other reports name the Owner too (D19-2, REP-24)
 
 **Asked for:** the owner's "yes to both as recommended" (D19-2): the other reports get the Item sales name change, for release 46, each checked on screen first.

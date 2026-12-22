@@ -11,6 +11,22 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-22 · The 18 December audit's five low points (lane audit-low, migration 352, for release 46)
+
+**Asked for:** the owner's "fix all the findings as recommended" on `docs/audits/2026-12-18-owasp-security-audit.md`: the smaller points left after release 45.
+
+**Shipped**
+- **A temporary password is refused by the server** (`api/src/modules/admin/twoStep.ts`, `signInRefusal`, was `twoStepRefusal`; asked by `server.ts` for every person's request). While `staff.password_temporary` stands: `GET /api/hotels`, `GET /api/me/password`, the two-step routes and `POST /api/admin/staff/<own id>/password`, nothing else; 403 with `passwordDue`. A manager setting one stops a signed-in person at their next request. Web: `src/lib/api.ts` says so (`PASSWORD_DUE`) and `PasswordDue` opens even where nothing was due before; every screen is read again once it is set; the outbox keeps held work waiting (`src/lib/offline.ts`), where the refusal would have marked it refused. "Set a longer password" is as it was.
+- **A list taken as a file is in the activity log** (`app.note_file_taken`, `api/src/filesTaken.ts`; Activity, Kind "List as a file"): who, which, PDF/Excel/CSV/Tally/GSTR-1, how many rows. Nothing recorded report downloads before, so the reports are in too. On the server: every report (`routes/reportFiles.ts`), group reports (a line at each property), list screens with `holds` or a right of their own (`reports/listFiles.ts`), the rooming list, the day book, the Tally files, GSTR-1. In the browser: `src/lib/listCsv.ts` is the one way to save a list as CSV, and tells `POST /:code/exports/noted`.
+- **Repeated failed sign-ins** (`sign_in_failures`, 90 days; `app.sign_in_alerts`; `api/src/signIns.ts` `noteSignInFailure`): five for one account or twenty from one address in 15 minutes. The bell, for a day: the owner for anybody, an Admin for the people `app.may_see_sign_ins` gives them. One email through Connection health's alert, naming nobody. Seen: the email door, a wrong two-step code, a token that is not ours or is nobody's here. Not seen: anything Google refuses itself.
+- **`/health`** answers `{"ok":true,"database":"reachable"}` and nothing else. When it started was already on System health; "Live updates" is new there.
+- **Two-step keys encrypted** (`api/src/twoStepKey.ts`, AES-256-GCM, `v1:<which key>:...`, tied to the person) once `TWO_STEP_KEY` is on the server; a plain one at its next right code. Connection health's row "Two-step sign-in keys". The key lost: codes refused in a sentence and not counted, recovery codes work. Owner's steps: `docs/go-live/two-step-key.md`.
+- The log line for a wrong code names the person's id, no longer their email.
+
+@@PROVED@@
+
+---
+
 ## 2026-12-22 · The forced password box asks for the current password (D18-9, for release 46)
 
 **Asked for:** the owner's D18-9: "Set your own password" and "Set a longer password" skipped the fresh sign-in rule (D18-5), so whoever sat down at a desk left signed in could set it.

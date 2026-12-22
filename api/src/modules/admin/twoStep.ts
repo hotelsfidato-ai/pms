@@ -213,7 +213,6 @@ twoStep.post("/me/two-step", async (c) => {
       await noteSignInFailure("code", c.req.raw.headers, { subject: c.get("subject") });
       return c.json(refuse("That code is not right. The app shows a new one every 30 seconds: type the one showing now."), 409);
     }
-    free.set(`${c.get("subject")}:${authTime}`, Date.now() + FREE_FOR_MS);
     return c.json(answer);
   } catch (error) {
     /* The try is undone with the transaction, so it does not count towards the

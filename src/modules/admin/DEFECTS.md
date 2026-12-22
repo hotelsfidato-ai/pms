@@ -38,6 +38,18 @@ day it goes.
 
 ---
 
+### ADM-26 · After "Set your own password" the website says "Signed out" within a minute - OPEN, the owner's question (22 December, lane audit-low)
+
+**Found** by reading, while making the server enforce a temporary password. `setAccountPassword` changes the password
+through Firebase's admin side, which ends the account's sign-ins; `auth.ts` asks Google once a minute, so up to a minute
+later every screen answers 401 and reads "Signed out. Sign in again to carry on.", with nothing taking the person to the
+sign-in page. As it has been since 287, and for "Set a longer password" since D27-245. The mobile app signs in again by
+itself with what was typed (its `src/core/SignIn.tsx`). NOT seen on a screen: the local sign-in has no password.
+**The fix when it is done:** after a yes, the website signs in again with the new password, or signs out and says to use
+it. The first makes a new sign-in, which asks a two-step person for one more code.
+
+---
+
 ## Fixed — the solution is here; do not work it out again
 
 ### ADM-25 · The activity log showed `stay_children` by its raw name, and the child's name - FIXED 14 December (lane small-fixes-dec14)
