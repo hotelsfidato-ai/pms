@@ -35,9 +35,9 @@ from zero, applies all 18 migrations and seeds it.
 curl http://localhost:8787/health
 ```
 
-`{"ok":true,"database":"reachable","role":"pms_app"}`
+`{"ok":true,"database":"reachable"}`
 
-The role in that response is not decoration. Connecting as `postgres` or
+The role behind that `ok` is not decoration. Connecting as `postgres` or
 `pms_migrate` bypasses RLS and makes every isolation guarantee in the schema
 decorative, so the health check returns **503** when the role is wrong rather
 than logging it and carrying on.

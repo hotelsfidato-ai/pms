@@ -138,7 +138,8 @@ export default function SystemHealthPage() {
       <div className="space-y-6">
         <FigureRow className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
           <FigureTile icon={<Server />} label="Server up for" value={uptime(data.uptimeSeconds)}
-            rows={[["Version", <code key="v">{data.version}</code>], ["Started", dateTime(data.startedAt)]]} />
+            rows={[["Version", <code key="v">{data.version}</code>], ["Started", dateTime(data.startedAt)],
+                   ...(data.live ? [["Live updates", data.live.listening ? `On, ${number(data.live.screens)} screens` : "Off"]] as Array<[string, string]> : [])]} />
           <FigureTile icon={<Database />} label="Database" value={bytes(data.databaseBytes)}
             rows={[["Connections in use", `${data.pool.inUse} of ${data.pool.max}`], ["Waiting for one", number(data.pool.waiting)]]} />
           <FigureTile icon={<HardDrive />} tone={freeShare !== null && freeShare < 0.1 ? "orange" : "neutral"}
