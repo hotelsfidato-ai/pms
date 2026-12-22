@@ -211,3 +211,17 @@ begin
         ["reservations",              "hotel_id = $1"],$q$);
   end if;
 end $$;
+
+-- A test hotel does not copy them (212's columns): its switches stay its own,
+-- off, so a training hotel never closes its day by itself.
+do $$
+declare d text := pg_get_functiondef('app.test_hotel_hotels_columns()'::regprocedure);
+begin
+  if position('night_audit_auto' in d) = 0 then
+    if position($q$('id', false)$q$ in d) = 0 then
+      raise exception 'test_hotel_hotels_columns has changed: patch it by hand';
+    end if;
+    execute replace(d, $q$('id', false)$q$,
+      $q$('night_audit_auto', false), ('night_audit_auto_at', false), ('night_audit_auto_since', false), ('night_audit_unarrived', false), ('night_audit_cancel_reason', false), ('night_audit_extend', false), ('night_audit_check_out', false), ('id', false)$q$);
+  end if;
+end $$;
