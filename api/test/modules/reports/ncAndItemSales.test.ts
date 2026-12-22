@@ -362,7 +362,8 @@ describe("Item sales: till and time of day (release 45)", () => {
     const all = await read("");
     expect(all.choices["till"]!.map((c) => c.label)).toContain("NCITEM Manager");
     const mine = all.choices["till"]!.find((c) => c.label === "NCITEM Manager")!.value;
-    expect(qty(await read(`&till=${mine}`))).toBe(qty(all));
+    /* Our two paid bills, 2 and 1: another file run first may leave a tikka of somebody else's. */
+    expect(qty(await read(`&till=${mine}`))).toBe(3);
     expect(qty(await read(`&till=${waiter}`)), "the waiter paid no bill").toBe(0);
     expect((await read(`&till=${mine}`)).facts).toContainEqual({ label: "Till", value: "NCITEM Manager", kind: "text" });
   });
