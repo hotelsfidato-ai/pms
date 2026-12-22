@@ -40,7 +40,7 @@
     <tbody>
       <tr><td>Front office</td><td><span class="ui">Online check-in setup</span>, <span class="ui">Booking sources</span> (A2), <span class="ui">Market segments</span>, <span class="ui">Reservation types</span>, <span class="ui">ID types</span>, <span class="ui">VIP levels</span>, <span class="ui">Times and rules</span>, <span class="ui">Front desk rules</span></td><td>A17.4, A17.10, A17.11</td></tr>
       <tr><td>Housekeeping</td><td><span class="ui">Ready reasons</span></td><td>A17.10</td></tr>
-      <tr><td>Revenue</td><td><span class="ui">Rates</span> (A15), <span class="ui">Rate plans</span>, <span class="ui">Meal plans</span>, <span class="ui">Room discounts</span>, <span class="ui">Discount at check-out</span>, <span class="ui">Holidays</span>, <span class="ui">Channel manager</span> (A15), <span class="ui">Rival prices</span></td><td>A17.6, A17.9, A17.10, A17.14</td></tr>
+      <tr><td>Revenue</td><td><span class="ui">Rates</span> (A15), <span class="ui">Rate plans</span>, <span class="ui">Meal plans</span>, <span class="ui">Pricing rules</span>, <span class="ui">Room discounts</span>, <span class="ui">Discount at check-out</span>, <span class="ui">Holidays</span>, <span class="ui">Channel manager</span> (A15), <span class="ui">Rival prices</span></td><td>A17.6, A17.9, A17.10, A17.14</td></tr>
       <tr><td>Accounts</td><td><span class="ui">Taxes</span>, <span class="ui">Bank details</span>, <span class="ui">Payment methods</span>, <span class="ui">Extra charges</span>, <span class="ui">Commission</span>, <span class="ui">Pickup and drop</span>, <span class="ui">Petty cash rules</span></td><td>A17.7 to A17.9</td></tr>
     </tbody>
   </table>
@@ -770,9 +770,59 @@
   </figure>
   <p>For each plan, tick which meals are served on the <span class="ui">Check-in day</span>, the <span class="ui">Stay-over days</span> and the <span class="ui">Check-out day</span>, then <span class="ui">Save</span>. Until then the plan says <span class="msg">“Not said yet.”</span> The days show on the rate plan's summary and on the guest's voucher. The price of a meal is its add-on, on Rates.</p>
 
+  <h3 id="a17-pricing-rules">Pricing rules (off until switched on)</h3>
+  <p>Your own rules for Suggested rates (A15.3), for example 10% up on Friday and Saturday nights. <b>A rule only suggests</b>: no price changes until the Owner, an Admin or the GM approves it on Rates. The page is off at every hotel. Off, Suggested rates is exactly as it was.</p>
+  <figure class="shot" id="fig-A17-75">
+    <img src="img/A17-75.png" alt="Pricing rules switched on: the switch, Your rules in order with what each does and when, the arrows, Edit, and Add a rule">
+    <figcaption><b>Figure A17-75.</b> Pricing rules, switched on.</figcaption>
+    <ol class="callouts">
+      <li>The switch. Off, the rules are kept and not used</li>
+      <li>Add a rule</li>
+      <li>A rule: its name, when it applies and to which room types</li>
+      <li>What it does to your own rate, and what holds it</li>
+      <li>The arrows: where two rules fit a night, the higher one is used</li>
+    </ol>
+  </figure>
+  <ol class="steps">
+    <li>Open <span class="ui">Pricing rules</span> in Revenue's Setup and switch it on.</li>
+    <li>Tap <span class="ui">Add a rule</span>. Give it a <span class="ui">Name</span>: the suggestion says it.</li>
+    <li>Choose <span class="ui">Applies by</span>, and say when (the table below).</li>
+    <li>Leave <span class="ui">Every room type</span> ticked, or untick it and tick the ones you want.</li>
+    <li>Say whether the rate goes <span class="ui">Up</span> or <span class="ui">Down</span>, by how much, in % or ₹. <span class="ui">Never under</span> and <span class="ui">Never over</span> are the rule's own limits; blank, only the room type's floor and ceiling hold it.</li>
+    <li>Tap <span class="ui">Save</span>. The suggestions on Rates change at once; no price does.</li>
+  </ol>
+  <figure class="shot" id="fig-A17-76">
+    <img src="img/A17-76.png" alt="The Edit rule window: Name, Applies by, the nights of the week, Every room type, Rate goes up or down, By, In, Never under and Never over, Remove, Cancel and Save">
+    <figcaption><b>Figure A17-76.</b> One rule (not saved).</figcaption>
+    <ol class="callouts">
+      <li>Applies by: what kind of rule it is</li>
+      <li>Which room types</li>
+      <li>Up or down, by how much, in % or ₹</li>
+      <li>The rule's own limits</li>
+    </ol>
+  </figure>
+  <table>
+    <thead><tr><th style="width:28%">Applies by</th><th>Say</th></tr></thead>
+    <tbody>
+      <tr><td>Months of the year</td><td>One month or more, every year.</td></tr>
+      <tr><td>Days of the week</td><td>The nights, for example Fri and Sat.</td></tr>
+      <tr><td>A season</td><td>The first night and the last night, both included.</td></tr>
+      <tr><td>How full the room type is</td><td>From and to, in % of that room type sold for the night.</td></tr>
+      <tr><td>Days before arrival</td><td>From and to, in days before the night; no second number, no end. 0 is today.</td></tr>
+      <tr><td>Last minute</td><td>How many days before, at most. If you wish, only while the room type is no more than so full.</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b>One rule a night.</b> Where two fit, the higher one in the list is used. They never add up.</li>
+    <li><b>Your own rate.</b> A rule works from the rate on Rates. Once you approve a rule's suggestion, the rule goes on from the rate before it, so +10% is not suggested again on top. Type a new price on Rates and the rule works from that.</li>
+    <li>A night with no rate gets no suggestion, and neither does a room type with no floor and ceiling (A15.3).</li>
+    <li>A rule moves the room only rate of a room type. Its meal plans follow by their add-ons, and a room type that follows the base room type follows it here too.</li>
+    <li>A night no rule fits is suggested as before.</li>
+  </ul>
+
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Rate plans as a tree over the one pricing, so there is one price to change: <span class="d">D27-251</span>. Independent, a plan switched Off, meal days on the summary and the voucher: <span class="d">D27-258</span>.</p>
+    <p>Rate plans as a tree over the one pricing, so there is one price to change: <span class="d">D27-251</span>. Independent, a plan switched Off, meal days on the summary and the voucher: <span class="d">D27-258</span>. Pricing rules that only suggest, off until a hotel switches them on: <span class="d">D22D-4</span>.</p>
   </div>
 
   <!-- A17.7 -->
