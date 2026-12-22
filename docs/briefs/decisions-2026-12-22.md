@@ -25,6 +25,12 @@ Numbered D22D-n (D for December; D22-1 to D22-9 are 22 September's).
 | D22D-11 | Email templates each hotel can edit, with a Send button on the booking (gap 7) | **Build now.** Lane `email-templates`, a switch per hotel, OFF |
 | D22D-12 | Channel extras: daily stop-sell, a log of updates sent, travel agents with commission (gap 10) | **Once the channel manager is connected**, not before |
 
+## Open question, asked 22 December
+
+- **Pricing rules (D22D-4): when an approved rule stops applying** (say the room type is no longer nearly full), the raised
+  price stays until somebody changes it. Recommendation: Fidato suggests going back to the hotel's own rate, and a person
+  approves it as any other. Not built.
+
 ## What Google allows (read 22 December from developers.google.com/my-business/content/policies and /prereqs)
 
 - Review content may be kept at most 30 days, and may not be manipulated or aggregated. So Fidato shows reviews as

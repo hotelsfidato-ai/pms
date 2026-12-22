@@ -499,6 +499,12 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`PUT ${H}/revenue/bounds`]: grant("room_config", "edit", "Setting a floor and ceiling"),
   [`PUT ${H}/revenue/comp-set`]: grant("room_config", "edit", "Choosing which nearby hotels count"),
   [`POST ${H}/revenue/approve`]: grant("room_config", "edit", "Approving a suggested rate"),
+  /* The hotel's pricing rules and their switch (D22D-4): the same three. */
+  [`PUT ${H}/revenue/rules/switch`]: grant("room_config", "edit", "Switching pricing rules"),
+  [`PUT ${H}/revenue/rules/order`]: grant("room_config", "edit", "Changing a pricing rule"),
+  [`POST ${H}/revenue/rules`]: grant("room_config", "edit", "Changing a pricing rule"),
+  [`PUT ${H}/revenue/rules/:id{[0-9a-fA-F-]{36}}`]: grant("room_config", "edit", "Changing a pricing rule"),
+  [`DELETE ${H}/revenue/rules/:id{[0-9a-fA-F-]{36}}`]: grant("room_config", "edit", "Changing a pricing rule"),
   /* Rival prices by site (D7-5): the chosen rivals and the two switches. */
   [`PUT ${H}/market-rates/rivals/switches`]: grant("room_config", "edit", "Switching rivals' prices per OTA"),
   [`POST ${H}/market-rates/rivals`]: grant("room_config", "edit", "Choosing the rivals"),
@@ -1248,6 +1254,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/statistics/snapshot`]: see(["report", "rate"], "occupancy and ADR"),
   [`GET ${H}/revenue/pickup`]: PRICES,
   [`GET ${H}/revenue/suggestions`]: PRICES,
+  [`GET ${H}/revenue/rules`]: see("room_config", "the pricing rules"),
   /* Rivals' prices beside revenue management's suggestions (D27-270): the
      people who see prices; the switch, the people who set the hotel up. */
   [`GET ${H}/market-rates`]: PRICES,

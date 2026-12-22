@@ -12,6 +12,16 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-22 · Pricing rules that make suggestions (D22D-4, migration 349; lane price-rules, branch `lane/price-rules`)
+
+**Asked for:** the owner's D22D-4, "Suggestions for now": a hotel's own pricing rules, a switch per hotel, OFF, feeding Suggested rates. A person approves every price.
+**Shipped:** migration 349 (`rate_rule_settings`, `rate_rules`, two columns on `rate_approvals`; it switches nothing on). `rules.ts`: six kinds (month, weekday, season, occupancy band, days before arrival, last minute), the first in the hotel's order that fits, a % or an amount on the hotel's own rate, held by the rule's floor and ceiling and then the room type's. `ruleRoutes.ts`: the switch, add, change, remove, order. `suggestions.ts` asks `ruleFor` for each night, and nothing with the switch off. `pages/PricingRules.tsx` in Revenue's Setup. The approved rates name the rule. Manual A17.6 and A15.3.
+**Found:** RM-4, RM-5 (`DEFECTS.md`), both before it shipped.
+**Proved:** API, touched files (revenue-management, market-rates, roleGate, testHotels): 272/272. `pricingRules.test.ts`'s 19 on the code before: 17 failed. Seen failing on each break: the switch ignored; a rule working from the approved rate; the rule's own floor and ceiling not asked; each of the six kinds, the room types, the order and the room type's floor taken out one at a time. **Switch off, the old code and the new gave the same bytes** for the demo's ninety nights (`cmp` of the two answers). `db/tests/run.sh` all 2456 assertions (15 of them these); `rerun.sh` all 347 migrations re-runnable. On screen, switch off and on, 1280 and 375: a rule added, the night naming it, approved, "no change" after, and the approved rates naming the rule. `gates.sh price-rules quick`: types and strip clean, web 2171 of 2172, the one failure being migration 348, not merged yet.
+**Left open:** the questions in `.local/lanes/price-rules-report.md`: rate plans, a rule that stops applying, how occupancy is counted.
+
+---
+
 ## 2026-12-14 · A holiday's uplift in the suggested rates (D14-30 RM-1, migration 340; lane staff-barcode-holiday, branch `worktree-agent-ae05b26bb5b6db0f4`)
 
 **Asked for:** RM-1 as recommended: a holiday may carry a % uplift the GM sets, one % per holiday, blank = none, in Settings where holidays are kept; the suggestions add it on that day and the reason says so. OR-1, OR-2: confirmed, no change.

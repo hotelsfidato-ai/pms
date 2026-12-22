@@ -23,7 +23,9 @@ export interface Suggestions {
   nights: SuggestedNight[];
   rivals: string[];
   compSet: string[];
-  history: { at: string; by: string | null; night: string; roomType: string; from: number; to: number; suggested: number | null }[];
+  history: { at: string; by: string | null; night: string; roomType: string; from: number; to: number; suggested: number | null;
+    /** The pricing rule that made the suggestion (D22D-4); absent when none did. */
+    rule?: string }[];
 }
 
 const at = (code: string) => `/api/hotels/${encodeURIComponent(code)}`;
