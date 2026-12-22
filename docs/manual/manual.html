@@ -236,7 +236,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="foot">
     The screens in this book are from the test hotel, 5 Elements Akkalkot. Every guest in it is made up.<br>
     Decision numbers such as D27-249 are the owner's decisions; the list is kept in <code style="background:none;color:inherit">docs/briefs/decisions-*.md</code>.<br>
-    524 pictures. Built from the chapters in docs/manual/chapters.
+    529 pictures. Built from the chapters in docs/manual/chapters.
   </div>
 </section>
 
@@ -1250,6 +1250,40 @@ figure.shot.phone img { max-width: 72mm; }
     <ol class="callouts"><li>Swipe for more nights</li><li>Room numbers stay put</li></ol>
   </figure>
 
+  <h3>Dragging on the chart</h3>
+  <p>Only where the hotel has switched on <span class="ui">Drag on the calendar</span> (Settings, Front desk rules, A17.11). It is off at every hotel to begin with, and off the Calendar works exactly as above. A drag only opens the dialog the buttons open, filled in: <b>nothing is saved until you press that dialog's own Save, Move or Book</b>. Press <span class="ui">Esc</span> during a drag, or close the dialog, and nothing changes.</p>
+  <ol class="steps">
+    <li><b>A new booking:</b> press on an empty night of a room and drag along the row to the last night. The nights go orange as you drag. Let go: <span class="ui">Quick booking</span> opens on that room, with the arrival and the number of nights filled in (A2.2). Nights that already hold a booking are refused: <span class="msg">“Room 209 is booked on some of those nights.”</span></li>
+    <li><b>Move a guest:</b> press on a booking's bar and drag it onto another room's row. The Move window opens with that room chosen. The first night in the new room is the booking's own (today, or its arrival if it is still to come), never the night you happened to grab the bar by. A room that is taken, dirty or out of service is refused when you press Move, as it is from the guest's menu (A2.8).</li>
+    <li><b>Change the departure:</b> press on the right-hand end of a bar and drag it to the new last night. The Amend window opens with the new departure filled in. Not on a day use, and not on a bar that runs past the fortnight shown.</li>
+  </ol>
+  <ul>
+    <li>With a mouse a drag starts once the pointer moves; a plain click still opens the booking or the empty night, as before. On a touch screen, press and hold for half a second, then drag; a quick swipe scrolls the chart as always.</li>
+    <li>Held near an edge of the chart, it keeps scrolling.</li>
+    <li>A checked-out, cancelled, void or no-show booking does not move; one line says why, for example <span class="msg">“They have checked out: this stay is over.”</span></li>
+    <li>Nobody gains a right: only someone who may make a booking can drag across nights, and only someone who may change a booking can drag a bar. The keyboard keeps the buttons.</li>
+  </ul>
+  <figure class="shot" id="fig-A1-20">
+    <img src="img/A1-20.png" alt="The Calendar while dragging across five empty nights of room 209: the nights are washed orange">
+    <figcaption><b>Figure A1-20.</b> Dragging across empty nights.</figcaption>
+    <ol class="callouts"><li>The nights being dragged over</li></ol>
+  </figure>
+  <figure class="shot" id="fig-A1-19">
+    <img src="img/A1-19.png" alt="Quick booking opened by a drag: Arrival 30-12-2026, Nights 4, Out 3 Jan 2027, Room 201">
+    <figcaption><b>Figure A1-19.</b> Let go: Quick booking on that room and those nights.</figcaption>
+    <ol class="callouts"><li>The arrival and the nights dragged</li><li>The room dragged on</li></ol>
+  </figure>
+  <figure class="shot" id="fig-A1-21">
+    <img src="img/A1-21.png" alt="Move Imran Shaikh opened by dragging his bar onto room 209: room 209 chosen, From which night 24-12-2026">
+    <figcaption><b>Figure A1-21.</b> A bar dropped on room 209: the Move window, on the booking's own first night.</figcaption>
+    <ol class="callouts"><li>The room it was dropped on</li><li>The booking's own night, not the one grabbed</li></ol>
+  </figure>
+  <figure class="shot" id="fig-A1-22">
+    <img src="img/A1-22.png" alt="Amend Imran Shaikh opened by dragging the end of his bar: Departure 29-12-2026, 3 to 5 nights">
+    <figcaption><b>Figure A1-22.</b> The end of a bar dragged two nights on: Amend, with the new departure.</figcaption>
+    <ol class="callouts"><li>The new departure</li><li>3 → 5 nights</li></ol>
+  </figure>
+
   <div class="box watch">
     <h4>Watch out</h4>
     <ul>
@@ -1261,7 +1295,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="box why">
     <h4>Why it works this way</h4>
     <p>Room type groups always open: <span class="d">D27-237</span> (4.1). Each hotel picks its weekend days, for shading only: <span class="d">D27-243</span>. Holidays shaded with their name, with no effect on price, and the hotel's own colours for each state: <span class="d">D27-260</span>.
-       The foot's occupancy is the Manager report's rule (complimentary in; no-shows, waiting bookings and day use out): <span class="d">D27-151</span>. Out of service follows the dated block: <span class="d">D17-11</span>.</p>
+       The foot's occupancy is the Manager report's rule (complimentary in; no-shows, waiting bookings and day use out): <span class="d">D27-151</span>. Out of service follows the dated block: <span class="d">D17-11</span>. Dragging on the chart, a switch off at every hotel, and the dates of a move kept from the booking (another system shifted a stay by a day when a bar was grabbed in its middle): <span class="d">D22D-2</span>.</p>
   </div>
 
   <!-- A1.9 -->
@@ -13053,8 +13087,14 @@ figure.shot.phone img { max-width: 72mm; }
       <li>A complimentary room counts as sold</li>
     </ol>
   </figure>
+  <figure class="shot" id="fig-A17-69">
+    <img src="img/A17-69.png" alt="Front desk rules: The Calendar, with the switch Drag on the calendar turned on">
+    <figcaption><b>Figure A17-69.</b> Drag on the calendar, switched on.</figcaption>
+    <ol class="callouts"><li>What a drag does, and that it saves nothing</li><li>The switch, off at every hotel to begin with</li></ol>
+  </figure>
   <ul>
     <li><b>Day use</b>, above How the figures count: <span class="ui">Day use bookings</span>, off until the hotel switches it on. On, New booking offers <span class="ui">Day use</span> with its hours From and To (A2); off, it does not, and the server refuses one. Day uses already booked stay as they are, either way.</li>
+    <li><b>The Calendar</b>, under Day use: <span class="ui">Drag on the calendar</span>, off until the hotel switches it on (<span class="d">D22D-2</span>). On, the Calendar takes a drag across empty nights (a new booking), a bar onto another room (a move) and a bar's end (a new departure); each only opens the window the buttons open, filled in, and nothing is saved until its own Save or Move (A1.8). Off, the Calendar is as it was. Nobody gains a right by it.</li>
     <li><b>The restaurant's round-off</b>: <span class="ui">Manual: the Round off button</span>, <span class="ui">Automatic: every bill paid there, to ₹1</span>, or <span class="ui">Off: no Round off button</span>. A restaurant bill paid in cash is always taken to the rupee. Room bills and invoices are never rounded.</li>
     <li><b>How the figures count</b>: occupancy = rooms sold ÷ rooms available; ADR = room revenue ÷ rooms sold; RevPAR = room revenue ÷ rooms available. Rooms blocked that night are not available. Two switches: <span class="ui">A complimentary room counts as sold</span> and <span class="ui">A day use counts as half a room sold</span>. The Manager report and the statistics reports (Monthly occupancy, Monthly statistics, Yearly statistics) follow them (A11).</li>
   </ul>
