@@ -23,7 +23,18 @@ Work that touches the core or several services still goes in the root
 - **Two-step keys encrypted** (`api/src/twoStepKey.ts`, AES-256-GCM, `v1:<which key>:...`, tied to the person) once `TWO_STEP_KEY` is on the server; a plain one at its next right code. Connection health's row "Two-step sign-in keys". The key lost: codes refused in a sentence and not counted, recovery codes work. Owner's steps: `docs/go-live/two-step-key.md`.
 - The log line for a wrong code names the person's id, no longer their email.
 
-@@PROVED@@
+**Found**
+- A right two-step code gave its sign-in a free minute without asking anything else, so a temporary password would have been let through for that minute. Closed; its test failed first.
+- ADM-26: after "Set your own password" the website says "Signed out" within a minute, as before. The owner's question.
+- The first password typed on People > Add is not marked temporary (only a later reset is, 287). Not changed.
+
+**Proved** (22 December, this copy, 2 workers)
+- On the old code: temporary password 2 API and 3 web tests failed; the exports, failed sign-ins, `/health` and two-step key 26 of 102 API tests failed; the free minute 1.
+- On the new: db/tests/run.sh 2,522 checks (17 new), all 352 migrations re-runnable; API 1,026 of 1,027 in 67 files. The one, `ncAndItemSales` "filters by till", depends on the order the files run in: alone 21 of 21, and lane packages met the same without this code. `gates.sh audit-low quick`: types and stripping 0, web 2,205 of 2,205 in 321 files (only this file's words changed after it).
+- On screen, own database and ports: the box on a desktop and a phone with every request behind it refused, and My shift filling in once it was set (Firebase stood in for: the local sign-in has no password); Notifications, Activity, Connection health, System health; a CSV made in the browser arriving on Activity.
+- NOT seen: a real Firebase password change, the alert email leaving, the mobile app.
+
+**Left open:** the questions in `.local/lanes/audit-low-report.md`; the owner's steps (`TWO_STEP_KEY`, the n8n paste); the mobile app reads its refused screens again only on Try again.
 
 ---
 
