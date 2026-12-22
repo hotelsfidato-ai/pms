@@ -430,6 +430,9 @@ export interface DeskRules {
   holdsReleaseOn?: boolean;
   holdsAutoRelease?: boolean;
   holdsGuestReminder?: boolean;
+  /** The hotel's own email wording, and Send email on the booking (350,
+      D22D-11). Absent from an older server: off. */
+  ownEmailWording?: boolean;
   hkDirtyAfterMove: boolean;
   hkDirtyAfterUnblock: boolean;
   hkStayoverDirtyAtAudit: boolean;

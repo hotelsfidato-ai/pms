@@ -62,6 +62,7 @@ interface HotelRow {
   holds_release_on: boolean;
   holds_auto_release: boolean;
   holds_guest_reminder: boolean;
+  own_email_wording: boolean;
   holidays: Array<{ day: string; name: string; colour: string | null }>;
 }
 
@@ -126,6 +127,8 @@ hotels.get("/", async (c) => {
               calendar_drag,
               /* D22D-6, D22D-7 (347): holds' release dates, and the walk-in list. */
               required_walk_in_fields, holds_release_on, holds_auto_release, holds_guest_reminder,
+              /* D22D-11 (350): the booking's Send email, off until switched on. */
+              own_email_wording,
               /* 289: New booking's "Send nothing to the guest" starts on this. */
               app.new_bookings_send_nothing(id) as record_only,
               /* Shaded like a weekend on the Calendar and Rates (192). */
@@ -189,6 +192,7 @@ hotels.get("/", async (c) => {
           holdsReleaseOn: h.holds_release_on,
           holdsAutoRelease: h.holds_auto_release,
           holdsGuestReminder: h.holds_guest_reminder,
+          ownEmailWording: h.own_email_wording,
           holidays: h.holidays,
         },
       })),

@@ -16,6 +16,8 @@ and come later** (the owner, 5 October: n8n changes later).
 4. The server's settings.
 5. Connecting the hotel in the PMS.
 6. The daily reports in one email (D27-371): one paste into the sending workflow.
+7. Any report by email, and on a schedule: one paste into the sending workflow.
+8. The hotel's own email wording (D22D-11): two pastes into the sending workflow.
 
 The guest's voucher itself is sent by the messaging workflow: `IMPORT.md`, part B.
 
@@ -279,3 +281,35 @@ the same way, so pasting it early does no harm.
 **If the PMS is updated before this paste:** an emailed or scheduled report is refused by n8n with
 *No email for "report" in this workflow.* The person sees that sentence, the schedule's list shows
 it as failed, and Connection health turns amber. Nothing else changes; paste, and the next one goes.
+
+## 8 · The hotel's own email wording (D22D-11, the CRS's n8n, in your browser)
+
+A hotel can now write its own words for its guest emails (Settings, Messages, Email wording; off at
+every hotel until you switch it on), and send one from a booking. The PMS sends the finished subject
+and message beside the facts it sends today. The workflow uses them when they are there, and its own
+words when they are not, so every email you do not change stays exactly as it is.
+
+Two nodes of the sending workflow change: **Read the message** and **Remember it**. Nothing else in
+n8n changes, and no setting on the server. The hold reminder's words (release dates on Waiting
+bookings, D22D-6) are in the same paste.
+
+**Do this BEFORE you switch "Our own email wording" on at any hotel.** Pasting it early does no harm.
+
+1. **The CRS's n8n, in the browser** - open the live workflow **PMS send · email and WhatsApp
+   (CRS)** and download a copy first: **⋯ → Download**.
+2. **Your PC** - open `D:\fidato pms\.local\n8n\paste-22dec\read-the-message.js` in Notepad,
+   **Ctrl+A**, **Ctrl+C**.
+3. **The CRS's n8n** - double-click **Read the message** → click in its code → **Ctrl+A**,
+   **Ctrl+V**. The settings at the top of the code are the ones in this file: `FROM`, `REPLY_TO`,
+   `VOUCHER_TEMPLATE`, `INVOICE_TEMPLATE` and `const OWN_TEMPLATE_READY = false;`. If you had
+   changed any of them in n8n, type them in again now. Close the node.
+4. The same with `remember-it.js`, from the same folder, into the node **Remember it**.
+5. **Save**.
+
+**If a hotel is switched on before this paste:** a confirmation or a hold reminder still goes, but in
+the standard words. The clerk who sent it reads *The email went in the standard wording, not these
+words: the sending workflow has not been updated yet*, and Guest messages keeps the same line. The
+cancellation, hold and thank you emails are refused by n8n with *No email for "thank-you" in this
+workflow.* Nothing else changes; paste, and the next one goes in the hotel's words.
+
+**WhatsApp is not part of this.** Meta approves the words of each WhatsApp template.

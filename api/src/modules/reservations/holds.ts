@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
 import { withUser, type Client } from "../../db.ts";
 import { canSend, messageIdFor, send, type Message } from "../../sending.ts";
+import { ownWording } from "../guest-messaging/index.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    HOLDS WITH A RELEASE DATE (D22D-6, migration 347)
@@ -144,7 +145,7 @@ export async function runHolds(run: Run = nobody): Promise<{ released: number; r
          from app.hold_reminders_owed()`)).rows);
   for (const o of owed) {
     try {
-      const answer = await run((client) => send(client, reminderFor(o)));
+      const answer = await run(async (client) => send(client, await ownWording(client, reminderFor(o))));
       if (answer.ok) reminded += 1;
     } catch (error) {
       console.error("[holds] reminder failed for", o.reference, error instanceof Error ? error.message : error);

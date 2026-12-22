@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  CalendarRange, ArrowLeftRight, Ban, Repeat, Gift, Check, FileText, IndianRupee, Undo2, BedDouble, Send, Building2,
+  CalendarRange, ArrowLeftRight, Ban, Repeat, Gift, Check, FileText, IndianRupee, Undo2, BedDouble, Send, Building2, Mail,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getModules } from "@/data/repositories";
@@ -15,6 +15,7 @@ import { VoidFlow } from "@/modules/front-desk/flows/VoidFlow";
 import { ExchangeRoomFlow } from "@/modules/front-desk/flows/ExchangeRoomFlow";
 import { InclusionsFlow } from "@/modules/front-desk/flows/InclusionsFlow";
 import { ChangeRateDialog } from "@/modules/finance";
+import { SendEmailFlow } from "@/modules/guest-messaging";
 import { AskGmDialog, UndoCheckInFlow, UNDO_OFF, undoRightFor } from "@/modules/front-desk/flows/AfterCheckIn";
 import type { AskKind } from "@/modules/front-desk/data/operations";
 import type { Stay } from "@/data/repositories";
@@ -44,6 +45,8 @@ export function StayActions({ hotelId, stay, businessDate }: {
   const [cancelling, setCancelling] = useState(false);
   /* D22D-6: a Waiting booking's release date, where the hotel has them on. */
   const [releasing, setReleasing] = useState(false);
+  /* D22D-11: Send email, where the hotel has its own email wording on. */
+  const [emailing, setEmailing] = useState(false);
   const [rerate, setRerate] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const [retype, setRetype] = useState(false);
@@ -136,6 +139,11 @@ export function StayActions({ hotelId, stay, businessDate }: {
           >
             The voucher we sent
           </MenuItem>
+          {rules?.ownEmailWording === true && can(role, "create", "reservation") && can(role, "view", "customer") && (
+            <MenuItem icon={Mail} onSelect={() => setEmailing(true)}>
+              Send email
+            </MenuItem>
+          )}
           {/* D27-397: back to confirmed, arriving - the GM's; the desk asks. */}
           {arrived && (undo === "ask" ? (
             <MenuItem icon={Send} onSelect={() => setAsking("undo_check_in")}>
@@ -276,6 +284,7 @@ export function StayActions({ hotelId, stay, businessDate }: {
         open={voiding} onOpenChange={setVoiding}
       />
       {billing && <BillToFlow hotelId={hotelId} stay={stay} open onOpenChange={setBilling} />}
+      {emailing && <SendEmailFlow hotelId={hotelId} stay={stay} open onOpenChange={setEmailing} />}
       {releasing && <HoldReleaseFlow hotelId={hotelId} stay={stay} open onOpenChange={setReleasing} />}
       {waiting && (
         <CancelWaitingFlow

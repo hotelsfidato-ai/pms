@@ -106,6 +106,24 @@ export const sendCheckInLink = (hotelCode: string, reservationId: string, anyway
     `/api/hotels/${hotelCode}/stays/${encodeURIComponent(reservationId)}/checkin-link`,
     { method: "POST", body: JSON.stringify(anyway ? { anyway } : {}) });
 
+/** The emails that fit a booking as it stands, finished (D22D-11), and why
+    none can go to it - the server's sentence - or null. */
+export interface BookingEmails {
+  email: string | null;
+  whyNot: string | null;
+  emails: { kind: string; label: string; adds: string | null; subject: string; body: string }[];
+}
+const emailsOf = (hotelCode: string, reservationId: string) =>
+  `/api/hotels/${hotelCode}/stays/${encodeURIComponent(reservationId)}/emails`;
+export const getBookingEmails = (hotelCode: string, reservationId: string) =>
+  api<BookingEmails>(emailsOf(hotelCode, reservationId));
+/** One email, in these words, to the booking's own address. `note`: it went,
+    and something about it the clerk should read. */
+export const sendBookingEmail = (
+  hotelCode: string, reservationId: string, kind: string, words: { subject: string; body: string },
+) => api<{ ok: true; note: string | null }>(`${emailsOf(hotelCode, reservationId)}/${kind}`,
+  { method: "POST", body: JSON.stringify(words) });
+
 /** Everything sent at one property, newest first - or, given a booking,
     only what went about that one. */
 export async function getGuestMessages(

@@ -97,6 +97,11 @@ export const KIND_WORDS: Record<string, string> = {
   "daily-report": "Daily report",
   "health-alert": "Health alert",
   invoice: "Tax invoice",
+  /* D22D-6, D22D-11 (350). */
+  "hold-reminder": "Hold reminder",
+  "booking-cancelled": "Booking cancelled",
+  "booking-held": "Booking on hold",
+  "thank-you": "Thank you",
 };
 
 export const kindWords = (kind: string): string => KIND_WORDS[kind] ?? kind;

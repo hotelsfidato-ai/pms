@@ -3,6 +3,7 @@ import { guestMessages } from "./messages.ts";
 import { voucher } from "./voucher.ts";
 import { invoiceSends } from "./invoices.ts";
 import { messageSettings } from "./settings.ts";
+import { emailWording } from "./emailWording.ts";
 
 /* The front door of this service on the server - the only file the core or
    another service may import (src/test/boundaries.test.ts).
@@ -20,6 +21,8 @@ export const mounts: readonly Mount[] = [
   /* Settings phase 6 (D27-261): Send invoice, and Settings → Messages. */
   ["/api/hotels", invoiceSends],
   ["/api/hotels", messageSettings],
+  /* The hotel's own email wording, and Send email on the booking (D22D-11). */
+  ["/api/hotels", emailWording],
 ];
 
 /* THE SWEEP, and it is NOT started here. `server.ts` (the master's file)
@@ -42,6 +45,9 @@ export {
 /* The copy we kept (2 December): finance keeps each invoice and credit note
    it issues, drawn as the guest's PDF is (api/src/keptCopies.ts). */
 export { invoiceToKeep } from "./invoices.ts";
+
+/* The hold reminder (reservations' own) in the hotel's words (D22D-11). */
+export { ownWording } from "./emailWording.ts";
 
 /* For the screen, and for anybody who needs the desk's word for a kind
    rather than the word the sender files it under. */
