@@ -57,6 +57,11 @@ interface HotelRow {
   new_guest_id_rules: boolean;
   calendar_drag: boolean;
   record_only: boolean;
+  /* D22D-6, D22D-7 (347). */
+  required_walk_in_fields: string[];
+  holds_release_on: boolean;
+  holds_auto_release: boolean;
+  holds_guest_reminder: boolean;
   holidays: Array<{ day: string; name: string; colour: string | null }>;
 }
 
@@ -119,6 +124,8 @@ hotels.get("/", async (c) => {
               new_guest_id_rules,
               /* D22D-2 (346): drag on the Calendar, off until switched on. */
               calendar_drag,
+              /* D22D-6, D22D-7 (347): holds' release dates, and the walk-in list. */
+              required_walk_in_fields, holds_release_on, holds_auto_release, holds_guest_reminder,
               /* 289: New booking's "Send nothing to the guest" starts on this. */
               app.new_bookings_send_nothing(id) as record_only,
               /* Shaded like a weekend on the Calendar and Rates (192). */
@@ -178,6 +185,10 @@ hotels.get("/", async (c) => {
           newGuestIdRules: h.new_guest_id_rules,
           calendarDrag: h.calendar_drag,
           recordOnly: h.record_only,
+          requiredWalkInFields: h.required_walk_in_fields,
+          holdsReleaseOn: h.holds_release_on,
+          holdsAutoRelease: h.holds_auto_release,
+          holdsGuestReminder: h.holds_guest_reminder,
           holidays: h.holidays,
         },
       })),

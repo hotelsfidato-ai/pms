@@ -6,7 +6,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { getModules } from "@/data/repositories";
 import { Menu, MenuItem, MenuLabel, MenuSeparator, toast } from "@/components/ui";
-import { confirmWaiting, viewVoucher, CancelWaitingFlow, CancelConfirmedFlow, BillToFlow } from "@/modules/reservations";
+import { confirmWaiting, viewVoucher, CancelWaitingFlow, CancelConfirmedFlow, BillToFlow, HoldReleaseFlow } from "@/modules/reservations";
 import { AmendStayFlow } from "@/modules/front-desk/flows/AmendStayFlow";
 import { MoveRoomFlow } from "@/modules/front-desk/flows/MoveRoomFlow";
 import { moveRefusal } from "@/modules/front-desk/flows/calendarDrag";
@@ -42,6 +42,8 @@ export function StayActions({ hotelId, stay, businessDate }: {
   const [swap, setSwap] = useState(false);
   const [inclusions, setInclusions] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  /* D22D-6: a Waiting booking's release date, where the hotel has them on. */
+  const [releasing, setReleasing] = useState(false);
   const [rerate, setRerate] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const [retype, setRetype] = useState(false);
@@ -101,6 +103,11 @@ export function StayActions({ hotelId, stay, businessDate }: {
                 void qc.invalidateQueries();
               })}>
               Confirm the booking
+            </MenuItem>
+          )}
+          {waiting && rules?.holdsReleaseOn === true && (
+            <MenuItem icon={CalendarRange} onSelect={() => setReleasing(true)}>
+              Release date
             </MenuItem>
           )}
           <MenuItem
@@ -269,6 +276,7 @@ export function StayActions({ hotelId, stay, businessDate }: {
         open={voiding} onOpenChange={setVoiding}
       />
       {billing && <BillToFlow hotelId={hotelId} stay={stay} open onOpenChange={setBilling} />}
+      {releasing && <HoldReleaseFlow hotelId={hotelId} stay={stay} open onOpenChange={setReleasing} />}
       {waiting && (
         <CancelWaitingFlow
           hotelId={hotelId} stayId={stay.id} reference={stay.reference}
