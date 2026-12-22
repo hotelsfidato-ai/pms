@@ -8,6 +8,14 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-22 · Drag on the Calendar, a switch per hotel, off (D22D-2, migration 346; lane cal-drag, branch `lane/cal-drag`)
+
+**Asked for:** the owner's D22D-2 (the Yanolja audit's gap 2): drag across empty nights for a new booking, a bar to another room to move it, a bar's end for the departure - each only opening the existing dialog, filled in; nothing saved by a drop; "Add all the options, but don't make it default right now. Don't break the current system."
+**Shipped:** `flows/calendarDrag.ts` (pointer events, no package): `dropOutcome` decides what a drop opens or refuses; `useCalendarDrag` attaches nothing with the switch off. StayView: cells carry `data-night` and the bars their pointer-down and an end handle only when on; a drop opens Quick booking (`open({ room, date, to })`), `MoveRoomFlow` (`initialRoom`; its night is the booking's own, as from the menu - never the column grabbed) or `AmendStayFlow` (`initialDeparture`). Refusals in one line: checked out, cancelled or void, no show; a move the menu refuses, in the menu's words (`moveRefusal`, now one copy for StayActions and the drag). Mouse after 4 px, touch after a 450 ms press (a quick swipe still scrolls), Escape cancels and swallows the release's click, the chart scrolls at its edges on a 30 ms interval. Cells for `reservation: create`, bars for `reservation: edit`; no new endpoint, the dialogs' own gates. The switch: `hotels.calendar_drag` (346, off, a test hotel copies it), `PATCH /:code/desk-settings` `calendarDrag` (SETUP_CHANGE, as day use), `/api/hotels` `deskRules.calendarDrag`, Settings › Front desk rules › The Calendar. Outside this service: reservations' `QuickStart.to` (its own commit), core `src/lib/api.ts` (one type line) and `api/src/routes/hotels.ts` (the read, three lines).
+**Found and fixed on screen:** FD-38 (the bar's tip hid the target row on a long press; the edge scroll did nothing on animation frames in a background page; Escape then letting go on the first night opened New booking).
+**Proved:** see the lane report `.local/lanes/cal-drag-report.md` for every number; web `calendarDrag.test.tsx` 12/12 and `quickBooking.test.tsx` 13/13; API deskSettings + frontDeskRules + feesAndDayUse 38/38; `db/tests/run.sh` all 2441 (drag on the calendar 5/5); `rerun.sh` all 346 re-runnable. Seen failing: 8 of the 11 drag tests and the Quick booking test with the screens at cp6; the switch, refusal and permission tests under three mutations; Escape and edge scroll under two more; the API switch test with the routes at cp6.
+**Left open:** the questions in the lane report (a real phone's touch drag; group master bars; the Quick booking change belongs to reservations).
+
 ## 2026-12-18 · The check-in's ID step follows the hotel's new guest ID rules (D18-2, migration 344)
 
 **Asked for:** the owner's D18-2: the new guest ID rules behind one per-hotel setting, off.
