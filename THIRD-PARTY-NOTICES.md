@@ -6,8 +6,7 @@ The open-source packages this product is built on, and their licences. **Generat
 
 ## In short
 
-- **Everything is permissive.** Nothing is GPL, LGPL, AGPL, EUPL or MPL, so nothing here
-  obliges the product's own code to be published, and hosting it for buyers triggers nothing.
+- **1 package(s) are NOT known to be permissive** - see "Needs a person's eye".
 - The duty that remains is to **pass the notices on**: MIT, ISC and BSD want their copyright
   and licence text in every copy, Apache-2.0 also its NOTICE file, and the OFL the font's licence.
 - **How it ships:** the web app's texts are in `public/third-party-notices.txt`. Vite copies
@@ -15,36 +14,36 @@ The open-source packages this product is built on, and their licences. **Generat
   The API runs on the product's own server and is not given to anyone, so it is listed here
   and its texts are not shipped.
 
-**Web app** (209 packages): MIT 119 · Apache-2.0 53 · ISC 23 · BSD-3-Clause 11 · OFL-1.1 1 · 0BSD 1 · MIT AND ISC 1
+**Web app** (211 packages): MIT 119 · Apache-2.0 55 · ISC 23 · BSD-3-Clause 11 · OFL-1.1 1 · 0BSD 1 · MIT AND ISC 1
 
-**API** (279 packages): MIT 196 · Apache-2.0 38 · ISC 22 · BSD-3-Clause 13 · none 3 · MIT/X11 2 · Unlicense 1 · (MIT OR GPL-3.0-or-later) 1 · (MIT AND Zlib) 1 · 0BSD 1 · BSD-2-Clause 1
+**API** (254 packages): MIT 174 · Apache-2.0 38 · ISC 23 · BSD-3-Clause 13 · none 2 · (MIT OR GPL-3.0-or-later) 1 · BlueOak-1.0.0 1 · (MIT AND Zlib) 1 · 0BSD 1
 
 ## Needs a person's eye
 
 | Where | Package | Version | Licence | Note |
 |---|---|---|---|---|
-| API | buffers | 0.1.1 | - | By hand: MIT. The published 0.1.1 (2011) carries no licence at all. The author's repository (github.com/substack/node-buffers, since deleted; mirror github.com/franchb/node-buffers-substack-orig) states MIT/X11, and Debian ships it as MIT (sources.debian.org/copyright/license/node-buffers/0.1.1-2/). Reached through exceljs > unzipper > binary. Confirm with the lawyer. |
 | API | jszip | 3.10.2 | (MIT OR GPL-3.0-or-later) | Choice of licences: MIT, as the licence allows. GPL is never taken. |
 | API | limiter | 1.1.5 | - | By hand: MIT. An old-style `licenses` array says MIT and the package ships LICENSE.txt (MIT). Reached through firebase-admin > jwks-rsa. |
+| API | lru-cache | 11.6.0 | BlueOak-1.0.0 | NOT ON THE PERMISSIVE LIST - ask the lawyer |
 | API | png-js | 1.1.0 | - | By hand: MIT. The package ships LICENSE (MIT, Copyright (c) 2017 Devon Govett). Reached through pdfkit. |
 
 ## The web app
 
 | Package | Version | Licence | Note |
 |---|---|---|---|
-| @firebase/ai | 2.15.0 | Apache-2.0 |  |
-| @firebase/analytics | 0.10.24 | Apache-2.0 |  |
-| @firebase/analytics-compat | 0.2.30 | Apache-2.0 |  |
+| @firebase/ai | 2.16.0 | Apache-2.0 |  |
+| @firebase/analytics | 0.10.25 | Apache-2.0 |  |
+| @firebase/analytics-compat | 0.2.31 | Apache-2.0 |  |
 | @firebase/analytics-types | 0.8.5 | Apache-2.0 |  |
-| @firebase/app | 0.16.1 | Apache-2.0 |  |
+| @firebase/app | 0.16.2 | Apache-2.0 |  |
 | @firebase/app-check | 0.13.1 | Apache-2.0 |  |
 | @firebase/app-check-compat | 0.4.7 | Apache-2.0 |  |
 | @firebase/app-check-interop-types | 0.3.5 | Apache-2.0 |  |
 | @firebase/app-check-types | 0.5.5 | Apache-2.0 |  |
-| @firebase/app-compat | 0.5.17 | Apache-2.0 |  |
+| @firebase/app-compat | 0.5.18 | Apache-2.0 |  |
 | @firebase/app-types | 0.9.6 | Apache-2.0 |  |
-| @firebase/auth | 1.13.5 | Apache-2.0 |  |
-| @firebase/auth-compat | 0.6.10 | Apache-2.0 |  |
+| @firebase/auth | 1.13.6 | Apache-2.0 |  |
+| @firebase/auth-compat | 0.6.11 | Apache-2.0 |  |
 | @firebase/auth-interop-types | 0.2.6 | Apache-2.0 |  |
 | @firebase/auth-types | 0.13.2 | Apache-2.0 |  |
 | @firebase/component | 0.7.5 | Apache-2.0 |  |
@@ -52,8 +51,8 @@ The open-source packages this product is built on, and their licences. **Generat
 | @firebase/database | 1.1.5 | Apache-2.0 |  |
 | @firebase/database-compat | 2.1.7 | Apache-2.0 |  |
 | @firebase/database-types | 1.0.22 | Apache-2.0 |  |
-| @firebase/firestore | 4.17.1 | Apache-2.0 |  |
-| @firebase/firestore-compat | 0.4.13 | Apache-2.0 |  |
+| @firebase/firestore | 4.17.2 | Apache-2.0 |  |
+| @firebase/firestore-compat | 0.4.14 | Apache-2.0 |  |
 | @firebase/firestore-types | 3.0.5 | Apache-2.0 |  |
 | @firebase/functions | 0.14.0 | Apache-2.0 |  |
 | @firebase/functions-compat | 0.5.0 | Apache-2.0 |  |
@@ -62,8 +61,8 @@ The open-source packages this product is built on, and their licences. **Generat
 | @firebase/installations-compat | 0.2.24 | Apache-2.0 |  |
 | @firebase/installations-types | 0.5.5 | Apache-2.0 |  |
 | @firebase/logger | 0.5.2 | Apache-2.0 |  |
-| @firebase/messaging | 0.13.2 | Apache-2.0 |  |
-| @firebase/messaging-compat | 0.2.29 | Apache-2.0 |  |
+| @firebase/messaging | 0.13.3 | Apache-2.0 |  |
+| @firebase/messaging-compat | 0.2.30 | Apache-2.0 |  |
 | @firebase/messaging-interop-types | 0.2.6 | Apache-2.0 |  |
 | @firebase/performance | 0.7.14 | Apache-2.0 |  |
 | @firebase/performance-compat | 0.2.27 | Apache-2.0 |  |
@@ -81,8 +80,10 @@ The open-source packages this product is built on, and their licences. **Generat
 | @floating-ui/react-dom | 2.1.9 | MIT |  |
 | @floating-ui/utils | 0.2.12 | MIT |  |
 | @fontsource-variable/inter | 5.3.0 | OFL-1.1 |  |
-| @grpc/grpc-js | 1.9.16 | Apache-2.0 |  |
+| @grpc/grpc-js | 1.14.7 | Apache-2.0 |  |
 | @grpc/proto-loader | 0.7.15 | Apache-2.0 |  |
+| @grpc/proto-loader | 0.8.1 | Apache-2.0 |  |
+| @js-sdsl/ordered-map | 4.4.2 | MIT |  |
 | @protobufjs/aspromise | 1.1.2 | BSD-3-Clause |  |
 | @protobufjs/base64 | 1.1.2 | BSD-3-Clause |  |
 | @protobufjs/codegen | 2.0.5 | BSD-3-Clause |  |
@@ -130,7 +131,6 @@ The open-source packages this product is built on, and their licences. **Generat
 | @standard-schema/utils | 0.3.0 | MIT |  |
 | @tanstack/query-core | 5.102.8 | MIT |  |
 | @tanstack/query-persist-client-core | 5.102.8 | MIT |  |
-| @tanstack/query-sync-storage-persister | 5.102.8 | MIT |  |
 | @tanstack/react-query | 5.102.8 | MIT |  |
 | @tanstack/react-query-persist-client | 5.102.8 | MIT |  |
 | @types/d3-array | 3.2.2 | MIT |  |
@@ -179,7 +179,7 @@ The open-source packages this product is built on, and their licences. **Generat
 | eventemitter3 | 5.0.4 | MIT |  |
 | faye-websocket | 0.11.4 | Apache-2.0 |  |
 | find-up | 4.1.0 | MIT |  |
-| firebase | 12.18.0 | Apache-2.0 |  |
+| firebase | 12.19.0 | Apache-2.0 |  |
 | get-caller-file | 2.0.5 | ISC |  |
 | get-nonce | 1.0.1 | MIT |  |
 | http-parser-js | 0.5.10 | MIT |  |
@@ -188,6 +188,7 @@ The open-source packages this product is built on, and their licences. **Generat
 | immer | 11.1.18 | MIT |  |
 | internmap | 2.0.3 | ISC |  |
 | is-fullwidth-code-point | 3.0.0 | MIT |  |
+| jsqr | 1.4.0 | Apache-2.0 |  |
 | locate-path | 5.0.0 | MIT |  |
 | lodash.camelcase | 4.3.0 | MIT |  |
 | long | 5.3.2 | Apache-2.0 |  |
@@ -199,14 +200,14 @@ The open-source packages this product is built on, and their licences. **Generat
 | pngjs | 5.0.0 | MIT |  |
 | protobufjs | 7.6.6 | BSD-3-Clause |  |
 | qrcode | 1.5.4 | MIT |  |
-| re2js | 2.8.6 | MIT |  |
+| re2js | 2.10.0 | MIT |  |
 | react | 19.2.8 | MIT |  |
 | react-dom | 19.2.8 | MIT |  |
 | react-is | 18.3.1 | MIT |  |
 | react-redux | 9.3.0 | MIT |  |
 | react-remove-scroll | 2.7.2 | MIT |  |
 | react-remove-scroll-bar | 2.3.8 | MIT |  |
-| react-router | 7.18.2 | MIT |  |
+| react-router | 7.18.8 | MIT |  |
 | react-style-singleton | 2.2.3 | MIT |  |
 | recharts | 3.10.1 | MIT |  |
 | redux | 5.0.1 | MIT |  |
@@ -229,8 +230,8 @@ The open-source packages this product is built on, and their licences. **Generat
 | use-sync-external-store | 1.6.0 | MIT |  |
 | victory-vendor | 37.3.6 | MIT AND ISC |  |
 | web-vitals | 4.2.4 | Apache-2.0 |  |
-| websocket-driver | 0.7.5 | Apache-2.0 |  |
-| websocket-extensions | 0.1.4 | Apache-2.0 |  |
+| websocket-driver | 0.8.3 | Apache-2.0 |  |
+| websocket-extensions | 0.3.0 | Apache-2.0 |  |
 | which-module | 2.0.1 | ISC |  |
 | wrap-ansi | 6.2.0 | MIT |  |
 | wrap-ansi | 7.0.0 | MIT |  |
@@ -258,18 +259,18 @@ The open-source packages this product is built on, and their licences. **Generat
 | @firebase/database-types | 1.0.22 | Apache-2.0 |  |
 | @firebase/logger | 0.5.2 | Apache-2.0 |  |
 | @firebase/util | 1.15.3 | Apache-2.0 |  |
-| @google-cloud/firestore | 7.11.6 | Apache-2.0 |  |
-| @google-cloud/paginator | 5.0.2 | Apache-2.0 |  |
-| @google-cloud/projectify | 4.0.0 | Apache-2.0 |  |
-| @google-cloud/promisify | 4.0.0 | Apache-2.0 |  |
-| @google-cloud/storage | 7.22.0 | Apache-2.0 |  |
-| @grpc/grpc-js | 1.14.4 | Apache-2.0 |  |
-| @grpc/proto-loader | 0.7.15 | Apache-2.0 |  |
+| @google-cloud/firestore | 9.4.1 | Apache-2.0 |  |
+| @google-cloud/firestore-api | 0.7.1 | Apache-2.0 |  |
+| @google-cloud/paginator | 7.3.0 | Apache-2.0 |  |
+| @google-cloud/projectify | 6.3.0 | Apache-2.0 |  |
+| @google-cloud/promisify | 6.3.0 | Apache-2.0 |  |
+| @google-cloud/storage | 8.4.0 | Apache-2.0 |  |
+| @grpc/grpc-js | 1.14.7 | Apache-2.0 |  |
 | @grpc/proto-loader | 0.8.1 | Apache-2.0 |  |
-| @hono/node-server | 1.19.17 | MIT |  |
+| @hono/node-server | 1.19.20 | MIT |  |
 | @js-sdsl/ordered-map | 4.4.2 | MIT |  |
-| @nodable/entities | 3.0.0 | MIT |  |
-| @opentelemetry/api | 1.9.1 | Apache-2.0 |  |
+| @nodable/entities | 3.1.0 | MIT |  |
+| @opentelemetry/api | 1.10.0 | Apache-2.0 |  |
 | @protobufjs/aspromise | 1.1.2 | BSD-3-Clause |  |
 | @protobufjs/base64 | 1.1.2 | BSD-3-Clause |  |
 | @protobufjs/codegen | 2.0.5 | BSD-3-Clause |  |
@@ -280,17 +281,11 @@ The open-source packages this product is built on, and their licences. **Generat
 | @protobufjs/pool | 1.1.0 | BSD-3-Clause |  |
 | @protobufjs/utf8 | 1.1.2 | BSD-3-Clause |  |
 | @swc/helpers | 0.5.23 | Apache-2.0 |  |
-| @tootallnate/once | 2.0.1 | MIT |  |
-| @types/caseless | 0.12.5 | MIT |  |
 | @types/jsonwebtoken | 9.0.10 | MIT |  |
-| @types/long | 4.0.2 | MIT |  |
 | @types/ms | 2.1.0 | MIT |  |
 | @types/node | 14.18.63 | MIT |  |
 | @types/node | 22.20.1 | MIT |  |
-| @types/request | 2.48.13 | MIT |  |
-| @types/tough-cookie | 4.0.5 | MIT |  |
 | abort-controller | 3.0.0 | MIT |  |
-| agent-base | 6.0.2 | MIT |  |
 | agent-base | 7.1.4 | MIT |  |
 | ansi-regex | 5.0.1 | MIT |  |
 | ansi-styles | 4.3.0 | MIT |  |
@@ -298,18 +293,14 @@ The open-source packages this product is built on, and their licences. **Generat
 | archiver | 5.3.2 | MIT |  |
 | archiver-utils | 2.1.0 | MIT |  |
 | archiver-utils | 3.0.4 | MIT |  |
-| arrify | 2.0.1 | MIT |  |
 | async | 3.2.6 | MIT |  |
 | async-retry | 1.3.3 | MIT |  |
-| asynckit | 0.4.0 | MIT |  |
 | balanced-match | 1.0.2 | MIT |  |
 | base64-js | 0.0.8 | MIT |  |
 | base64-js | 1.5.1 | MIT |  |
-| big-integer | 1.6.52 | Unlicense |  |
 | bignumber.js | 9.3.1 | MIT |  |
-| binary | 0.3.0 | MIT |  |
 | bl | 4.1.0 | MIT |  |
-| bluebird | 3.4.7 | MIT |  |
+| bluebird | 3.7.2 | MIT |  |
 | brace-expansion | 1.1.21 | MIT |  |
 | brace-expansion | 2.1.7 | MIT |  |
 | brotli | 1.3.3 | MIT |  |
@@ -317,15 +308,12 @@ The open-source packages this product is built on, and their licences. **Generat
 | buffer | 5.7.1 | MIT |  |
 | buffer-crc32 | 0.2.13 | MIT |  |
 | buffer-equal-constant-time | 1.0.1 | BSD-3-Clause |  |
-| buffer-indexof-polyfill | 1.0.2 | MIT |  |
-| buffers | 0.1.1 | - | By hand: MIT. The published 0.1.1 (2011) carries no licence at all. The author's repository (github.com/substack/node-buffers, since deleted; mirror github.com/franchb/node-buffers-substack-orig) states MIT/X11, and Debian ships it as MIT (sources.debian.org/copyright/license/node-buffers/0.1.1-2/). Reached through exceljs > unzipper > binary. Confirm with the lawyer. |
-| call-bind-apply-helpers | 1.0.2 | MIT |  |
-| chainsaw | 0.1.0 | MIT/X11 |  |
+| camelcase | 5.3.1 | MIT |  |
+| cliui | 6.0.0 | ISC |  |
 | cliui | 8.0.1 | ISC |  |
 | clone | 2.1.2 | MIT |  |
 | color-convert | 2.0.1 | MIT |  |
 | color-name | 1.1.4 | MIT |  |
-| combined-stream | 1.0.8 | MIT |  |
 | compress-commons | 4.1.2 | MIT |  |
 | concat-map | 0.0.1 | MIT |  |
 | core-util-is | 1.0.3 | MIT |  |
@@ -335,84 +323,70 @@ The open-source packages this product is built on, and their licences. **Generat
 | data-uri-to-buffer | 4.0.1 | MIT |  |
 | dayjs | 1.11.23 | MIT |  |
 | debug | 4.4.3 | MIT |  |
-| delayed-stream | 1.0.0 | MIT |  |
+| decamelize | 1.2.0 | MIT |  |
 | dfa | 1.2.0 | MIT |  |
-| dunder-proto | 1.0.1 | MIT |  |
+| dijkstrajs | 1.0.3 | MIT |  |
 | duplexer2 | 0.1.4 | BSD-3-Clause |  |
 | duplexify | 4.1.3 | MIT |  |
 | ecdsa-sig-formatter | 1.0.11 | Apache-2.0 |  |
 | emoji-regex | 8.0.0 | MIT |  |
 | end-of-stream | 1.4.5 | MIT |  |
-| es-define-property | 1.0.1 | MIT |  |
-| es-errors | 1.3.0 | MIT |  |
-| es-object-atoms | 1.1.2 | MIT |  |
-| es-set-tostringtag | 2.1.0 | MIT |  |
 | escalade | 3.2.0 | MIT |  |
 | event-target-shim | 5.0.1 | MIT |  |
 | exceljs | 4.4.0 | MIT |  |
 | extend | 3.0.2 | MIT |  |
-| farmhash-modern | 1.1.0 | MIT |  |
 | fast-csv | 4.3.6 | MIT |  |
 | fast-deep-equal | 3.1.3 | MIT |  |
-| fast-xml-builder | 1.3.1 | MIT |  |
-| fast-xml-parser | 5.11.1 | MIT |  |
+| fast-xml-builder | 1.3.2 | MIT |  |
+| fast-xml-parser | 5.12.1 | MIT |  |
 | faye-websocket | 0.11.4 | Apache-2.0 |  |
 | fetch-blob | 3.2.0 | MIT |  |
-| firebase-admin | 13.10.0 | Apache-2.0 |  |
+| find-up | 4.1.0 | MIT |  |
+| firebase-admin | 14.6.0 | Apache-2.0 |  |
 | fontkit | 2.0.4 | MIT |  |
-| form-data | 2.5.6 | MIT |  |
 | formdata-polyfill | 4.0.10 | MIT |  |
 | fs-constants | 1.0.0 | MIT |  |
+| fs-extra | 11.3.1 | MIT |  |
 | fs.realpath | 1.0.0 | ISC |  |
-| fstream | 1.0.12 | ISC |  |
-| function-bind | 1.1.2 | MIT |  |
 | functional-red-black-tree | 1.0.1 | MIT |  |
-| gaxios | 6.7.1 | Apache-2.0 |  |
 | gaxios | 7.3.1 | Apache-2.0 |  |
-| gcp-metadata | 6.1.1 | Apache-2.0 |  |
+| gaxios | 8.4.0 | Apache-2.0 |  |
 | gcp-metadata | 8.1.2 | Apache-2.0 |  |
+| gcp-metadata | 9.3.0 | Apache-2.0 |  |
 | get-caller-file | 2.0.5 | ISC |  |
-| get-intrinsic | 1.3.0 | MIT |  |
-| get-proto | 1.0.1 | MIT |  |
 | glob | 7.2.3 | ISC |  |
 | google-auth-library | 10.9.1 | Apache-2.0 |  |
-| google-auth-library | 9.15.1 | Apache-2.0 |  |
-| google-gax | 4.6.1 | Apache-2.0 |  |
-| google-logging-utils | 0.0.2 | Apache-2.0 |  |
+| google-auth-library | 11.4.1 | Apache-2.0 |  |
+| google-gax | 6.18.1 | Apache-2.0 |  |
 | google-logging-utils | 1.1.3 | Apache-2.0 |  |
-| gopd | 1.2.0 | MIT |  |
+| google-logging-utils | 2.4.0 | Apache-2.0 |  |
 | graceful-fs | 4.2.11 | ISC |  |
-| gtoken | 7.1.0 | MIT |  |
-| has-symbols | 1.1.0 | MIT |  |
-| has-tostringtag | 1.0.2 | MIT |  |
-| hasown | 2.0.4 | MIT |  |
-| hono | 4.13.5 | MIT |  |
+| hono | 4.13.18 | MIT |  |
 | html-entities | 2.6.0 | MIT |  |
 | http-parser-js | 0.5.10 | MIT |  |
-| http-proxy-agent | 5.0.0 | MIT |  |
-| https-proxy-agent | 5.0.1 | MIT |  |
+| http-proxy-agent | 7.0.2 | MIT |  |
 | https-proxy-agent | 7.0.6 | MIT |  |
 | ieee754 | 1.2.1 | BSD-3-Clause |  |
 | immediate | 3.0.6 | MIT |  |
 | inflight | 1.0.6 | ISC |  |
 | inherits | 2.0.4 | ISC |  |
 | is-fullwidth-code-point | 3.0.0 | MIT |  |
-| is-stream | 2.0.1 | MIT |  |
-| is-unsafe | 2.0.2 | MIT |  |
+| is-unsafe | 2.0.3 | MIT |  |
 | isarray | 1.0.0 | MIT |  |
-| jose | 4.15.9 | MIT |  |
+| jose | 6.3.1 | MIT |  |
 | jpeg-exif | 1.1.4 | MIT |  |
 | json-bigint | 1.0.0 | MIT |  |
+| jsonfile | 6.2.1 | MIT |  |
 | jsonwebtoken | 9.0.3 | MIT |  |
 | jszip | 3.10.2 | (MIT OR GPL-3.0-or-later) | Choice of licences: MIT, as the licence allows. GPL is never taken. |
 | jwa | 2.0.1 | MIT |  |
-| jwks-rsa | 3.2.2 | MIT |  |
+| jwks-rsa | 4.1.0 | MIT |  |
 | jws | 4.0.1 | MIT |  |
 | lazystream | 1.0.1 | MIT |  |
 | lie | 3.3.0 | MIT |  |
 | limiter | 1.1.5 | - | By hand: MIT. An old-style `licenses` array says MIT and the package ships LICENSE.txt (MIT). Reached through firebase-admin > jwks-rsa. |
 | linebreak | 1.1.0 | MIT |  |
-| listenercount | 1.0.1 | ISC |  |
+| locate-path | 5.0.0 | MIT |  |
 | lodash.camelcase | 4.3.0 | MIT |  |
 | lodash.clonedeep | 4.5.0 | MIT |  |
 | lodash.defaults | 4.2.0 | MIT |  |
@@ -434,26 +408,25 @@ The open-source packages this product is built on, and their licences. **Generat
 | lodash.union | 4.6.0 | MIT |  |
 | lodash.uniq | 4.5.0 | MIT |  |
 | long | 5.3.2 | Apache-2.0 |  |
-| lru-cache | 6.0.0 | ISC |  |
-| lru-memoizer | 2.3.0 | MIT |  |
-| math-intrinsics | 1.1.0 | MIT |  |
+| lru-cache | 11.6.0 | BlueOak-1.0.0 | NOT ON THE PERMISSIVE LIST - ask the lawyer |
+| lru-memoizer | 3.0.0 | MIT |  |
 | mime | 3.0.0 | MIT |  |
-| mime-db | 1.52.0 | MIT |  |
-| mime-types | 2.1.35 | MIT |  |
 | minimatch | 3.1.5 | ISC |  |
 | minimatch | 5.1.9 | ISC |  |
-| minimist | 1.2.8 | MIT |  |
-| mkdirp | 0.5.6 | MIT |  |
 | ms | 2.1.3 | MIT |  |
 | node-domexception | 1.0.0 | MIT |  |
-| node-fetch | 2.7.0 | MIT |  |
 | node-fetch | 3.3.2 | MIT |  |
+| node-int64 | 0.4.0 | MIT |  |
 | normalize-path | 3.0.0 | MIT |  |
 | object-hash | 3.0.0 | MIT |  |
 | once | 1.4.0 | ISC |  |
+| p-limit | 2.3.0 | MIT |  |
 | p-limit | 3.1.0 | MIT |  |
+| p-locate | 4.1.0 | MIT |  |
+| p-try | 2.2.0 | MIT |  |
 | pako | 0.2.9 | MIT |  |
 | pako | 1.0.11 | (MIT AND Zlib) |  |
+| path-exists | 4.0.0 | MIT |  |
 | path-expression-matcher | 1.6.2 | MIT |  |
 | path-is-absolute | 1.0.1 | MIT |  |
 | pdfkit | 0.17.2 | MIT |  |
@@ -466,25 +439,28 @@ The open-source packages this product is built on, and their licences. **Generat
 | pg-types | 2.2.0 | MIT |  |
 | pgpass | 1.0.5 | MIT |  |
 | png-js | 1.1.0 | - | By hand: MIT. The package ships LICENSE (MIT, Copyright (c) 2017 Devon Govett). Reached through pdfkit. |
+| pngjs | 5.0.0 | MIT |  |
 | postgres-array | 2.0.0 | MIT |  |
 | postgres-bytea | 1.0.1 | MIT |  |
 | postgres-date | 1.0.7 | MIT |  |
 | postgres-interval | 1.2.0 | MIT |  |
 | process-nextick-args | 2.0.1 | MIT |  |
-| proto3-json-serializer | 2.0.2 | Apache-2.0 |  |
+| proto3-json-serializer | 4.2.0 | Apache-2.0 |  |
 | protobufjs | 7.6.6 | BSD-3-Clause |  |
+| qrcode | 1.5.4 | MIT |  |
 | readable-stream | 2.3.8 | MIT |  |
 | readable-stream | 3.6.2 | MIT |  |
 | readdir-glob | 1.1.3 | Apache-2.0 |  |
 | require-directory | 2.1.1 | MIT |  |
+| require-main-filename | 2.0.0 | ISC |  |
 | restructure | 3.0.2 | MIT |  |
 | retry | 0.13.1 | MIT |  |
-| retry-request | 7.0.2 | MIT |  |
-| rimraf | 2.7.1 | ISC |  |
+| retry-request | 9.2.0 | MIT |  |
 | safe-buffer | 5.1.2 | MIT |  |
 | safe-buffer | 5.2.1 | MIT |  |
 | saxes | 5.0.1 | ISC |  |
-| semver | 7.8.5 | ISC |  |
+| semver | 7.8.6 | ISC |  |
+| set-blocking | 2.0.0 | ISC |  |
 | setimmediate | 1.0.5 | MIT |  |
 | split2 | 4.2.0 | ISC |  |
 | stream-events | 1.0.5 | MIT |  |
@@ -493,35 +469,35 @@ The open-source packages this product is built on, and their licences. **Generat
 | string_decoder | 1.3.0 | MIT |  |
 | string-width | 4.2.3 | MIT |  |
 | strip-ansi | 6.0.1 | MIT |  |
-| strnum | 2.4.2 | MIT |  |
+| strnum | 2.5.1 | MIT |  |
 | stubs | 3.0.0 | MIT |  |
 | tar-stream | 2.2.0 | MIT |  |
-| teeny-request | 9.0.0 | Apache-2.0 |  |
+| teeny-request | 11.2.0 | Apache-2.0 |  |
 | tiny-inflate | 1.0.3 | MIT |  |
 | tmp | 0.2.7 | MIT |  |
-| tr46 | 0.0.3 | MIT |  |
-| traverse | 0.3.9 | MIT/X11 |  |
 | tslib | 2.8.1 | 0BSD |  |
 | undici-types | 6.21.0 | MIT |  |
 | unicode-properties | 1.4.1 | MIT |  |
 | unicode-trie | 2.0.0 | MIT |  |
-| unzipper | 0.10.14 | MIT |  |
+| universalify | 2.0.1 | MIT |  |
+| unzipper | 0.12.5 | MIT |  |
 | util-deprecate | 1.0.2 | MIT |  |
-| uuid | 8.3.2 | MIT |  |
-| uuid | 9.0.1 | MIT |  |
+| uuid | 11.1.1 | MIT |  |
 | web-streams-polyfill | 3.3.3 | MIT |  |
-| webidl-conversions | 3.0.1 | BSD-2-Clause |  |
-| websocket-driver | 0.7.5 | Apache-2.0 |  |
-| websocket-extensions | 0.1.4 | Apache-2.0 |  |
-| whatwg-url | 5.0.0 | MIT |  |
+| websocket-driver | 0.8.3 | Apache-2.0 |  |
+| websocket-extensions | 0.3.0 | Apache-2.0 |  |
+| which-module | 2.0.1 | ISC |  |
+| wrap-ansi | 6.2.0 | MIT |  |
 | wrap-ansi | 7.0.0 | MIT |  |
 | wrappy | 1.0.2 | ISC |  |
-| xml-naming | 0.3.0 | MIT |  |
+| xml-naming | 0.3.1 | MIT |  |
 | xmlchars | 2.2.0 | MIT |  |
 | xtend | 4.0.2 | MIT |  |
+| y18n | 4.0.3 | ISC |  |
 | y18n | 5.0.8 | ISC |  |
-| yallist | 4.0.0 | ISC |  |
+| yargs | 15.4.1 | MIT |  |
 | yargs | 17.7.3 | MIT |  |
+| yargs-parser | 18.1.3 | ISC |  |
 | yargs-parser | 21.1.1 | ISC |  |
 | yocto-queue | 0.1.0 | MIT |  |
 | zip-stream | 4.1.1 | MIT |  |
