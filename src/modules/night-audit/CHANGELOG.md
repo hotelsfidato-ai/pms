@@ -8,6 +8,15 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-22 · The night audit's automatic steps, each a hotel's switch, all off (D22D-8, lane audit-timer, migration 348)
+
+**Asked for:** the owner's D22D-8 ("Add all the options, but don't make it default right now. Don't break the current system."): the audit at a set time, unarrived bookings no-show or cancelled, overstays kept on one night, a paid guest due out checked out; no automatic check-in.
+**Shipped:** migration 348 (the four switches on `hotels`, off; `night_audit_automatic`, `night_audit_auto_tries`, the hotel's "Automatic night audit" account, `app.night_audit_auto_hotels()`; both tables in the test hotel's classes and the full reset). `automatic.ts`: the settings routes, `answerDueOuts` (the desk's own `checkOutStay` and `amendBooking` through front desk's door, under savepoints, check-outs last), `cancelUnarrived` (reservations' `cancelBooking`), the timer `autoAuditHotel` / `runAutomaticAudits` (asked by guest messaging's once-a-minute sweep), and the bell's `automaticAuditStopped`. `nightAudit.ts`: the run's body is `closeDay`, the route and the timer both call it; with the switches off it is the same code path as before. The checklist leaves the `departures` blocker to the run when the due-out steps are on and says so. Web: `AutomaticCard` on Settings › Times and rules; the closed card's "Done automatically"; a refusal names each room left and why; the window says "cancelled" when the hotel chose it. The printed Night audit report gains "Done automatically" only on a day that has one. Outside this service, each one line or a pure move: front desk's check-out route body moved into `checkOutStay` (exported with `amendBooking`), finance's door exports `stayBills`, guest messaging's sweep asks the timer, `roleGate.ts` two rules, `routes/notifications.ts` the bell, admin's `ConsolePages.tsx` the card, reports' `nightAudit.ts` builder the section.
+**Proved:** see the lane's report, `.local/lanes/audit-timer-report.md`: `api/test/modules/night-audit/automatic.test.ts` 12 of 12 failed on the old code and pass on the new; `src/modules/night-audit/automatic.test.tsx` 3 of 4 failed on the old code (the "switches off" one passed, as it should) and 4 of 4 pass.
+**Left open:** the questions in the report (no "leave them" for unarrived bookings, since today's audit already marks no-shows; a late departure stops the check-out step at an evening audit; undoing an automatic cancel or check-out has no path of its own).
+
+---
+
 ## 2026-12-11 · nightsToComePriced: the nights to come, each at its own price (release 42, lane FIN)
 
 **Shipped (by lane FIN, the coordinator's ask):** `roomNight.ts` `nightsToComePriced(client, hotel, stay)` - `nightsToCome`'s own rule, each night with `app.night_rate` (313) and its GST by the slab (null without a rule; a null price stays null). `nightsToCome` is now its length: one rule, not two. Exported through the door for finance (the bill's charges to come, refunds).
