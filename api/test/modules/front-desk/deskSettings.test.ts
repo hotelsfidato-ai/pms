@@ -183,6 +183,9 @@ describe("the front desk's settings", () => {
     const [d] = await sql<{ source: string; type: string }>(
       `select app.walk_in_source()::text as source,
               (select id::text from room_types where hotel_id = $1 and code = 'STD') as type`, [hotelId]);
+    /* A walk-in has its own list since 347 (D22D-7), copied from this one the
+       day it was made; this hotel was made after, so it is ticked here. */
+    expect((await call("/desk-settings", "PATCH", { requiredWalkInFields: ["phone"] })).status).toBe(200);
     const res = await call("/bookings", "POST", {
       guestName: "No phone", checkIn: "2026-09-05", checkOut: "2026-09-06", bookingSourceId: d!.source,
       lines: [{ roomTypeId: d!.type, mealPlan: "EP", adults: 1, rooms: 1, agreedRate: 2000 }],

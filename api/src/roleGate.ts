@@ -376,6 +376,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   /* D27-64: a booking waiting for the hotel is cancelled by whoever may
      cancel a booking - the same grant as the void. */
   [`POST ${H}/stays/:id/cancel`]: grant("reservation", "cancel", "Cancelling a booking"),
+  /* D22D-6 (347): a Waiting booking's release date and reminder. */
+  [`PUT ${H}/stays/:id/hold`]: CHANGE_BOOKING,
   [`POST ${H}/stays/:id/confirmation`]: grant("reservation", "create", "Sending a booking's voucher"),
   [`PUT ${H}/sales-people`]: own("reservations/desk.ts: owner, admin, GM"),
   /* D27-371: the guest's company and GSTIN on a stay, for its tax invoice. */
@@ -546,6 +548,9 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/night-audit/days/:date/corrections`]: CORRECT_DAY,
   [`POST ${H}/night-audit/undo`]: UNDO_DAY,
   [`PUT ${H}/night-audit/undo-mode`]: UNDO_DAY,
+  /* The automatic steps (D22D-8): the people who set the hotel up; the route
+     asks app.manages_hotel too. */
+  [`PUT ${H}/night-audit/automatic`]: SETUP_CHANGE,
 
   /* pos: the menu */
   [`POST ${H}/till/menu/categories`]: MENU,
@@ -1262,6 +1267,7 @@ export const READ_RULES: Readonly<Record<string, Rule>> = {
   [`GET ${H}/night-audit/days/:date/charges`]: REPORTS,
   [`GET ${H}/night-audit/undos`]: REPORTS,
   [`GET ${H}/night-audit/undo`]: UNDO_DAY,
+  [`GET ${H}/night-audit/automatic`]: see("room_config", "the night audit's automatic steps"),
 
   /* ── Rooms, rates and setup ── */
   [`GET ${H}/pricing`]: PRICES,

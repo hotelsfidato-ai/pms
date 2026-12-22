@@ -8,6 +8,7 @@ import {
   type BookingRequest, type BookingLineInput, type BookingDiscount, type BookingAddress, type GuestCompany,
   type BtcType,
 } from "./book.ts";
+import { holdFrom, saveHold } from "./holds.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    GROUPS — twelve rooms and one host
@@ -302,22 +303,40 @@ groups.post("/:code/stays/:id/routing", async (c) => {
 });
 
 
-/* What a booking at this hotel must carry, the hotel's own list (192). */
+/* What a booking at this hotel must carry, the hotel's own lists: 192's for
+   a booking, and since 347 (D22D-7) the walk-in list for a booking whose
+   source is a walk-in. The four after the sales person are 347's. */
 const FIELD_WORDS: Record<string, string> = {
   phone: "The phone number", email: "The email", nationality: "The nationality",
   address: "The address", expectedArrival: "The expected arrival time",
   marketSegment: "The market segment", businessSource: "The business source",
   salesPerson: "The sales person",
+  title: "The title", expectedDeparture: "The expected departure time",
+  company: "The company", companyGstin: "The company's GSTIN",
 };
+const uuidOrNull = (v: unknown) =>
+  typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v : null;
 async function missingField(
   client: Client, hotelId: string, input: Record<string, unknown>,
 ): Promise<string | null> {
-  const { rows } = await client.query<{ f: string[] }>(
-    "select required_booking_fields as f from hotels where id = $1", [hotelId]);
+  const { rows } = await client.query<{ f: string[]; gstin: string | null }>(
+    `select case when bs.kind = 'walk_in' then h.required_walk_in_fields else h.required_booking_fields end as f,
+            (select co.gstin from companies co where co.id = $3::uuid) as gstin
+       from hotels h left join booking_sources bs on bs.id = $2::uuid
+      where h.id = $1`,
+    [hotelId, uuidOrNull(input["bookingSourceId"]), uuidOrNull(input["companyId"])]);
   const blank = (v: unknown): boolean => v == null || (typeof v === "string" ? !v.trim()
     : typeof v === "object" && Object.values(v as object).every(blank));
+  const gc = (input["guestCompany"] ?? {}) as Record<string, unknown>;
+  const missing: Record<string, () => boolean> = {
+    /* A company: the guest's own, or the one the bill goes to. */
+    company: () => blank(gc["name"]) && blank(input["companyId"]),
+    /* For a company bill (Bill to company), the company on file has one; a
+       company guest's GSTIN is asked on the form already. */
+    companyGstin: () => !blank(input["companyId"]) && blank(rows[0]?.gstin),
+  };
   /* D27-392: a normal guest (no company typed) is never asked a business source. */
-  const f = (rows[0]?.f ?? []).find((k) => blank(input[k])
+  const f = (rows[0]?.f ?? []).find((k) => (missing[k] ? missing[k]() : blank(input[k]))
     && !(k === "businessSource" && blank(input["guestCompany"])));
   return f ? `${FIELD_WORDS[f]} is needed for a booking at this hotel.` : null;
 }
@@ -421,6 +440,10 @@ groups.post("/:code/bookings", async (c) => {
        room's accommodation on the group's master bill (056). */
     unnamedRooms?: boolean; organiserName?: string; organiserPhone?: string; organiserEmail?: string;
     hostPays?: boolean;
+    /* D22D-6 (347): a Waiting booking's release, on the hotel's clock
+       ("2026-12-24T14:00"), and "remind the guest N days before". Refused
+       where the hotel has release dates off; checked in holds.ts. */
+    holdReleaseAt?: string; holdRemindDays?: number;
   };
   const input = await c.req.json<Body>().catch(() => ({}) as Body);
   if (input.hostPays === true && typeof input.companyId === "string" && input.companyId) {
@@ -501,7 +524,10 @@ groups.post("/:code/bookings", async (c) => {
        booking only - a channel's booking never comes this way. */
     const missing = await missingField(client, hotelId, input as Record<string, unknown>);
     if (missing) return { ok: false as const, kind: "refused" as const, reason: missing };
+    const hold = await holdFrom(client, hotelId, input, input.tentative === true, input.checkIn ?? "");
+    if (!hold.ok) return { ok: false as const, kind: "refused" as const, reason: hold.reason };
     const made = await makeBooking(client, build(hotelId));
+    if (made.ok && !made.duplicate && hold.hold) await saveHold(client, hotelId, made.reservationIds, hold.hold);
     /* In the booking's own transaction, after it is made: a refused booking
        records nothing, and a repeat was recorded the first time. */
     if (made.ok && !made.duplicate && input.offersAgreed === true) {

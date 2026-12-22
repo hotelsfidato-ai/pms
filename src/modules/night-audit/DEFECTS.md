@@ -14,6 +14,19 @@ entries stay here: they are the reason the fault does not come back.
 
 ## Open — not fixed
 
+### NA-14 · The automatic check-out cannot act at an evening audit — OPEN, a question for the owner (D22D-8)
+
+**Found** — 22 December, lane audit-timer, building the check-out step. A guest
+still due out at the audit is past the hotel's check-out time whenever the
+audit runs before midnight, and the desk's own check-out then asks for a late
+reason and somebody to allow it (`app.departure_is_late`). The step never
+answers a question a person must answer, so at a 23:30 audit every due-out is
+"past the check-out time: a late departure needs a person" and the audit
+stops, naming the room. After midnight (an audit at 03:00) the hotel's clock
+is before its check-out time and the step acts. **What was done:** nothing
+forced; the refusal names the room and why. The owner is asked whether the
+audit's own check-out counts as on time (report, open questions).
+
 ### NA-4 · A web test cannot see a refusal's payload
 
 **Found** — 17 September, building D17-12's record card. **Not this service's

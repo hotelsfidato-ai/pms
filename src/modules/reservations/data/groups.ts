@@ -123,9 +123,17 @@ export async function setGroupLead(
   return post(`/api/hotels/${hotelId}/groups/${groupId}/lead`, { reservationId });
 }
 
-async function post(path: string, body: unknown): Promise<Refused> {
+/** A Waiting booking's release date and reminder, changed or cleared ({}),
+    on every waiting room of its group (D22D-6, 347). */
+export async function setHold(
+  hotelId: string, stayId: string, hold: { holdReleaseAt?: string; holdRemindDays?: number },
+): Promise<Refused> {
+  return post(`/api/hotels/${hotelId}/stays/${stayId}/hold`, hold, "PUT");
+}
+
+async function post(path: string, body: unknown, method = "POST"): Promise<Refused> {
   try {
-    await api(path, { method: "POST", body: JSON.stringify(body) });
+    await api(path, { method, body: JSON.stringify(body) });
     return { ok: true };
   } catch (error) {
     if (error instanceof ApiError) {
@@ -212,6 +220,10 @@ export async function createBooking(
     campaign?: string;
     /** D27-371: the guest's own company, for the tax invoice; the guest pays. */
     guestCompany?: { name: string; gstin: string; address: string };
+    /** D22D-6 (347): a Waiting booking's release, on the hotel's clock
+        ("2026-12-24T14:00"), and the guest's reminder N days before. Only
+        where the hotel has release dates on; the server refuses them else. */
+    holdReleaseAt?: string; holdRemindDays?: number;
     /** D27-383 item 8: taken from this allotment (267); for this waitlist entry (268). */
     allotmentId?: string;
     waitlistId?: string;

@@ -14,6 +14,21 @@ entries stay here: they are the reason the fault does not come back.
 
 ## Open — not fixed
 
+### RES-19 · A hotel's required fields hold only the desk's two forms (D22D-7, 22 December)
+
+**Found** by reading every statement that makes a booking (MEMORY 242's rule),
+lane booking-form. `missingField` (groups.ts) sits in `POST /:code/bookings`
+only, so New booking and Quick booking are held for the hotel's lists (and,
+since 347, a walk-in source reads the walk-in list). Not held, by the brief's
+choice for this lane: the channel manager (`channel.ts createChannelBooking`
+from `channel-manager/inbound/handle.ts`), the CRS reader (`crs/reader.ts`),
+an old system's import (`admin/oldSystem.ts`), and the guest's own page (it
+makes no booking; it fills a booking's details later). **What was done:**
+nothing refused there; the paths and a recommendation are in the lane report
+(`.local/lanes/booking-form-report.md`). **The rule:** a required field is a
+rule about a person at the desk; a machine's booking is never refused for a
+field its sender does not have.
+
 ### RES-6 · A group's lead can be a waiting room
 
 `app.group_lead` (131) picks the room booked first that still stands, a
@@ -26,6 +41,15 @@ confirms the whole group, so it cannot happen from the desk today.
 ---
 
 ## Fixed
+
+### RES-20 · Automatic release would have cancelled a Waiting booking whose advance was paid - FIXED 22 December, before release (347)
+
+**Found** - by the master, reading 347 before the merge: `app.release_due_holds()` asked the status and the time, not the
+money. An advance may be taken on a Waiting booking (315), so the guest's money would have sat on a cancelled booking.
+**Done** - never released while a payment is held on its bill, on another room of its group or on the group's bill; it stays
+marked past its release. Checked in a rolled-back transaction: the old function released four, three with money; the
+new one only the unpaid one. Two database tests added.
+**Rule** - anything that cancels by itself asks the bill first.
 
 ### RES-17 · New booking took an advance from a box it had hidden - FIXED 14 December (lane small-fixes-dec14)
 

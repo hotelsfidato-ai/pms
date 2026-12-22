@@ -60,6 +60,10 @@ export interface Stay {
   /** A day use's hours (301, D7-1): booked "HH:MM", and the real check-in
       and check-out (ISO). Each null when unknown; absent on any other stay. */
   dayUse?: { from: string | null; to: string | null; inAt: string | null; outAt: string | null };
+  /** A Waiting booking's release (347, D22D-6), on the hotel's clock
+      "YYYY-MM-DDTHH:MM"; `soon` is within a day. Present only where the
+      hotel has release dates on and one is set. */
+  hold?: { releaseAt: string; remindDays: number | null; past: boolean; soon: boolean };
   isComplimentary: boolean;
   /** Per night, before discount. NULL when the room type has no rate
       set — shown as a dash, never ₹0 (defect 246). */

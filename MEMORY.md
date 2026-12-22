@@ -6561,6 +6561,18 @@ copy will see of theirs.**
 
 ---
 
+### 521 · MINE: the Recycle Bin refused a copy twice because my own folder scan was still running in it (22 December)
+
+**What happened.** I listed two finished copies with `du` and `dir /S`; the command timed out and carried on in the
+background. The Recycle Bin then refused booking-form with "not supported on this system", the same words as for a hidden
+folder link (346). I first blamed my window's folder and tried again, which failed too. Nothing was lost.
+
+**The rule.** "Not supported" from the Recycle Bin means something holds the folder or a link is inside it. Before a
+second try: list the programs naming the folder, end only my own, walk it for links without following them, and rename
+the folder there and back. On this slow disk, never `du` a copy.
+
+---
+
 ### 520 · MINE: I ran two test databases' builds at once, outside the queue, and three lane briefs did not name the queue (22 December)
 
 **What happened.** To save time I started two `npm test` runs together. Each builds its own database from every

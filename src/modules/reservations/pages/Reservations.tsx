@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { ClipboardList, LogIn, Users, LogOut, UserX, BookPlus } from "lucide-react";
 import { listWaitlist } from "@/modules/reservations/data/waitlist";
 import { takeHandedSearch } from "@/modules/reservations/data/booking";
+import { HoldMark } from "@/modules/reservations/flows/HoldRelease";
 import { cn } from "@/lib/cn";
 import { addDays, dateLong } from "@/lib/format";
 import { useUi } from "@/lib/ui";
@@ -110,6 +111,11 @@ export default function ReservationsPage() {
     )
     .sort((a, b) => b.arrival.localeCompare(a.arrival));
 
+  /* D22D-6 (347): Waiting bookings past their release or within a day of it.
+     A stay carries `hold` only where the hotel has release dates on. */
+  const holds = (data ?? []).filter((s) => s.hold && (s.hold.past || s.hold.soon))
+    .sort((a, b) => a.hold!.releaseAt.localeCompare(b.hold!.releaseAt));
+
   const countFor = (f: (typeof FILTERS)[number]) =>
     (data ?? []).filter((s) => !f.status || f.status.includes(s.status)).length;
 
@@ -161,6 +167,23 @@ export default function ReservationsPage() {
             Open the waitlist
           </Link>
         </p>
+      )}
+
+      {holds.length > 0 && (
+        <section className="mb-4 rounded-lg bg-white px-4 py-3 ring-1 ring-inset ring-grey-200" data-holds-due>
+          <h2 className="text-md font-semibold text-ink-900">Waiting bookings at their release</h2>
+          <p className="text-sm text-grey-600">Past their release, or within a day of it. Confirm or cancel each one from its panel.</p>
+          <ul className="mt-2 divide-y divide-grey-100">
+            {holds.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
+                <Link to={`?res=${s.id}`} className="text-base font-medium text-ink-900 hover:underline underline-offset-4">
+                  {s.reference} · {s.guest}
+                </Link>
+                <HoldMark stay={s} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {/* The filters: a row of level count tiles, as on Rooms and the

@@ -17,6 +17,7 @@ import { PropertyProfileCard } from "@/modules/admin/components/PropertyProfileC
 import { FrontDeskCard } from "@/modules/inventory";
 import { FrontDeskRulesCard } from "@/modules/front-desk";
 import { TaxRulesCard } from "@/modules/finance";
+import { AutomaticCard } from "@/modules/night-audit";
 
 /* ══════════════════════════════════════════════════════════════════
    THE CONSOLE'S STAND-IN PAGES (D27-249): Settings' five tabs of
@@ -105,6 +106,7 @@ export function FrontDeskSettings() {
     <ConsolePage title="Times and rules">
       <FrontDeskCard hotelId={hotelId} />
       <FrontDeskRulesCard hotelId={hotelId} />
+      <AutomaticCard hotelId={hotelId} />
     </ConsolePage>
   );
 }
