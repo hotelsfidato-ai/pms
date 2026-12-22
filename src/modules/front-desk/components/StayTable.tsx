@@ -8,6 +8,7 @@ import {
 } from "@/components/ui";
 import { StayDrawer } from "@/modules/front-desk/flows/StayDrawer";
 import { PreferenceMark } from "@/modules/guests";
+import { HoldMark } from "@/modules/reservations";
 import { ExportButtons, type ExportColumn, type ExportFacts } from "@/modules/reports";
 import type { Stay } from "@/data/repositories";
 
@@ -127,9 +128,13 @@ const ALL_COLUMNS: Record<StayColumn, Column<StayRow>> = {
   status: {
     key: "status", header: "Status",
     cell: (s) => (
-      <StatusPill tone={TONE[s.status] ?? "neutral"} dot>
-        {LABEL[s.status] ?? s.status}
-      </StatusPill>
+      <>
+        <StatusPill tone={TONE[s.status] ?? "neutral"} dot>
+          {LABEL[s.status] ?? s.status}
+        </StatusPill>
+        {/* A Waiting booking's release (D22D-6), where the hotel has them on. */}
+        <HoldMark stay={s} />
+      </>
     ),
   },
   rate: {

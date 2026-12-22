@@ -118,6 +118,9 @@ export function NewBookingButton({ hotelId }: { hotelId: string }) {
 const OTHER_REQUIRED: Record<string, string> = {
   address: "the address", expectedArrival: "the expected arrival time",
   marketSegment: "the market segment", salesPerson: "the sales person",
+  /* 347 (D22D-7) */
+  title: "the title", expectedDeparture: "the expected departure time",
+  company: "the company", companyGstin: "the company's GSTIN",
 };
 
 export function QuickBooking({ hotelId, start, onClose }: {
@@ -236,7 +239,9 @@ export function QuickBooking({ hotelId, start, onClose }: {
 
   /* The hotel's required fields (192), as the full page asks them; the
      ones not on this form send the clerk to More details. */
-  const required = rules?.requiredBookingFields ?? [];
+  /* A walk-in's source reads the walk-in list (347, D22D-7). */
+  const walkIn = (channels.data ?? []).find((s) => s.id === bookingSourceId)?.kind === "walk_in";
+  const required = (walkIn ? rules?.requiredWalkInFields : undefined) ?? rules?.requiredBookingFields ?? [];
   const problem = {
     phone: required.includes("phone") && !phone.trim() ? "The phone number is needed for a booking at this hotel." : phoneProblem(phone),
     name: !guestName.trim() ? "Type the guest's name." : null,

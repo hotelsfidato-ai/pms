@@ -236,7 +236,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="foot">
     The screens in this book are from the test hotel, 5 Elements Akkalkot. Every guest in it is made up.<br>
     Decision numbers such as D27-249 are the owner's decisions; the list is kept in <code style="background:none;color:inherit">docs/briefs/decisions-*.md</code>.<br>
-    524 pictures. Built from the chapters in docs/manual/chapters.
+    526 pictures. Built from the chapters in docs/manual/chapters.
   </div>
 </section>
 
@@ -1890,9 +1890,27 @@ figure.shot.phone img { max-width: 72mm; }
   <p>A booking the hotel has not accepted yet: the room is held, and nothing goes to the guest. Bookings from the CRS arrive this way (A2.11). The desk can make one too.</p>
   <ol class="steps">
     <li>On New booking, open <span class="ui">Booking details</span> and choose <span class="ui">Waiting for the hotel</span> (Figure A2-05). It says <span class="msg">“Waiting holds the room and sends the guest nothing until it is confirmed.”</span></li>
+    <li>Where Settings has <span class="ui">Release dates on Waiting bookings</span> on (A17, Front desk rules; off to start), two more boxes come under it: <span class="ui">Release on</span>, the date and time the hold is let go, no later than the arrival day, and <span class="ui">Remind the guest, days before</span>, blank for no reminder. Both may stay empty. On a booking already made, <span class="ui">More options</span> has <span class="ui">Release date</span> to set, change or clear them.</li>
     <li>Save booking. The page says <span class="ui">Held, waiting for the hotel</span>.</li>
     <li>When the hotel accepts it, tap <span class="ui">Confirm the booking</span>: here, or later in the booking's <span class="ui">More options</span>. The message says <span class="msg">“Confirmed”</span> and <span class="msg">“the voucher can go now.”</span></li>
   </ol>
+  <p>With release dates on, a Waiting booking past its release, or within a day of it, is listed at the top of All bookings under <span class="ui">Waiting bookings at their release</span>; tap one to open it and confirm or cancel it. Its Status reads <span class="ui">Release 24 Dec, 14:00</span>, or <span class="ui">Past its release</span> in red. If the hotel has <span class="ui">Cancel a Waiting booking by itself</span> on, a booking still waiting at its release is cancelled with the reason <span class="ui">Hold released</span>, with no charge, and the bell says so.</p>
+  <figure class="shot" id="fig-A2-43">
+    <img src="img/A2-43.png" alt="New booking, Waiting for the hotel, with Release on and Remind the guest, days before under it">
+    <figcaption><b>Figure A2-43.</b> A Waiting booking's release, where the hotel has release dates on.</figcaption>
+    <ol class="callouts">
+      <li>Release on: the date and time the hold is let go</li>
+      <li>Remind the guest, days before: blank for no reminder</li>
+    </ol>
+  </figure>
+  <figure class="shot" id="fig-A2-44">
+    <img src="img/A2-44.png" alt="All bookings: Waiting bookings at their release, a booking past its release in red">
+    <figcaption><b>Figure A2-44.</b> Waiting bookings at their release, on All bookings.</figcaption>
+    <ol class="callouts">
+      <li>Past its release, or within a day of it</li>
+      <li>Tap to open the booking and confirm or cancel it</li>
+    </ol>
+  </figure>
 
   <figure class="shot" id="fig-A2-15">
     <img src="img/A2-15.png" alt="Held, waiting for the hotel: The room is held. Nothing is sent to the guest until the booking is confirmed. Confirm the booking">
@@ -13020,17 +13038,26 @@ figure.shot.phone img { max-width: 72mm; }
   <h3>Front desk rules</h3>
   <p>This page repeats the rules card at the top, then the rest of what the desk's screens start on and allow. <b>Each choice here saves the moment it is made.</b></p>
   <figure class="shot" id="fig-A17-38">
-    <img src="img/A17-38.png" alt="Front desk rules: A new booking starts as, A booking must carry with eight boxes, and Housekeeping with three switches">
-    <figcaption><b>Figure A17-38.</b> How a booking starts, what it must carry, housekeeping.</figcaption>
+    <img src="img/A17-38.png" alt="Front desk rules: A new booking starts as, Required on a booking and Required on a walk-in with the name and the source ticked and greyed, and Waiting bookings with three switches">
+    <figcaption><b>Figure A17-38.</b> How a booking starts, what a booking and a walk-in must carry, Waiting bookings.</figcaption>
     <ol class="callouts">
       <li>A new booking starts as: Confirmed or Tentative; Billed to the guest or to a company</li>
-      <li>A booking must carry: New booking will not save without the ones ticked</li>
-      <li>Housekeeping: which rooms are sent for cleaning</li>
+      <li>Required on a booking: New booking will not save without the ones ticked</li>
+      <li>Required on a walk-in: the same, for a booking whose source is Walk-in</li>
+      <li>Waiting bookings: release dates, and the two things that happen by themselves</li>
     </ol>
   </figure>
   <ul>
     <li><b>A new booking starts as</b>: the desk can still change both on each booking.</li>
-    <li><b>A booking must carry</b>: <span class="ui">Phone</span>, <span class="ui">Email</span>, <span class="ui">Nationality</span>, <span class="ui">Address</span>, <span class="ui">Expected arrival time</span>, <span class="ui">Market segment</span>, <span class="ui">Business source</span>, <span class="ui">Sales person</span>. A booking from a booking site is never held for them. <span class="ui">Business source</span> ticked is asked of a company guest only, and starts on their company; a normal guest, a walk-in for one, is never held for it (A2.2, <span class="d">D27-392</span>).</li>
+    <li><b>Required on a booking</b>: <span class="ui">Guest's name</span> and <span class="ui">Booking source</span> are always needed, so they are ticked and greyed. A hotel may tick more: <span class="ui">Phone</span>, <span class="ui">Email</span>, <span class="ui">Nationality</span>, <span class="ui">Address</span>, <span class="ui">Expected arrival time</span>, <span class="ui">Market segment</span>, <span class="ui">Business source</span>, <span class="ui">Sales person</span>, <span class="ui">Salutation</span>, <span class="ui">Expected check-out time</span>, <span class="ui">Company</span> (the guest's company, or the company billed) and <span class="ui">GSTIN for a company bill</span> (the company billed has one on file). Nothing extra is needed until a box is ticked. New booking marks the box and will not save; the server refuses it too, naming the field: <span class="msg">“The email is needed for a booking at this hotel.”</span> A booking from a booking site, the CRS, an import or the guest's own page is never held for them. <span class="ui">Business source</span> ticked is asked of a company guest only, and starts on their company; a normal guest, a walk-in for one, is never held for it (A2.2, <span class="d">D27-392</span>).</li>
+    <li><b>Required on a walk-in</b>: the same boxes, for a booking whose source is <span class="ui">Walk-in</span>. It started as a copy of the booking list, so a walk-in was held for the same things as before; each list now changes on its own (<span class="d">D22D-7</span>).</li>
+    <li><b>Waiting bookings</b>, all three off to start (<span class="d">D22D-6</span>):
+      <ul>
+        <li><span class="ui">Release dates on Waiting bookings</span>: New booking (A2.7) and the booking's <span class="ui">Release date</span> take a time the hold is let go, on the hotel's clock, and <span class="ui">Remind the guest, days before</span>. All bookings lists the ones past or within a day of it, the Status column and the calendar bar's card say <span class="ui">Release 24 Dec, 14:00</span> or <span class="ui">Past its release</span>, and the bell tells the desk. Off: none of this shows.</li>
+        <li><span class="ui">Cancel a Waiting booking by itself at its release time</span>: still waiting at that time, it is cancelled with the reason <span class="ui">Hold released</span>, no charge, its room free, and the bell says <span class="ui">Hold released</span>. Off: it is only marked past its release; somebody confirms or cancels it. A confirmed, cancelled or checked-in booking is never released.</li>
+        <li><span class="ui">Email the guest the days before the release</span>: one email, that many days before, only to a guest with an email, never for a booking saved as record only, and only once sending is set up. Off: nothing is sent.</li>
+      </ul>
+    </li>
     <li><b>Housekeeping</b>: a room a guest leaves at check-out is always sent for cleaning. The switches decide the rest: a room a guest moved out of; a room back from a block (off: it comes back as it was before the block); and whether the night audit sends every room with a guest staying on for its daily clean.</li>
   </ul>
   <figure class="shot" id="fig-A17-54">

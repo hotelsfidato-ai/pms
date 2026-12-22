@@ -324,3 +324,122 @@ begin
   select count(*) into n from reservation_nights where hotel_id = h;
   perform test.ok('reservations', 'the fixture does not outlive the test', n = 0, n || ' left behind');
 end $$;
+
+-- =============================================================================
+-- HOLDS WITH A RELEASE DATE (347, D22D-6) AND THE WALK-IN LIST (D22D-7)
+-- =============================================================================
+--   1. every switch starts off, and a reminder needs a release and 1-90 days;
+--   2. with the switches off a hold past its release is left as it is, and no
+--      reminder is owed (the owner: "don't break the current system");
+--   3. auto-release on: a Waiting booking past its release is cancelled,
+--      "Hold released", by nobody; a confirmed or checked-in one never is;
+--   4. reminder on: owed in its window, by email, once; never to a confirmed
+--      booking, one before its window, or one saved as record only;
+--   5. the walk-in list takes only the fields New booking knows.
+-- =============================================================================
+do $$
+declare
+  h uuid; dlx uuid; g uuid; quiet_g uuid; src uuid; past uuid; firm uuid; soon uuid; early uuid; quiet uuid;
+  n int; failed boolean;
+begin
+  h := app.provision_property_unchecked('HLX','Hold Release Test','Nowhere');
+  select id into dlx from room_types where hotel_id = h and code = 'DLX';
+  insert into guests (full_name, email) values ('HLX fixture guest', 'hlx@example.test') returning id into g;
+  insert into guests (full_name, email) values ('HLX quiet guest', 'hlxq@example.test') returning id into quiet_g;
+  select id into src from booking_sources where is_active order by created_at, id limit 1;
+
+  perform test.ok('holds','a new hotel has every hold switch off and no walk-in field required',
+    exists (select 1 from hotels where id = h and not holds_release_on and not holds_auto_release
+                                     and not holds_guest_reminder and required_walk_in_fields = '{}'));
+
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out,
+                            agreed_rate, booking_source_id, status, hold_release_at, hold_remind_days)
+  values (h, 'HLX-P', g, dlx, current_date + 10, current_date + 11, 3000, src, 'tentative', now() - interval '1 hour', 2)
+  returning id into past;
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out,
+                            agreed_rate, booking_source_id, status, hold_release_at)
+  values (h, 'HLX-C', g, dlx, current_date + 12, current_date + 13, 3000, src, 'confirmed', now() - interval '1 hour')
+  returning id into firm;
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out,
+                            agreed_rate, booking_source_id, status, hold_release_at, hold_remind_days)
+  values (h, 'HLX-S', g, dlx, current_date + 14, current_date + 15, 3000, src, 'tentative', now() + interval '1 day', 2)
+  returning id into soon;
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out,
+                            agreed_rate, booking_source_id, status, hold_release_at, hold_remind_days)
+  values (h, 'HLX-E', g, dlx, current_date + 20, current_date + 21, 3000, src, 'tentative', now() + interval '10 days', 2)
+  returning id into early;
+  insert into reservations (hotel_id, reference, guest_id, room_type_id, check_in, check_out,
+                            agreed_rate, booking_source_id, status, hold_release_at, hold_remind_days, messages_off)
+  values (h, 'HLX-Q', quiet_g, dlx, current_date + 16, current_date + 17, 3000, src, 'tentative', now() + interval '1 day', 2, true)
+  returning id into quiet;
+
+  -- ---------- 1 · what a reminder may be ----------
+  perform test.raises('holds','a reminder without a release date is refused',
+    format('update reservations set hold_release_at = null where id = %L', soon), '23514');
+  perform test.raises('holds','a reminder 0 days before is refused',
+    format('update reservations set hold_remind_days = 0 where id = %L', soon), '23514');
+
+  -- ---------- 2 · switches off: nothing happens on its own ----------
+  select count(*) into n from app.release_due_holds() r where r.hotel_id = h;
+  perform test.ok('holds','switches off: nothing is released', n = 0, n || ' released');
+  perform test.ok('holds','switches off: the hold past its release is still waiting',
+    exists (select 1 from reservations where id = past and status = 'tentative'));
+  perform test.ok('holds','switches off: no reminder is owed',
+    not exists (select 1 from app.hold_reminders_owed() o where o.hotel_id = h));
+
+  update hotels set holds_release_on = true where id = h;
+  select count(*) into n from app.release_due_holds() r where r.hotel_id = h;
+  perform test.ok('holds','release dates on, auto-release off: still nothing released', n = 0, n || ' released');
+
+  -- ---------- 4 · the reminder ----------
+  update hotels set holds_guest_reminder = true where id = h;
+  perform test.ok('holds','reminder on: owed for the hold inside its window',
+    exists (select 1 from app.hold_reminders_owed() o where o.reservation_id = soon));
+  perform test.ok('holds','not for a hold whose window has not opened',
+    not exists (select 1 from app.hold_reminders_owed() o where o.reservation_id = early));
+  perform test.ok('holds','not for a hold past its release',
+    not exists (select 1 from app.hold_reminders_owed() o where o.reservation_id = past));
+  perform test.ok('holds','not for a booking saved as record only',
+    not exists (select 1 from app.hold_reminders_owed() o where o.reservation_id = quiet));
+  update reservations set status = 'confirmed' where id = soon;
+  perform test.ok('holds','not for a confirmed booking',
+    not exists (select 1 from app.hold_reminders_owed() o where o.reservation_id = soon));
+  update reservations set status = 'tentative' where id = soon;
+  insert into messages_sent (hotel_id, channel, kind, to_email, about_kind, about_id, status)
+  values (h, 'email', 'hold-reminder', 'hlx@example.test', 'reservation', soon::text, 'sent');
+  perform test.ok('holds','sent once, it is owed no more',
+    not exists (select 1 from app.hold_reminders_owed() o where o.reservation_id = soon));
+
+  -- ---------- 3 · automatic release ----------
+  update hotels set holds_auto_release = true where id = h;
+  select count(*) into n from app.release_due_holds() r where r.hotel_id = h;
+  perform test.ok('holds','auto-release on: exactly the one Waiting booking past its release goes', n = 1, n || ' released');
+  perform test.ok('holds','it is cancelled, "Hold released", by nobody',
+    exists (select 1 from reservations where id = past and status = 'cancelled'
+                                         and cancel_reason = 'Hold released' and cancelled_by is null));
+  perform test.ok('holds','a confirmed booking past the same time is never released',
+    exists (select 1 from reservations where id = firm and status = 'confirmed'));
+  perform test.ok('holds','a hold not yet due stays waiting',
+    exists (select 1 from reservations where id = early and status = 'tentative'));
+
+  -- ---------- 5 · the walk-in list ----------
+  failed := false;
+  begin
+    update hotels set required_walk_in_fields = '{shoeSize}' where id = h;
+  exception when check_violation then failed := true;
+  end;
+  perform test.ok('holds','the walk-in list refuses a field New booking does not have', failed);
+  perform test.allows('holds','the walk-in list takes the phone and the company''s GSTIN',
+    format('update hotels set required_walk_in_fields = %L where id = %L', '{phone,companyGstin}', h));
+
+  -- ---------- and the fixture goes ----------
+  delete from messages_sent where hotel_id = h;
+  alter table hotels disable trigger hotels_no_delete;
+  delete from hotels where id = h;
+  alter table hotels enable trigger hotels_no_delete;
+  alter table guests disable trigger guests_no_delete;
+  delete from guests where id in (g, quiet_g);
+  alter table guests enable trigger guests_no_delete;
+  select count(*) into n from hotels where code = 'HLX';
+  perform test.ok('holds','the fixture does not outlive the test', n = 0, n || ' left behind');
+end $$;

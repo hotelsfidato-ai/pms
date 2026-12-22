@@ -243,7 +243,8 @@ lists.delete("/:code/vip-levels/:id", async (c) => {
 /* ── The front desk's settings ──────────────────────────────────────── */
 
 const REQUIRED = ["phone", "email", "nationality", "address", "expectedArrival",
-  "marketSegment", "businessSource", "salesPerson"];
+  "marketSegment", "businessSource", "salesPerson",
+  /* 347 (D22D-7) */ "title", "expectedDeparture", "company", "companyGstin"];
 const ID_TYPES = ["aadhaar", "passport", "driving_licence", "voter", "other"];
 const STATES = ["confirmed", "waiting", "in-house", "due-out", "departed", "no-show"];
 
@@ -256,6 +257,9 @@ export type DeskSettings = {
   dayUseOn?: boolean;
   /** The tax invoice at check-out (229, D27-344). */
   invoiceAtCheckout?: string; invoiceCopies?: number;
+  /** D22D-7, D22D-6 (347): the walk-in list; holds' three switches. */
+  requiredWalkInFields?: string[];
+  holdsReleaseOn?: boolean; holdsAutoRelease?: boolean; holdsGuestReminder?: boolean;
 };
 
 const ALTERNATIVES = ["passport", "driving_licence", "voter"];
@@ -269,7 +273,10 @@ function settingsProblem(b: DeskSettings): string | null {
     v === undefined || (Array.isArray(v) && v.every((x) => of.includes(x)));
   if (!one(b.defaultGuarantee, ["confirmed", "tentative"])) return "A booking starts Confirmed or Tentative.";
   if (!one(b.defaultBillTo, ["guest", "company"])) return "A booking is billed to the guest or a company.";
-  if (!some(b.requiredBookingFields, REQUIRED)) return "That is not a field New booking can ask for.";
+  if (!some(b.requiredBookingFields, REQUIRED) || !some(b.requiredWalkInFields, REQUIRED)) {
+    return "That is not a field New booking can ask for.";
+  }
+  if (!bool(b.holdsReleaseOn) || !bool(b.holdsAutoRelease) || !bool(b.holdsGuestReminder)) return "A switch is on or off.";
   if (!bool(b.hkDirtyAfterMove) || !bool(b.hkDirtyAfterUnblock) || !bool(b.hkStayoverDirtyAtAudit)
       || !bool(b.kpiDayUseHalf) || !bool(b.kpiCompAsSold) || !bool(b.dayUseOn)) return "A switch is on or off.";
   if (!some(b.idTypesOff, ID_TYPES)) return "That is not an ID type.";
@@ -312,14 +319,20 @@ lists.patch("/:code/desk-settings", async (c) => {
          kpi_comp_as_sold           = coalesce($13, kpi_comp_as_sold),
          invoice_at_checkout        = coalesce($14, invoice_at_checkout),
          invoice_copies             = coalesce($15::smallint, invoice_copies),
-         day_use_on                 = coalesce($16, day_use_on)
+         day_use_on                 = coalesce($16, day_use_on),
+         required_walk_in_fields    = coalesce($17::text[], required_walk_in_fields),
+         holds_release_on           = coalesce($18, holds_release_on),
+         holds_auto_release         = coalesce($19, holds_auto_release),
+         holds_guest_reminder       = coalesce($20, holds_guest_reminder)
        where id = $1`,
       [hotelId, b.defaultGuarantee ?? null, b.defaultBillTo ?? null, b.requiredBookingFields ?? null,
        b.hkDirtyAfterMove ?? null, b.hkDirtyAfterUnblock ?? null, b.hkStayoverDirtyAtAudit ?? null,
        b.idTypesOff ?? null, Object.hasOwn(b, "statusColours"),
        b.statusColours ? JSON.stringify(b.statusColours) : null,
        b.posRoundOff ?? null, b.kpiDayUseHalf ?? null, b.kpiCompAsSold ?? null,
-       b.invoiceAtCheckout ?? null, b.invoiceCopies ?? null, b.dayUseOn ?? null]);
+       b.invoiceAtCheckout ?? null, b.invoiceCopies ?? null, b.dayUseOn ?? null,
+       b.requiredWalkInFields ?? null, b.holdsReleaseOn ?? null, b.holdsAutoRelease ?? null,
+       b.holdsGuestReminder ?? null]);
     return { ok: true as const };
   });
   if (!out) return c.json({ error: "No such property." }, 404);

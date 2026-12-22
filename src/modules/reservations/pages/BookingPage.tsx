@@ -37,7 +37,7 @@ import {
 import {
   settle,
   MoreWays, waysPayload, waysProblem, waysTotal, waysWords, type WayLine,
-  CardMachineField, cardMachinePayload,
+  CardMachineField, cardMachinePayload, listBillingCompanies,
 } from "@/modules/finance";
 import { getAllotment, listCompanyRecords } from "@/modules/contracts";
 import {
@@ -168,6 +168,10 @@ export default function BookingPage() {
   const [allowReason, setAllowReason] = useState("");
   /* Waiting for the hotel holds the room and sends nothing (D27-35). */
   const [waiting, setWaiting] = useState(rules?.defaultGuarantee === "tentative");
+  /* D22D-6 (347): a Waiting booking's release and reminder, where the hotel has them on. */
+  const [holdAt, setHoldAt] = useState("");
+  const [holdDays, setHoldDays] = useState("");
+  const holdsOn = waiting && rules?.holdsReleaseOn === true;
   const [expected, setExpected] = useState("");
   const [expectedOut, setExpectedOut] = useState("");
   const [groupName, setGroupName] = useState("");
@@ -250,6 +254,13 @@ export default function BookingPage() {
   };
   /* Bill to company only where the hotel's Company section is on (D27-372). */
   const billTo = show.company && payKind === "company" ? "company" : "guest";
+  /* The company billed, for its GSTIN on file (347's companyGstin): the
+     same query Bill to company's picker reads. */
+  const billingCompanies = useQuery({
+    queryKey: ["billing-companies", hotelId],
+    queryFn: () => listBillingCompanies(hotelId),
+    enabled: billTo === "company",
+  });
   const group = show.groups && grouped;
   /* Host pays all (D8-2): every room's nights on the group's master bill. */
   const hostPaysAll = group && hostPays && billTo !== "company";
@@ -493,15 +504,22 @@ export default function BookingPage() {
 
   /* RULE 6: a button that cannot be used says why, under it. */
   /* THE HOTEL'S REQUIRED FIELDS (192, D27-260 Q2), said before Save; the
-     server refuses them too. */
+     server refuses them too. A walk-in's source reads the walk-in list
+     (347, D22D-7); an older server sends none, and the booking list stands. */
+  const walkInSource = (channels.data ?? []).find((s) => s.id === bookingSourceId)?.kind === "walk_in";
+  const requiredList = (walkInSource ? rules?.requiredWalkInFields : undefined) ?? rules?.requiredBookingFields ?? [];
+  const billCompany = billingCompanies.data?.find((c) => c.id === companyId);
   const required: Record<string, [string, string]> = {
+    title: ["The title", title], expectedDeparture: ["The expected departure time", expectedOut],
+    company: ["The company", companyGuest ? companyName : billTo === "company" ? companyId : ""],
+    companyGstin: ["The company's GSTIN", billTo === "company" && companyId && !billCompany?.gstin ? "" : "-"],
     phone: ["The phone number", phone], email: ["The email", email],
     nationality: ["The nationality", guestId.nationality], address: ["The address", addressLine],
     expectedArrival: ["The expected arrival time", expected], marketSegment: ["The market segment", marketSegment],
     businessSource: ["The business source", sourceChosen], salesPerson: ["The sales person", salesPerson],
   };
   /* D27-392: a normal guest is never asked a business source. */
-  const isRequired = (k: string) => (rules?.requiredBookingFields ?? []).includes(k);
+  const isRequired = (k: string) => requiredList.includes(k);
   const need = (k: string) => isRequired(k) && (k !== "businessSource" || companyGuest)
     && !required[k]?.[1]?.trim() ? `${required[k]![0]} is needed for a booking at this hotel.` : null;
 
@@ -524,6 +542,8 @@ export default function BookingPage() {
     salesOther: salesPick === OTHER && !salesOther.trim() ? "Type the sales person's name." : null,
     address: need("address"), expectedArrival: need("expectedArrival"),
     marketSegment: need("marketSegment"), businessSource: need("businessSource"), salesPerson: need("salesPerson"),
+    title: need("title"), expectedDeparture: need("expectedDeparture"),
+    company: need("company") ?? need("companyGstin"),
     advance: advanceProblem,
   };
   const said = (k: keyof typeof problem) =>
@@ -550,7 +570,7 @@ export default function BookingPage() {
   const fixes = [
     !guestName.trim() ? "Type the guest's name." : null,
     /* X-2 (round D): the server's own phone and email rules, said first. */
-    ...(rules?.requiredBookingFields ?? []).map(need),
+    ...requiredList.map(need),
     phoneProblem(phone), emailProblem(email),
     ...(show.company && companyGuest
       ? [!companyName.trim() ? "Type the company's name."
@@ -600,7 +620,7 @@ export default function BookingPage() {
     setGuestId(deskGuestId(rules)); setIdChosen(NO_ID_CHOSEN);
     setBookingSourceId(""); setBusinessSource(null); setMarketSegment("");
     setSalesPick(""); setSalesOther(""); setCompanyId(""); setBtcType("");
-    setWaiting(rules?.defaultGuarantee === "tentative"); setExpected(""); setExpectedOut(""); setGroupName("");
+    setWaiting(rules?.defaultGuarantee === "tentative"); setHoldAt(""); setHoldDays(""); setExpected(""); setExpectedOut(""); setGroupName("");
     setGrouped(false); setOrganiserName(""); setOrganiserPhone(""); setOrganiserEmail(""); setHostPays(false);
     setLines([]); setSeeded(false); setDiscountMode("none"); setDiscountPct(""); setDiscountReason("");
     setPromotionId(""); setNotes(""); setAdvance(""); setAdvanceBy(rules?.defaultPaymentMethod ?? "Cash"); setPrepaid(true);
@@ -635,6 +655,7 @@ export default function BookingPage() {
       ...(recordOnly !== null ? { messagesOff: recordOnly } : {}),
       offersAgreed,
       tentative: waiting,
+      ...(holdsOn && holdAt ? { holdReleaseAt: holdAt, ...(holdDays.trim() ? { holdRemindDays: Number(holdDays) } : {}) } : {}),
       ...(billTo === "company" && companyId ? { companyId, ...(btcType ? { btcType } : {}) } : {}),
       ...(discountMode === "hand" && discountPct.trim()
         ? { discount: { percent: handPct, reason: discountReason.trim() } } : {}),
@@ -807,9 +828,9 @@ export default function BookingPage() {
               {/* D27-371: Salutation beside Full name; the hotel's default
                   salutation fills in (D27-243). */}
               <div className="grid gap-3 grid-cols-[6.5rem_minmax(0,1fr)]">
-                <Field label="Salutation">
+                <Field label="Salutation" required={isRequired("title")} error={said("title")}>
                   {(f) => (
-                    <NativeSelect {...fieldProps(f)} value={title}
+                    <NativeSelect {...fieldProps(f)} value={title} onBlur={leave("title")}
                       onChange={(e) => setTitle(e.target.value)} className="h-12 text-base">
                       <option value="">None</option>
                       {TITLES.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -868,7 +889,7 @@ export default function BookingPage() {
                 <GuestCompanyFields hotelId={hotelId}
                   value={{ name: companyName, gstin: companyGstin, address: companyAddress }}
                   onChange={(c) => { setCompanyName(c.name); setCompanyGstin(c.gstin); setCompanyAddress(c.address); }}
-                  errors={{ gstin: said("gstin"), name: said("companyName") }}
+                  errors={{ gstin: said("gstin"), name: said("companyName") ?? said("company") }}
                   onLeave={(box) => leave(box === "name" ? "companyName" : "gstin")()} />
               )}
               </>}
@@ -1141,7 +1162,7 @@ export default function BookingPage() {
                     /* The entire bill is the company's: no advance from the guest. */
                     if (t === "all") { setAdvance(""); setMoreWays([]); }
                   }}
-                  errors={{ company: said("billCompany"), btcType: said("btcType") }} />
+                  errors={{ company: said("billCompany") ?? said("company"), btcType: said("btcType") }} />
               )}
               {/* An advance from the guest for their own bill (292): not with
                   the entire bill to the company. */}
@@ -1230,6 +1251,26 @@ export default function BookingPage() {
                   ]} />
               )}
             </Field>
+            {/* D22D-6 (347): only where the hotel has release dates on. */}
+            {holdsOn && <div className="grid gap-3 sm:grid-cols-2" data-hold-fields>
+              <Field label="Release on"
+                hint={rules?.holdsAutoRelease
+                  ? "If it is still waiting then, it is cancelled by itself, with no charge."
+                  : "If it is still waiting then, it is marked past its release. Nothing is cancelled by itself."}>
+                {(f) => (
+                  <Input {...fieldProps(f)} type="datetime-local" value={holdAt} max={from ? `${from}T23:59` : undefined}
+                    onChange={(e) => setHoldAt(e.target.value)} className="h-12 text-base" />
+                )}
+              </Field>
+              <Field label="Remind the guest, days before"
+                hint={!rules?.holdsGuestReminder ? "Kept on the booking. The reminder email is switched off at this hotel."
+                  : "An email, that many days before the release. Blank: no reminder."}>
+                {(f) => (
+                  <Input {...fieldProps(f)} inputMode="numeric" value={holdDays} disabled={!holdAt}
+                    onChange={(e) => setHoldDays(e.target.value.replace(/\D/g, "").slice(0, 2))} className="h-12 text-base tabular" />
+                )}
+              </Field>
+            </div>}
             {/* A day use's hours are these two, asked as From and To above (D7-1). */}
             {!dayUse && <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Expected check-in" required={isRequired("expectedArrival")} error={said("expectedArrival")}
@@ -1239,10 +1280,10 @@ export default function BookingPage() {
                     onChange={(e) => setExpected(e.target.value)} className="h-12 text-base" />
                 )}
               </Field>
-              <Field label="Expected check-out"
+              <Field label="Expected check-out" required={isRequired("expectedDeparture")} error={said("expectedDeparture")}
                 hint={`If they said. The hotel's check-out is ${hotel?.checkOutTime ?? "-"}.`}>
                 {(f) => (
-                  <Input {...fieldProps(f)} type="time" value={expectedOut}
+                  <Input {...fieldProps(f)} type="time" value={expectedOut} onBlur={leave("expectedDeparture")}
                     onChange={(e) => setExpectedOut(e.target.value)} className="h-12 text-base" />
                 )}
               </Field>

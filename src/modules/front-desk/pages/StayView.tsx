@@ -20,7 +20,7 @@ import {
   Page, PageHeader, IconChip, DatePicker,
 } from "@/components/ui";
 import { StartHere } from "@/components/app/StartHere";
-import { NewBookingButton, useQuickBooking } from "@/modules/reservations";
+import { NewBookingButton, useQuickBooking, holdWords } from "@/modules/reservations";
 import { StayDrawer } from "@/modules/front-desk/flows/StayDrawer";
 import { getStayView, addDays, isWeekend, type ChartBar, type ChartRoom, type BarTone } from "@/modules/front-desk/data/stayview";
 import { getStay, fetchStays } from "@/modules/front-desk/data/stays";
@@ -1113,6 +1113,8 @@ function BookingBar({ bar, onOpen }: { bar: ChartBar; onOpen: () => void }) {
           {bar.stay.dayUse && (
             <p className="tabular">{dayUseHours(bar.stay.dayUse, hotel?.timezone ?? "Asia/Kolkata")}</p>
           )}
+          {/* A Waiting booking's release (D22D-6), where the hotel has them on. */}
+          {bar.stay.hold && <p className="tabular">{holdWords(bar.stay.hold)}</p>}
           <p className="tabular">
             {bar.stay.isComplimentary ? "Complimentary" : bar.stay.offeredTariff === null ? "-" : money(bar.stay.offeredTariff)}
             {/* No balance for a role given no bills (D27-143). */}

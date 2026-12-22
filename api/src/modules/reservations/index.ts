@@ -3,6 +3,7 @@ import { groups } from "./groups.ts";
 import { desk } from "./desk.ts";
 import { rooming } from "./roomingList.ts";
 import { waitlist } from "./waitlist.ts";
+import { holds } from "./holds.ts";
 
 /* The front door of the reservations service on the server — the only file
    the core or another service may import (src/test/boundaries.test.ts).
@@ -14,7 +15,12 @@ export const mounts: readonly Mount[] = [
   /* A group's rooming list, and the waitlist (D27-383 item 8; 268). */
   ["/api/hotels", rooming],
   ["/api/hotels", waitlist],
+  /* A Waiting booking's release date (D22D-6, 347). */
+  ["/api/hotels", holds],
 ];
+
+/* D22D-6: the minute's sweep (guest-messaging/jobs.ts) and the bell (notifications.ts). */
+export { runHolds, holdAlerts } from "./holds.ts";
 
 /* ── For a machine, in process ─────────────────────────────────────
    The channel manager turns a booking SU pushed into a real one inside its

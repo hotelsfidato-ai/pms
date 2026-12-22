@@ -18,7 +18,33 @@ const FIELDS: Array<[string, string]> = [
   ["phone", "Phone"], ["email", "Email"], ["nationality", "Nationality"], ["address", "Address"],
   ["expectedArrival", "Expected arrival time"], ["marketSegment", "Market segment"],
   ["businessSource", "Business source"], ["salesPerson", "Sales person"],
+  /* 347 (D22D-7): four more the forms already have. */
+  ["title", "Salutation"], ["expectedDeparture", "Expected check-out time"],
+  ["company", "Company"], ["companyGstin", "GSTIN for a company bill"],
 ];
+/* What every booking needs whatever is ticked: shown ticked and locked. */
+const ALWAYS = ["Guest's name", "Booking source"];
+
+function FieldTicks({ list, save }: { list: string[]; save: (next: string[]) => void }) {
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {ALWAYS.map((l) => (
+        <label key={l} className="flex items-center gap-2 text-base text-grey-600">
+          <input type="checkbox" className="size-4 accent-brand-orange" checked disabled />
+          {l}
+        </label>
+      ))}
+      {FIELDS.map(([k, l]) => (
+        <label key={k} className="flex items-center gap-2 text-base text-ink-900 cursor-pointer">
+          <input type="checkbox" className="size-4 accent-brand-orange"
+            checked={list.includes(k)}
+            onChange={(e) => save(e.target.checked ? [...list, k] : list.filter((x) => x !== k))} />
+          {l}
+        </label>
+      ))}
+    </div>
+  );
+}
 
 function Section({ title, why, children }: { title: string; why: string; children: React.ReactNode }) {
   return (
@@ -59,18 +85,33 @@ export default function FrontDeskPage() {
           </div>
         </Section>
 
-        <Section title="A booking must carry"
-          why="New booking will not save without these; a booking from a booking site is never held for them.">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {FIELDS.map(([k, l]) => (
-              <label key={k} className="flex items-center gap-2 text-base text-ink-900 cursor-pointer">
-                <input type="checkbox" className="size-4 accent-brand-orange"
-                  checked={r.requiredBookingFields.includes(k)}
-                  onChange={(e) => void save({ requiredBookingFields: e.target.checked
-                    ? [...r.requiredBookingFields, k] : r.requiredBookingFields.filter((x) => x !== k) })} />
-                {l}
-              </label>
-            ))}
+        <Section title="Required on a booking"
+          why="New booking will not save without these; a booking from a booking site is never held for them. The greyed ones are always needed.">
+          <FieldTicks list={r.requiredBookingFields} save={(next) => void save({ requiredBookingFields: next })} />
+        </Section>
+
+        {/* D22D-7 (347): a booking whose source is Walk-in reads this list. */}
+        <Section title="Required on a walk-in"
+          why="The same, for a booking whose source is Walk-in. It started as a copy of the list above.">
+          <FieldTicks list={r.requiredWalkInFields ?? r.requiredBookingFields}
+            save={(next) => void save({ requiredWalkInFields: next })} />
+        </Section>
+
+        {/* D22D-6 (347): all off unless the hotel switches them on. */}
+        <Section title="Waiting bookings"
+          why="A booking Waiting for the hotel holds its room until somebody confirms or cancels it.">
+          <div data-holds-settings className="space-y-3">
+            <Switch checked={r.holdsReleaseOn === true} onCheckedChange={(v) => void save({ holdsReleaseOn: v })}
+              label="Release dates on Waiting bookings"
+              description="On: New booking and the booking's panel take a release date and time, and a reminder for the guest. All bookings, the calendar and the bell show the ones past or near it. Off: none of this shows." />
+            <Switch checked={r.holdsAutoRelease === true} disabled={r.holdsReleaseOn !== true}
+              onCheckedChange={(v) => void save({ holdsAutoRelease: v })}
+              label="Cancel a Waiting booking by itself at its release time"
+              description="With no charge, and its room is free; the bell says so. Off: it is only marked past its release." />
+            <Switch checked={r.holdsGuestReminder === true} disabled={r.holdsReleaseOn !== true}
+              onCheckedChange={(v) => void save({ holdsGuestReminder: v })}
+              label="Email the guest the days before the release"
+              description="Only to a guest with an email, never for a booking saved as record only, and only once sending is set up. Off: nothing is sent." />
           </div>
         </Section>
 

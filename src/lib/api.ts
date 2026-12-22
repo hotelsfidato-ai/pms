@@ -423,6 +423,13 @@ export interface DeskRules {
   defaultBillTo: "guest" | "company";
   /** Fields New booking asks for at this hotel (the desk only). */
   requiredBookingFields: string[];
+  /** The same for a walk-in (347, D22D-7). Absent from an older server: the booking list. */
+  requiredWalkInFields?: string[];
+  /** Holds' release dates and their two automatic switches (347, D22D-6).
+      Absent from an older server: off. */
+  holdsReleaseOn?: boolean;
+  holdsAutoRelease?: boolean;
+  holdsGuestReminder?: boolean;
   hkDirtyAfterMove: boolean;
   hkDirtyAfterUnblock: boolean;
   hkStayoverDirtyAtAudit: boolean;
