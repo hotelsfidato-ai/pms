@@ -19,7 +19,7 @@ import { withUser } from "../../db.ts";
                                        Admin (a lost phone), with a reason
      PUT   /api/admin/two-step-required        the group's setting, off by default
 
-   PER SIGN-IN, NOT PER REQUEST. server.ts asks `twoStepRefusal` for every
+   PER SIGN-IN, NOT PER REQUEST. server.ts asks `signInRefusal` for every
    person's request: a sign-in (Firebase's auth_time) that owes a code is
    answered 403 with `twoStep: "code" | "setup"`, except on the routes
    above under /api/me/two-step. A sign-in that owes nothing is not asked
@@ -96,23 +96,44 @@ const DOOR = /^\/api\/me\/two-step(\/|$)/;
 const FREE_FOR_MS = 60_000;
 const free = new Map<string, number>();
 
-async function stateOf(subject: string, authTime: number): Promise<string | null> {
-  return withUser(subject, async (client) => (await client.query<{ s: string | null }>(
-    "select app.two_step_state(to_timestamp($1)) as s", [authTime])).rows[0]!.s);
+async function stateOf(subject: string, authTime: number) {
+  return withUser(subject, async (client) => (await client.query<{ s: string | null; id: string | null; temporary: boolean }>(
+    `select app.two_step_state(to_timestamp($1)) as s, me.id::text,
+            coalesce((select password_temporary from staff where id = me.id), false) as temporary
+       from (select app.current_user_id() as id) me`, [authTime])).rows[0]!);
 }
 
-/** Null when this sign-in may go on; otherwise the 403's body. */
-export async function twoStepRefusal(subject: string, authTime: number, path: string) {
+/* A TEMPORARY PASSWORD (287), REFUSED HERE TOO (audit 18 Dec, low points).
+   Somebody whose manager set their password chooses their own before anything
+   else. Only the box asked (PasswordDue.tsx); now the server answers what the
+   box needs and nothing more: who they are (GET /api/hotels, which signing in
+   reads), whether it is due, and setting THEIR OWN. The two-step routes are
+   open above, and signing out asks the server nothing. */
+const TEMPORARY = "Your password was set for you by your manager. Choose your own to go on.";
+const mayWithTemporary = (method: string, path: string, me: string | null) =>
+  (method === "GET" && /^\/api\/(hotels|me\/password)\/?$/.test(path))
+  || (method === "POST" && path.toLowerCase() === `/api/admin/staff/${me}/password`);
+
+/** Null when this request may go on; otherwise the 403's body. */
+export async function signInRefusal(subject: string, authTime: number, method: string, path: string) {
   if (DOOR.test(path)) return null;
   const key = `${subject}:${authTime}`;
   if ((free.get(key) ?? 0) > Date.now()) return null;
-  const state = await stateOf(subject, authTime);
+  const { s: state, id, temporary } = await stateOf(subject, authTime);
   if (state === "code" || state === "setup") return { ok: false as const, error: SAY[state], twoStep: state };
+  if (temporary) {
+    return mayWithTemporary(method, path, id) ? null
+      : { ok: false as const, error: TEMPORARY, passwordDue: true as const };
+  }
   /* ponytail: a cap, not an LRU; the next ask fills it again. */
   if (free.size >= 10_000) free.clear();
   free.set(key, Date.now() + FREE_FOR_MS);
   return null;
 }
+
+/** Somebody was just given a temporary password: ask every sign-in again now,
+    not at the end of its free minute. */
+export const askSignInsAgain = (): void => free.clear();
 
 /* ── The routes ──────────────────────────────────────────────────── */
 
@@ -173,7 +194,7 @@ twoStep.post("/me/two-step", async (c) => {
         ? recoveryHash(typed) : null;
       if (step === null && used === null) {
         /* Kept as a wrong try by app.two_step_try (this transaction commits it). */
-        console.warn(`[two-step] a wrong code for ${session.email ?? session.userId}`);
+        console.warn(`[two-step] a wrong code for ${session.staffId}`);
         return null;
       }
       const fresh = t.confirmed ? null : Array.from({ length: 10 }, newRecoveryCode);

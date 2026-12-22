@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog, DialogContent, Field, fieldProps, Input, Button, toast,
 } from "@/components/ui";
+import { PASSWORD_DUE } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { getPasswordDue, setStaffPassword } from "@/modules/admin/data/admin";
 import { signsInWithPassword } from "@/modules/admin/components/ChangePassword";
@@ -21,6 +22,10 @@ import { signsInWithPassword } from "@/modules/admin/components/ChangePassword";
    signed in cannot set it; the server checks it. Somebody signed in with
    Google has none to type: the server asks them for a recent sign-in
    instead, so the box, which cannot be closed, has a Sign out.
+
+   While a TEMPORARY one stands the server refuses everything else too (audit
+   18 Dec, api/src/modules/admin/twoStep.ts), so the screens behind the box
+   are read again once it is set.
    ══════════════════════════════════════════════════════════════════ */
 export function PasswordDue() {
   const qc = useQueryClient();
@@ -32,6 +37,17 @@ export function PasswordDue() {
     enabled: Boolean(me),
     staleTime: Infinity,
   });
+  /* Refused for it after "nothing due" was read: ask again. */
+  useEffect(() => {
+    const again = () => {
+      const key = ["password-due", me];
+      if (!qc.isFetching({ queryKey: key }) && !qc.getQueryData<{ due: boolean }>(key)?.due) {
+        void qc.invalidateQueries({ queryKey: key });
+      }
+    };
+    window.addEventListener(PASSWORD_DUE, again);
+    return () => window.removeEventListener(PASSWORD_DUE, again);
+  }, [qc, me]);
   const [current, setCurrent] = useState("");
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -48,7 +64,7 @@ export function PasswordDue() {
     toast.success("Your new password is set", "Use it the next time you sign in.");
     setCurrent("");
     setValue("");
-    void qc.invalidateQueries({ queryKey: ["password-due"] });
+    void qc.invalidateQueries();
   };
 
   return (

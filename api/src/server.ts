@@ -297,9 +297,10 @@ app.use("/api/*", async (c, next) => {
   c.set("subject", signIn.subject);
   c.set("authTime", signIn.authTime);
   /* Two-step sign-in (D27-396): a sign-in that owes a code reaches the
-     two-step routes and nothing else. Asked once a minute per sign-in. */
-  const twoStep = await admin.twoStepRefusal(signIn.subject, signIn.authTime, c.req.path);
-  if (twoStep) return c.json(twoStep, 403);
+     two-step routes and nothing else; one on a temporary password, only what
+     choosing their own needs. Asked once a minute per sign-in. */
+  const owed = await admin.signInRefusal(signIn.subject, signIn.authTime, c.req.method, c.req.path);
+  if (owed) return c.json(owed, 403);
   await next();
 });
 

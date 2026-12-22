@@ -29,7 +29,7 @@ export { setupReminders, STEP_TITLES } from "./setup.ts";
 /* D27-380: the full reset's Drive photos, tried again every hour. */
 export { jobs as ownerResetJobs } from "./ownerReset.ts";
 /* D27-396: two-step sign-in - server.ts asks this for every person's request. */
-export { twoStepRefusal } from "./twoStep.ts";
+export { signInRefusal } from "./twoStep.ts";
 export type { StepId, StepState, SetupStep, Setup, SetupChoice } from "./setup.ts";
 export const mounts: readonly Mount[] = [
   ["/api/hotels", moduleSwitches],

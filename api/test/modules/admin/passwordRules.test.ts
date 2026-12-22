@@ -179,6 +179,73 @@ describe("the box that must be answered asks for the current password (D18-9)", 
   });
 });
 
+describe("a temporary password is refused by the server too (audit 18 Dec, low points)", () => {
+  /* Somebody at the desk who signs in with a user ID: what their manager sets is temporary. */
+  let temp: string;
+  let signIn = Math.floor(Date.now() / 1000);
+  const asked = (path: string, init: { method?: string; body?: unknown } = {}, who = temp) =>
+    app.request(`/api${path}`, {
+      method: init.method ?? "GET",
+      headers: { "x-dev-staff-id": who, "x-dev-sign-in": String(signIn), "content-type": "application/json" },
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    });
+  const isTemporary = async () =>
+    (await sql("select password_temporary as t from staff where id = $1", [temp])).rows[0].t as boolean;
+
+  beforeAll(async () => {
+    temp = (await sql(
+      `insert into staff (email, full_name, user_id, firebase_uid) values ($1, 'PW temp', $2, $3) returning id::text`,
+      [`pw-temp-${RUN}@fidato.in`, `pw.temp.${RUN}`, `test-uid-pw-temp-${RUN}`])).rows[0].id;
+    await sql(`insert into staff_hotels (staff_id, hotel_id, role)
+               select $1, id, 'gm' from hotels where code = 'AGR'`, [temp]);
+  });
+
+  it("answers only what the box needs until they choose their own, then everything", async () => {
+    const TENS = "ten-chars-1";
+    expect((await post(owner, `/admin/staff/${temp}/password`, { password: TENS })).status).toBe(200);
+    expect(await isTemporary()).toBe(true);
+    signIn += 1;
+
+    for (const [method, path, body] of [
+      ["GET", "/hotels/AGR/stays"], ["GET", "/admin/staff"], ["GET", "/hotels/AGR/notifications"],
+      ["PUT", "/me/preferences", { homeScreen: "rooms" }],
+      /* Somebody else's password is not "their own". */
+      ["POST", `/admin/staff/${desk}/password`, { password: TENS }],
+    ] as const) {
+      const res = await asked(path, { method, body });
+      expect(res.status, `${method} ${path}`).toBe(403);
+      expect(await res.json()).toEqual({ ok: false, passwordDue: true,
+        error: "Your password was set for you by your manager. Choose your own to go on." });
+    }
+
+    /* What the box needs: who they are, whether it is due, two-step, and their own. */
+    expect((await asked("/hotels")).status).toBe(200);
+    expect(await (await asked("/me/password")).json()).toEqual({ due: true, temporary: true, min: 10 });
+    expect((await asked("/me/two-step")).status).toBe(200);
+    expect((await asked(`/admin/staff/${temp}/password`, { method: "POST", body: { password: NINE } })).status,
+      "too short for a GM: refused by the route, not the gate").toBe(409);
+    expect((await asked(`/admin/staff/${temp}/password`, { method: "POST", body: { password: TENS } })).status).toBe(200);
+
+    expect(await isTemporary()).toBe(false);
+    expect((await asked("/hotels/AGR/stays")).status, "at once, on the same sign-in").toBe(200);
+  });
+
+  it("stops somebody already signed in at their next request, not a minute later", async () => {
+    signIn += 1;
+    expect((await asked("/hotels/AGR/stays")).status).toBe(200);
+    expect((await post(owner, `/admin/staff/${temp}/password`, { password: TEN })).status).toBe(200);
+    expect((await asked("/hotels/AGR/stays")).status).toBe(403);
+    expect((await asked(`/admin/staff/${temp}/password`, { method: "POST", body: { password: TEN } })).status).toBe(200);
+  });
+
+  it("leaves a longer password that is due to the box, as it was", async () => {
+    signIn += 1;
+    await sql("update staff set must_change_password = true where id = $1", [temp]);
+    expect((await asked("/hotels/AGR/stays")).status).toBe(200);
+    await sql("update staff set must_change_password = false where id = $1", [temp]);
+  });
+});
+
 describe("a service account's address (audit 18 Dec, item 4)", () => {
   it("is refused for a person, whatever its case", async () => {
     const res = await post(owner, "/admin/staff", {
