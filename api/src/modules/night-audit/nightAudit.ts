@@ -1,11 +1,12 @@
 import { Hono } from "hono";
-import { withSession } from "../../auth.ts";
+import { withSession, type Session } from "../../auth.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import type { Client } from "../../db.ts";
 import { POSTING_NIGHTS } from "../reports/index.ts";
 import { roomNightsDue, postRoomNight } from "./roomNight.ts";
 import { struckAfterKitchen, voidedBills, noChargeBills, serviceAndTips } from "../pos/index.ts";
 import { SHIFT_ENDED } from "../finance/index.ts";
+import { automaticSettings, answerDueOuts, cancelUnarrived, type AutomaticAct } from "./automatic.ts";
 
 /* Who is charged for a night, what the charge is and the insert that writes
    it are in roomNight.ts, which check-in calls too (D27-204). */
@@ -414,7 +415,19 @@ nightAudit.post("/:code/night-audit/run", async (c) => {
   const result = await withSession(c.get("subject"), async (client, session) => {
     const hotelId = await hotelIdFor(client, c.req.param("code"));
     if (!hotelId) return null;
+    return closeDay(client, session, hotelId, closing, why);
+  });
 
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result["ok"] ? 200 : 409);
+});
+
+/** Close `closing` at the hotel, as `session`: a person's Run, and the
+    hotel's timer (automatic.ts, D22D-8) - one audit, whoever starts it. */
+export async function closeDay(
+  client: Client, session: Session,
+  hotelId: string, closing: string, why: string,
+): Promise<Record<string, unknown>> {
     /* ── One audit at a time per property (NA-3, D17-12) ──────────────
        Two presses at the same moment could not see each other's
        uncommitted run row, so both passed every check below; the second
@@ -451,7 +464,14 @@ nightAudit.post("/:code/night-audit/run", async (c) => {
       ) as unknown as Record<string, unknown>;
     }
 
-    const blockers = await blockersFor(client, hotelId, businessDate);
+    /* What the hotel switched on (348, D22D-8). All off - every hotel until
+       somebody chooses - and this run is exactly what it always was. With
+       the due-out steps on, a guest still due out is the steps' to answer
+       first (below), and only one they could not answer stops the day. */
+    const auto = await automaticSettings(client, hotelId);
+    const dueOutSteps = auto.extend || auto.checkOut;
+    const blockers = (await blockersFor(client, hotelId, businessDate))
+      .filter((b) => !(dueOutSteps && b.id === "departures"));
     if (blockers.length > 0) {
       return refuse(blockers.map((b) => b.reason).join(" "), {
         businessDate, blockers,
@@ -469,6 +489,44 @@ nightAudit.post("/:code/night-audit/run", async (c) => {
           + "Say why this day closes so soon: the reason is kept with the audit.",
         { businessDate, early, needsReason: true },
       ) as unknown as Record<string, unknown>;
+    }
+
+    /* ── The guests still due out, by the hotel's switches (D22D-8) ──────
+       Each as the desk does it - its own check-out, its own change of dates
+       - under a savepoint. One left that neither switch could answer and
+       NOTHING the steps did stands: back to the savepoint, the day stays
+       open, and the refusal names each room and why. */
+    /* The arrivals that never came, CANCELLED with the hotel's reason where
+       it chose that (D22D-8): the desk's own cancel, so the booking's terms
+       decide any charge and nothing else does. Otherwise they are marked
+       no-show below, as always. In the same savepoint: a cancel refused
+       undoes every automatic step and the day stays open. */
+    const done: AutomaticAct[] = [];
+    if (dueOutSteps || auto.unarrived === "cancel") {
+      await client.query("savepoint night_audit_automatic");
+      const steps = dueOutSteps
+        ? await answerDueOuts(client, session, hotelId, businessDate, auto)
+        : { acts: [], left: [] };
+      if (steps.left.length > 0) {
+        await client.query("rollback to savepoint night_audit_automatic");
+        const blocker: Blocker = {
+          id: "departures",
+          reason: `${steps.left.length} ${steps.left.length === 1 ? "room is" : "rooms are"} still showing due out, `
+            + "and the audit could not check them out or keep them on. Check them out, or extend the "
+            + "stay - the audit will not decide which.",
+          rooms: steps.left,
+        };
+        return refuse(blocker.reason, { businessDate, blockers: [blocker] }) as unknown as Record<string, unknown>;
+      }
+      const cancelled = auto.unarrived === "cancel"
+        ? await cancelUnarrived(client, session, hotelId, businessDate, auto.cancelReason ?? "")
+        : { acts: [], refused: null };
+      if (cancelled.refused) {
+        await client.query("rollback to savepoint night_audit_automatic");
+        return refuse(cancelled.refused, { businessDate }) as unknown as Record<string, unknown>;
+      }
+      await client.query("release savepoint night_audit_automatic");
+      done.push(...steps.acts, ...cancelled.acts);
     }
 
     /* ── Open the run ────────────────────────────────────────────────
@@ -778,12 +836,10 @@ nightAudit.post("/:code/night-audit/run", async (c) => {
       noShowsWithoutTerms: untermed,
       /* Allotment rooms nobody booked, back on sale from tomorrow (267). */
       allotmentRoomsReleased,
+      /* What the hotel's switches did by themselves (D22D-8): none with them off. */
+      automatic: done,
     } as Record<string, unknown>;
-  });
-
-  if (!result) return c.json({ error: "No such property." }, 404);
-  return c.json(result, result["ok"] ? 200 : 409);
-});
+}
 
 /* ── What has been closed ────────────────────────────────────────── */
 

@@ -645,6 +645,32 @@ export async function nightAuditReport(
       empty: "No restaurant bill was given free on this day." },
   ];
 
+  /* D22D-8 (migration 348): what the night audit did BY ITSELF on this day -
+     a hotel's switches - and whether its timer closed the day. Printed only
+     when there is something to say, so a hotel with the switches off gets
+     the report it always got. */
+  const { rows: auto } = await client.query<{ room: string; guest: string; detail: string; by: string | null }>(
+    `select coalesce(app.stay_room(a.reservation_id), '-') as room, g.full_name as guest, a.detail,
+            app.colleague_name(a.done_by, a.hotel_id) as by
+       from night_audit_automatic a
+       join reservations r on r.id = a.reservation_id
+       join guests g on g.id = r.guest_id
+      where a.hotel_id = $1 and a.business_date = $2::date
+      order by a.done_at, room`, [hotelId, asOn]);
+  const { rows: [timer] } = await client.query<{ at: string }>(
+    `select app.hotel_clock(n.hotel_id, n.completed_at, 'HH24:MI on FMDD Mon') as at
+       from night_audit_runs n
+      where n.hotel_id = $1 and n.business_date = $2::date and n.status = 'completed'
+        and n.run_by = app.night_audit_account(n.hotel_id)`, [hotelId, asOn]);
+  if (auto.length || timer) {
+    sections.push({ key: "done-automatically", title: "Done automatically",
+      columns: [col("room", "Room", "text"), col("guest", "Guest", "text"),
+                col("detail", "What the audit did", "text"), col("by", "Done by", "text")],
+      rows: auto.map((a) => row({ room: a.room, guest: a.guest, detail: a.detail, by: a.by })),
+      empty: "The audit changed no booking by itself on this day.",
+      ...(timer ? { note: `The day was closed by the Automatic night audit at ${timer.at}.` } : {}) });
+  }
+
   return {
     report: "night-audit",
     title: "Night audit report",

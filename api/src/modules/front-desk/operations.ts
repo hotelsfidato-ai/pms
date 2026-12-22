@@ -1029,8 +1029,7 @@ operations.get("/:code/stays/:id/nights", async (c) => {
 
 /* ── Check out ───────────────────────────────────────────────────── */
 
-operations.post("/:code/stays/:id/check-out", async (c) => {
-  type CheckOutBody = {
+type CheckOutBody = {
     /* Why they stayed past the check-out time, and whether the charge
        was waived. 063 refuses the record without the reason. */
     lateReason?: string;
@@ -1039,14 +1038,28 @@ operations.post("/:code/stays/:id/check-out", async (c) => {
     nextDestination?: string;
     /* Why a guest leaves before the booked departure (D27-315). */
     earlyReason?: string;
-  };
+};
+
+operations.post("/:code/stays/:id/check-out", async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as CheckOutBody;
 
   const result = await withSession(c.get("subject"), async (client, session): Promise<Outcome | null> => {
     const hotelId = await hotelIdFor(client, c.req.param("code"));
     if (!hotelId) return null;
+    return checkOutStay(client, session, hotelId, c.req.param("id"), body);
+  });
 
-    const stayId = c.req.param("id");
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
+});
+
+/** The check-out, as `session`: the desk's route, and the night audit's
+    check-out of a paid guest due out (D22D-8, a hotel's switch), which sends
+    no late reason and no next destination - so it is refused wherever a
+    person would be asked. */
+export async function checkOutStay(
+  client: Client, session: Session, hotelId: string, stayId: string, body: CheckOutBody,
+): Promise<Outcome> {
 
     const { rows } = await client.query<{
       status: string; nationality: string; foreign_companion: boolean;
@@ -1325,11 +1338,7 @@ operations.post("/:code/stays/:id/check-out", async (c) => {
     }
 
     return { ok: true, data: { room: room[0]?.number ?? null } };
-  });
-
-  if (!result) return c.json({ error: "No such property." }, 404);
-  return c.json(result, result.ok ? 200 : 409);
-});
+}
 
 /* ── Assigning a room before arrival ──────────────────────────────────
    Check-in assigns a room AT arrival. This assigns one ahead of it —

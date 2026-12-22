@@ -221,3 +221,44 @@ begin
   perform test.raises('closed day correction', 'a correction cannot be deleted',
     format($q$delete from closed_day_corrections where id = %L$q$, c), 'P0001');
 end $$;
+
+
+-- =============================================================================
+-- THE AUTOMATIC STEPS ARE OFF, AND WHAT THEY DID IS KEPT (D22D-8, 348)
+-- =============================================================================
+-- Every switch starts off for every hotel; the cancel option needs its reason;
+-- the timer tries a business date once; what the audit did by itself and its
+-- tries are read and added to by the application, never changed or deleted.
+-- =============================================================================
+do $$
+declare h uuid; n int;
+begin
+  h := app.provision_property_unchecked('NAT', 'Automatic Steps Test', 'Nowhere');
+
+  select count(*) into n from hotels
+   where night_audit_auto or night_audit_extend or night_audit_check_out
+      or night_audit_unarrived <> 'no_show' or night_audit_auto_at is not null;
+  perform test.ok('night audit automatic', 'every switch is off at every hotel', n = 0);
+
+  perform test.raises('night audit automatic', 'cancelling unarrived bookings needs the reason they carry',
+    format($q$update hotels set night_audit_unarrived = 'cancel' where id = %L$q$, h), '23514');
+  perform test.raises('night audit automatic', 'the timer cannot be on without its time',
+    format($q$update hotels set night_audit_auto = true where id = %L$q$, h), '23514');
+
+  insert into night_audit_auto_tries (hotel_id, business_date, outcome, reason)
+  values (h, date '2028-04-01', 'stopped', 'a drawer');
+  perform test.raises('night audit automatic', 'a business date is tried once',
+    format($q$insert into night_audit_auto_tries (hotel_id, business_date, outcome)
+              values (%L, date '2028-04-01', 'completed')$q$, h), '23505');
+
+  perform test.ok('night audit automatic', 'the application cannot change or delete what the audit did by itself',
+    not has_table_privilege('pms_app', 'night_audit_automatic', 'UPDATE')
+    and not has_table_privilege('pms_app', 'night_audit_automatic', 'DELETE')
+    and not has_table_privilege('pms_app', 'night_audit_auto_tries', 'UPDATE')
+    and not has_table_privilege('pms_app', 'night_audit_auto_tries', 'DELETE'));
+
+  delete from night_audit_auto_tries where hotel_id = h;
+  alter table hotels disable trigger hotels_no_delete;
+  delete from hotels where id = h;
+  alter table hotels enable trigger hotels_no_delete;
+end $$;

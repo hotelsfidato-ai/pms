@@ -96,6 +96,9 @@ export { takeFolioPayment, postFolioCharge, reverseFolioCharge, editFolioCharge 
 export { changeStayRate, changePaymentMethod } from "./postings.ts";
 export type { PaymentToTake, Payer } from "./postings.ts";
 export { issueFolioInvoice, invoiceFacts } from "./invoices.ts";
+/* Each bill of a stay and who its invoice is addressed to: the night audit's
+   check-out issues them as the desk's does (D22D-8). */
+export { stayBills } from "./invoices.ts";
 /* A line's HSN/SAC as its invoice was issued, opened for the GSTR-1 file
    (reports, D27-383 item 4): one rule, never a copy. */
 export { sacOf } from "./invoices.ts";

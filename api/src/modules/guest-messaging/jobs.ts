@@ -473,7 +473,12 @@ export const jobs = {
       /* Then the tax invoices (D27-261) and the daily report emails after the
          night audit (D27-280) - loaded when the timer runs, so those files may
          import this one without a loop. */
-      running = runOnce((fn) => withUser("", fn))
+      /* First the night audits switched on to run by themselves (D22D-8), so
+         the report emails after them go in the same minute. */
+      running = import("../night-audit/index.ts").then((m) => m.runAutomaticAudits())
+        .catch((error) => console.error("[night-audit] automatic audits failed",
+          error instanceof Error ? error.message : error))
+        .then(() => runOnce((fn) => withUser("", fn)))
         .then(async () => (await import("./invoices.ts")).runInvoices())
         .then(async () => (await import("./reportEmails.ts")).runReportEmails())
         .catch((error) => console.error("[guest-messaging] sweep failed",

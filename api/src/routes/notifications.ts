@@ -9,6 +9,7 @@ import { expiryAlerts } from "../modules/stores/index.ts";
 import { FEEDBACK_ROLES, lowScore } from "../modules/reputation/index.ts";
 import { allows, WRITE_RULES } from "../roleGate.ts";
 import { drawerShiftAlerts } from "../modules/finance/index.ts";
+import { automaticAuditStopped } from "../modules/night-audit/index.ts";
 
 /* Split out of billing.ts on 15 September in the service-folder move
    (docs/SERVICE-FOLDERS-PLAN.md). The core's: the bell reads arrivals,
@@ -196,6 +197,20 @@ notifications.get("/:code/notifications", async (c) => {
           title: `${open!.n} guest request${open!.n === 1 ? "" : "s"} waiting`,
           body: `Nobody has taken ${open!.n === 1 ? "it" : "them"} yet. Take one on Guest requests and mark it done.`,
           isRead: false, at, link: `/h/${code}/requests`, actionRequired: true,
+        });
+      }
+    }
+
+    /* THE AUTOMATIC NIGHT AUDIT STOPPED (D22D-8): for whoever may run the
+       audit, until a person closes the day - the date has not moved. */
+    if (role && allows(WRITE_RULES["POST /api/hotels/:code/night-audit/run"]!, role)) {
+      const stopped = await automaticAuditStopped(client, hotelId);
+      if (stopped) {
+        out.push({
+          id: `night-audit-stopped-${stopped.iso}`, hotelId: code, category: "system",
+          title: `The automatic night audit did not close ${stopped.day}`,
+          body: `${stopped.reason} Nothing was changed. Settle it, then run the night audit.`,
+          isRead: false, at, link: `/h/${code}/night-audit`, actionRequired: true,
         });
       }
     }

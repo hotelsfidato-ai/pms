@@ -3,6 +3,7 @@ import { withSession } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import { blockersFor, earlyAudit, earlyRefusal, POSTS_TONIGHT } from "./nightAudit.ts";
+import { automaticSettings } from "./automatic.ts";
 import { drawersOfDay } from "../finance/index.ts";
 import { can, type Role } from "../../permissions.ts";
 
@@ -81,7 +82,12 @@ checklist.get("/:code/night-audit", async (c) => {
     /* ONE definition of whether the day may close, shared with
        POST /night-audit/run. Rule 6 works only if the disabled button
        and the server's refusal are the same answer. */
-    const blockers = await blockersFor(client, hotelId, asOn);
+    /* With the due-out steps switched on (D22D-8) a guest still due out is
+       the run's to answer first; one it cannot answer, it refuses with. */
+    const automatic = await automaticSettings(client, hotelId);
+    const dueOutSteps = automatic.extend || automatic.checkOut;
+    const blockers = (await blockersFor(client, hotelId, asOn))
+      .filter((b) => !(dueOutSteps && b.id === "departures"));
     /* The 16 hours (D27-389), as they stand for THIS person: not a blocker -
        the owner, an Admin and the GM may go on with a reason - but for anyone
        else the button is refused with its sentence, as the run would be. */
@@ -112,12 +118,16 @@ checklist.get("/:code/night-audit", async (c) => {
 
     return {
       businessDate: asOn,
+      /* The hotel's automatic steps (D22D-8): all off, nothing changes. */
+      automatic,
       nextBusinessDate: next.toISOString().slice(0, 10),
       checks: [
         {
           id: "arrivals",
           label: "Arrivals still outstanding",
-          detail: "An arrival left unchecked at roll-over becomes a no-show. A retention posts against it only if the booking has cancellation terms.",
+          detail: automatic.unarrived === "cancel"
+            ? `An arrival left unchecked at roll-over is cancelled: ${automatic.cancelReason}. A charge posts only if the booking's terms say so.`
+            : "An arrival left unchecked at roll-over becomes a no-show. A retention posts against it only if the booking has cancellation terms.",
           state: n(r.outstanding) ? "attention" : "ok",
           count: n(r.outstanding),
           link: `/h/${c.req.param("code")}/arrivals`,
@@ -125,7 +135,9 @@ checklist.get("/:code/night-audit", async (c) => {
         {
           id: "departures",
           label: "Departures not yet checked out",
-          detail: "A room still showing due out holds its inventory into tomorrow.",
+          detail: dueOutSteps
+            ? [automatic.checkOut && "A guest whose bill is paid is checked out by the audit.", automatic.extend && "A guest still in is kept on one more night at the stay's rate."].filter(Boolean).join(" ") + " Any it cannot answer stops the audit, named."
+            : "A room still showing due out holds its inventory into tomorrow.",
           state: n(r.due_out) ? "attention" : "ok",
           count: n(r.due_out),
           link: `/h/${c.req.param("code")}/in-house/due-out`,
