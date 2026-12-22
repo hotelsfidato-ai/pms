@@ -214,7 +214,7 @@
     <thead><tr><th style="width:22%">Where</th><th>What it shows</th><th style="width:24%">Who sees it</th></tr></thead>
     <tbody>
       <tr><td>Audit log</td><td>The money: every line ever posted to a bill and every reversal, with who posted it, by name <span class="d">D17-14</span>. Nothing on a bill is overwritten, so this is the whole record.</td><td>Owner, Admin, GM</td></tr>
-      <tr><td>Activity</td><td>Every change to every record: who, when, which record, what changed, before and after. A guest's own details read only "changed" <span class="d">D27-243</span>.</td><td>Owner, Admin, GM for their hotel; changes that belong to no hotel (a guest, a person, a company, the group's settings) under <span class="ui">Across the group</span>, for the owner and an Admin <span class="d">D27-245</span></td></tr>
+      <tr><td>Activity</td><td>Every change to every record: who, when, which record, what changed, before and after. A guest's own details read only "changed" <span class="d">D27-243</span>. Who saved which report or list as a file, and how many rows, never the rows.</td><td>Owner, Admin, GM for their hotel; changes that belong to no hotel (a guest, a person, a company, the group's settings) under <span class="ui">Across the group</span>, for the owner and an Admin <span class="d">D27-245</span></td></tr>
       <tr><td>Sign-ins and devices</td><td>B2.5.</td><td>Owner; an Admin for their hotel's people</td></tr>
       <tr><td>The server's logs</td><td>Every request, the database's sign-ins, kept a year <span class="d">D27-21</span>.</td><td>Read on the server</td></tr>
     </tbody>
@@ -265,6 +265,6 @@
     <li><b>Two-step sign-in</b> for the owner, Admins and GMs: after this release, once the owner upgrades Firebase <span class="d">D27-243</span>.</li>
     <li><b>Roles per hotel</b>: one list for the group <span class="d">D22-24</span>.</li>
     <li><b>A person's own "my devices"</b>: later <span class="d">D27-255</span>.</li>
-    <li><b>The address a sign-in came from</b> is kept, not shown <span class="d">D27-243</span>.</li>
+    <li><b>The address a sign-in came from</b>, or a failed one, is kept, not shown <span class="d">D27-243</span>.</li>
   </ul>
 </section>

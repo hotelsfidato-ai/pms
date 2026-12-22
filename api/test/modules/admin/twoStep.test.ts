@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { app } from "../../../src/server.ts";
 import { closePool } from "../../../src/db.ts";
+import { randomBytes } from "node:crypto";
+import { KeyUnreadable, unseal } from "../../../src/twoStepKey.ts";
 import { totp, stepAt, base32 } from "../../../src/modules/admin/twoStep.ts";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -220,5 +222,87 @@ describe("the group's setting: required for owner, Admin, GM and Accountant", ()
     const off = await as(ids["boss"]!, at, "/api/admin/two-step-required", { method: "PUT", body: { required: false } });
     expect(off.status).toBe(200);
     expect((await as(ids["admin"]!, fresh(), "/api/hotels")).status).toBe(200);
+  });
+});
+
+/* ── The key, encrypted where it is kept (audit 18 Dec, twoStepKey.ts) ── */
+describe("the key kept encrypted", () => {
+  const KEY = randomBytes(32).toString("base64");
+  const stored = async () => (await sql(
+    "select secret, recovery from staff_two_step where staff_id = $1", [ids["clerk"]])).rows[0] as { secret: string; recovery: string[] };
+  const setKey = (key: string | null) => { if (key === null) delete process.env["TWO_STEP_KEY"]; else process.env["TWO_STEP_KEY"] = key; };
+  const again = () => sql("update staff_two_step set last_step = null where staff_id = $1", [ids["clerk"]]);
+  const setUp = async () => {
+    await sql("delete from staff_two_step where staff_id = $1", [ids["clerk"]]);
+    const at = fresh();
+    const key = ((await (await as(ids["clerk"]!, at, "/api/me/two-step/setup", { method: "POST" })).json()) as { key: string })
+      .key.replace(/ /g, "");
+    const done = await (await code(ids["clerk"]!, at, now(key))).json() as { recoveryCodes: string[] };
+    await again();
+    return { key, codes: done.recoveryCodes };
+  };
+  afterAll(() => setKey(null));
+
+  it("is kept as it was with no key set, and encrypted at the next right code once there is one", async () => {
+    setKey(null);
+    const { key } = await setUp();
+    expect((await stored()).secret).toBe(key);
+
+    setKey(KEY);
+    expect((await code(ids["clerk"]!, fresh(), "000000")).status, "a wrong code changes nothing").toBe(409);
+    expect((await stored()).secret).toBe(key);
+    const at = fresh();
+    expect((await code(ids["clerk"]!, at, now(key))).status, "the same app, no setting up again").toBe(200);
+    const sealed = (await stored()).secret;
+    expect(sealed).toMatch(/^v1:[0-9a-f]{8}:/);
+    expect(sealed).not.toContain(key);
+    await again();
+    expect((await code(ids["clerk"]!, fresh(), now(key))).status, "and again from the encrypted one").toBe(200);
+    expect((await stored()).secret, "not written anew each time").toBe(sealed);
+  });
+
+  it("is encrypted from the start with a key set, and tied to the person", async () => {
+    setKey(KEY);
+    const { key } = await setUp();
+    const { secret } = await stored();
+    expect(secret).toMatch(/^v1:/);
+    expect(unseal(secret, ids["clerk"]!)).toBe(key);
+    expect(() => unseal(secret, ids["gm"]!)).toThrow(KeyUnreadable);
+  });
+
+  it.each([["gone", null], ["another one", randomBytes(32).toString("base64")], ["not a key", "short"]])(
+    "with the server's key %s: codes are refused in a sentence and not counted, a recovery code lets them in", async (_n, other) => {
+      setKey(KEY);
+      const { key, codes } = await setUp();
+      await sql("delete from two_step_log where staff_id = $1", [ids["clerk"]]);
+      setKey(other);
+      const at = fresh();
+      for (let i = 0; i < 6; i++) {
+        const res = await code(ids["clerk"]!, at, now(key));
+        expect(res.status).toBe(409);
+        expect(((await res.json()) as { reason: string }).reason).toContain("Use one of your recovery codes");
+      }
+      expect((await as(ids["clerk"]!, at, "/api/hotels")).status).toBe(403);
+      expect((await code(ids["clerk"]!, at, codes[0]!)).status).toBe(200);
+      expect((await as(ids["clerk"]!, at, "/api/hotels")).status).toBe(200);
+      expect((await stored()).secret, "left for when the key is back").toMatch(/^v1:/);
+      setKey(KEY);
+      expect((await code(ids["clerk"]!, fresh(), now(key))).status, "the key put back").toBe(200);
+    });
+
+  it("lost for good, the owner gets in with a recovery code, switches their own off and sets it up again", async () => {
+    setKey(KEY);
+    const at0 = fresh();
+    await sql("delete from staff_two_step where staff_id = $1", [ids["boss"]]);
+    const key = ((await (await as(ids["boss"]!, at0, "/api/me/two-step/setup", { method: "POST" })).json()) as { key: string }).key.replace(/ /g, "");
+    const { recoveryCodes } = await (await code(ids["boss"]!, at0, now(key))).json() as { recoveryCodes: string[] };
+
+    setKey(randomBytes(32).toString("base64"));
+    const at = fresh();
+    expect((await code(ids["boss"]!, at, recoveryCodes[0]!)).status).toBe(200);
+    expect((await as(ids["boss"]!, at, `/api/admin/staff/${ids["boss"]}/two-step/off`,
+      { method: "POST", body: { reason: "The server's key was lost" } })).status).toBe(200);
+    const anew = await (await as(ids["boss"]!, at, "/api/me/two-step/setup", { method: "POST" })).json() as { key: string };
+    expect((await code(ids["boss"]!, at, now(anew.key.replace(/ /g, "")))).status).toBe(200);
   });
 });

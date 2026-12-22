@@ -145,7 +145,10 @@ waits for `GUEST_MESSAGES_PER_MINUTE`, your pace (D21-34).
 **The connection alert (D27-276):** `HEALTH_ALERT_EMAIL=<your own email>` in
 the same file. When a connection on Settings → Modules and connections →
 Connection health turns red, the PMS emails that address once (at most once
-an hour per connection). Empty: no alert emails. It needs the
+an hour per connection). Repeated failed sign-ins are told the same way
+(audit 18 Dec); until **Read the message** is pasted again from this version of
+the workflow, that email arrives under the words "Not working: Failed
+sign-ins". Empty: no alert emails. It needs the
 `health-alert` draft in the workflow, below.
 
 ### The 3 December paste: delivery you can see, and the tax invoice on WhatsApp

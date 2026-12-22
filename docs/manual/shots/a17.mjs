@@ -686,6 +686,29 @@ export const SHOTS = [
       { n: 4, at: "text:WHAT CHANGED", side: "bottom" },
     ],
   },
+  /* Audit 18 Dec (352). Made first, on the demo, by a Guests list saved as Excel and PDF, a CSV of Bill history,
+     and five wrong passwords for Test Reception's email at the sign-in page. */
+  {
+    id: "A17-90", title: "Activity: who took a list away as a file", as: "Owner",
+    path: "/settings/people/activity",
+    steps: [
+      { waitFor: "css:main select option[value=files_taken]" },
+      { eval: `(() => { const s = document.querySelectorAll('main select')[1];
+          Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'files_taken');
+          s.dispatchEvent(new Event('change', { bubbles: true })); })()` },
+      { waitFor: "text:Downloaded" }, LOADED, { wait: 600 },
+    ],
+    marks: [
+      { n: 1, at: "css:main select", nth: 1, side: "bottom" },
+      { n: 2, at: "text:Guests · Excel", side: "bottom" },
+    ],
+  },
+  {
+    id: "A17-91", title: "Notifications: repeated failed sign-ins", as: "Owner",
+    path: "/notifications",
+    steps: [{ waitFor: "text:failed sign-ins for" }, LOADED, { wait: 600 }],
+    marks: [{ n: 1, at: "text:failed sign-ins for", side: "bottom" }],
+  },
   {
     id: "A17-45", title: "Sign-ins and devices: one person's sign-ins", as: "Owner",
     path: "/settings/people/devices",

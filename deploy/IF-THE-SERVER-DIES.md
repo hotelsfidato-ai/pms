@@ -34,8 +34,9 @@ on your PC:
 3. Every line you typed into `/opt/fidato/api/.env`: the sending settings
    (`CRS_N8N_URL`, `CRS_N8N_SECRET`, `WHATSAPP_PHONE_NUMBER_ID`), the CRS's
    (`CRS_*`), `HEALTH_ALERT_EMAIL`, `SERPAPI_KEY`, the channel manager's
-   (`SU_*`), DigiLocker's, `GOOGLE_CLIENT_ID`. The names are in
-   `api/.env.example`. The Firebase key can be made again in its console.
+   (`SU_*`), DigiLocker's, `GOOGLE_CLIENT_ID`, and `TWO_STEP_KEY` (the same
+   one, or nobody's two-step codes work: `docs/go-live/two-step-key.md`). The
+   names are in `api/.env.example`. The Firebase key can be made again in its console.
 4. `ALERT_SECRET` from `/etc/fidato-backup.env` (the n8n alert's).
 5. The Fidato Printer installer, as last copied to the server (release 13).
 
