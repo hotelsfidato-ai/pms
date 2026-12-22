@@ -28,6 +28,7 @@ import { withUser, type Client } from "./db.ts";
    ══════════════════════════════════════════════════════════════════ */
 
 export const NOTHING_SENT = "This is a test hotel: nothing is sent from it.";
+const NO_GOOGLE = "This is a test hotel: Google reviews are not used here.";
 
 /** Is this hotel a test hotel? */
 export async function isTestHotelId(client: Client, hotelId: string): Promise<boolean> {
@@ -67,6 +68,12 @@ export const OUTSIDE: Readonly<Record<string, string>> = {
   "POST /api/hotels/:code/invoices/:number{.+}/send": NOTHING_SENT,
   "POST /api/hotels/:code/reviews/:id/ask": NOTHING_SENT,
   "PUT /api/hotels/:code/report-emails": NOTHING_SENT,
+  /* Google reviews (351): neither read nor answered from a practice copy */
+  "GET /api/hotels/:code/reviews/google": NO_GOOGLE,
+  "GET /api/hotels/:code/reviews/google/profiles": NO_GOOGLE,
+  "PUT /api/hotels/:code/reviews/google/profile": NO_GOOGLE,
+  "PUT /api/hotels/:code/reviews/google/:reviewId/reply": NO_GOOGLE,
+  "DELETE /api/hotels/:code/reviews/google/:reviewId/reply": NO_GOOGLE,
   "POST /api/hotels/:code/reports/:key/email": NOTHING_SENT,
   "POST /api/hotels/:code/report-schedules": NOTHING_SENT,
   "PUT /api/hotels/:code/report-schedules/:id": NOTHING_SENT,

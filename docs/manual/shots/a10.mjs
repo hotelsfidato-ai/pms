@@ -140,6 +140,35 @@ export const SHOTS = [
       { n: 4, at: "text:Departures", side: "left" },
     ],
   },
+  /* Google reviews (D22D-9): made-up reviews from the stand-in, never Google.
+     The API with GOOGLE_REVIEWS_STANDIN and the three settings (.env.example),
+     api/test/modules/reputation/googleStandIn.ts running, 5EL switched on and
+     matched. Nothing is sent: the question is opened and left. */
+  {
+    id: "A10-36", title: "Google reviews", as: "Owner", size: "tall",
+    path: "/h/5EL/reviews?view=google", steps: [{ waitFor: "text:Google's average", ms: 20000 }, { settle: true }],
+    marks: [
+      { n: 1, at: "text:Asking guests", side: "left" },
+      { n: 2, at: "text:Google's average", side: "left" },
+      { n: 3, at: "text:No reply yet", side: "top" },
+      { n: 4, at: "text:Spotless room", side: "left" },
+      { n: 5, at: "text:Reply", nth: 0, side: "left" },
+      { n: 6, at: "text:Published on Google", side: "right" },
+    ],
+  },
+  {
+    id: "A10-37", title: "Send this reply to Google?", as: "Owner",
+    path: "/h/5EL/reviews?view=google",
+    steps: [
+      { waitFor: "text:Google's average", ms: 20000 }, { click: "text:Reply" }, { waitFor: "text:The hotel's reply", ms: 5000 },
+      { type: ["css:textarea", "Thank you for staying with us. We are glad breakfast was hot in time."] },
+      { click: "text:Send to Google" }, { waitFor: "text:Send it", ms: 5000 }, { settle: true },
+    ],
+    marks: [
+      { n: 1, at: "text:Thank you for staying with us", side: "left" },
+      { n: 2, at: "text:Send it", side: "bottom" },
+    ],
+  },
 
   /* ── The General Manager: a booking's panel, New booking ──────────── */
   {

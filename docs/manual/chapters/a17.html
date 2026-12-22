@@ -1459,7 +1459,7 @@
         <li><b>Front office:</b> <span class="ui">Online check-in</span>, <span class="ui">Lost property</span>, <span class="ui">Guest requests</span>.</li>
         <li><b>Housekeeping:</b> <span class="ui">Minibar</span>, <span class="ui">Wake-up calls</span>, <span class="ui">Work orders</span>, <span class="ui">Checklists</span>, <span class="ui">Laundry</span>.</li>
         <li><b>Restaurant and bar:</b> <span class="ui">Point of sale</span>, <span class="ui">Serves alcohol</span>, <span class="ui">Bar stock</span>, <span class="ui">Reception can use the POS</span>.</li>
-        <li><b>Revenue:</b> <span class="ui">Channel manager</span>. <b>Sales and guests:</b> <span class="ui">Loyalty</span>, <span class="ui">Feedback survey</span>. <b>Banquet:</b> <span class="ui">Banquet hall</span>. <b>Spa:</b> <span class="ui">Spa</span>.</li>
+        <li><b>Revenue:</b> <span class="ui">Channel manager</span>. <b>Sales and guests:</b> <span class="ui">Loyalty</span>, <span class="ui">Feedback survey</span>, <span class="ui">Google reviews</span>. <b>Banquet:</b> <span class="ui">Banquet hall</span>. <b>Spa:</b> <span class="ui">Spa</span>.</li>
         <li><b>Booking page:</b> <span class="ui">Company section</span>, <span class="ui">Notes section</span>: the sections that fold open on New booking. Off hides one at this property; nothing already booked changes. <span class="ui">Group bookings</span>: off until you turn it on; on, New booking offers <span class="ui">Group booking</span> (A2.6).</li>
       </ul>
     </li>
@@ -1469,7 +1469,16 @@
     <li><span class="ui">Reception can use the POS</span> off hides the point of sale from Reception only; every other role is unaffected.</li>
     <li><span class="ui">Bar stock</span> is on at every property open before release 14 until it is turned off; a property added since starts with it off (<span class="d">D27-369</span>). Off, the Bar stock screen, Inventory's Bar tab, the bar bills, the Bar stock report and the FLR registers go and the server refuses them, KOTs take nothing off the bar's stock, and the night audit does not wait for a bar count. Bar KOTs still print at the bar (A9.11).</li>
     <li><span class="ui">Feedback survey</span> is off at every property until it is turned on. On, the guest's own page asks a short survey after check-out, once a stay, and a review request carries the link (A5.11); the answers are on Guest feedback (A10.12).</li>
+    <li><span class="ui">Google reviews</span> is off at every property until it is turned on. On, Reviews has a second view with this hotel's Google reviews, and the owner, an Admin or the GM can reply (A10.10). It also needs the owner's Google connection: <code>docs/go-live/google-reviews.md</code>. A test hotel never uses it (<span class="d">D22D-9</span>).</li>
   </ul>
+
+  <figure class="shot" id="fig-A17-80">
+    <img src="img/A17-80.png" alt="Modules, Sales and guests: Loyalty, Feedback survey and Google reviews, with their switches">
+    <figcaption><b>Figure A17-80.</b> Google reviews, off until the hotel turns it on.</figcaption>
+    <ol class="callouts">
+      <li>Google reviews</li>
+    </ol>
+  </figure>
 
   <figure class="shot" id="fig-A17-48">
     <img src="img/A17-48.png" alt="Rival prices: the line saying which sources are on, Your rivals with Find my five and Add a rival, a rival's week with its lowest price, the site and how far from your own rate, Every site under it, and Where the prices come from with Prices from TripAdvisor (free) first">

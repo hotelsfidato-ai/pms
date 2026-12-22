@@ -1095,10 +1095,12 @@ npx vitest run          197 passed, 13 files
 > **22 December. Release 45 is still NOT launched** (live loads `index-BEEzn186.js`, release 39). Release 46 is building
 > on cp6, every new option a per-hotel switch, OFF. **Merged:** D19-2, D18-9, D18-10, `lane/cal-drag` (346, a4425a7c),
 > `lane/booking-form` (347, 6a868b3c; the master stopped automatic release cancelling a booking with money held, RES-20)
-> `lane/audit-timer` (348, e68d03fd; the same money rule, `app.money_held`; its report lists eight open questions) and
-> `lane/price-rules` (349; suggestions only, one rule per night, the first in the hotel's order).
+> `lane/audit-timer` (348, e68d03fd; the same money rule, `app.money_held`; its report lists eight open questions),
+> `lane/price-rules` (349; suggestions only, one rule per night, the first in the hotel's order) and
+> `lane/reviews-google` (351; nothing Google sends is kept; run only against a stand-in; the owner's steps are
+> `docs/go-live/google-reviews.md`).
 > Each merge: db suite, touched API and web tests, types; full gates NOT run. **Running:** `email-templates`
-> (350), `reviews-google` (351). Then the package upgrades and release 46's full gates.
+> (350). Then the package upgrades and release 46's full gates.
 > **Waiting on the owner:** the launch of 45; Google's access request (D22D-9); whether Fidato suggests going back to the
 > hotel's own rate when an approved pricing rule stops applying (recommended: yes; not built). Answered 22 December: no automatic
 > check-in (D22D-10); channel extras only once the channel manager is connected (D22D-12). Before anybody switches drag
