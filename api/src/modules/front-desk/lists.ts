@@ -256,6 +256,8 @@ export type DeskSettings = {
   dayUseOn?: boolean;
   /** The tax invoice at check-out (229, D27-344). */
   invoiceAtCheckout?: string; invoiceCopies?: number;
+  /** Drag on the Calendar (346, D22D-2). */
+  calendarDrag?: boolean;
 };
 
 const ALTERNATIVES = ["passport", "driving_licence", "voter"];
@@ -271,7 +273,8 @@ function settingsProblem(b: DeskSettings): string | null {
   if (!one(b.defaultBillTo, ["guest", "company"])) return "A booking is billed to the guest or a company.";
   if (!some(b.requiredBookingFields, REQUIRED)) return "That is not a field New booking can ask for.";
   if (!bool(b.hkDirtyAfterMove) || !bool(b.hkDirtyAfterUnblock) || !bool(b.hkStayoverDirtyAtAudit)
-      || !bool(b.kpiDayUseHalf) || !bool(b.kpiCompAsSold) || !bool(b.dayUseOn)) return "A switch is on or off.";
+      || !bool(b.kpiDayUseHalf) || !bool(b.kpiCompAsSold) || !bool(b.dayUseOn)
+      || !bool(b.calendarDrag)) return "A switch is on or off.";
   if (!some(b.idTypesOff, ID_TYPES)) return "That is not an ID type.";
   /* K-8 (D14-30; Aadhaar Act s.4(3), s.8A(3)(c)): Aadhaar is never the only
      choice - one of these three always stays on. */
@@ -312,14 +315,16 @@ lists.patch("/:code/desk-settings", async (c) => {
          kpi_comp_as_sold           = coalesce($13, kpi_comp_as_sold),
          invoice_at_checkout        = coalesce($14, invoice_at_checkout),
          invoice_copies             = coalesce($15::smallint, invoice_copies),
-         day_use_on                 = coalesce($16, day_use_on)
+         day_use_on                 = coalesce($16, day_use_on),
+         calendar_drag              = coalesce($17, calendar_drag)
        where id = $1`,
       [hotelId, b.defaultGuarantee ?? null, b.defaultBillTo ?? null, b.requiredBookingFields ?? null,
        b.hkDirtyAfterMove ?? null, b.hkDirtyAfterUnblock ?? null, b.hkStayoverDirtyAtAudit ?? null,
        b.idTypesOff ?? null, Object.hasOwn(b, "statusColours"),
        b.statusColours ? JSON.stringify(b.statusColours) : null,
        b.posRoundOff ?? null, b.kpiDayUseHalf ?? null, b.kpiCompAsSold ?? null,
-       b.invoiceAtCheckout ?? null, b.invoiceCopies ?? null, b.dayUseOn ?? null]);
+       b.invoiceAtCheckout ?? null, b.invoiceCopies ?? null, b.dayUseOn ?? null,
+       b.calendarDrag ?? null]);
     return { ok: true as const };
   });
   if (!out) return c.json({ error: "No such property." }, 404);

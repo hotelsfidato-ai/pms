@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, type ReactNode } from "react";
+import { useState, useMemo, useEffect, useRef, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useCurrentHotel, useRole, useSession } from "@/lib/session";
@@ -15,6 +15,9 @@ import { money, dateShort, dateLong, dateTime, timeOnly } from "@/lib/format";
 import { ApiError } from "@/lib/api";
 import { useUi } from "@/lib/ui";
 import { AssignRoomFlow } from "@/modules/front-desk/flows/AssignRoomFlow";
+import { MoveRoomFlow } from "@/modules/front-desk/flows/MoveRoomFlow";
+import { AmendStayFlow } from "@/modules/front-desk/flows/AmendStayFlow";
+import { useCalendarDrag, type Outcome } from "@/modules/front-desk/flows/calendarDrag";
 import {
   Button, Segmented, Tooltip, Skeleton, ErrorState, EmptyState, toast, type Tone,
   Page, PageHeader, IconChip, DatePicker,
@@ -38,8 +41,9 @@ import { queryKeys, BUSINESS_DATE, setMyPreferences, type Stay } from "@/data/re
    date columns. Bars are grid children spanning their nights, so
    nothing is positioned by hand and nothing drifts at any width.
 
-   Drag-to-move is Stage 4. The bar is a button with its own hit area
-   so it can gain a handle later without being redrawn.
+   Drag (D22D-2) is the hotel's switch, off unless it turns it on: across
+   empty nights, a bar to another room, a bar's end (flows/calendarDrag.ts).
+   Each drop only opens the dialog the menu opens; off, nothing is attached.
    ══════════════════════════════════════════════════════════════════ */
 
 /* 27 September, the Fidato look: the Calendar speaks the Rooms tiles'
@@ -187,6 +191,7 @@ export default function StayViewPage({ view }: {
   const weekend = useCurrentHotel()?.deskRules?.weekendDays;
   const holiday = new Map((useCurrentHotel()?.deskRules?.holidays ?? []).map((h) => [h.day, h]));
   const statusColours = useCurrentHotel()?.deskRules?.statusColours;
+  const dragSwitch = useCurrentHotel()?.deskRules?.calendarDrag === true;
 
   /* Open on the business date so the chart shows today first. */
   const [start, setStart] = useState(BUSINESS_DATE);
@@ -306,6 +311,27 @@ export default function StayViewPage({ view }: {
   const quick = useQuickBooking();
   const bookCell = (roomNumber: string, date: string) =>
     quick ? quick.open({ hotelId, room: roomNumber, date }) : bookRoom(roomNumber, date);
+
+  /* DRAG ON THE CALENDAR (D22D-2): the hotel's switch, and only what this
+     person may already do - book (a new booking's nights), change a booking
+     (a bar's room or end). A drop opens the dialog; its confirm saves. */
+  const dragOn = view === "calendar" && dragSwitch;
+  const scroller = useRef<HTMLDivElement>(null);
+  const [dropped, setDropped] = useState<Extract<Outcome, { open: "move" | "amend" }> | null>(null);
+  const roomsByNumber = useMemo(
+    () => new Map((data?.roomTypes ?? []).flatMap((g) => g.rooms.map((r) => [r.number, r] as const))), [data]);
+  const drag = useCalendarDrag({
+    on: dragOn, dates: data?.dates ?? [], rooms: roomsByNumber, scroller,
+    onDrop: (out) => {
+      if ("refuse" in out) return void toast.info(out.refuse);
+      if (out.open === "book") {
+        return void (quick
+          ? quick.open({ hotelId, room: out.room, date: out.arrival, to: out.departure })
+          : bookRoom(out.room, out.arrival));
+      }
+      setDropped(out);
+    },
+  });
 
   const selected = useMemo(() => {
     if (!selectedId || !data) return null;
@@ -540,6 +566,17 @@ export default function StayViewPage({ view }: {
         status={selected ? { tone: BAR_TONE[selected.tone], label: BAR_LABEL[selected.tone] } : null}
         onClose={closeStay}
       />
+      {/* A drop's dialog (D22D-2), keyed so each drop starts it afresh. */}
+      {dropped?.open === "move" && (
+        <MoveRoomFlow key={`${dropped.stay.id}-${dropped.room}`} hotelId={hotelId} stay={dropped.stay}
+          businessDate={BUSINESS_DATE} initialRoom={dropped.room}
+          open onOpenChange={(o) => { if (!o) setDropped(null); }} />
+      )}
+      {dropped?.open === "amend" && (
+        <AmendStayFlow key={`${dropped.stay.id}-${dropped.departure}`} hotelId={hotelId} stay={dropped.stay}
+          initialDeparture={dropped.departure}
+          open onOpenChange={(o) => { if (!o) setDropped(null); }} />
+      )}
     </>
   );
 
@@ -637,9 +674,11 @@ export default function StayViewPage({ view }: {
           </p>
         </div>
 
-        <div className={cn(
+        <div ref={scroller} className={cn(
           "flex-1 min-h-0 overflow-auto overscroll-x-contain scrollbar-quiet",
           CHART_VARS,
+          /* While dragging, the bars let the pointer find the night under them. */
+          drag.preview && "cursor-grabbing [&_[data-booking-bar]]:pointer-events-none",
           "max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-pl-[72px]",
           "max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-16px),transparent)]",
         )}>
@@ -785,11 +824,17 @@ export default function StayViewPage({ view }: {
                         for whoever may book (D24-27); a plain cell for
                         anybody else. */}
                     {dates.map((d, i) => {
+                      const p = drag.preview;
                       const cell = cn(
                         "h-10 border-r border-grey-100 last:border-r-0 transition-colors duration-150",
                         (isWeekend(d, weekend) || holiday.has(d)) && "bg-grey-50",
                         d === BUSINESS_DATE && "bg-ink-900/[0.035]",
+                        dragOn && "select-none",
+                        p && p.room === room.number && i >= p.from && i <= p.to
+                          && "bg-brand-orange-50 ring-1 ring-inset ring-brand-orange-100",
                       );
+                      /* Only with the switch on: the night a pointer is over. */
+                      const night = dragOn ? { "data-night": i } : {};
                       /* gridRow 1, like the bars: with a column alone,
                          auto-placement put every cell under a bar - and
                          each one after it - into a second row (FD-13). */
@@ -799,11 +844,13 @@ export default function StayViewPage({ view }: {
                           key={d}
                           type="button"
                           onClick={() => bookCell(room.number, d)}
+                          onPointerDown={drag.onCell(room.number, i)}
                           aria-label={`Book room ${room.number} on ${d}`}
                           className={cn(cell, "hover:bg-brand-orange-50")}
                           style={place}
+                          {...night}
                         />
-                      ) : <div key={d} className={cell} style={place} />;
+                      ) : <div key={d} className={cell} style={place} {...night} />;
                     })}
 
                     {/* Bars sit on top of the cells, spanning their nights */}
@@ -812,6 +859,7 @@ export default function StayViewPage({ view }: {
                         key={bar.stay.id}
                         bar={bar}
                         onOpen={() => openStay(bar.stay.id)}
+                        {...(mayRoom ? { onGrab: drag.onBar(room.number, bar), onGrabEnd: drag.onBarEnd(room.number, bar) } : {})}
                       />
                     ))}
                   </div>
@@ -1090,7 +1138,11 @@ const readableOn = (hex: string) => {
   return lum > 150 ? "#031728" : "#ffffff";
 };
 
-function BookingBar({ bar, onOpen }: { bar: ChartBar; onOpen: () => void }) {
+function BookingBar({ bar, onOpen, onGrab, onGrabEnd }: {
+  bar: ChartBar; onOpen: () => void;
+  /** The drag's pointer-down handlers (D22D-2); absent with the switch off. */
+  onGrab?: (e: ReactPointerEvent) => void; onGrabEnd?: (e: ReactPointerEvent) => void;
+}) {
   /* A globe for anything not recognised, INCLUDING null. There is no
      icon meaning "we do not know where this came from", and a walk-in
      figure would be a guess — see defect 219, where exactly that guess
@@ -1125,6 +1177,7 @@ function BookingBar({ bar, onOpen }: { bar: ChartBar; onOpen: () => void }) {
         type="button"
         data-booking-bar={bar.stay.id}
         onClick={onOpen}
+        onPointerDown={onGrab}
         style={{ gridColumn: `${bar.startIndex + 2} / span ${bar.span}`, gridRow: 1,
           ...(colour ? { backgroundColor: colour, color: readableOn(colour) } : {}) }}
         className={cn(
@@ -1134,10 +1187,17 @@ function BookingBar({ bar, onOpen }: { bar: ChartBar; onOpen: () => void }) {
           BAR[bar.tone],
           bar.clippedStart && "rounded-l-none ml-0",
           bar.clippedEnd && "rounded-r-none mr-0",
+          onGrab && "select-none [-webkit-touch-callout:none]",
         )}
       >
         <Icon className="size-2.5 shrink-0 opacity-80" />
         <span className="truncate">{bar.stay.guest}</span>
+        {/* The end to drag for a longer or shorter stay: not on a day use (a
+            day stays a day), nor where the stay runs past the fortnight. */}
+        {onGrabEnd && !bar.clippedEnd && !bar.stay.isDayUse && (
+          <span data-bar-end aria-hidden onPointerDown={onGrabEnd}
+            className="absolute inset-y-0 right-0 w-2 pointer-coarse:w-4 cursor-ew-resize" />
+        )}
       </button>
     </Tooltip>
   );

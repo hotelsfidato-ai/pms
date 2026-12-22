@@ -451,6 +451,9 @@ export interface DeskRules {
       DigiLocker, no Aadhaar photo, children by name and age. Off, or absent:
       the ID steps as at release 44. */
   newGuestIdRules?: boolean;
+  /** Drag on the Calendar (346, the owner's D22D-2): off, or absent, the
+      Calendar is as it was; on, a drag opens New booking, Move or Amend. */
+  calendarDrag?: boolean;
   /** Shaded like a weekend on the Calendar and Rates; no price reads them. */
   holidays: Array<{ day: string; name: string; colour: string | null }>;
 }
