@@ -1092,10 +1092,10 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
-> **22 December, evening. RELEASE 45 MUST NOT BE LAUNCHED AT d6257138:** its step 5 would stop on the live server and roll
-> back (MEMORY 522: one person's first screen is My shift, and 087 put back a list without it). Fixed at `release/r45`
-> 1a254a4a; full gates `r45e` running in the release copy. When green: `node scripts/release.mjs release/r45`, then the new
-> commit, bundle and test count go into `.local/LAUNCH-r45.md`, which says DO NOT LAUNCH YET until then. Live is release 39.
+> **22 December, evening. RELEASE 45 READY AT `release/r45` 1a254a4a**, full gates `r45e` green (10 of 10, 3,934 API tests),
+> website `index-BWzFesOA.js`, migrations 311-345, `.local/LAUNCH-r45.md` updated and sent to the owner. **Never launch
+> d6257138:** its step 5 would stop on the live server (MEMORY 522). Every rule 311-345 put on tables with live rows was
+> counted against them, read only: none refused. Live is release 39.
 > **Release 46 on cp6: every lane is merged**, each new option a per-hotel switch, OFF: D19-2, D18-9, D18-10, cal-drag (346),
 > booking-form (347; the master stopped automatic release cancelling a booking with money held, RES-20), audit-timer
 > (348), price-rules (349), email-templates (350) and reviews-google (351; never run against Google itself). Left: the
