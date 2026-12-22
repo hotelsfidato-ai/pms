@@ -77,6 +77,18 @@ worth reading.**
 
 ## Fixed
 
+### RM-5 · A season starting on 30 February was a server error - FIXED 22 December, before it shipped
+
+**Found** writing the pricing rules' checks: the reports door's `isoDateParam` takes any day JavaScript can parse, and it parses 2029-02-30 as 2 March, so the text went on to the database, which refused it as a 500.
+**Done:** `ruleRoutes.ts` `day()` keeps a date only if it reads back as itself; the answer is "A season has a first night and a last night." `rules.test.ts` holds it.
+**Rule:** a date typed by a person is checked by reading it back, not by whether it parses. `isoDateParam` is the reports service's and is unchanged: its other callers take a date from an address.
+
+### RM-4 · An approved rule would have been suggested again on top of itself - FIXED 22 December, before it shipped
+
+**Found** designing the pricing rules (D22D-4). A rule changes "the hotel's own rate", and the approve writes the rule's figure as the rate: +10% on ₹4,000 approved is ₹4,400, and read plainly the next suggestion is ₹4,840, and so on up to the ceiling, one press at a time.
+**Done:** an approval a rule made keeps the own rate it worked from (`rate_approvals.own_rate`). While the night still sells at the approved figure the rules go on from that; a price typed on Rates since is the own rate again. `pricingRules.test.ts`, "approved, the record names the rule and it is not suggested again on top of itself".
+**Rule:** a suggestion worked from a figure must not read its own answer back as that figure.
+
 ### RM-1 · Pickup is not built, because no front door answers when a booking was made
 
 **Found** 18 September, building the first version. The brief's first item is

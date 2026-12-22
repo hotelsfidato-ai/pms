@@ -18,10 +18,10 @@ import { join, relative, sep } from "node:path";
    service lives under, and every other gate would stay green. So this
    reads every file in both of this service's folders and refuses:
 
-     an SQL write to any table but this service's own three - and an
+     an SQL write to any table but this service's own five - and an
        update or delete of the approvals record, which is kept
-     a router answering a write on any address but its own three
-     a write over HTTP from the screen to any address but those three
+     a router answering a write on any address but its own four
+     a write over HTTP from the screen to any address but those four
      an address of the inventory service's price writers
      the inventory service, by import
      the channel manager
@@ -55,10 +55,11 @@ const FOLDERS = [
 const SELF = "neverWritesARate.test.ts";
 const SOURCE = /\.(ts|tsx)$/;
 
-/* This service's own tables (migration 303), and the three addresses that write them. */
-const OWN = /\b(rate_bounds|rate_comp_set|rate_approvals)\b/;
+/* This service's own tables (migration 303; the pricing rules' two, 349), and the
+   addresses that write them. A rule is kept there; it is never a rate. */
+const OWN = /\b(rate_bounds|rate_comp_set|rate_approvals|rate_rules|rate_rule_settings)\b/;
 const KEPT = /\brate_approvals\b/;
-const OWN_ADDRESS = /\/revenue\/(bounds|comp-set|approve)\b/;
+const OWN_ADDRESS = /\/revenue\/(bounds|comp-set|approve|rules)\b/;
 
 /* The inventory service's writers of a price, in SQL (053, 090, 162). */
 const RATE_WRITER = /\b(set_rate|set_base_price|set_basis_price|set_offset|set_addon|set_restriction)\b|\b(setRate|setRestriction)\b/;

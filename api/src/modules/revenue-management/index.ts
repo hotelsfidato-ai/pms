@@ -1,6 +1,7 @@
 import type { Mount } from "../../mount.ts";
 import { pickup } from "./pickup.ts";
 import { suggestions } from "./suggestions.ts";
+import { ruleRoutes } from "./ruleRoutes.ts";
 
 /* The front door of this service on the server - the only file the core or
    another service may import (src/test/boundaries.test.ts).
@@ -19,8 +20,12 @@ import { suggestions } from "./suggestions.ts";
    and this router is the whole of the answer. It is a GET and it reads.
 
    7 DECEMBER (D7-4): `suggestions` - suggested rates, and the ONE route in
-   this service that changes a rate, when a person presses Approve. */
+   this service that changes a rate, when a person presses Approve.
+
+   22 DECEMBER (D22D-4): `ruleRoutes` - the hotel's pricing rules and their
+   switch, off. A rule only feeds the suggestions; no route of it sets a rate. */
 export const mounts: readonly Mount[] = [
   ["/api/hotels", pickup],
   ["/api/hotels", suggestions],
+  ["/api/hotels", ruleRoutes],
 ];

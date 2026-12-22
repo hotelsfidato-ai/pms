@@ -3,8 +3,9 @@ import { withSession } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { propertyFor, isoDateParam, type Property } from "../reports/index.ts";
 import {
-  filterRateWarOutliers, suggestRate, reasonLine, OFFER_WORDS,
+  filterRateWarOutliers, suggestRate, reasonLine, changeWords, OFFER_WORDS,
 } from "./engine.ts";
+import { ruleFor, ruleRate, rulesOf } from "./rules.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    SUGGESTED RATES, AND THE ONE APPROVE (the owner's D7-4, 7 December)
@@ -29,13 +30,18 @@ import {
 
    Computed when the screen asks: no scheduler, no stored suggestions.
    No floor and ceiling: no suggestion, never a made-up one.
+
+   22 DECEMBER (D22D-4): a hotel's own PRICING RULES (rules.ts), off until
+   it switches them on. On, a night a rule fits takes the rule's figure in
+   place of the guide's, and its line names the rule; any other night, and
+   every night with the switch off, is exactly as above.
    ══════════════════════════════════════════════════════════════════ */
 
 export const suggestions = new Hono<{ Variables: { subject: string } }>();
 
 const NIGHTS = 90;
 const LABEL = "Suggested rate, approved";
-const refuse = (reason: string) => ({ ok: false as const, reason });
+export const refuse = (reason: string) => ({ ok: false as const, reason });
 const WHO = "Floors, ceilings and approving a rate are for the owner, an administrator or the general manager.";
 const plusDays = (iso: string, n: number) =>
   new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -54,10 +60,13 @@ export interface Night {
   line: string | null; offer: string | null;
   /** Why there is no suggestion, in a sentence; null when there is one. */
   why: string | null;
+  /** The pricing rule behind it and the rate it worked from: for the record of
+      an approval, never sent to the screen (the line says both). */
+  rule?: { name: string; own: number };
 }
 
 /** The room types, their floors and ceilings, and which follow the base type. */
-async function roomTypes(client: Client, p: Property, from: string, to: string) {
+export async function roomTypes(client: Client, p: Property, from: string, to: string) {
   const { rows: basis } = await client.query<{ type: string | null; name: string | null; plan: string }>(
     `select b.room_type_id::text as type, rt.name, coalesce(b.meal_plan, 'EP') as plan
        from (select 1) one
@@ -137,6 +146,23 @@ async function work(client: Client, p: Property, from: string, to: string, only?
        from hotel_holidays where hotel_id = $1 and day between $2 and $3`,
     [p.id, from, to]);
 
+  /* The hotel's pricing rules, none with the switch off, and the rate each
+     works from. A rule's own approved figure is not the hotel's own rate: while
+     the night still sells at it, the rule goes on from the rate before - or
+     approving +10% would be followed by a suggestion of +10% more. A rate typed
+     since is the hotel's own again. */
+  const rules = await rulesOf(client, p.id);
+  const ruled = new Map<string, { to: number; own: number }>();
+  if (rules.length) {
+    const { rows } = await client.query<{ type: string; d: string; to: number; own: number | null }>(
+      `select distinct on (room_type_id, night)
+              room_type_id::text as type, night::text as d, to_rate::float8 as to, own_rate::float8 as own
+         from rate_approvals
+        where hotel_id = $1 and night between $2 and $3
+        order by room_type_id, night, approved_at desc`, [p.id, from, to]);
+    for (const a of rows) if (a.own !== null) ruled.set(`${a.type}/${a.d}`, { to: a.to, own: a.own });
+  }
+
   const at = <T>(list: T[], key: (r: T) => string) => new Map(list.map((r) => [key(r), r]));
   const gridAt = at(grid, (g) => `${g.type}/${g.d}`);
   const priceAt = new Map(prices.map((r) => [`${r.type}/${r.d}`, num(r.price)]));
@@ -174,6 +200,20 @@ async function work(client: Client, p: Property, from: string, to: string, only?
       if (why) { out.push({ ...base, why }); continue; }
 
       const g = gridAt.get(`${t.id}/${d}`);
+      const rule = current! > 0 ? ruleFor(rules, {
+        date: d, roomTypeId: t.id, weekday, leadDays: lead,
+        occPct: g && g.sellable > 0 ? Math.min(100, Math.round((g.occupied / g.sellable) * 100)) : null,
+      }) : null;
+      if (rule) {
+        const before = ruled.get(`${t.id}/${d}`);
+        const own = before && before.to === current ? before.own : current!;
+        const r = ruleRate(rule, own, { name: t.name, floor: t.floor!, ceiling: t.ceiling! });
+        out.push({
+          ...base, suggested: r.suggested, line: `${r.line}; ${changeWords(r.suggested, current!)}`,
+          why: null, rule: { name: rule.name, own },
+        });
+        continue;
+      }
       const stlySold = stlyAt.get(`${t.id}/${d}`) ?? 0;
       const filtered = t.id === comparedOn ? filterRateWarOutliers(compsOn.get(d) ?? []) : [];
       const holiday = holidayOn.get(d) ?? null;
@@ -196,7 +236,7 @@ async function work(client: Client, p: Property, from: string, to: string, only?
   return { types: wanted, nights: out, rivalNames: [...new Set(rivals.map((r) => r.name))].sort(), compSet: set.map((s) => s.name) };
 }
 
-const manages = async (client: Client, hotelId: string) =>
+export const manages = async (client: Client, hotelId: string) =>
   (await client.query<{ may: boolean }>("select app.manages_hotel($1) as may", [hotelId])).rows[0]?.may === true;
 
 suggestions.get("/:code/revenue/suggestions", async (c) => {
@@ -208,10 +248,10 @@ suggestions.get("/:code/revenue/suggestions", async (c) => {
     const w = await work(client, p, from, to);
     const { rows: history } = await client.query<{
       at: string; by: string | null; night: string; room_type: string;
-      from_rate: string; to_rate: string; suggested: string | null;
+      from_rate: string; to_rate: string; suggested: string | null; rule: string | null;
     }>(
       `select a.approved_at as at, s.full_name as by, a.night::text, t.name as room_type,
-              a.from_rate::text, a.to_rate::text, a.suggested::text
+              a.from_rate::text, a.to_rate::text, a.suggested::text, a.rule_name as rule
          from rate_approvals a
          join room_types t on t.id = a.room_type_id
          left join staff s on s.id = a.approved_by
@@ -222,12 +262,13 @@ suggestions.get("/:code/revenue/suggestions", async (c) => {
       from, to,
       mayApprove: await manages(client, p.id),
       roomTypes: w.types,
-      nights: w.nights,
+      nights: w.nights.map(({ rule: _, ...n }) => n),
       rivals: w.rivalNames,
       compSet: w.compSet,
       history: history.map((h) => ({
         at: h.at, by: h.by, night: h.night, roomType: h.room_type,
         from: Number(h.from_rate), to: Number(h.to_rate), suggested: num(h.suggested),
+        ...(h.rule === null ? {} : { rule: h.rule }),
       })),
     };
   });
@@ -374,9 +415,9 @@ suggestions.post("/:code/revenue/approve", async (c) => {
         "select app.set_base_price($1, $2::uuid, $3::date, $4::date, $5, $6, $7)",
         [p.id, t.id, night, plusDays(night, 1), rate, LABEL, session.staffId]);
       await client.query(
-        `insert into rate_approvals (hotel_id, room_type_id, night, from_rate, to_rate, suggested, approved_by)
-         values ($1, $2::uuid, $3::date, $4, $5, $6, $7)`,
-        [p.id, t.id, night, n.current, rate, n.suggested, session.staffId]);
+        `insert into rate_approvals (hotel_id, room_type_id, night, from_rate, to_rate, suggested, approved_by, rule_name, own_rate)
+         values ($1, $2::uuid, $3::date, $4, $5, $6, $7, $8, $9)`,
+        [p.id, t.id, night, n.current, rate, n.suggested, session.staffId, n.rule?.name ?? null, n.rule?.own ?? null]);
     }
     const one = changes[0]!;
     return run

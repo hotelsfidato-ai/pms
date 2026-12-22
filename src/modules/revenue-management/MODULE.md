@@ -12,9 +12,9 @@ and `app.manages_hotel`).
 
 That promise is a test, not a habit: `neverWritesARate.test.ts` reads every
 file in both of this service's folders and refuses an SQL write to any table
-but this service's own three (and any update or delete of `rate_approvals`), a
+but this service's own five (and any update or delete of `rate_approvals`), a
 router or screen writing to any address but `/revenue/bounds`,
-`/revenue/comp-set` and `/revenue/approve`, an address of the inventory
+`/revenue/comp-set`, `/revenue/approve` and `/revenue/rules`, an address of the inventory
 service's price writers, an import of the inventory service, and the channel
 manager; and it holds the ONE rate write to exactly one line - the base
 writer, inside the approve route of `api/.../suggestions.ts`. Seen to fail on
@@ -31,6 +31,7 @@ reports door exported the `NIGHTS` fragment R1 asked for.
 src/modules/revenue-management/      the screen, its menu entry and its address
 api/src/modules/revenue-management/  the front door, and the pickup route
 db/migrations/303_suggested_rates.sql      its three tables (7 December)
+db/migrations/349_pricing_rules.sql        the pricing rules' two (22 December)
 ```
 
 **Three tables since 7 December (migration 303)**: `rate_bounds` (a floor and
@@ -72,6 +73,8 @@ the window, which is the whole purpose of R1.
 | Menu name | Address (`routes.tsx`) | Page file | Who sees it (`nav.ts`) |
 |---|---|---|---|
 | Revenue outlook | `/h/:code/revenue-outlook` | `pages/Outlook.tsx` | `setsRates`: owner, administrator, GM, Revenue Manager |
+
+| Pricing rules | `/settings/rates/pricing-rules`, in Revenue's Setup (`pricingRules.settings.ts`) | `pages/PricingRules.tsx` | `room_config`: owner, administrator, GM |
 
 **It left the Coming soon section** when it was built, into **Rooms and rates**,
 after the Rate calendar, because that is where the person who reads it goes
@@ -170,6 +173,39 @@ sideways scroll and no console error; Reception is refused by name.
    says "Diwali that day, 20% holiday uplift priced in", or with the % blank
    "Diwali that day, not priced in". Nothing else reads the %.
 
+7. **Pricing rules**, added 22 December (the owner's D22D-4; migration 349,
+   `rules.ts`, `ruleRoutes.ts`, `pages/PricingRules.tsx`). **A switch per
+   hotel, OFF everywhere: no row in `rate_rule_settings` is off.** Off, not one
+   figure of Suggested rates changes (`pricingRules.test.ts` holds the whole
+   answer equal, rules kept or not).
+
+   On, a rule fits a night by **month, weekday, season (two dates), occupancy
+   band, days before arrival, or last minute** (at most so many days before,
+   and, if asked, only while so full or less), on every room type or the ones
+   named. It moves the hotel's OWN rate by a % or an amount, up or down.
+
+   - **It feeds the suggestion and nothing else.** A night a rule fits takes the
+     rule's figure in place of the guide's, with a line that names the rule; any
+     other night is the guide's, as before. Approve is the same one route.
+   - **Overlaps: the FIRST in the hotel's order that fits. They never add up.**
+   - **Held twice**: the rule's own floor and ceiling, then the room type's
+     (303), which nothing passes. The guide's 15% step does not bind a rule.
+   - **No rate, no suggestion**; no floor and ceiling, none; a type that follows
+     the base type, none of its own. Exactly the reasons as before.
+   - **Never on top of itself.** An approval a rule made records the rule's name
+     and the hotel's own rate (`rate_approvals.rule_name`, `own_rate`). While
+     the night still sells at the approved figure, the rules work from that own
+     rate; a price typed on Rates since is the own rate again.
+   - **Occupancy is the room type's own that night**, the "now 40%" of the
+     guide's line (occupied over sellable, `app.inventory_grid`), a whole %.
+     Nothing to sell: no occupancy, and no such rule fits.
+   - **Rate plans**: there is one price per room type and night (the room only
+     base, 162) and every meal plan is that plus its add-on, so a rule names
+     room types, not meal plans. Asked of the owner in the lane's report.
+   - The switch and the rules are the owner's, an Admin's and the GM's, as the
+     floor and ceiling (the role gate and `app.manages_hotel`); both tables are
+     audited. A test hotel starts without them.
+
 ## What it does not show
 
 Auto-pilot, overbooking, group displacement, reputation, weather, OTA push and
@@ -267,6 +303,11 @@ npx tsc -b --force
 npx vitest run src/modules/revenue-management src/test
 cd api; npm test -- modules/revenue-management
 ```
+
+`rules.test.ts` (which nights, the overlap, the arithmetic; no database) and
+`pricingRules.test.ts` (off is unchanged, each kind, the order, the approval's
+record, who) are the pricing rules'; `db/tests/modules/revenue-management.sql`
+their constraints.
 
 Since 7 December the API folder also holds `engine.test.ts` (the guide's
 arithmetic, by hand) and `suggestions.test.ts` (a property of its own: the
