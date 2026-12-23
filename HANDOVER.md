@@ -1100,7 +1100,8 @@ npx vitest run          197 passed, 13 files
 > scratch database built at release 39 (`.local/r39-to-r46.sh`): 11 s, same rows and sums.
 > **Release 47 started** (`docs/briefs/decisions-2026-12-23.md`): `passwords-47` and `price-ended`
 > are merged (9284401b; no migration, next is still 353), tested together: server folders 657, web 2,216. INV-10 fixed after it.
-> `vid46` still renders. Open with the owner: P-1 to P-3 and W-1 to W-5 there (W-5: the phone app's password box, before 47).
+> The seven videos of 46 are done and filed. INV-10 was opened on the screen. The local `fidato` database is now at 352.
+> To build for 47: V-1 to V-3 in the same file. Open with the owner: P-1 to P-3 and W-1 to W-5 there (W-5: the phone app's password box, before 47).
 > The FULL gates have not run on release 47; they run when it is put together.
 > Next for the master: after the launch, `npm ci` in both main folders and recycle the r13-r44 copies; the "What is new"
 > videos for 46; then whatever the owner answers (below, and `docs/briefs/decisions-2026-12-22.md`).

@@ -50,6 +50,22 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-23 · One launch for all, the first of release 47, and release 46's videos
+
+**Asked for:** "yes to all five, and start the videos and give me one launch for all".
+
+**Shipped**
+- `.local/LAUNCH-ALL.md`: live release 39 straight to 46 (a6284dea), rehearsed on a database built at 39 (11 s, same rows and sums). The sheets for 45 and 46 are replaced.
+- For release 47, merged: `price-ended` (D23D-2), `passwords-47` (D23D-3 to D23D-5, ADM-26, ADM-27), INV-10 on Rates. No migration; the next is still 353.
+- The BlueOak licence accepted and put to the lawyer (LW-9).
+- Seven "What is new" videos for release 46 and their chapter.
+
+**Proved:** both lanes together: 657 server tests of the two folders, 2,216 website tests. INV-10's test seen failing first, and the screen opened. Live, read only: 32 active people, none owes a longer password.
+
+**Left open:** the launch (the owner's); the FULL gates on release 47; the phone app's password box (W-5); P-1 to P-3, W-1 to W-5 and V-1 to V-3 in `docs/briefs/decisions-2026-12-23.md`.
+
+---
+
 ## 2026-12-23 · Release 46 ready; what is left to build
 
 **Asked for:** finish release 46, then "tell me what and all is pending to be built".

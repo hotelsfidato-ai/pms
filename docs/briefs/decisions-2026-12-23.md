@@ -29,3 +29,11 @@ list of five. It stays as built; look again a month after the launch.
 - **W-3.** Somebody taken off a manager's role still sets 10 characters once. Recommended: keep.
 - **W-4.** A person added with an email address only keeps the password typed for them, as with a reset today. Recommended: keep.
 - **W-5.** The phone app's password box has no Current password and no Sign out, so on a phone signed in more than five minutes ago it cannot be answered. Recommended: fix the app before release 47 goes live.
+
+## From the videos of release 46, 23 December (lane vid46; nothing below is built)
+
+Seven videos and their chapter are in `D:\fidato\final videos\R46 What is new`; sources at f7953e1a on `videos`.
+
+- **V-1.** An automatic night audit set before midnight never checks out a paid guest: they are past the check-out time (NA-14). Video 4 says a time after midnight works best; the settings window does not. Recommended: say it there too, in release 47.
+- **V-2.** Most items in the bell are stamped 09:00 of the hotel's day (`notifications.ts`, `at`), so a hold just released, or an automatic audit just stopped, reads "about 7 hours ago" at four in the afternoon. Recommended: give those two their real time, in release 47.
+- **V-3.** After an audit that ran by itself, what it did is on the Night audit report and in Closed days, but not on the Night audit page: "Done automatically" shows only after a person's run. The manual (A7) reads as if both did. Recommended: put the last automatic run's list on the page, in release 47.
