@@ -1095,8 +1095,11 @@ npx vitest run          197 passed, 13 files
 > **23 December. RELEASES 45 AND 46 ARE BOTH READY; LIVE IS STILL RELEASE 39** (c9e3d26f, checked read only today).
 > **46 = `release/r46` a6284dea**, full gates green on exactly that commit (10 of 10; web 2,206, API 4,089, db 2,522 on
 > 352, replay, PG16, restore 42, to minute), `release.mjs` OK, website `index-CNVXGJdo.js`, `.local/LAUNCH-r46.md` sent.
-> Its first full run was red on nine API tests, all the tests' own faults (MEMORY 524). It launches only after 45.
-> Next for the master: after 45 is live, `npm ci` in both main folders and recycle the r13-r44 copies; the "What is new"
+> Its first full run was red on nine API tests, all the tests' own faults (MEMORY 524).
+> **ONE LAUNCH (D23D-1): straight from 39 to 46, `.local/LAUNCH-ALL.md`**; the sheets for 45 and 46 are replaced. Rehearsed on a
+> scratch database built at release 39 (`.local/r39-to-r46.sh`): 11 s, same rows and sums.
+> **Release 47 started** (`docs/briefs/decisions-2026-12-23.md`): lanes `passwords-47` (353) and `price-ended` (354), and `vid46`.
+> Next for the master: after the launch, `npm ci` in both main folders and recycle the r13-r44 copies; the "What is new"
 > videos for 46; then whatever the owner answers (below, and `docs/briefs/decisions-2026-12-22.md`).
 
 > **22 December, evening. RELEASE 45 READY AT `release/r45` 1a254a4a**, full gates `r45e` green (10 of 10, 3,934 API tests),
