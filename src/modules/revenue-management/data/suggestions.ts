@@ -25,7 +25,9 @@ export interface Suggestions {
   compSet: string[];
   history: { at: string; by: string | null; night: string; roomType: string; from: number; to: number; suggested: number | null;
     /** The pricing rule that made the suggestion (D22D-4); absent when none did. */
-    rule?: string }[];
+    rule?: string;
+    /** That rule had ended (D23D-2): the night went back to the hotel's own rate from before it. */
+    back?: true }[];
 }
 
 const at = (code: string) => `/api/hotels/${encodeURIComponent(code)}`;

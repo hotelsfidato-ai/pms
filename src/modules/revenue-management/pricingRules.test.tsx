@@ -40,6 +40,7 @@ beforeEach(() => {
     if (path.endsWith("/revenue/suggestions")) {
       return { history: [
         { at: "2026-12-20T05:00:00Z", by: "A GM", night: "2026-12-25", roomType: "Deluxe", from: 4000, to: 4400, suggested: 4400, rule: "Weekend" },
+        { at: "2026-12-19T06:00:00Z", by: "A GM", night: "2026-12-25", roomType: "Deluxe", from: 4400, to: 4000, suggested: 4000, rule: "Early", back: true },
         { at: "2026-12-19T05:00:00Z", by: "A GM", night: "2026-12-24", roomType: "Deluxe", from: 4000, to: 4100, suggested: 4100 },
       ] } as never;
     }
@@ -80,6 +81,7 @@ describe("the rules", () => {
     expect(await screen.findByText("Fri and Sat nights. Every room type.")).toBeTruthy();
     expect(screen.getByText("₹400 down, never over ₹5,000")).toBeTruthy();
     expect(screen.getByText(/No suggestion yet for Family:/)).toBeTruthy();
+    expect(screen.getByText(/no longer applies, Rates suggests your own rate from before it/)).toBeTruthy();
   });
   it("moving one down sends the whole new order", async () => {
     show();
@@ -132,7 +134,9 @@ describe("the approved rates", () => {
   it("name the rule behind one, and say nothing of a rule on one that had none", async () => {
     show(<ApprovedRates code={HOTEL} />);
     expect((await screen.findByText(/by the rule Weekend/)).textContent).toContain("suggested ₹4,400 by the rule Weekend");
-    expect(screen.getAllByText(/suggested ₹/)).toHaveLength(2);
+    expect(screen.getAllByText(/suggested ₹/)).toHaveLength(3);
     expect(screen.getAllByText(/by the rule/)).toHaveLength(1);
+    /* D23D-2: a night gone back says so, and names the rule that ended. */
+    expect(screen.getByText(/the rule Early/).textContent).toContain("suggested ₹4,000, your own rate from before the rule Early");
   });
 });

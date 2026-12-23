@@ -77,7 +77,7 @@ export function ApprovedRates({ code }: { code: string }) {
                 <span className="tabular text-grey-700">{money(h.from)} → {money(h.to)}</span>
               </span>
               <span className="text-xs text-grey-500">
-                {dateTime(h.at)}{h.by ? ` · ${h.by}` : ""}{h.suggested === null ? "" : ` · suggested ${money(h.suggested)}${h.rule ? ` by the rule ${h.rule}` : ""}`}
+                {dateTime(h.at)}{h.by ? ` · ${h.by}` : ""}{h.suggested === null ? "" : ` · suggested ${money(h.suggested)}${!h.rule ? "" : h.back ? `, your own rate from before the rule ${h.rule}` : ` by the rule ${h.rule}`}`}
               </span>
             </li>
           ))}

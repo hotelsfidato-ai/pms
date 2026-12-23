@@ -99,6 +99,10 @@ export default function PricingRulesPage() {
                 A rule moves a room type's room only rate; its meal plans follow by their add-ons. A night with no
                 rate gets no suggestion, and nothing goes past the room type's floor and ceiling on Rates.
               </p>
+              <p>
+                When the rule behind an approved price no longer applies, Rates suggests your own rate from before
+                it. A person approves that too. A price typed on Rates since is left alone.
+              </p>
               {unbounded.length > 0 && (
                 <p>No suggestion yet for {unbounded.join(", ")}: set a floor and ceiling on Rates first.</p>
               )}
