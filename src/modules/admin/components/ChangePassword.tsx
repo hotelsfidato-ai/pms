@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
-import { Dialog, DialogContent, Field, fieldProps, Input, Button, toast } from "@/components/ui";
+import { Dialog, DialogContent, Field, fieldProps, Input, Button } from "@/components/ui";
 import { auth } from "@/lib/firebase";
+import { useSession } from "@/lib/session";
 import { getPasswordDue } from "@/modules/admin/data/admin";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -10,7 +11,8 @@ import { getPasswordDue } from "@/modules/admin/data/admin";
 
    Five shared PCs at Hill Top: a person changes their own password from the
    account menu. Firebase's own change: it checks the current password first
-   (reauthenticate), then sets the new one, and this session stays signed in.
+   (reauthenticate), then sets the new one, and the person signs in with it
+   (D23D-3): the change ends every sign-in made before it, this one included.
    Rules: at least 8 characters - 10 for the owner, an Admin or a GM, the
    server's own minimum for this person (D27-243, GET /api/me/password) - and
    not the same as the current one. Only for a person who signs in with a
@@ -21,6 +23,15 @@ import { getPasswordDue } from "@/modules/admin/data/admin";
 export function signsInWithPassword(): boolean {
   const providers = auth?.currentUser?.providerData.map((p) => p.providerId) ?? [];
   return providers.includes("password") && !providers.includes("google.com");
+}
+
+/** After a person's OWN password ended this sign-in (D23D-3, ADM-26): out, and
+    the sign-in page says why, instead of every screen reading "Signed out"
+    within a minute. Work held on this computer stays (session.ts, signOut). */
+export function useSignInAgain(): () => Promise<void> {
+  const qc = useQueryClient();
+  const signOut = useSession((s) => s.signOut);
+  return () => signOut("Your password is set. Sign in with it.").then(() => qc.clear());
 }
 
 /** The refusal, in words, or null when the change may go ahead. */
@@ -43,6 +54,7 @@ const FIREBASE_SAYS: Record<string, string> = {
 export function ChangePasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const rule = useQuery({ queryKey: ["password-due"], queryFn: getPasswordDue, enabled: open, staleTime: Infinity });
   const min = Math.max(8, rule.data?.min ?? 8);
+  const signInAgain = useSignInAgain();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,8 +75,8 @@ export function ChangePasswordDialog({ open, onOpenChange }: { open: boolean; on
     try {
       await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current));
       await updatePassword(user, next);
-      toast.success("Your password is changed", "Use the new one the next time you sign in.");
       close(false);
+      await signInAgain();
     } catch (e) {
       setError(FIREBASE_SAYS[(e as { code?: string }).code ?? ""] ?? "The password was not changed. Try again.");
     } finally {

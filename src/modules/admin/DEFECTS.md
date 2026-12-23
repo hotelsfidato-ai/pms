@@ -38,19 +38,40 @@ day it goes.
 
 ---
 
-### ADM-26 · After "Set your own password" the website says "Signed out" within a minute - OPEN, the owner's question (22 December, lane audit-low)
+## Fixed — the solution is here; do not work it out again
 
-**Found** by reading, while making the server enforce a temporary password. `setAccountPassword` changes the password
-through Firebase's admin side, which ends the account's sign-ins; `auth.ts` asks Google once a minute, so up to a minute
-later every screen answers 401 and reads "Signed out. Sign in again to carry on.", with nothing taking the person to the
-sign-in page. As it has been since 287, and for "Set a longer password" since D27-245. The mobile app signs in again by
-itself with what was typed (its `src/core/SignIn.tsx`). NOT seen on a screen: the local sign-in has no password.
-**The fix when it is done:** after a yes, the website signs in again with the new password, or signs out and says to use
-it. The first makes a new sign-in, which asks a two-step person for one more code.
+### ADM-27 · Somebody taken off a manager's role could be asked for a longer password for ever - FIXED 23 December (lane passwords-47)
+
+**Found** 23 December, checking that nobody can be locked out once the server
+enforces "Set a longer password". `must_change_password` (188) is set by giving
+a manager's role and cleared only by a password of 10 or more; taking the role
+away leaves it. The box and the route asked for the length of the role held
+NOW: 8. Nine characters were accepted, the flag stayed, and the box came back.
+On the website alone that was a nuisance; with the server refusing, a lockout.
+**Fixed:** `ownMin` in `admin.ts`: while a longer one is due, 10, whatever the
+role now, both in what `GET /api/me/password` says and in what the route takes.
+**Proved** by `api/test/modules/admin/passwordRules.test.ts` ("a longer
+password that is due is asked for by the server too").
+**Rule:** what clears a debt and what is asked for must be the same figure.
 
 ---
 
-## Fixed — the solution is here; do not work it out again
+### ADM-26 · After "Set your own password" the website says "Signed out" within a minute - FIXED 23 December (D23D-3, lane passwords-47)
+
+**Found** 22 December by reading (lane audit-low): a password set through
+Firebase's admin side ends the account's sign-ins, `auth.ts` asks once a
+minute, and every screen then read "Signed out" with nothing leading to the
+sign-in page. **Fixed:** the route answers `signedOut` when the password was
+the caller's own and this sign-in is that account's (a Google sign-in is
+another account and goes on); the website then signs itself out through
+`useSignInAgain` and the sign-in page says "Your password is set. Sign in with
+it." Change my password does the same always. A held offline change is kept.
+**Proved** by `ownPassword.test.tsx`, `passwordRules.test.ts` and, on 23
+December, a real sign-in against Firebase's own emulator on this PC: the old
+sign-in answered 401 afterwards, for Change my password too.
+**Rule:** whatever ends the sign-in takes the person to the sign-in page itself.
+
+---
 
 ### ADM-25 · The activity log showed `stay_children` by its raw name, and the child's name - FIXED 14 December (lane small-fixes-dec14)
 

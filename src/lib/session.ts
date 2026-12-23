@@ -122,7 +122,8 @@ interface SessionState {
   /** Sign in with Google (the owner, 8 December; migration 310). */
   signInWithGoogle: () => Promise<void>;
   signInAsDev: (subject: string) => Promise<void>;
-  signOut: () => Promise<void>;
+  /** `said`: a sentence for the sign-in screen, before anything about held work. */
+  signOut: (said?: string) => Promise<void>;
   setHotelId: (id: string) => void;
   /**
    * Re-read identity, scope and every property's BUSINESS DATE.
@@ -297,7 +298,7 @@ export const useSession = create<SessionState>()((set, get) => ({
      place holding the query client. The OUTBOX STAYS (the owner, 28
      September): unsent changes wait under the name of whoever made them
      and go when that person signs in here again, and they are told so. */
-  signOut: async () => {
+  signOut: async (said) => {
     const me = currentSubject();
     const kept = (await waiting().catch(() => []))
       .filter((e) => !e.subject || e.subject === me).length;
@@ -307,9 +308,8 @@ export const useSession = create<SessionState>()((set, get) => ({
     await queryPersister.removeClient();
     set({
       status: "signed-out", twoStep: null, scope: null, hotels: [], hotelId: null, error: null,
-      notice: kept === 0 ? null
-        : `${kept === 1 ? "1 change is" : `${kept} changes are`} kept on this computer `
-          + "and will be sent when you sign in here again.",
+      notice: [said, kept > 0 && `${kept === 1 ? "1 change is" : `${kept} changes are`} kept on this computer `
+        + "and will be sent when you sign in here again."].filter(Boolean).join(" ") || null,
     });
   },
 

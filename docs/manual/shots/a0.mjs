@@ -317,4 +317,16 @@ export const SHOTS = [
     id: "A0-14b", title: "The held change dropped, the connection back", noShot: true,
     steps: [DROP_HELD, { eval: "location.assign('about:blank')" }, { wait: 1000 }, { offline: false }],
   },
+  /* The real sign-out, with the sentence Change my password gives it: the local
+     test sign-in has no password of its own to change. */
+  {
+    id: "A0-18", title: "After you set your own password", path: "/signin",
+    steps: [...SIGNED_OUT,
+      { eval: `import("/src/lib/session.ts").then((m) => m.useSession.getState().signOut("Your password is set. Sign in with it."))` },
+      { waitFor: "text:Your password is set. Sign in with it." }, AS_LIVE_SIGNIN, { wait: 400 }],
+    marks: [
+      { n: 1, at: "text:Your password is set. Sign in with it.", side: "right" },
+      { n: 2, at: "css:button[type=submit]", side: "right" },
+    ],
+  },
 ];

@@ -48,8 +48,8 @@
       <li><span class="msg">“No active staff record for this account.”</span> Your password was right, but your account is switched off or not set up at any property. Ask your general manager.</li>
       <li><span class="msg">“This Google account is not linked to anybody at this property. Ask your manager to put this email on your record in People.”</span> Google let you in, but its email is not the one on your record. Pick another Google account, sign in with your password, or ask your manager to put this email on your record.</li>
       <li><b>Forgot your password?</b> The page says it: <span class="msg">“Trouble signing in? Your general manager can reset your password from the People screen.”</span> (On a phone the line is under the form and stops at “reset your password”.)</li>
-      <li><b>“Set your own password”.</b> If your general manager set a password for you (a new one, after you forgot yours), this box appears right after you sign in with it. It cannot be closed. Type the one you were given in <span class="ui">Current password</span>, then a new one only you know, and click <span class="ui">Set it</span>. Until you do, nothing else opens, on a phone or anywhere else: the system refuses it. From then on, only you know it. If you do not have the one you were given, click <span class="ui">Sign out</span> and ask your general manager to set it again.</li>
-      <li><b>“Set a longer password”.</b> If your role was raised to owner, Admin or General Manager and your password is shorter than 10 characters, this box appears right after you sign in. It cannot be closed. Type your <span class="ui">Current password</span>, then a new one, and click <span class="ui">Set it</span>. Everybody else needs at least 8 characters. Signed in with Google, you are not asked for a current password; if the box says to sign in again, click <span class="ui">Sign out</span>, sign in, and set it straight away.</li>
+      <li><b>“Set your own password”.</b> If your general manager set a password for you (your first one, with a user ID, or a new one after you forgot yours), this box appears right after you sign in with it. It cannot be closed. Type the one you were given in <span class="ui">Current password</span>, then a new one only you know, and click <span class="ui">Set it</span>. Then the sign-in page opens and says <span class="msg">“Your password is set. Sign in with it.”</span> Until you do, nothing else opens, on a phone or anywhere else: the system refuses it. From then on, only you know it. If you do not have the one you were given, click <span class="ui">Sign out</span> and ask your general manager to set it again.</li>
+      <li><b>“Set a longer password”.</b> If your role was raised to owner, Admin or General Manager and your password is shorter than 10 characters, this box appears right after you sign in, or within a minute if you are already working. It cannot be closed, and until you answer it nothing else opens: the system refuses it. Type your <span class="ui">Current password</span>, then a new one, and click <span class="ui">Set it</span>. The sign-in page opens: sign in with the new one. A form you had open is not kept; a change waiting for the internet is. Everybody else needs at least 8 characters. Signed in with Google, you are not asked for a current password and you stay signed in; if the box says to sign in again, click <span class="ui">Sign out</span>, sign in, and set it straight away.</li>
       <li>The first sign-in on a device needs the internet. After that, if the line drops, a reload keeps you signed in (A0.8).</li>
     </ul>
   </div>
@@ -74,8 +74,15 @@
   <ol class="steps">
     <li>Click your name at the top right, then <span class="ui">Change my password</span>.</li>
     <li>Type your <span class="ui">Current password</span>, then the <span class="ui">New password</span>: at least 8 characters (10 for the owner, an Admin or a General Manager), and not the same as the current one.</li>
-    <li>Click <span class="ui">Change it</span>. <span class="msg">“Your password is changed”</span>: use the new one the next time you sign in. You stay signed in.</li>
+    <li>Click <span class="ui">Change it</span>. Then the sign-in page opens and says <span class="msg">“Your password is set. Sign in with it.”</span> Your other computers and phones are signed out too.</li>
   </ol>
+  <p>Finish what you are typing first: a form left open is not kept. A change waiting for the internet is kept on the computer and goes when you sign in again; the page says so.</p>
+
+  <figure class="shot" id="fig-A0-18">
+    <img src="img/A0-18.png" alt="The sign-in page after a new password: Email or user ID, Password, the line Your password is set. Sign in with it., and Sign in">
+    <figcaption><b>Figure A0-18.</b> After you set your own password.</figcaption>
+    <ol class="callouts"><li>What to do now</li><li>Sign in</li></ol>
+  </figure>
   <p>A wrong current password is refused: <span class="msg">“That is not your current password.”</span> Forgotten it? Your general manager sets a new one for you from People (B2).</p>
 
   <h3>Two-step sign-in: a code from your phone as well</h3>
@@ -131,6 +138,7 @@
   <div class="box why">
     <h4>Why it works this way</h4>
     <p>Longer passwords for the people who reach the most: <span class="d">D27-243</span> (10 characters for the owner, Admin and GM, 8 for others) and <span class="d">D27-245</span> (a person given one of those roles sets a 10-character password at their next sign-in).
+       A new password ends every sign-in made with the old one, so the sign-in page opens at once instead of every screen saying “Signed out” a minute later: <span class="d">D23D-3</span>. The first password is somebody else's idea, so with a user ID you choose your own: <span class="d">D23D-4</span>. The longer password is asked for by the system itself, not only by the screen: <span class="d">D23D-5</span>.
        Clearing the computer at sign-out was one of the four security fixes the owner asked for before the release: <span class="d">D27-88</span>.
        Unsent work stays under the name of the person who did it, because the bill and the ledger never forget who made an entry (the owner, 28 September).
        Two-step sign-in is the safety work the owner put before every feature, <span class="d">D27-384</span>; built in our own system, because Firebase's needs a paid plan, and off until the owner requires it, so switching it on locks nobody out: <span class="d">D27-396</span>.</p>

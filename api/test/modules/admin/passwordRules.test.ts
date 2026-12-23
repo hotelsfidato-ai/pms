@@ -18,6 +18,7 @@ vi.mock("../../../src/identity.ts", async (original) => ({
 const { app } = await import("../../../src/server.ts");
 const { closePool } = await import("../../../src/db.ts");
 const { env } = await import("../../../src/env.ts");
+const { hashKey, issueKey } = await import("../../../src/modules/pos/index.ts");
 
 const SUPER =
   process.env["SUPER_DATABASE_URL"] ??
@@ -238,11 +239,137 @@ describe("a temporary password is refused by the server too (audit 18 Dec, low p
     expect((await asked(`/admin/staff/${temp}/password`, { method: "POST", body: { password: TEN } })).status).toBe(200);
   });
 
-  it("leaves a longer password that is due to the box, as it was", async () => {
+  /* D23D-4 (release 47): the first one, typed on People > Add, as a later reset. */
+  it("is the first password too, for somebody added with a user ID, and not for one added by email only", async () => {
+    const add = async (who: Record<string, string>) => {
+      const res = await post(owner, "/admin/staff",
+        { name: "PW first", password: TEN, hotelCode: "AGR", role: "front_desk", ...who });
+      expect(res.status, await res.clone().text()).toBe(200);
+      return await res.json() as { id: string; temporary: boolean };
+    };
+    const byId = await add({ userId: `pw.first.${RUN}` });
+    expect(byId.temporary).toBe(true);
     signIn += 1;
-    await sql("update staff set must_change_password = true where id = $1", [temp]);
-    expect((await asked("/hotels/AGR/stays")).status).toBe(200);
-    await sql("update staff set must_change_password = false where id = $1", [temp]);
+    expect((await asked("/hotels/AGR/stays", {}, byId.id)).status).toBe(403);
+    expect(await (await asked("/me/password", {}, byId.id)).json()).toEqual({ due: true, temporary: true, min: 8 });
+    const own = { method: "POST", body: { password: "their-own-1" } };
+    expect((await asked(`/admin/staff/${byId.id}/password`, own, byId.id)).status).toBe(200);
+    expect((await asked("/hotels/AGR/stays", {}, byId.id)).status).toBe(200);
+
+    /* A user ID and an email: the user ID decides. */
+    expect((await add({ userId: `pw.both.${RUN}`, email: `pw-both-${RUN}@fidato.in` })).temporary).toBe(true);
+
+    const byEmail = await add({ email: `pw-mail-${RUN}@fidato.in` });
+    expect(byEmail.temporary).toBe(false);
+    expect((await asked("/hotels/AGR/stays", {}, byEmail.id)).status).toBe(200);
+    await sql(`delete from staff_hotels where staff_id in (select id from staff where full_name = 'PW first')`);
+    await sql("update staff set is_active = false where full_name = 'PW first'");
+  });
+});
+
+/* D23D-5 (release 47): the same refusal while "Set a longer password" is due. */
+describe("a longer password that is due is asked for by the server too", () => {
+  let signIn = Math.floor(Date.now() / 1000);
+  const LONGER = "Your role now reaches more, so your password is at least 10 characters. Set one to go on.";
+  const made: string[] = [];
+  const asked = (who: string, path: string, init: { method?: string; body?: unknown } = {}) =>
+    app.request(`/api${path}`, {
+      method: init.method ?? "GET",
+      headers: { "x-dev-staff-id": who, "x-dev-sign-in": String(signIn), "content-type": "application/json" },
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    });
+  const ownPassword = (who: string, password: string) =>
+    asked(who, `/admin/staff/${who}/password`, { method: "POST", body: { password } });
+  /* Somebody with the flag up, in this role; none: rostered nowhere. */
+  const owing = async (name: string, role: string | null, groupAdmin = false) => {
+    const id = (await sql(
+      `insert into staff (email, full_name, firebase_uid, is_group_admin) values ($1, $2, $3, $4) returning id::text`,
+      [`pw-owes-${name}-${RUN}@fidato.in`, `PW owes ${name}`, `test-uid-owes-${name}-${RUN}`, groupAdmin])).rows[0].id as string;
+    made.push(id);
+    if (role) {
+      await sql(`insert into staff_hotels (staff_id, hotel_id, role)
+                 select $1, id, $2 from hotels where code = 'AGR'`, [id, role]);
+    }
+    await sql("update staff set must_change_password = true where id = $1", [id]);
+    return id;
+  };
+  afterAll(async () => {
+    await sql("delete from staff_hotels where staff_id = any($1)", [made]);
+    await sql("update staff set is_active = false where id = any($1)", [made]);
+  });
+
+  it("answers only what the box needs, in its own words, until it is set, then everything", async () => {
+    signIn += 1;
+    const who = await owing("gm", "gm");
+    for (const [method, path, body] of [
+      ["GET", "/hotels/AGR/stays"], ["GET", "/admin/staff"], ["GET", "/hotels/AGR/notifications"],
+      ["PUT", "/me/preferences", { homeScreen: "rooms" }],
+      ["POST", `/admin/staff/${desk}/password`, { password: TEN }],
+    ] as const) {
+      const res = await asked(who, path, { method, body });
+      expect(res.status, `${method} ${path}`).toBe(403);
+      expect(await res.json()).toEqual({ ok: false, passwordDue: true, error: LONGER });
+    }
+    expect((await asked(who, "/hotels")).status).toBe(200);
+    expect((await asked(who, "/me/two-step")).status).toBe(200);
+    expect(await (await asked(who, "/me/password")).json()).toEqual({ due: true, temporary: false, min: 10 });
+    expect((await ownPassword(who, NINE)).status).toBe(409);
+    expect((await asked(who, "/hotels/AGR/stays")).status, "still due").toBe(403);
+    expect((await ownPassword(who, TEN)).status).toBe(200);
+    expect((await asked(who, "/hotels/AGR/stays")).status, "at once, on the same sign-in").toBe(200);
+  });
+
+  /* Nobody is locked out: whoever the flag is on can set it with what the box
+     says, once, and go on. The last three were given a manager's role and lost
+     it again; 8 characters would have left it due for ever. */
+  it.each([
+    ["owner", "owner", false], ["admin", "admin", false], ["groupadmin", null, true],
+    ["desk", "front_desk", false], ["viewer", "read_only", false], ["nowhere", null, false],
+  ] as const)("lets them set it and go on: %s", async (name, role, groupAdmin) => {
+    signIn += 1;
+    const who = await owing(name, role, groupAdmin);
+    expect((await asked(who, "/me/preferences", { method: "PUT", body: { homeScreen: "rooms" } })).status).toBe(403);
+    const { min } = await (await asked(who, "/me/password")).json() as { min: number };
+    expect((await ownPassword(who, "x1".repeat(20).slice(0, min))).status).toBe(200);
+    expect(await (await asked(who, "/me/password")).json()).toMatchObject({ due: false });
+    expect((await asked(who, "/me/preferences", { method: "PUT", body: { homeScreen: "rooms" } })).status).toBe(200);
+  });
+
+  it("never catches a till's service account, which nobody signs in as", async () => {
+    const till = await owing("till", "pos");
+    await sql("update staff set password_temporary = true where id = $1", [till]);
+    const key = issueKey();
+    await sql(`insert into pos_outlets (hotel_id, code, name, category, staff_id, api_key_hash)
+               select id, 'PW47', 'PW till', 'food', $1, $2 from hotels where code = 'AGR'`, [till, hashKey(key)]);
+    try {
+      const res = await app.request("/api/pos/rooms", { headers: { "x-pos-key": key } });
+      expect(res.status, await res.clone().text()).toBe(200);
+    } finally {
+      await sql("delete from pos_outlets where code = 'PW47'");
+    }
+  });
+});
+
+/* D23D-3 (ADM-26): the website goes to the sign-in page when, and only when,
+   the password just set was the one this sign-in was made with. */
+describe("setting a password says whether it ended this sign-in", () => {
+  it("does for your own login, not for your Google one, and not for somebody else's", async () => {
+    const uid = `pw47-${RUN}`.padEnd(28, "x");
+    const google = `g47-${RUN}`.padEnd(28, "x");
+    const id = (await sql(
+      `insert into staff (email, full_name, firebase_uid, long_password) values ($1, 'PW self', $2, true) returning id::text`,
+      [`pw-self-${RUN}@fidato.in`, uid])).rows[0].id as string;
+    await sql(`insert into staff_hotels (staff_id, hotel_id, role)
+               select $1, id, 'gm' from hotels where code = 'AGR'`, [id]);
+    await sql("insert into staff_logins (staff_id, firebase_uid, provider) values ($1, $2, 'google.com')", [id, google]);
+    const ended = async (by: string, whose: string) => {
+      const res = await post(by, `/admin/staff/${whose}/password`, { password: TEN });
+      expect(res.status, await res.clone().text()).toBe(200);
+      return (await res.json() as { signedOut: boolean }).signedOut;
+    };
+    expect(await ended(uid, id)).toBe(true);
+    expect(await ended(google, id)).toBe(false);
+    expect(await ended(uid, desk)).toBe(false);
   });
 });
 

@@ -940,6 +940,13 @@ admin.post("/admin/sign-ins/:id/sign-out", async (c) => {
   }
 });
 
+/* The shortest password somebody may set: by their role (D27-243), and 10 while
+   a longer one is due, whatever their role now. Somebody given a manager's
+   role and taken off it again still owes it (188 clears it only for 10): asked
+   for 8, they would set one and be asked again, for ever (D23D-5). */
+const ownMin = (roles: string[], isGroupAdmin: boolean, longerDue: boolean) =>
+  longerDue ? MIN_MANAGER_PASSWORD : minPasswordFor(roles, isGroupAdmin);
+
 /* A person's own: must they set a longer password before going on (D27-245),
    and how long. The screen asks this once after signing in. */
 admin.get("/me/password", async (c) => {
@@ -953,7 +960,7 @@ admin.get("/me/password", async (c) => {
     /* Or a temporary one, set for them from People (287). */
     return {
       due: rows[0]!.due || rows[0]!.temporary, temporary: rows[0]!.temporary,
-      min: minPasswordFor(rows[0]!.roles, rows[0]!.is_group_admin),
+      min: ownMin(rows[0]!.roles, rows[0]!.is_group_admin, rows[0]!.due),
     };
   });
   return c.json(body);
@@ -1355,13 +1362,16 @@ admin.post("/admin/staff", async (c) => {
           where email = $1 returning id::text`,
         [email, name, account.uid, password.length >= MIN_MANAGER_PASSWORD]);
       const id = known[0]?.id ?? randomUUID();
+      /* D23D-4: typed for them, so theirs to change at their first sign-in, as
+         a later reset is (287). Somebody with an email only keeps it, as then. */
+      const temporary = Boolean(userId);
       if (!known[0]) {
         await client.query(
           `insert into staff (id, email, user_id, full_name, is_group_admin, firebase_uid,
-                              long_password, test_only)
-           values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                              long_password, test_only, password_temporary)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
           [id, email ?? null, userId ?? null, name, wantsAdmin, account.uid,
-           password.length >= MIN_MANAGER_PASSWORD, testHotel]);
+           password.length >= MIN_MANAGER_PASSWORD, testHotel, temporary]);
       }
 
       await client.query(
@@ -1379,6 +1389,7 @@ admin.post("/admin/staff", async (c) => {
            An adopted account keeps whatever password it already had
            unless this call set one — and this call always sets one. */
         accountExisted: account.existed,
+        temporary,
         testOnly: testHotel,
         hotelCode, role,
       };
@@ -1427,11 +1438,11 @@ admin.post("/admin/staff/:id/password", async (c) => {
   const result = await withSession(c.get("subject"), async (client, session) => {
     const { rows } = await client.query<{
       email: string | null; user_id: string | null; full_name: string; uid: string | null;
-      allowed: boolean; is_group_admin: boolean; roles: string[]; due: boolean;
+      allowed: boolean; is_group_admin: boolean; roles: string[]; due: boolean; longer: boolean;
     }>(
       `select s.email::text, s.user_id, s.full_name, s.firebase_uid as uid,
               app.may_set_password(s.id) as allowed, s.is_group_admin,
-              s.must_change_password or s.password_temporary as due,
+              s.must_change_password or s.password_temporary as due, s.must_change_password as longer,
               array(select sh.role from staff_hotels sh where sh.staff_id = s.id) as roles
          from staff s where s.id = $1`,
       [c.req.param("id")]);
@@ -1462,13 +1473,20 @@ admin.post("/admin/staff/:id/password", async (c) => {
             + "or sign out and sign in again first.");
       }
     }
-    /* D27-243 (5.3): the length follows THEIR role, so it is asked here. */
-    const bad = passwordProblem(password, minPasswordFor(rows[0].roles, rows[0].is_group_admin));
+    /* D27-243 (5.3): the length follows THEIR role, so it is asked here. Their
+       own, while a longer one is due: 10 (ownMin). */
+    const own = c.req.param("id") === session.staffId;
+    const bad = passwordProblem(password,
+      ownMin(rows[0].roles, rows[0].is_group_admin, own && rows[0].longer));
     if (bad) return refuse(bad);
     /* Whether it is long enough for a manager's role, and nothing more (D27-245). */
     /* 287: set by somebody else for a user-ID login, it is temporary - they
        set their own at their next sign-in (there is no email to send to). */
-    const temporary = rows[0].user_id !== null && c.req.param("id") !== session.staffId;
+    const temporary = rows[0].user_id !== null && !own;
+    /* D23D-3: Google ends every sign-in made with that account, so the website
+       goes to the sign-in page. A sign-in with Google is another account (310)
+       and carries on. */
+    const signedOut = own && rows[0].uid === c.get("subject");
     const noteSet = (cl: typeof client) => cl.query("select app.note_password_set($1, $2, $3)",
       [c.req.param("id"), password.length >= MIN_MANAGER_PASSWORD, temporary]);
     if (!rows[0].allowed) {
@@ -1495,12 +1513,12 @@ admin.post("/admin/staff/:id/password", async (c) => {
         await client.query("update staff set firebase_uid = $2 where id = $1",
           [c.req.param("id"), account.uid]);
         await noteSet(client);
-        return { ok: true as const, linked: true, temporary };
+        return { ok: true as const, linked: true, temporary, signedOut };
       }
 
       await setAccountPassword(rows[0].uid, password);
       await noteSet(client);
-      return { ok: true as const, linked: false, temporary };
+      return { ok: true as const, linked: false, temporary, signedOut };
     } catch (e) {
       if (e instanceof AccountExists && rows[0].user_id) return refuse(takenUserId(rows[0].user_id));
       if (!env.firebaseServiceAccount) return refuse(NO_SIGN_IN);
