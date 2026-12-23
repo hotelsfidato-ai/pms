@@ -5,7 +5,7 @@ import { propertyFor, isoDateParam, type Property } from "../reports/index.ts";
 import {
   filterRateWarOutliers, suggestRate, reasonLine, changeWords, OFFER_WORDS,
 } from "./engine.ts";
-import { ruleFor, ruleRate, rulesOf } from "./rules.ts";
+import { endedLine, ruleFor, ruleRate, rulesOf, rupees } from "./rules.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    SUGGESTED RATES, AND THE ONE APPROVE (the owner's D7-4, 7 December)
@@ -35,6 +35,10 @@ import { ruleFor, ruleRate, rulesOf } from "./rules.ts";
    it switches them on. On, a night a rule fits takes the rule's figure in
    place of the guide's, and its line names the rule; any other night, and
    every night with the switch off, is exactly as above.
+
+   23 DECEMBER (D23D-2): a night approved from a rule that no longer
+   applies is suggested back to the hotel's own rate, the one its approval
+   recorded. Not on record, no suggestion; typed over since, left alone.
    ══════════════════════════════════════════════════════════════════ */
 
 export const suggestions = new Hono<{ Variables: { subject: string } }>();
@@ -62,7 +66,7 @@ export interface Night {
   why: string | null;
   /** The pricing rule behind it and the rate it worked from: for the record of
       an approval, never sent to the screen (the line says both). */
-  rule?: { name: string; own: number };
+  rule?: { name: string; own: number; ended?: true };
 }
 
 /** The room types, their floors and ceilings, and which follow the base type. */
@@ -146,21 +150,30 @@ async function work(client: Client, p: Property, from: string, to: string, only?
        from hotel_holidays where hotel_id = $1 and day between $2 and $3`,
     [p.id, from, to]);
 
-  /* The hotel's pricing rules, none with the switch off, and the rate each
-     works from. A rule's own approved figure is not the hotel's own rate: while
-     the night still sells at it, the rule goes on from the rate before - or
-     approving +10% would be followed by a suggestion of +10% more. A rate typed
-     since is the hotel's own again. */
+  /* The hotel's pricing rules, null with the switch off, and the nights still
+     at a rate approved from one. That rate is not the hotel's own: the rules go
+     on from the one before - or approving +10% would be followed by a
+     suggestion of +10% more - and when no rule fits any longer, the night goes
+     back to it (D23D-2). `stands`: the price on Rates is still the very row
+     the approval wrote (one night, one transaction, one now()); a rate typed
+     since, even the same figure, is the hotel's own again. */
   const rules = await rulesOf(client, p.id);
-  const ruled = new Map<string, { to: number; own: number }>();
-  if (rules.length) {
-    const { rows } = await client.query<{ type: string; d: string; to: number; own: number | null }>(
-      `select distinct on (room_type_id, night)
-              room_type_id::text as type, night::text as d, to_rate::float8 as to, own_rate::float8 as own
-         from rate_approvals
-        where hotel_id = $1 and night between $2 and $3
-        order by room_type_id, night, approved_at desc`, [p.id, from, to]);
-    for (const a of rows) if (a.own !== null) ruled.set(`${a.type}/${a.d}`, { to: a.to, own: a.own });
+  const ruled = new Map<string, { to: number; own: number | null; suggested: number | null; name: string }>();
+  if (rules) {
+    const { rows } = await client.query<{
+      type: string; d: string; to: number; own: number | null; suggested: number | null; name: string | null; stands: boolean;
+    }>(
+      `select distinct on (a.room_type_id, a.night)
+              a.room_type_id::text as type, a.night::text as d, a.to_rate::float8 as to,
+              a.own_rate::float8 as own, a.suggested::float8 as suggested, a.rule_name as name,
+              exists (select 1 from rates r
+                       where r.hotel_id = a.hotel_id and r.room_type_id = a.room_type_id and r.meal_plan = $4
+                         and r.valid_from = a.night and r.valid_to = a.night + 1
+                         and r.created_at = a.approved_at) as stands
+         from rate_approvals a
+        where a.hotel_id = $1 and a.night between $2 and $3
+        order by a.room_type_id, a.night, a.approved_at desc`, [p.id, from, to, plan]);
+    for (const { name, stands, type, d, ...a } of rows) if (name !== null && stands) ruled.set(`${type}/${d}`, { ...a, name });
   }
 
   const at = <T>(list: T[], key: (r: T) => string) => new Map(list.map((r) => [key(r), r]));
@@ -200,18 +213,36 @@ async function work(client: Client, p: Property, from: string, to: string, only?
       if (why) { out.push({ ...base, why }); continue; }
 
       const g = gridAt.get(`${t.id}/${d}`);
-      const rule = current! > 0 ? ruleFor(rules, {
+      const by = ruled.get(`${t.id}/${d}`);
+      const before = by?.to === current ? by : undefined;
+      if (before && before.own === null) {
+        out.push({ ...base, why: `Pricing rule "${before.name}" set this rate, and your own rate from before it is not on record. Type your price on Rates.` });
+        continue;
+      }
+      const own = before?.own ?? current!;
+      const rule = current! > 0 ? ruleFor(rules ?? [], {
         date: d, roomTypeId: t.id, weekday, leadDays: lead,
         occPct: g && g.sellable > 0 ? Math.min(100, Math.round((g.occupied / g.sellable) * 100)) : null,
       }) : null;
       if (rule) {
-        const before = ruled.get(`${t.id}/${d}`);
-        const own = before && before.to === current ? before.own : current!;
         const r = ruleRate(rule, own, { name: t.name, floor: t.floor!, ceiling: t.ceiling! });
         out.push({
           ...base, suggested: r.suggested, line: `${r.line}; ${changeWords(r.suggested, current!)}`,
           why: null, rule: { name: rule.name, own },
         });
+        continue;
+      }
+      /* The rule ended. A figure typed in place of the rule's own is a person's
+         choice, not the rule's, and stays. */
+      if (before && before.to === before.suggested && own !== current) {
+        if (own < t.floor! || own > t.ceiling!) {
+          out.push({ ...base, why: `Pricing rule "${before.name}" no longer applies. Your own rate from before it, ${rupees(own)}, is outside ${t.name}'s floor and ceiling.` });
+        } else {
+          out.push({
+            ...base, suggested: own, line: `${endedLine(before.name, own)}; ${changeWords(own, current!)}`,
+            why: null, rule: { name: before.name, own, ended: true },
+          });
+        }
         continue;
       }
       const stlySold = stlyAt.get(`${t.id}/${d}`) ?? 0;
@@ -248,10 +279,11 @@ suggestions.get("/:code/revenue/suggestions", async (c) => {
     const w = await work(client, p, from, to);
     const { rows: history } = await client.query<{
       at: string; by: string | null; night: string; room_type: string;
-      from_rate: string; to_rate: string; suggested: string | null; rule: string | null;
+      from_rate: string; to_rate: string; suggested: string | null; rule: string | null; back: boolean | null;
     }>(
       `select a.approved_at as at, s.full_name as by, a.night::text, t.name as room_type,
-              a.from_rate::text, a.to_rate::text, a.suggested::text, a.rule_name as rule
+              a.from_rate::text, a.to_rate::text, a.suggested::text, a.rule_name as rule,
+              a.own_rate = a.suggested as back
          from rate_approvals a
          join room_types t on t.id = a.room_type_id
          left join staff s on s.id = a.approved_by
@@ -268,7 +300,7 @@ suggestions.get("/:code/revenue/suggestions", async (c) => {
       history: history.map((h) => ({
         at: h.at, by: h.by, night: h.night, roomType: h.room_type,
         from: Number(h.from_rate), to: Number(h.to_rate), suggested: num(h.suggested),
-        ...(h.rule === null ? {} : { rule: h.rule }),
+        ...(h.rule === null ? {} : { rule: h.rule, ...(h.back ? { back: true } : {}) }),
       })),
     };
   });
@@ -411,13 +443,15 @@ suggestions.post("/:code/revenue/approve", async (c) => {
     if (changes.length === 0) return refuse(run ? "Those are the rates already." : "That is the rate already.");
 
     for (const { night, rate, n } of changes) {
+      /* Going back, a price typed instead is the hotel's own from here: no rule made it. */
+      const rule = n.rule?.ended && rate !== n.suggested ? undefined : n.rule;
       await client.query(
         "select app.set_base_price($1, $2::uuid, $3::date, $4::date, $5, $6, $7)",
         [p.id, t.id, night, plusDays(night, 1), rate, LABEL, session.staffId]);
       await client.query(
         `insert into rate_approvals (hotel_id, room_type_id, night, from_rate, to_rate, suggested, approved_by, rule_name, own_rate)
          values ($1, $2::uuid, $3::date, $4, $5, $6, $7, $8, $9)`,
-        [p.id, t.id, night, n.current, rate, n.suggested, session.staffId, n.rule?.name ?? null, n.rule?.own ?? null]);
+        [p.id, t.id, night, n.current, rate, n.suggested, session.staffId, rule?.name ?? null, rule?.own ?? null]);
     }
     const one = changes[0]!;
     return run

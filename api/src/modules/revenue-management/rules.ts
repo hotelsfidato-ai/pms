@@ -13,6 +13,10 @@ import type { Client } from "../../db.ts";
    HELD TWICE: first by the rule's own floor and ceiling, then by the room
    type's (303), which nothing goes past.
 
+   WHEN A RULE NO LONGER APPLIES (D23D-2), a night approved from it is
+   suggested back to the hotel's own rate, the one the approval recorded,
+   and a person approves that too (`suggestions.ts`; the line is here).
+
    Pure but for `rulesOf`, which reads. Nothing here writes.
    ══════════════════════════════════════════════════════════════════ */
 
@@ -57,7 +61,7 @@ function fits(r: RateRule, n: RuleNight): boolean {
 /** The rule for a night: the first in the hotel's order that fits, or none. */
 export const ruleFor = (rules: RateRule[], n: RuleNight): RateRule | null => rules.find((r) => fits(r, n)) ?? null;
 
-const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+export const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 /** The rule's figure for a night, and the line that says which rule made it. */
 export function ruleRate(r: RateRule, own: number, type: { name: string; floor: number; ceiling: number }) {
@@ -77,6 +81,10 @@ export function ruleRate(r: RateRule, own: number, type: { name: string; floor: 
   };
 }
 
+/** The line that names the rule that ended, on a night going back to the hotel's own rate. */
+export const endedLine = (name: string, own: number) =>
+  `Pricing rule "${name}" no longer applies: back to your own rate ${rupees(own)}`;
+
 /** The columns as the API carries a rule (`ruleRoutes.ts` reads them too). */
 export const RULE_COLUMNS = `
   id::text, name, kind, months, weekdays, date_from::text as "dateFrom", date_to::text as "dateTo",
@@ -93,6 +101,7 @@ export const allRules = async (client: Client, hotelId: string): Promise<RateRul
   (await client.query<RateRule>(
     `select ${RULE_COLUMNS} from rate_rules where hotel_id = $1 order by position, id`, [hotelId])).rows;
 
-/** The rules at work: none while the switch is off. */
-export const rulesOf = async (client: Client, hotelId: string): Promise<RateRule[]> =>
-  (await rulesAreOn(client, hotelId)) ? allRules(client, hotelId) : [];
+/** The rules at work, or null while the switch is off: on with none left is not off,
+    for a night the last one raised still goes back. */
+export const rulesOf = async (client: Client, hotelId: string): Promise<RateRule[] | null> =>
+  (await rulesAreOn(client, hotelId)) ? allRules(client, hotelId) : null;
