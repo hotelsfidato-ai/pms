@@ -206,7 +206,7 @@ sideways scroll and no console error; Reception is refused by name.
      now outside the floor and ceiling: no suggestion, and why. If another rule
      fits, that rule's suggestion comes first, from the same own rate, so rules
      in turn never add up. The approval back is recorded with the rule's name
-     and `own_rate` = `to_rate`, which the approved rates read as "your own rate
+     and `own_rate` = `suggested`, which the approved rates read as "your own rate
      from before the rule X". No migration. `pricingRuleEnded.test.ts`.
    - **The hotel's switch off, none of this runs**: a raised night stays at its
      price and is suggested as before the rules. A single rule has no switch of

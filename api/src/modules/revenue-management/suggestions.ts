@@ -283,7 +283,7 @@ suggestions.get("/:code/revenue/suggestions", async (c) => {
     }>(
       `select a.approved_at as at, s.full_name as by, a.night::text, t.name as room_type,
               a.from_rate::text, a.to_rate::text, a.suggested::text, a.rule_name as rule,
-              a.own_rate = a.to_rate as back
+              a.own_rate = a.suggested as back
          from rate_approvals a
          join room_types t on t.id = a.room_type_id
          left join staff s on s.id = a.approved_by

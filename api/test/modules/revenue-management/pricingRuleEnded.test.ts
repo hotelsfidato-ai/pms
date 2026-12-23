@@ -188,6 +188,16 @@ describe("a price somebody changed by hand is left alone", () => {
     await rules();
     expect(await on(night)).toMatchObject({ current: 4700, line: expect.not.stringContaining("Pricing rule") });
   });
+  it("the own rate typed back while the rule still applies is not recorded as the rule's end", async () => {
+    const night = "2029-06-29";
+    await raised("Still", night, 10);
+    expect((await approve(night, 4000, 4400)).status).toBe(200);
+    const [last] = (await suggestions()).history;
+    expect(last).toMatchObject({ night, to: 4000, suggested: 4400, rule: "Still" });
+    expect(last).not.toHaveProperty("back");
+    /* It still fits, and still works from the own rate. */
+    expect(await on(night)).toMatchObject({ current: 4000, suggested: 4400 });
+  });
   it("typed over the suggestion to go back", async () => {
     const night = "2029-06-26";
     await raised("Back", night, 10);
