@@ -14,3 +14,10 @@ The owner: "yes to all five, and start the videos and give me one launch for all
 
 Q-4 (the failed sign-in numbers: five for an account, twenty for an address, 15 minutes) was not put to the owner in the
 list of five. It stays as built; look again a month after the launch.
+
+## Questions from lane price-ended, 23 December (merged; recommendations, nothing below is built)
+
+- **P-1.** When a hotel switches Pricing rules off, nights still at a rule's price stay there, with no suggestion back. Recommended: keep, and later say how many such nights there are before switching off.
+- **P-2.** An own rate now outside the floor and ceiling gets no suggestion, only the reason. Recommended: keep, as built.
+- **P-3.** When somebody types over a rule's figure while a rule still fits, should the typed price become the hotel's own rate? Today the rule goes on from the earlier rate, as in release 46. Recommended: yes, in release 47.
+- **Older fault, for the inventory service:** a night opened on Rates before the suggestions load shows an empty rate box and a greyed Approve until it is reopened. A small fix for release 47.
