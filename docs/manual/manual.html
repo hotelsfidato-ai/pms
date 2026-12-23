@@ -236,7 +236,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="foot">
     The screens in this book are from the test hotel, 5 Elements Akkalkot. Every guest in it is made up.<br>
     Decision numbers such as D27-249 are the owner's decisions; the list is kept in <code style="background:none;color:inherit">docs/briefs/decisions-*.md</code>.<br>
-    544 pictures. Built from the chapters in docs/manual/chapters.
+    545 pictures. Built from the chapters in docs/manual/chapters.
   </div>
 </section>
 
@@ -10818,7 +10818,7 @@ figure.shot.phone img { max-width: 72mm; }
   <p>Each night's suggestion is worked out when the page opens, for each room type for the next ninety nights, from how full the night is and is expected to be, the nearby hotels' prices and the rate now <span class="d">D7-4</span>. A suggestion moves at most 15% from the rate now and never leaves the room type's floor and ceiling. Approving changes only Fidato's Rates: <b>nothing is sent to the booking sites</b>.</p>
   <ol class="steps">
     <li><b>Floor and ceiling first</b> (the Owner, an Admin or the GM). Tap the pencil under the room type's name, type <span class="ui">Floor (₹)</span> and <span class="ui">Ceiling (₹)</span>, tap <span class="ui">Save</span>. Without them the room type has no suggestion.</li>
-    <li>Tap a night. It opens beside the calendar (on a phone, from the foot of the screen): <span class="ui">Now</span>, <span class="ui">Suggested</span> and how far off, <span class="ui">Rivals' lowest</span>, and the reason in one line, for example <span class="msg">“72% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; +5%”</span>. On a holiday the line names it: <span class="msg">“Diwali that day, 20% holiday uplift counted”</span> where the GM set an uplift in Holidays (A17.10), <span class="msg">“Diwali that day, not priced in”</span> where the uplift is blank. The uplift raises the expected pickup and the base part of the rate, as the guide weighs an event; the 15% step and the ceiling still hold. At a hotel that switched on <span class="ui">Pricing rules</span> (A17.6), a night one of its rules fits says so instead: <span class="msg">“Pricing rule "Weekend": +10% on your own rate ₹4,000; +10%”</span>. The 15% step does not apply to a rule; its own limits and the floor and ceiling do.</li>
+    <li>Tap a night. It opens beside the calendar (on a phone, from the foot of the screen): <span class="ui">Now</span>, <span class="ui">Suggested</span> and how far off, <span class="ui">Rivals' lowest</span>, and the reason in one line, for example <span class="msg">“72% expected (now 40%, pace 1.5x last year); nearby middle ₹3,800; +5%”</span>. On a holiday the line names it: <span class="msg">“Diwali that day, 20% holiday uplift counted”</span> where the GM set an uplift in Holidays (A17.10), <span class="msg">“Diwali that day, not priced in”</span> where the uplift is blank. The uplift raises the expected pickup and the base part of the rate, as the guide weighs an event; the 15% step and the ceiling still hold. At a hotel that switched on <span class="ui">Pricing rules</span> (A17.6), a night one of its rules fits says so instead: <span class="msg">“Pricing rule "Weekend": +10% on your own rate ₹4,000; +10%”</span>. The 15% step does not apply to a rule; its own limits and the floor and ceiling do. Where you approved a rule's rate and the rule no longer applies to that night, the suggestion is your own rate from before it (Figure A15-23): <span class="msg">“Pricing rule "Early booking" no longer applies: back to your own rate ₹4,000; +11%”</span>.</li>
     <li>The suggested rate is filled in. Change it if you wish, and tap <span class="ui">Approve</span>. The rate on Rates for that night and room type changes, and nothing else.</li>
   </ol>
   <figure class="shot" id="fig-A15-21">
@@ -10830,6 +10830,15 @@ figure.shot.phone img { max-width: 72mm; }
       <li>Why, in one line</li>
       <li>The rate to approve, filled in with the suggestion</li>
       <li>Approve</li>
+    </ol>
+  </figure>
+  <figure class="shot" id="fig-A15-23">
+    <img src="img/A15-23.png" alt="A night whose pricing rule ended, opened on the Rates calendar: Now at the rule's rate, Suggested at the hotel's own rate, the line that names the rule, and Approve">
+    <figcaption><b>Figure A15-23.</b> The rule behind this night's rate no longer applies. (Not approved.)</figcaption>
+    <ol class="callouts">
+      <li>Suggested: your own rate from before the rule</li>
+      <li>Which rule no longer applies</li>
+      <li>Approve, as any other suggestion</li>
     </ol>
   </figure>
   <h3>Several nights at once: select them</h3>
@@ -11037,7 +11046,7 @@ figure.shot.phone img { max-width: 72mm; }
   <p><span class="ui">Nearby</span> shows the lowest and middle price of the hotels nearby that night, and when they were checked, where <span class="ui">Nearby hotels on Google</span> or <span class="ui">Prices from TripAdvisor (free)</span> is switched on on <span class="ui">Rival prices</span> (Revenue, Setup; A17). From TripAdvisor, each of your rivals counts with its lowest price of the night on any site TripAdvisor shows. Tap it for the list. They are other hotels' public prices, never a price this hotel sells at.</p>
 
   <h3>Suggested rates</h3>
-  <p>The suggested rates are on the Rates calendar (A15.3): <span class="ui">Suggested rates are on Rates</span> opens it. Under it, <span class="ui">Approved rates</span> lists the latest approvals: the night, the room type, from and to, when, by whom, what was suggested and, where a pricing rule made it, which one. Which nearby hotels count is set on <span class="ui">Rival prices</span> (A17): tick the hotels to compare with and tap <span class="ui">Save</span>; none ticked, every nearby hotel counts.</p>
+  <p>The suggested rates are on the Rates calendar (A15.3): <span class="ui">Suggested rates are on Rates</span> opens it. Under it, <span class="ui">Approved rates</span> lists the latest approvals: the night, the room type, from and to, when, by whom, what was suggested and, where a pricing rule made it, which one; a night that went back after a rule says <span class="msg">“your own rate from before the rule Early booking”</span>. Which nearby hotels count is set on <span class="ui">Rival prices</span> (A17): tick the hotels to compare with and tap <span class="ui">Save</span>; none ticked, every nearby hotel counts.</p>
 
   <figure class="shot" id="fig-A15-11">
     <img src="img/A15-11.png" alt="Dates worth a look: a tile for each soft night with how full it is, days out, rooms left, new 1 day, 7 days and 30 days, and the number of soft nights beside the heading">
@@ -12823,6 +12832,7 @@ figure.shot.phone img { max-width: 72mm; }
   <ul>
     <li><b>One rule a night.</b> Where two fit, the higher one in the list is used. They never add up.</li>
     <li><b>Your own rate.</b> A rule works from the rate on Rates. Once you approve a rule's suggestion, the rule goes on from the rate before it, so +10% is not suggested again on top. Type a new price on Rates and the rule works from that.</li>
+    <li><b>When a rule no longer applies</b> to a night you approved it for (its days have passed, the room type is no longer that full, or you changed or removed the rule), Rates suggests your own rate from before the rule and names the rule (A15.3). You approve that too; nothing goes back by itself. Rules one after another all work from that same own rate. A night whose price somebody typed since is left alone, and where the own rate was not kept there is no suggestion. With the page switched off nothing is suggested back: a rate you approved stays until you change it. A booking already made keeps its price.</li>
     <li>A night with no rate gets no suggestion, and neither does a room type with no floor and ceiling (A15.3).</li>
     <li>A rule moves the room only rate of a room type. Its meal plans follow by their add-ons, and a room type that follows the base room type follows it here too.</li>
     <li>A night no rule fits is suggested as before.</li>
@@ -12830,7 +12840,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>Rate plans as a tree over the one pricing, so there is one price to change: <span class="d">D27-251</span>. Independent, a plan switched Off, meal days on the summary and the voucher: <span class="d">D27-258</span>. Pricing rules that only suggest, off until a hotel switches them on: <span class="d">D22D-4</span>.</p>
+    <p>Rate plans as a tree over the one pricing, so there is one price to change: <span class="d">D27-251</span>. Independent, a plan switched Off, meal days on the summary and the voucher: <span class="d">D27-258</span>. Pricing rules that only suggest, off until a hotel switches them on: <span class="d">D22D-4</span>. Back to the hotel's own rate when a rule ends: <span class="d">D23D-2</span>.</p>
   </div>
 
   <!-- A17.7 -->

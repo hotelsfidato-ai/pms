@@ -86,6 +86,17 @@ export const SHOTS = [
       { n: 5, at: "css:[data-radix-popper-content-wrapper] button[data-variant=primary]", side: "right" },
     ],
   },
+  /* D23D-2: SET UP FIRST, on the demo's copy: pricing rules on, a rule "Early booking"
+     (10% down, 60 days or more) approved for the night below, then the rule removed. */
+  {
+    id: "A15-23", title: "A night whose pricing rule no longer applies", as: "Owner",
+    path: "/h/5EL/rates", steps: [READY, { waitFor: "text:Suggestions" }, { wait: 5000 }, DRAWN, { click: "label:Superior on 2027-01-02" }, { waitFor: "text:no longer applies" }, { wait: 600 }],
+    marks: [
+      { n: 1, at: "text:Suggested", nth: 0, side: "left" },
+      { n: 2, at: "css:[data-radix-popper-content-wrapper] p.border-t", side: "left" },
+      { n: 3, at: "css:[data-radix-popper-content-wrapper] button[data-variant=primary]", side: "bottom" },
+    ],
+  },
   {
     id: "A15-22", title: "Nights selected: Approve these N, or Set one price", as: "Owner",
     path: "/h/5EL/rates",

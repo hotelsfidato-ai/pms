@@ -195,7 +195,22 @@ sideways scroll and no console error; Reception is refused by name.
    - **Never on top of itself.** An approval a rule made records the rule's name
      and the hotel's own rate (`rate_approvals.rule_name`, `own_rate`). While
      the night still sells at the approved figure, the rules work from that own
-     rate; a price typed on Rates since is the own rate again.
+     rate; a price typed on Rates since is the own rate again, even the same
+     figure: the approval counts only while the price on Rates is the very row
+     it wrote (`rates.created_at` = `rate_approvals.approved_at`, one night).
+   - **When the rule no longer applies** (D23D-2, 23 December; its nights, days
+     or occupancy have passed, or it was changed or removed), a night approved
+     from it is suggested back to that own rate, and the line names the rule. A
+     person approves it, through the same one route. A figure typed in place of
+     the rule's own is a person's price: left alone. Own rate not on record, or
+     now outside the floor and ceiling: no suggestion, and why. If another rule
+     fits, that rule's suggestion comes first, from the same own rate, so rules
+     in turn never add up. The approval back is recorded with the rule's name
+     and `own_rate` = `to_rate`, which the approved rates read as "your own rate
+     from before the rule X". No migration. `pricingRuleEnded.test.ts`.
+   - **The hotel's switch off, none of this runs**: a raised night stays at its
+     price and is suggested as before the rules. A single rule has no switch of
+     its own; it is changed or removed.
    - **Occupancy is the room type's own that night**, the "now 40%" of the
      guide's line (occupied over sellable, `app.inventory_grid`), a whole %.
      Nothing to sell: no occupancy, and no such rule fits.
@@ -306,7 +321,8 @@ cd api; npm test -- modules/revenue-management
 
 `rules.test.ts` (which nights, the overlap, the arithmetic; no database) and
 `pricingRules.test.ts` (off is unchanged, each kind, the order, the approval's
-record, who) are the pricing rules'; `db/tests/modules/revenue-management.sql`
+record, who) are the pricing rules'; `pricingRuleEnded.test.ts` is what happens
+when one ends; `db/tests/modules/revenue-management.sql`
 their constraints.
 
 Since 7 December the API folder also holds `engine.test.ts` (the guide's

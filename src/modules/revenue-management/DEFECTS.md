@@ -77,6 +77,12 @@ worth reading.**
 
 ## Fixed
 
+### RM-6 · A rule's approved price stayed after the rule ended, and the ordinary suggestion worked from it - FIXED 23 December (D23D-2)
+
+**Found** by lane price-rules on 22 December (its report, question 2). "60 days ahead, 10% down", approved, stayed on the night once it was 59 days away, and the guide then suggested from the lowered rate as if it were the hotel's own.
+**Done:** such a night is suggested back to the own rate its approval recorded, naming the rule (`suggestions.ts`, `ruled`). Two holes closed with it: a price typed since at the very same figure is no longer taken for the approval (the price must still be the row the approval wrote), and an approval whose own rate is not on record gives no suggestion instead of one worked from the raised rate. `pricingRuleEnded.test.ts`.
+**Rule:** "the price is still X" does not prove who set it. Ask which write the price came from, not whether two figures match.
+
 ### RM-5 · A season starting on 30 February was a server error - FIXED 22 December, before it shipped
 
 **Found** writing the pricing rules' checks: the reports door's `isoDateParam` takes any day JavaScript can parse, and it parses 2029-02-30 as 2 March, so the text went on to the database, which refused it as a 500.
