@@ -411,9 +411,10 @@ export async function drain(
       const body = (await response.json().catch(() => null)) as
         | { reason?: string; error?: string; passwordDue?: boolean }
         | null;
-      /* Refused because this person must first choose their own password: the
-         change itself was not judged. It waits, in order, for the next try. */
-      if (response.status === 403 && body?.passwordDue) {
+      /* Refused because this person must first choose their own password, or
+         because their sign-in has ended (a password set, here or elsewhere):
+         the change itself was not judged. It waits, in order, for the next try. */
+      if (response.status === 401 || (response.status === 403 && body?.passwordDue)) {
         result.stopped = true;
         return result;
       }

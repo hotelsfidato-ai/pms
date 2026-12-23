@@ -15,6 +15,7 @@ import { getTodaySnapshot, getPeriodStatistics } from "@/modules/reports";
 import { getHouseNow } from "@/modules/front-desk";
 import { HOME_SCREENS, homeScreenLabel } from "@/lib/homeScreen";
 import { ConfirmRemoveAccess } from "@/modules/admin/flows/ConfirmRemoveAccess";
+import { useSignInAgain } from "@/modules/admin/components/ChangePassword";
 import { PasswordBox, SignInNameFields, signInName, signInNameReady } from "@/modules/admin/pages/People";
 import { placeLine } from "@/modules/finance";
 import { CancelAudits } from "@/modules/night-audit";
@@ -458,7 +459,7 @@ function AddHereDialog({ code, roles, onClose, onSaved }: {
                             email={email} onEmail={setEmail} />
           <Field
             label="A password for them" required
-            hint={`At least ${min} characters. Tell it to them - nothing is emailed.`}
+            hint={`At least ${min} characters. Tell it to them - nothing is emailed.${userId.trim() ? " They choose their own when they sign in." : ""}`}
             error={password.length > 0 && password.length < min
               ? `At least ${min} characters.` : undefined}
           >
@@ -491,12 +492,14 @@ function SetPasswordDialog({ person, onClose, onSaved }: {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const min = minFor([person.role]);
+  const signInAgain = useSignInAgain();
 
   const submit = async () => {
     setBusy(true);
     const res = await setStaffPassword(person.id, value);
     setBusy(false);
     if (!res.ok) return toast.error("Not set", res.reason);
+    if (res.signedOut) return signInAgain();
     toast.success(`${person.name} can sign in`,
       res.temporary
         ? `Tell them the password and their user ID ${person.userId}. They choose their own when they sign in.`

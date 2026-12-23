@@ -147,6 +147,20 @@ if [ -f "$ROOT/db/dev/dev-identities.sql" ]; then
     -f "$ROOT/db/dev/dev-identities.sql" >/dev/null 2>&1
 fi
 
+# A PERSON A TEST ADDS WITH SQL HAS A LONG PASSWORD (D23D-5, release 47). The
+# server refuses an owner, Admin or GM whose password is not known to be 10
+# characters (188's trigger), and dozens of files add their GM by SQL, which
+# says nothing about one. Added on a screen, a manager's is always long: the
+# route refuses a shorter one. A test about a short one says so itself. Here
+# only: the real column's default stays "not known".
+if ! out=$("$PSQL" $S -d "$DB" -q -v ON_ERROR_STOP=1 -c "
+  alter table staff alter column long_password set default true;
+  update staff set must_change_password = false, long_password = true;" 2>&1); then
+  red "  x the staff's passwords could not be marked long"
+  echo "$out" | grep -m1 "ERROR" | sed 's/^/      /'
+  exit 1
+fi
+
 # Everything below this line talks to the scratch database and nothing else.
 # `api/.env` is still read for the rest of the configuration, so these must be
 # exported AFTER it would have been loaded — which is why the tests read

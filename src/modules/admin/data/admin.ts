@@ -163,6 +163,8 @@ export function createStaff(
   key?: string,
 ): Promise<AdminResult<{
   id: string; existed: boolean; accountExisted?: boolean;
+  /** Added with a user ID: they choose their own at their first sign-in (D23D-4). */
+  temporary?: boolean;
 }>> {
   /* The key is only needed to mint a GROUP ADMIN — somebody who can
      reach every property. An ordinary clerk does not take one. */
@@ -193,7 +195,11 @@ export function setStaffPassword(
   staffId: string, password: string,
   /** The person's own current one, from the box that must be answered (D18-9). */
   current?: string,
-): Promise<AdminResult<{ linked: boolean; temporary?: boolean }>> {
+): Promise<AdminResult<{
+  linked: boolean; temporary?: boolean;
+  /** It was your own, and it ended this sign-in: sign in again (D23D-3). */
+  signedOut?: boolean;
+}>> {
   return write(`/api/admin/staff/${staffId}/password`, { password, ...(current ? { current } : {}) });
 }
 

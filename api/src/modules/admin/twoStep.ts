@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { Hono } from "hono";
 import { withSession } from "../../auth.ts";
 import { withUser } from "../../db.ts";
+import { MIN_MANAGER_PASSWORD } from "../../identity.ts";
 import { noteSignInFailure } from "../../signIns.ts";
 import { KeyUnreadable, isSealed, seal, unseal } from "../../twoStepKey.ts";
 
@@ -101,10 +102,12 @@ const FREE_FOR_MS = 60_000;
 const free = new Map<string, number>();
 
 async function stateOf(subject: string, authTime: number) {
-  return withUser(subject, async (client) => (await client.query<{ s: string | null; id: string | null; temporary: boolean }>(
+  return withUser(subject, async (client) => (await client.query<{
+    s: string | null; id: string | null; temporary: boolean | null; longer: boolean | null;
+  }>(
     `select app.two_step_state(to_timestamp($1)) as s, me.id::text,
-            coalesce((select password_temporary from staff where id = me.id), false) as temporary
-       from (select app.current_user_id() as id) me`, [authTime])).rows[0]!);
+            s.password_temporary as temporary, s.must_change_password as longer
+       from (select app.current_user_id() as id) me left join staff s on s.id = me.id`, [authTime])).rows[0]!);
 }
 
 /* A TEMPORARY PASSWORD (287), REFUSED HERE TOO (audit 18 Dec, low points).
@@ -112,9 +115,17 @@ async function stateOf(subject: string, authTime: number) {
    else. Only the box asked (PasswordDue.tsx); now the server answers what the
    box needs and nothing more: who they are (GET /api/hotels, which signing in
    reads), whether it is due, and setting THEIR OWN. The two-step routes are
-   open above, and signing out asks the server nothing. */
+   open above, and signing out asks the server nothing.
+
+   A LONGER PASSWORD THAT IS DUE (188) is refused the same way (D23D-5,
+   release 47). Only a person's own sign-in is asked: an outside till, SU, the
+   guest's page and the OTA reader pass server.ts's gate before this, and the
+   service accounts behind them (and the automatic night audit's) sign in as
+   nobody, so a flag on one of their rows stops nothing. n8n has no sign-in. */
 const TEMPORARY = "Your password was set for you by your manager. Choose your own to go on.";
-const mayWithTemporary = (method: string, path: string, me: string | null) =>
+const LONGER = `Your role now reaches more, so your password is at least ${MIN_MANAGER_PASSWORD} characters. `
+  + "Set one to go on.";
+const mayWhileDue = (method: string, path: string, me: string | null) =>
   (method === "GET" && /^\/api\/(hotels|me\/password)\/?$/.test(path))
   || (method === "POST" && path.toLowerCase() === `/api/admin/staff/${me}/password`);
 
@@ -123,11 +134,11 @@ export async function signInRefusal(subject: string, authTime: number, method: s
   if (DOOR.test(path)) return null;
   const key = `${subject}:${authTime}`;
   if ((free.get(key) ?? 0) > Date.now()) return null;
-  const { s: state, id, temporary } = await stateOf(subject, authTime);
+  const { s: state, id, temporary, longer } = await stateOf(subject, authTime);
   if (state === "code" || state === "setup") return { ok: false as const, error: SAY[state], twoStep: state };
-  if (temporary) {
-    return mayWithTemporary(method, path, id) ? null
-      : { ok: false as const, error: TEMPORARY, passwordDue: true as const };
+  if (temporary || longer) {
+    return mayWhileDue(method, path, id) ? null
+      : { ok: false as const, error: temporary ? TEMPORARY : LONGER, passwordDue: true as const };
   }
   /* ponytail: a cap, not an LRU; the next ask fills it again. */
   if (free.size >= 10_000) free.clear();

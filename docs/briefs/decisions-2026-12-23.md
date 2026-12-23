@@ -21,3 +21,11 @@ list of five. It stays as built; look again a month after the launch.
 - **P-2.** An own rate now outside the floor and ceiling gets no suggestion, only the reason. Recommended: keep, as built.
 - **P-3.** When somebody types over a rule's figure while a rule still fits, should the typed price become the hotel's own rate? Today the rule goes on from the earlier rate, as in release 46. Recommended: yes, in release 47.
 - **Older fault, for the inventory service:** a night opened on Rates before the suggestions load shows an empty rate box and a greyed Approve until it is reopened. A small fix for release 47.
+
+## Questions from lane passwords-47, 23 December (merged as built; recommendations)
+
+- **W-1.** Somebody made a manager while working is stopped within about a minute until they set 10 characters. Recommended: keep.
+- **W-2.** Change my password always signs the person out (Google ends that sign-in anyway). Recommended: keep.
+- **W-3.** Somebody taken off a manager's role still sets 10 characters once. Recommended: keep.
+- **W-4.** A person added with an email address only keeps the password typed for them, as with a reset today. Recommended: keep.
+- **W-5.** The phone app's password box has no Current password and no Sign out, so on a phone signed in more than five minutes ago it cannot be answered. Recommended: fix the app before release 47 goes live.

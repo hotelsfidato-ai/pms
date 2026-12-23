@@ -11,6 +11,26 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-23 · Three password rules (lane passwords-47, D23D-3 to D23D-5, no migration, for release 47)
+
+**Asked for:** the owner's answers of 23 December: whoever sets their own password goes to the sign-in page (ADM-26); a first password typed for a user ID is temporary; the longer password is asked for by the server.
+
+**Shipped**
+- **Your own password ends in the sign-in page**: "Your password is set. Sign in with it." From "Set your own password", "Set a longer password", Change my password, and one's own card on People and the property page (`useSignInAgain`). The server says `signedOut` when it was the caller's own and this sign-in's; a Google sign-in is another account and goes on. Somebody else's leaves you signed in.
+- **The first password with a user ID is temporary** (`POST /api/admin/staff`), as a reset is. With an email only it is not, as a reset is not. Nobody already added is touched. The Add boxes say "They choose their own when they sign in."
+- **A longer password that is due is refused by the server too**, by the same function as a temporary one (`signInRefusal`), with the same few routes open.
+- Held offline work: kept at sign-out as before, and now also when the sending finds the sign-in ended (401), where it was marked refused (`src/lib/offline.ts`).
+
+**Found**
+- ADM-27: somebody taken off a manager's role was asked for 8 characters while 10 was owed, for ever. Fixed.
+- Dozens of server test files add a GM by SQL, which leaves "long password" unknown, so the new refusal stopped them. `api/scripts/with-test-db.sh` marks its scratch people as having a long one.
+
+**Proved:** 9 server and 9 web tests seen failing on the old code first; then a real sign-in in a browser against Firebase's own emulator on this PC, through every door above.
+
+**Left open:** the mobile app (its box cannot send the current password and has no Sign out). See the lane's report.
+
+---
+
 ## 2026-12-22 · The 18 December audit's five low points (lane audit-low, migration 352, for release 46)
 
 **Asked for:** the owner's "fix all the findings as recommended" on `docs/audits/2026-12-18-owasp-security-audit.md`: the smaller points left after release 45.

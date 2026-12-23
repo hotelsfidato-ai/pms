@@ -21,6 +21,7 @@ import { TestTag } from "@/components/app/TestHotel";
 import { HOME_SCREENS } from "@/lib/homeScreen";
 import { ConfirmRemoveAccess } from "@/modules/admin/flows/ConfirmRemoveAccess";
 import { TwoStepOffDialog } from "@/modules/admin/components/TwoStep";
+import { useSignInAgain } from "@/modules/admin/components/ChangePassword";
 import { ExportButtons, type ExportColumn } from "@/modules/reports";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -638,6 +639,7 @@ function PasswordDialog({ person, onClose, onSaved }: {
   person: AdminStaff; onClose: () => void; onSaved: () => void;
 }) {
   const me = useSession((s) => s.scope?.staffId);
+  const signInAgain = useSignInAgain();
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -653,6 +655,7 @@ function PasswordDialog({ person, onClose, onSaved }: {
        caller may touch this person — a manager may not aim at a group
        administrator, and the reason says so. */
     if (!res.ok) return toast.error("Not set", res.reason);
+    if (res.signedOut) return signInAgain();
     toast.success(
       `${person.name} can sign in`,
       res.temporary
@@ -916,7 +919,7 @@ function AddPersonDialog({ open, places: realPlaces, here, testPlaces, onOpenCha
                             email={email} onEmail={setEmail} />
           <Field
             label="A password for them" required
-            hint={`At least ${min} characters. Tell it to them - nothing is emailed.`}
+            hint={`At least ${min} characters. Tell it to them - nothing is emailed.${userId.trim() ? " They choose their own when they sign in." : ""}`}
             error={password.length > 0 && password.length < min
               ? `At least ${min} characters.` : undefined}
           >

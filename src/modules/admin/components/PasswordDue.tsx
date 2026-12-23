@@ -6,7 +6,7 @@ import {
 import { PASSWORD_DUE } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { getPasswordDue, setStaffPassword } from "@/modules/admin/data/admin";
-import { signsInWithPassword } from "@/modules/admin/components/ChangePassword";
+import { signsInWithPassword, useSignInAgain } from "@/modules/admin/components/ChangePassword";
 
 /* ══════════════════════════════════════════════════════════════════
    A LONGER PASSWORD, BEFORE GOING ON (D27-245)
@@ -24,13 +24,15 @@ import { signsInWithPassword } from "@/modules/admin/components/ChangePassword";
    instead, so the box, which cannot be closed, has a Sign out.
 
    While a TEMPORARY one stands the server refuses everything else too (audit
-   18 Dec, api/src/modules/admin/twoStep.ts), so the screens behind the box
-   are read again once it is set.
+   18 Dec, api/src/modules/admin/twoStep.ts), and while a longer one is due
+   (D23D-5). Once it is set the person signs in with it (D23D-3); somebody
+   signed in with Google goes on, and the screens behind the box are read again.
    ══════════════════════════════════════════════════════════════════ */
 export function PasswordDue() {
   const qc = useQueryClient();
   const me = useSession((s) => s.scope?.staffId);
   const signOut = useSession((s) => s.signOut);
+  const signInAgain = useSignInAgain();
   const due = useQuery({
     queryKey: ["password-due", me],
     queryFn: getPasswordDue,
@@ -61,6 +63,7 @@ export function PasswordDue() {
     const res = await setStaffPassword(me, value, asksCurrent ? current : undefined);
     setBusy(false);
     if (!res.ok) return toast.error("Not set", res.reason);
+    if (res.signedOut) return signInAgain();
     toast.success("Your new password is set", "Use it the next time you sign in.");
     setCurrent("");
     setValue("");

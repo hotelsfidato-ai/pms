@@ -24,3 +24,13 @@ it("keeps held work waiting when the person must first choose a password, and st
   expect(await drain(refusal({ error: "Not yours." }), "")).toMatchObject({ rejected: 2, stopped: false });
   expect(box.update).toHaveBeenCalledWith(expect.objectContaining({ id: "a", status: "rejected", error: "Not yours." }));
 });
+
+/* A sign-in that has ended - a password set on another computer, a reset - is
+   about the person too (ADM-26). */
+it("keeps held work waiting when the sign-in has ended", async () => {
+  box.entries = [{ id: "a", status: "waiting" }];
+  box.update.mockClear();
+  const ended = async () => new Response(JSON.stringify({ error: "Token rejected." }), { status: 401 });
+  expect(await drain(ended, "")).toMatchObject({ rejected: 0, stopped: true });
+  expect(box.update).not.toHaveBeenCalled();
+});

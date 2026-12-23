@@ -236,7 +236,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="foot">
     The screens in this book are from the test hotel, 5 Elements Akkalkot. Every guest in it is made up.<br>
     Decision numbers such as D27-249 are the owner's decisions; the list is kept in <code style="background:none;color:inherit">docs/briefs/decisions-*.md</code>.<br>
-    545 pictures. Built from the chapters in docs/manual/chapters.
+    546 pictures. Built from the chapters in docs/manual/chapters.
   </div>
 </section>
 
@@ -371,8 +371,8 @@ figure.shot.phone img { max-width: 72mm; }
       <li><span class="msg">“No active staff record for this account.”</span> Your password was right, but your account is switched off or not set up at any property. Ask your general manager.</li>
       <li><span class="msg">“This Google account is not linked to anybody at this property. Ask your manager to put this email on your record in People.”</span> Google let you in, but its email is not the one on your record. Pick another Google account, sign in with your password, or ask your manager to put this email on your record.</li>
       <li><b>Forgot your password?</b> The page says it: <span class="msg">“Trouble signing in? Your general manager can reset your password from the People screen.”</span> (On a phone the line is under the form and stops at “reset your password”.)</li>
-      <li><b>“Set your own password”.</b> If your general manager set a password for you (a new one, after you forgot yours), this box appears right after you sign in with it. It cannot be closed. Type the one you were given in <span class="ui">Current password</span>, then a new one only you know, and click <span class="ui">Set it</span>. Until you do, nothing else opens, on a phone or anywhere else: the system refuses it. From then on, only you know it. If you do not have the one you were given, click <span class="ui">Sign out</span> and ask your general manager to set it again.</li>
-      <li><b>“Set a longer password”.</b> If your role was raised to owner, Admin or General Manager and your password is shorter than 10 characters, this box appears right after you sign in. It cannot be closed. Type your <span class="ui">Current password</span>, then a new one, and click <span class="ui">Set it</span>. Everybody else needs at least 8 characters. Signed in with Google, you are not asked for a current password; if the box says to sign in again, click <span class="ui">Sign out</span>, sign in, and set it straight away.</li>
+      <li><b>“Set your own password”.</b> If your general manager set a password for you (your first one, with a user ID, or a new one after you forgot yours), this box appears right after you sign in with it. It cannot be closed. Type the one you were given in <span class="ui">Current password</span>, then a new one only you know, and click <span class="ui">Set it</span>. Then the sign-in page opens and says <span class="msg">“Your password is set. Sign in with it.”</span> Until you do, nothing else opens, on a phone or anywhere else: the system refuses it. From then on, only you know it. If you do not have the one you were given, click <span class="ui">Sign out</span> and ask your general manager to set it again.</li>
+      <li><b>“Set a longer password”.</b> If your role was raised to owner, Admin or General Manager and your password is shorter than 10 characters, this box appears right after you sign in, or within a minute if you are already working. It cannot be closed, and until you answer it nothing else opens: the system refuses it. Type your <span class="ui">Current password</span>, then a new one, and click <span class="ui">Set it</span>. The sign-in page opens: sign in with the new one. A form you had open is not kept; a change waiting for the internet is. Everybody else needs at least 8 characters. Signed in with Google, you are not asked for a current password and you stay signed in; if the box says to sign in again, click <span class="ui">Sign out</span>, sign in, and set it straight away.</li>
       <li>The first sign-in on a device needs the internet. After that, if the line drops, a reload keeps you signed in (A0.8).</li>
     </ul>
   </div>
@@ -397,8 +397,15 @@ figure.shot.phone img { max-width: 72mm; }
   <ol class="steps">
     <li>Click your name at the top right, then <span class="ui">Change my password</span>.</li>
     <li>Type your <span class="ui">Current password</span>, then the <span class="ui">New password</span>: at least 8 characters (10 for the owner, an Admin or a General Manager), and not the same as the current one.</li>
-    <li>Click <span class="ui">Change it</span>. <span class="msg">“Your password is changed”</span>: use the new one the next time you sign in. You stay signed in.</li>
+    <li>Click <span class="ui">Change it</span>. Then the sign-in page opens and says <span class="msg">“Your password is set. Sign in with it.”</span> Your other computers and phones are signed out too.</li>
   </ol>
+  <p>Finish what you are typing first: a form left open is not kept. A change waiting for the internet is kept on the computer and goes when you sign in again; the page says so.</p>
+
+  <figure class="shot" id="fig-A0-18">
+    <img src="img/A0-18.png" alt="The sign-in page after a new password: Email or user ID, Password, the line Your password is set. Sign in with it., and Sign in">
+    <figcaption><b>Figure A0-18.</b> After you set your own password.</figcaption>
+    <ol class="callouts"><li>What to do now</li><li>Sign in</li></ol>
+  </figure>
   <p>A wrong current password is refused: <span class="msg">“That is not your current password.”</span> Forgotten it? Your general manager sets a new one for you from People (B2).</p>
 
   <h3>Two-step sign-in: a code from your phone as well</h3>
@@ -454,6 +461,7 @@ figure.shot.phone img { max-width: 72mm; }
   <div class="box why">
     <h4>Why it works this way</h4>
     <p>Longer passwords for the people who reach the most: <span class="d">D27-243</span> (10 characters for the owner, Admin and GM, 8 for others) and <span class="d">D27-245</span> (a person given one of those roles sets a 10-character password at their next sign-in).
+       A new password ends every sign-in made with the old one, so the sign-in page opens at once instead of every screen saying “Signed out” a minute later: <span class="d">D23D-3</span>. The first password is somebody else's idea, so with a user ID you choose your own: <span class="d">D23D-4</span>. The longer password is asked for by the system itself, not only by the screen: <span class="d">D23D-5</span>.
        Clearing the computer at sign-out was one of the four security fixes the owner asked for before the release: <span class="d">D27-88</span>.
        Unsent work stays under the name of the person who did it, because the bill and the ledger never forget who made an entry (the owner, 28 September).
        Two-step sign-in is the safety work the owner put before every feature, <span class="d">D27-384</span>; built in our own system, because Firebase's needs a paid plan, and off until the owner requires it, so switching it on locks nobody out: <span class="d">D27-396</span>.</p>
@@ -11597,7 +11605,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Type <span class="ui">Their name</span>.</li>
     <li>Give them a <span class="ui">User ID</span>: click <span class="ui">Suggest</span> for their first name and the hotel's code (Ravi Kumar at AMR is <code>ravi.amr</code>), or type one. Small letters, digits and dots, 3 to 32, starting with a letter.</li>
     <li><span class="ui">Email (optional)</span>: their real email, if they have one. It is kept on their record, and they may sign in with it or with the user ID, with the same password. Leave the user ID empty to have them sign in with the email instead.</li>
-    <li>Type <span class="ui">A password for them</span>: at least 8 characters (10 for an Owner, Admin or GM). It is hidden as you type; <span class="ui">Show</span> lets you read it back to them.</li>
+    <li>Type <span class="ui">A password for them</span>: at least 8 characters (10 for an Owner, Admin or GM). It is hidden as you type; <span class="ui">Show</span> lets you read it back to them. With a user ID typed, the box adds <span class="msg">“They choose their own when they sign in.”</span>: the one you type is for their first sign-in only (A0.1). Somebody added with an email alone keeps it.</li>
     <li>Choose <span class="ui">What they do here</span>. It starts on Reception, as on People.</li>
     <li>Click <span class="ui">Add</span>. Tell them their user ID and the password yourself: nothing is emailed.</li>
   </ol>
@@ -11721,7 +11729,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Type <span class="ui">Their name</span>.</li>
     <li>Give them a <span class="ui">User ID</span>: <span class="ui">Suggest</span> makes one from their name (and the hotel's code, once a place is chosen), or type one: <span class="msg">“What they type to sign in. Unique across the group.”</span> A wrong shape is said under the box: <span class="msg">“3 to 32 lowercase letters, digits and dots, starting with a letter - like ravi.amr.”</span></li>
     <li><span class="ui">Email (optional)</span>: <span class="msg">“Kept on their record. They sign in with the user ID or this email.”</span> With no user ID, they sign in with this email instead.</li>
-    <li>Type <span class="ui">A password for them</span>, at least 8 characters. It is hidden; <span class="ui">Show</span> lets you read it back to them.</li>
+    <li>Type <span class="ui">A password for them</span>, at least 8 characters. It is hidden; <span class="ui">Show</span> lets you read it back to them. With a user ID typed, the box adds <span class="msg">“They choose their own when they sign in.”</span>: the one you type is for their first sign-in only (A0.1). Somebody added with an email alone keeps it.</li>
     <li>Choose <span class="ui">Where they work</span> and <span class="ui">Doing what</span>. Both are needed, for the owner too: nobody is added to reach nothing.</li>
     <li>Click <span class="ui">Add</span>. The message says <span class="msg">“They can sign in now, and they work at 5EL as reception.”</span></li>
   </ol>
@@ -11814,7 +11822,7 @@ figure.shot.phone img { max-width: 72mm; }
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>People works for the GM, for their own hotel only: <span class="d">D22-3</span>. Only the owner makes an Admin; the GM and a hotel's Admin make none: <span class="d">D22-2</span>, <span class="d">D27-140</span>. Somebody who reaches every property is a group administrator, and making one takes the provisioning key. The Test switch: <span class="d">D27-296</span>. Password lengths: <span class="d">D27-243</span>. A user ID instead of an email login, the email optional: the owner, 2 December.</p>
+    <p>People works for the GM, for their own hotel only: <span class="d">D22-3</span>. Only the owner makes an Admin; the GM and a hotel's Admin make none: <span class="d">D22-2</span>, <span class="d">D27-140</span>. Somebody who reaches every property is a group administrator, and making one takes the provisioning key. The Test switch: <span class="d">D27-296</span>. Password lengths: <span class="d">D27-243</span>. The first password with a user ID is for the first sign-in only: <span class="d">D23D-4</span>. A user ID instead of an email login, the email optional: the owner, 2 December.</p>
   </div>
 
   <!-- A16.8 -->
@@ -11828,7 +11836,7 @@ figure.shot.phone img { max-width: 72mm; }
     <li>Click <span class="ui">Set it</span>. Then tell them: <span class="msg">“Nothing is emailed - tell them yourself.”</span></li>
   </ol>
   <p><b>A forgotten password, for somebody with a user ID.</b> There is no email to send a link to, so the owner, an Admin or the GM sets a temporary one here. The window says <span class="msg">“They are asked to choose their own the next time they sign in.”</span> When they sign in with it, <span class="msg">“Set your own password”</span> appears and cannot be closed until they have (A0.1). Until then the system refuses them everything else, and somebody already signed in is stopped at once. Setting it is in the audit log.</p>
-  <p><b>Your own password, from your own card,</b> needs a sign-in less than 5 minutes old (since 18 December), so whoever sits down at a desk left signed in cannot change it. Otherwise: <span class="msg">“To change your own password, use Change my password in your account menu, or sign out and sign in again first.”</span> Somebody else's is set as before.</p>
+  <p><b>Your own password, from your own card,</b> needs a sign-in less than 5 minutes old (since 18 December), so whoever sits down at a desk left signed in cannot change it. Otherwise: <span class="msg">“To change your own password, use Change my password in your account menu, or sign out and sign in again first.”</span> Once it is set, the sign-in page opens and you sign in with it. Setting somebody else's leaves you signed in.</p>
 
   <figure class="shot" id="fig-A16-14">
     <img src="img/A16-14.png" alt="New password for Agra Clerk: the Password box with Show, the line Nothing is emailed - tell them yourself, and Set it">
@@ -14109,8 +14117,8 @@ figure.shot.phone img { max-width: 72mm; }
   <!-- B2.5 -->
   <h2 id="b2-5"><span class="n">B2.5</span>Signing in, passwords and devices</h2>
   <ul>
-    <li><b>An email and a password</b>, kept by Firebase. The GM (or an Admin) adds the person on People, types their first password and tells them; nothing is emailed (<code>src/modules/admin/MODULE.md</code>). A forgotten password is reset by the GM on People (A0.1).</li>
-    <li><b>At least 10 characters for the owner, an Admin and a GM, 8 for everybody else</b> <span class="d">D27-243</span>. Somebody given one of those three roles while their password is shorter sets a longer one at their next sign-in <span class="d">D27-245</span>.</li>
+    <li><b>An email and a password</b>, kept by Firebase. The GM (or an Admin) adds the person on People, types their first password and tells them; nothing is emailed (<code>src/modules/admin/MODULE.md</code>). With a user ID that first password is temporary, as a reset one is: they choose their own at once <span class="d">D23D-4</span>. Whoever sets their own is taken to the sign-in page <span class="d">D23D-3</span>. A forgotten password is reset by the GM on People (A0.1).</li>
+    <li><b>At least 10 characters for the owner, an Admin and a GM, 8 for everybody else</b> <span class="d">D27-243</span>. Somebody given one of those three roles while their password is shorter sets a longer one at their next sign-in <span class="d">D27-245</span>; until then the server refuses everything else <span class="d">D23D-5</span>.</li>
     <li><b>Every sign-in is kept 90 days</b>: when, and on what device. The owner sees everybody's; an Admin sees the people at their own hotel <span class="d">D27-245</span>.</li>
     <li><b>Sign out this device</b>: the owner or an Admin can make the server refuse one device's sign-in from its next request <span class="d">D27-255</span>.</li>
     <li><b>Switching a person off</b> on People also switches off their Firebase sign-in; switching them back on turns it back on <span class="d">D27-275</span> (4). A GM removes a person who also works at another hotel from their own hotel only; only the group administrator switches them off everywhere <span class="d">D23-4</span>.</li>

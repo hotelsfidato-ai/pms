@@ -317,11 +317,15 @@ GET    /api/admin/staff
 POST   /api/admin/staff                      add somebody — creates their sign-in account
 PATCH  /api/admin/staff/:id                  name or phone
 POST   /api/admin/staff/:id/password     10 characters for a group admin or anybody holding owner,
-                                             admin or gm; 8 otherwise (D27-243 5.3); records whether it was long
+                                             admin or gm; 8 otherwise (D27-243 5.3); records whether it was long.
+                                             Your own while a longer one is due: 10, whatever the role. Answers
+                                             `signedOut` when it was your own and this sign-in's: Google ends it, so
+                                             the website goes to the sign-in page (`useSignInAgain`, D23D-3)
 GET    /api/admin/staff/:id/sign-ins     time and device, 90 days (5.4): app.sign_ins_of decides who
 GET    /api/me/password                  the signed-in person's own: is a longer password due (D27-245)
-                                             While theirs is TEMPORARY (287) the server refuses every request
-                                             but GET /api/hotels, this one, two-step and setting their own
+                                             While theirs is TEMPORARY (287: a reset, and since D23D-4 the first
+                                             one typed with a user ID) or a LONGER one is due (188, D23D-5),
+                                             the server refuses every request but GET /api/hotels, this one, two-step and setting their own
                                              (twoStep.ts signInRefusal, 403 `passwordDue`; audit 18 Dec)
 POST   /api/admin/staff/:id/access           give a property and a role
 DELETE /api/admin/staff/:id/access/:code
