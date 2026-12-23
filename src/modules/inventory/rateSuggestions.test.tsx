@@ -98,6 +98,30 @@ describe("suggestions on the Rates calendar", () => {
       body: { roomTypeId: "rt-1", night: D(0), rate: 4500, seen: 4000 } });
   });
 
+  it("a night opened before the suggestions have loaded is filled in when they do (INV-10), and the next night has its own", async () => {
+    let load = () => {};
+    const wait = new Promise<void>((r) => { load = r; });
+    const usual = vi.mocked(apiModule.api).getMockImplementation()!;
+    vi.mocked(apiModule.api).mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path.includes("/revenue/suggestions")) await wait;
+      return usual(path, init) as never;
+    });
+    ratesPage();
+    fireEvent.click(await cell(0));
+    expect(await screen.findByText("Suggested")).toBeTruthy();
+    expect(screen.queryByLabelText("Rate for 25 Aug 2026")).toBeNull();
+    load();
+    const box = await screen.findByLabelText("Rate for 25 Aug 2026") as HTMLInputElement;
+    expect(box.value).toBe("4600");
+    /* Emptied by hand it stays empty: nothing to approve. */
+    fireEvent.change(box, { target: { value: "" } });
+    expect(box.value).toBe("");
+    expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(box, { target: { value: "4500" } });
+    fireEvent.click(await cell(1));
+    expect((await screen.findByLabelText("Rate for 26 Aug 2026") as HTMLInputElement).value).toBe("4100");
+  });
+
   it("approves nights selected in one room type in one call, each at its own suggestion", async () => {
     ratesPage();
     fireEvent.click(await cell(0));

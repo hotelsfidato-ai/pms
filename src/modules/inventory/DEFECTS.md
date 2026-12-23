@@ -20,6 +20,13 @@ Nothing open (26 September).
 
 ## Fixed — the solution is here; do not work it out again
 
+### INV-10 · A night opened on Rates before the suggestions loaded had an empty rate box and a grey Approve - FIXED 23 December
+
+The box copied the suggestion into its own state once, when it opened. **Fix:**
+its state holds only what a person typed; until then it shows the suggestion.
+**Held by** `rateSuggestions.test.tsx`. **The rule:** never copy something still
+loading into state; keep the typed value apart.
+
 ### INV-9 · A base split by a season came back covering two, and choosing a base type re-read older prices as bases - FIXED 30 September (migration 162)
 
 Found while planning D27-188. `app.set_rate` (057) put back the tail of a row it

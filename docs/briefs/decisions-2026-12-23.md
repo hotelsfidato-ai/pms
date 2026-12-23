@@ -20,7 +20,7 @@ list of five. It stays as built; look again a month after the launch.
 - **P-1.** When a hotel switches Pricing rules off, nights still at a rule's price stay there, with no suggestion back. Recommended: keep, and later say how many such nights there are before switching off.
 - **P-2.** An own rate now outside the floor and ceiling gets no suggestion, only the reason. Recommended: keep, as built.
 - **P-3.** When somebody types over a rule's figure while a rule still fits, should the typed price become the hotel's own rate? Today the rule goes on from the earlier rate, as in release 46. Recommended: yes, in release 47.
-- **Older fault, for the inventory service:** a night opened on Rates before the suggestions load shows an empty rate box and a greyed Approve until it is reopened. A small fix for release 47.
+- **Older fault, for the inventory service:** a night opened on Rates before the suggestions load shows an empty rate box and a greyed Approve until it is reopened. Fixed 23 December (INV-10).
 
 ## Questions from lane passwords-47, 23 December (merged as built; recommendations)
 

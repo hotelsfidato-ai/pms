@@ -11,6 +11,15 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-23 · Rates: a night opened early fills in its price (INV-10)
+
+Found by lane `price-ended`. A night opened before the suggestions had loaded
+kept an empty rate box and a grey Approve until it was reopened. The box now
+follows the suggestion until somebody types (`pages/Rates.tsx`, NightPanel),
+and each night has its own. Held by `rateSuggestions.test.tsx`, seen failing first.
+
+---
+
 ## 2026-12-11 · Rates: suggestions inside the calendar (lane RD)
 
 The owner's yes of 11 December. `pages/Rates.tsx` BaseGrid shows each night's

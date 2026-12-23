@@ -784,7 +784,7 @@ function BaseGrid({ hotelId, dates, nav, pricing, left, days, mayEdit, onDone, s
 
   const openType = open ? pricing.roomTypes.find((t) => t.id === open.typeId) : undefined;
   const panel = open && openType ? (
-    <NightPanel
+    <NightPanel key={`${open.typeId}/${open.date}`}
       hotelId={hotelId} roomType={openType.name} date={open.date}
       price={at.get(`${open.typeId}/${open.date}`)?.price ?? null}
       night={sugAt.get(`${open.typeId}/${open.date}`)}
@@ -1118,7 +1118,9 @@ function NightPanel({ hotelId, roomType, date, price, night, bounds, rival, mayA
   rival: number | null; mayApprove: boolean; onApproved: () => void; onSetPrice: (() => void) | undefined;
 }) {
   const gap = gapOf(night);
-  const [typed, setTyped] = useState(night?.suggested == null ? "" : String(night.suggested));
+  /* null until typed over: the suggestions may load after the night is opened (INV-10). */
+  const [own, setOwn] = useState<string | null>(null);
+  const typed = own ?? String(night?.suggested ?? "");
   const approve = useMutation({
     mutationFn: () => approveRate(hotelId, night!.roomTypeId, date, Number(typed), night!.current!),
     onSuccess: (r) => { toast.success(`${dateShort(date)}: ${money(r.from)} to ${money(r.to)}`, "Approved. The rate on Rates has changed."); onApproved(); },
@@ -1149,7 +1151,7 @@ function NightPanel({ hotelId, roomType, date, price, night, bounds, rival, mayA
       {mayApprove && night?.suggested != null && night.current !== null && (
         <div className="mt-3 flex gap-2">
           <Input numeric type="number" aria-label={`Rate for ${dateShort(date)}`} className="flex-1"
-            value={typed} onChange={(e) => setTyped(e.target.value)} />
+            value={typed} onChange={(e) => setOwn(e.target.value)} />
           <Button variant="primary" loading={approve.isPending}
             disabled={typed === "" || Number(typed) === night.current}
             onClick={() => approve.mutate()}>Approve</Button>
