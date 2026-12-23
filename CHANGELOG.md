@@ -50,6 +50,19 @@ Write it **as you go**, not at the end from memory. Copy this shape:
 
 ---
 
+## 2026-12-23 · Release 46 ready; what is left to build
+
+**Asked for:** finish release 46, then "tell me what and all is pending to be built".
+
+**Shipped**
+- Release 46 built and checked at a6284dea; the launch sheet sent. Nothing pushed or deployed.
+- Three new tests no longer break the files after them (`automatic`, `holdsAndRequired`, `hotelClock`).
+
+**Found**
+- MEMORY 524: the merged lanes had not had one complete API run; nine tests were red. Fixed, and the full run is green.
+
+**Checked** the full gates on a6284dea; the live server, read only: still release 39.
+
 ## 2026-12-22, evening · Release 46's last two pieces: the audit's smaller findings and the packages
 
 **Asked for:** "fix all the findings as recommended" (18 December), and what is pending to launch.

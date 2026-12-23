@@ -1092,6 +1092,13 @@ npx vitest run          197 passed, 13 files
 
 ## 3 · What to do next, in order
 
+> **23 December. RELEASES 45 AND 46 ARE BOTH READY; LIVE IS STILL RELEASE 39** (c9e3d26f, checked read only today).
+> **46 = `release/r46` a6284dea**, full gates green on exactly that commit (10 of 10; web 2,206, API 4,089, db 2,522 on
+> 352, replay, PG16, restore 42, to minute), `release.mjs` OK, website `index-CNVXGJdo.js`, `.local/LAUNCH-r46.md` sent.
+> Its first full run was red on nine API tests, all the tests' own faults (MEMORY 524). It launches only after 45.
+> Next for the master: after 45 is live, `npm ci` in both main folders and recycle the r13-r44 copies; the "What is new"
+> videos for 46; then whatever the owner answers (below, and `docs/briefs/decisions-2026-12-22.md`).
+
 > **22 December, evening. RELEASE 45 READY AT `release/r45` 1a254a4a**, full gates `r45e` green (10 of 10, 3,934 API tests),
 > website `index-BWzFesOA.js`, migrations 311-345, `.local/LAUNCH-r45.md` updated and sent to the owner. **Never launch
 > d6257138:** its step 5 would stop on the live server (MEMORY 522). Every rule 311-345 put on tables with live rows was
