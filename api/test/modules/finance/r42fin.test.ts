@@ -251,6 +251,19 @@ describe("a company's opening bills", () => {
       { companyId: companies[0], reference: "hm/1", billDate: old(), amount: 10 }), 409)).reason).toContain("already has");
   });
 
+  it("can be paid from Company accounts: a company that owes only an opening bill is on Who paid (FIN-43)", async () => {
+    const whoPaid = async () => (await json<{ accounts: { companyId: string | null }[] }>(
+      await call(people["finance"]!, "/company-payments"))).accounts.map((a) => a.companyId);
+    expect(await whoPaid()).toContain(companies[0]);
+    /* One whose only opening bill was taken back owes nothing, so it is not. */
+    const [co] = await sql<{ id: string }>("insert into companies (name) values ('RFX Taken Back') returning id::text");
+    const id = (await json<{ id: string }>(await call(people["finance"]!, "/opening-bills", "POST",
+      { companyId: co!.id, reference: "HM/5", billDate: old(), amount: 90 }))).id;
+    expect(await whoPaid()).toContain(co!.id);
+    await json(await call(people["finance"]!, `/opening-bills/${id}/take-back`, "POST", { reason: "not ours" }));
+    expect(await whoPaid()).not.toContain(co!.id);
+  });
+
   it("are listed on BTC, paid like a BTC bill, and the City ledger and Money owed by age count them", async () => {
     type B = { id: string; opening: boolean; amount: number; left: number; reference: string | null };
     const v = await json<{ bills: B[] }>(await call(people["finance"]!, "/btc"));

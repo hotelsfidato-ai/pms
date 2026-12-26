@@ -109,7 +109,8 @@ companyPayments.get("/:code/company-payments", async (c) => {
       [hotelId]);
 
     /* The accounts a payment can be recorded against: every one the ledger
-       has sent a bill to, or that has paid before. */
+       has sent a bill to, that has paid before, or that owes an opening bill
+       from the old system (316). */
     const { rows: accounts } = await client.query<{
       company_id: string | null; booking_source_id: string | null; name: string;
     }>(
@@ -124,6 +125,9 @@ companyPayments.get("/:code/company-payments", async (c) => {
           where fp.hotel_id = $1
          union
          select company_id, booking_source_id from company_payments where hotel_id = $1
+         union
+         select o.company_id, null::uuid from company_opening_bills o
+          where o.hotel_id = $1 and app.opening_bill_stands(o.id)
        )
        select x.company_id::text, x.booking_source_id::text, ${ACCOUNT} as name
          from sent x

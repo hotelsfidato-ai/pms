@@ -1105,6 +1105,7 @@ npx vitest run          197 passed, 13 files
 > 26 December: Approvals names the role ("the general manager", not "gm"). The stamp was seen on a real issued invoice and its PDF
 > at the local hotel; `LAUNCH-ALL.md` has Part H for it. Live was still release 39 that evening. One video for each role is being
 > made (`docs/briefs/lanes/vid-roles.md`, copy `vid-roles`, folder "Your day, by role"); D-1, the GM, is sent to the owner.
+> 26 December: Company accounts' "Who paid" lists a company that owes only an opening bill (FIN-43).
 > The FULL gates have not run on release 47; they run when it is put together.
 > Next for the master: after the launch, `npm ci` in both main folders and recycle the r13-r44 copies; the "What is new"
 > videos for 46; then whatever the owner answers (below, and `docs/briefs/decisions-2026-12-22.md`).

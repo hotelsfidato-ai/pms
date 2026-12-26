@@ -25,6 +25,14 @@ issued, beside a GSTIN that does not change. **Not changed:** freezing them is t
 
 ## Fixed
 
+### FIN-43 · A company that owes only an opening bill was not on Company accounts' "Who paid" - FIXED 26 December (release 47)
+
+**Found** - 26 December, filming the Accountant's day: Company accounts showed a company owing 18,250
+from an opening bill, and its Record payment said "No matches". The list held only accounts with a bill
+sent here or a payment before; opening bills (316) came later and were not added. BTC bills listed it.
+**Done:** `companyPayments.ts` adds the companies with an opening bill that stands. `r42fin.test.ts`.
+**Rule:** a new way to owe money is added everywhere a payer is chosen, not only where the debt is shown.
+
 ### FIN-42 · Three card payments could not name their card machine - FIXED 14 December (lane card-machine-picker)
 
 **Found** - 11 December, lane FIN2's "Left open": the card machine (330) was asked at Settle, the

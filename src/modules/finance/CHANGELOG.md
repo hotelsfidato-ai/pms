@@ -8,6 +8,13 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-26 · "Who paid" lists a company that owes only an opening bill (FIN-43, for release 47)
+
+- **Found:** filming the Accountant's day: Company accounts showed the debt, Record payment said "No matches".
+- **Shipped:** `companyPayments.ts` adds companies with an opening bill that stands. No migration, no screen change.
+- **Proved:** `r42fin.test.ts`: the new test failed on the old code; with companyPayments and btc, 39 of 39 on the new. API tsc 0.
+  Not opened on a screen. Full gates not run.
+
 ## 2026-12-22 · A verified deposit's slip photo cannot be changed (D18-10, for release 46)
 
 - **Asked for:** the owner's D18-10: a slip's photo could be replaced after the deposit was verified.

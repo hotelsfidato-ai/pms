@@ -19,6 +19,8 @@ goes there; work across services, in the core, or on the process goes here.
   invoice issued before the stamp has none, and the later one kept it after the stamp was removed.
 - Approvals told a person "This one is for the gm to decide" (`api/src/routes/approvals.ts`, twice); it now says "the general
   manager", from the names the equipment refusals already use. Tested (8 of 8). For release 47; full gates not run on it.
+- Company accounts' "Who paid" left out a company that owes only an opening bill (FIN-43, found while filming). Fixed for
+  release 47: the new test failed on the old code; 39 of 39 in the three test files on the new. No migration.
 - One video for each role's working day is being made: `docs/briefs/lanes/vid-roles.md`.
 
 ## How to write an entry
