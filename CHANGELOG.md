@@ -21,7 +21,8 @@ goes there; work across services, in the core, or on the process goes here.
   manager", from the names the equipment refusals already use. Tested (8 of 8). For release 47; full gates not run on it.
 - Company accounts' "Who paid" left out a company that owes only an opening bill (FIN-43, found while filming). Fixed for
   release 47: the new test failed on the old code; 39 of 39 in the three test files on the new. No migration.
-- One video for each role's working day is being made: `docs/briefs/lanes/vid-roles.md`.
+- Eleven videos, one for each role's working day, are done: `D:\fidato\final videos\Your day, by role\`; sources in `C:\videos` b9168018
+  (`docs/briefs/lanes/vid-roles.md`). Looked at on contact sheets; the voice has not been listened to.
 
 ## How to write an entry
 
