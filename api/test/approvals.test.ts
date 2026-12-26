@@ -148,6 +148,24 @@ describe("the approval queue", () => {
     expect(body.reason).toContain("cannot be the person who approves");
   });
 
+  it("names who decides as people say it, never the stored word", async () => {
+    const id = await raise("Crockery for the terrace", 6100);
+    const db = await admin();
+    try {
+      await db.query(
+        `update approvals set approver_role = 'gm',
+                requested_by = (select id from staff where email = 'owner@fidato.in')
+          where id = $1`, [id]);
+    } finally {
+      await db.end();
+    }
+    const res = await as(clerkUid, "/AGR/approvals");
+    const { rows } = (await res.json()) as { rows: { id: string; blockedBecause?: string }[] };
+    expect(rows.find((r) => r.id === id)?.blockedBecause).toBe("This one is for the general manager to decide.");
+    const refused = await as(clerkUid, `/AGR/approvals/${id}/approved`, "POST", {});
+    expect(((await refused.json()) as { reason: string }).reason).toBe("This one is for the general manager to decide.");
+  });
+
   it("refuses a rejection with no reason, and says what is missing", async () => {
     const id = await raise("A second fridge", 32000);
 

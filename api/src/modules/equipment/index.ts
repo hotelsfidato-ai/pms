@@ -21,3 +21,6 @@ export {
   itemsForRepair, checkRepairable, setRepairStatus, REPAIR_WAITING,
   type RepairableItem, type RepairStatus, type RepairCheck,
 } from "./repairs.ts";
+
+/* What a role is called in a sentence ("the general manager"): Approvals says who decides. */
+export { ROLE_NAMES } from "./grants.ts";

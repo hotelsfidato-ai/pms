@@ -4,6 +4,7 @@ import { withSession } from "../auth.ts";
 import { performPosRequest, rejectPosRequest } from "../modules/pos/index.ts";
 import { performStayRequest, rejectStayRequest } from "../modules/front-desk/index.ts";
 import { performBillDiscount, rejectBillDiscount } from "../modules/finance/index.ts";
+import { ROLE_NAMES } from "../modules/equipment/index.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    APPROVALS
@@ -191,7 +192,7 @@ approvals.get("/:code/approvals", async (c) => {
             : r.requested_by === me.staffId
               ? "You asked for this one, so you cannot be the person who approves it."
               : !decides(me, r.approver_role, r.also_decided_by)
-              ? `This one is for the ${r.approver_role} to decide.`
+              ? `This one is for ${ROLE_NAMES[r.approver_role] ?? r.approver_role} to decide.`
               : undefined,
       })),
     };
@@ -254,7 +255,7 @@ approvals.post("/:code/approvals/:id/:decision", async (c) => {
       );
     }
     if (!decides(me, row.approver_role, row.also_decided_by)) {
-      return refuse(`This one is for the ${row.approver_role} to decide.`);
+      return refuse(`This one is for ${ROLE_NAMES[row.approver_role] ?? row.approver_role} to decide.`);
     }
 
     /* A waiter's request (D27-363): approving DOES it, as the approver,

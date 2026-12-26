@@ -12,6 +12,15 @@ goes there; work across services, in the core, or on the process goes here.
 
 ---
 
+## 26 December · Launch sheet checked again, the stamp seen on a real invoice, Approvals says "the general manager"
+
+- `LAUNCH-ALL.md` is still right for today (live 39, `release/r46` a6284dea clean) and has a new Part H, the hotel's stamp.
+- The stamp was seen on an issued invoice at the local practice hotel: bottom right, 30 mm, on the screen and in the PDF; the
+  invoice issued before the stamp has none, and the later one kept it after the stamp was removed.
+- Approvals told a person "This one is for the gm to decide" (`api/src/routes/approvals.ts`, twice); it now says "the general
+  manager", from the names the equipment refusals already use. Tested (8 of 8). For release 47; full gates not run on it.
+- One video for each role's working day is being made: `docs/briefs/lanes/vid-roles.md`.
+
 ## How to write an entry
 
 Write it **as you go**, not at the end from memory. Copy this shape:
