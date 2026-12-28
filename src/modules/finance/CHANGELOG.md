@@ -11,7 +11,7 @@ project, still goes in the root `CHANGELOG.md`.
 ## 2026-12-28 · The invoice page's sending sentence has the full width (lane rest-47)
 
 **Asked for:** the brief: "Sending is not set up yet" was squeezed into a narrow column above the invoice.
-**Shipped:** `Invoice.tsx` puts `WhyInvoiceNotSent` (guest messaging) under the buttons. The printed invoice and its PDF are untouched.
+**Shipped:** `Invoice.tsx` puts `WhyInvoiceNotSent` (guest messaging) under the buttons. The printed invoice and its PDF are untouched. On a phone the buttons wrap: Send invoice, Save PDF and Print ran off the right edge.
 **Proved:** `invoiceNotSent.test.tsx`, seen failing on the old page. Opened at 1280 and 375; printed to PDF, and the paper has no such line.
 **Left open:** on a phone the row of buttons runs past the right edge, as it did before (it does not wrap).
 

@@ -241,7 +241,7 @@ export default function InvoicePage() {
             <ArrowLeft className="size-4" />
             All invoices
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Only on a live tax invoice. A credit note cannot be credited,
                 and one that is already cancelled has nothing left to cancel —
                 the server refuses both by name, but offering a button that
