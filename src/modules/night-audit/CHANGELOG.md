@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-28 · The bell shows when the automatic audit stopped (V-2, lane rest-47)
+
+**Asked for:** the brief's V-2: a stopped audit and a released hold show the time they happened, not 09:00. Only those two.
+**Shipped:** `automaticAuditStopped` gives `at` (`tried_at`); reservations' `holdAlerts` gives `releasedAt`; two lines in `routes/notifications.ts`.
+**Proved:** `automatic.test.ts` and `holdsAndRequired.test.ts`, both seen failing on the old code. That the others keep 09:00 was seen failing with their time changed. Opened: both said "3 minutes ago", the others "about 6 hours ago".
+
 ## 2026-12-28 · The automatic steps say a time after midnight works best (V-1, lane rest-47)
 
 **Asked for:** the brief's V-1: the settings window says so, and why. No hotel's time is changed.

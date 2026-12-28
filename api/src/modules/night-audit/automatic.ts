@@ -333,9 +333,9 @@ export async function runAutomaticAudits(): Promise<void> {
     run the audit (notifications.ts). Null when it did not stop. */
 export async function automaticAuditStopped(
   client: Client, hotelId: string,
-): Promise<{ day: string; iso: string; reason: string } | null> {
-  const { rows: [t] } = await client.query<{ day: string; iso: string; reason: string }>(
-    `select to_char(t.business_date, 'FMDD Mon') as day, t.business_date::text as iso, t.reason
+): Promise<{ day: string; iso: string; reason: string; at: Date } | null> {
+  const { rows: [t] } = await client.query<{ day: string; iso: string; reason: string; at: Date }>(
+    `select to_char(t.business_date, 'FMDD Mon') as day, t.business_date::text as iso, t.reason, t.tried_at as at
        from night_audit_auto_tries t
       where t.hotel_id = $1 and t.business_date = app.business_date($1) and t.outcome = 'stopped'`,
     [hotelId]);

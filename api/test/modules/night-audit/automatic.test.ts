@@ -321,14 +321,20 @@ describe("the timer", () => {
     expect((await setSwitches({ auto: true, at: "00:30" })).status).toBe(200);
     await sql("update hotels set night_audit_auto_since = now() - interval '400 days' where id = $1", [puneId]);
     const out = await stay(2, 2, 2000);
+    await stay(2, 0, 2000, "confirmed");
     const before = await day();
     expect(await autoAuditHotel(puneId, (await account())!)).toBe("stopped");
     expect(await day()).toBe(before);
     expect((await status(out.id)).status).toBe("checked_in");
     expect(await autoAuditHotel(puneId, (await account())!)).toBe("tried");
-    const bell = (await (await as(ownerId, "/notifications")).json()) as { id: string; body: string }[];
+    const bell = (await (await as(ownerId, "/notifications")).json()) as { id: string; body: string; at: string }[];
     const note = bell.find((n) => n.id.startsWith("night-audit-stopped-"));
     expect(note?.body).toContain("due out");
+    /* V-2: when it stopped, not 09:00 of the hotel's day. Only this and a released hold. */
+    const [t] = await sql<{ at: Date }>(
+      "select tried_at as at from night_audit_auto_tries where hotel_id = $1 and business_date = $2::date", [puneId, before]);
+    expect(note?.at).toBe(t!.at.toISOString());
+    expect(bell.find((n) => n.id === "arrivals-outstanding")?.at).toBe(`${before}T09:00:00+05:30`);
   });
 
   it("does nothing before its time, or for a day due before it was switched on", async () => {

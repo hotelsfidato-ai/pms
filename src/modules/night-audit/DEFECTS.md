@@ -55,6 +55,12 @@ they read, or the branch it drops is untested everywhere at once.
 
 ## Fixed
 
+### NA-15 · The bell said 09:00 for an audit that stopped at 03:00, and for a hold released at any hour - FIXED 28 December (V-2)
+
+**Found** in the brief for release 47 (V-2). Every line of the bell without its own time is stamped 09:00 of the hotel's day.
+**Done:** these two carry the time they happened (`tried_at`, `cancelled_at`). The others describe a state, not an event, and keep 09:00.
+**Rule:** an event on the bell carries its own time.
+
 ### NA-13 · A second audit closed a day that had not begun — FIXED 2 November (D27-389)
 
 **Found** — live, Amrapali, 1 November: 1 November closed at 23:36, and at 23:37 the audit closed 2 November too. The hotel ran on 3 November's date all of 2 November until it was put back by hand (the master's step, 2 November). The confirm window of D27-117 was clicked through. The "opens at 16:00" lock (D27-338) asked only whether the hotel's clock had passed 16:00 - and at 23:37 it had, for any date.
