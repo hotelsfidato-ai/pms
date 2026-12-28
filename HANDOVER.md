@@ -1107,7 +1107,7 @@ npx vitest run          197 passed, 13 files
 > made (`docs/briefs/lanes/vid-roles.md`, copy `vid-roles`, folder "Your day, by role"); D-1, the GM, is sent to the owner.
 > 26 December: Company accounts' "Who paid" lists a company that owes only an opening bill (FIN-43).
 > **28 December: ONE DEPLOYMENT (D28D-1 to D28D-3).** The launch of release 46 waits for lane `bill-items-47` and goes out with
-> release 47: merge the lane, full gates, migration rehearsal from release 39, website build, then a new launch sheet.
+> release 47 (D28D-4: with lane `rest-47` too, and W-5 on the phone app's branch `lane/password-box`): merge the lanes, full gates, migration rehearsal from release 39, website build, then a new launch sheet.
 > The FULL gates have not run on release 47; they run when it is put together.
 > Next for the master: after the launch, `npm ci` in both main folders and recycle the r13-r44 copies; the "What is new"
 > videos for 46; then whatever the owner answers (below, and `docs/briefs/decisions-2026-12-22.md`).
