@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-28 · Lane bill-items-47 (3): the items given free, in Item sales
+
+**Asked for:** the owner, 28 December: "NC Items also should be included in itemised sale".
+**Shipped:** a third section, Items given free (NC), by outlet, category and item: quantity and value at menu prices, and a total; By group, the categories only; on the screen, the print, the PDF, Excel, CSV and the emailed file, which are one document. Never in Quantity, Gross, Discount, Net or % share (D27-394), and the note says so. Outlet, Bill type, Taken by, Kitchen and the time of day narrow it (its time is when the bill was given free, `nc_at`); Till does not, as nobody took a payment, and with a Till picked the note says that. Taken by offers whoever took an NC order too. No migration. Manual A11 (Figure A11-42 taken again), built.
+**Found:** `ncAndItemSales.test.ts` "runs a window across midnight" failed when its two bills were paid either side of a minute: it read the first bill's minute. It reads the last one's now.
+**Proved:** `ncAndItemSales.test.ts` 24/24, three of them new (the section's total is the NC bills' own from the database, and the sales total is the paid bills' alone). Opened at 1280 and 375 pixels, by item and by group, and the PDF read.
+**Commits:** branch `worktree-agent-ab463f82fbb46b978`.
+
 ## 2026-12-28 · Lane bill-items-47: an item's own discount in the reports (353)
 
 Item sales puts an item's own discount on that item and shares only the bill's own over the lines, by what each has

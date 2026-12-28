@@ -462,6 +462,7 @@ export const SHOTS = [
       { n: 2, at: "text:Bill type", nth: 0, side: "top" },
       { n: 3, at: "text:By outlet and category", side: "left" },
       { n: 4, at: "text:Every item sold, by outlet and category", side: "left" },
+      { n: 5, at: "text:Items given free (NC)", side: "left" },
     ],
   },
   /* Business activity (release 42): the Settlement tab, month by month from August. */

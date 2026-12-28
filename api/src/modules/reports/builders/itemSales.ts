@@ -23,6 +23,12 @@ import { heading, type Property } from "../figures.ts";
    past midnight, so the time says when within it. A range such as 22:00 to
    02:00 runs across midnight; both ends are inclusive to the minute.
 
+   Items given free (the owner, 28 December: "NC Items also should be
+   included in itemised sale") are a section of their own, at menu prices,
+   and never in gross, discount, net or % share: an NC bill is no sale
+   (D27-394). The same filters, but for the till, which took no payment for
+   them; their time of day is when the bill was given free (nc_at).
+
    Release 44 (pan-old-soft gap 2, HotelMate's item summary): filters by
    outlet, bill type, the person who took the order and kitchen, and a
    group (by category) or detailed (every item) view.
@@ -84,6 +90,32 @@ export async function itemSalesReport(
     [property.id, from, to, p.outlet ?? null, kinds, p.takenBy ?? null, p.kitchen ?? null,
      p.till ?? null, p.timeFrom ?? null, p.timeTo ?? null]);
 
+  const { rows: free } = await client.query<Pick<Sold, "outlet" | "category" | "item" | "qty"> & { value: string }>(
+    `select ou.name as outlet, coalesce(c.name, 'Other') as category,
+            coalesce(i.name || coalesce(' (' || v.label || ')', ''), l.name) as item,
+            sum(l.qty)::text as qty, sum(round(l.qty * l.unit_price, 2))::text as value
+       from pos_orders o
+       join pos_outlets ou on ou.id = o.outlet_id
+       join pos_order_lines l on l.order_id = o.id and not l.voided
+       cross join lateral (select app.hotel_clock(o.hotel_id, o.nc_at, 'HH24:MI') as clk) t
+       left join pos_menu_items i on i.id = l.item_id
+       left join pos_item_variations v on v.id = l.variation_id
+       left join pos_menu_categories c on c.id = i.category_id
+      where o.hotel_id = $1 and o.status = 'no_charge'
+        and o.business_date between $2::date and $3::date
+        and ($4::uuid is null or o.outlet_id = $4::uuid)
+        and ($5::text[] is null or o.order_type = any($5::text[]))
+        and ($6::uuid is null or coalesce(o.waiter_id, l.added_by) = $6::uuid)
+        and ($7::uuid is null
+             or coalesce(l.kot_kind_id, case when l.item_id is not null
+                                            then app.pos_kot_kind_for(l.hotel_id, l.item_id) end) = $7::uuid)
+        and ($8::text is null
+             or case when $8 <= $9 then t.clk between $8 and $9 else t.clk >= $8 or t.clk <= $9 end)
+      group by 1, 2, 3
+      order by 1, 2, 3`,
+    [property.id, from, to, p.outlet ?? null, kinds, p.takenBy ?? null, p.kitchen ?? null,
+     p.timeFrom ?? null, p.timeTo ?? null]);
+
   /* What the filters offer: every outlet and kitchen, and whoever took an
      order in these days - whatever is picked, so the lists do not shrink.
      A name is `staff`'s, or app.colleague_name's (096) for the Owner: a group
@@ -95,7 +127,7 @@ export async function itemSalesReport(
        left join staff s on s.id = x.id
       where coalesce(s.full_name, app.colleague_name(x.id, $1::uuid)) is not null
       order by 2`;
-  const paidInDays = "o.hotel_id = $1::uuid and o.status = 'settled' and o.business_date between $2::date and $3::date";
+  const inDays = "o.hotel_id = $1::uuid and o.business_date between $2::date and $3::date";
   const [{ rows: outlets }, { rows: kitchens }, { rows: people }, { rows: tills }] = await Promise.all([
     client.query<Choice>(
       "select id::text as value, name as label from pos_outlets where hotel_id = $1 order by name", [property.id]),
@@ -105,9 +137,9 @@ export async function itemSalesReport(
       whoIn(`select distinct coalesce(o.waiter_id, l.added_by) as id
                from pos_orders o
                join pos_order_lines l on l.order_id = o.id and not l.voided
-              where ${paidInDays}`), [property.id, from, to]),
+              where o.status in ('settled', 'no_charge') and ${inDays}`), [property.id, from, to]),
     client.query<Choice>(
-      whoIn(`select distinct o.settled_by as id from pos_orders o where ${paidInDays}`), [property.id, from, to]),
+      whoIn(`select distinct o.settled_by as id from pos_orders o where o.status = 'settled' and ${inDays}`), [property.id, from, to]),
   ]);
 
   /* Unrounded until printed, so the totals are the bills' own to the paisa. */
@@ -142,6 +174,24 @@ export async function itemSalesReport(
   }
   if (outletNames.length > 1) summary.push(total({ outlet: "All outlets", category: null, ...sum(sold) }));
 
+  /* The items given free, laid out the same way: quantity and value only. */
+  const worth = (list: typeof free) => ({
+    qty: round2(list.reduce((s, x) => s + Number(x.qty), 0)), value: round2(list.reduce((s, x) => s + Number(x.value), 0)),
+  });
+  const freeItems: ReportRow[] = [];
+  const freeGroups: ReportRow[] = [];
+  for (const [outlet, category] of new Map(free.map((x) => [`${x.outlet}\n${x.category}`, [x.outlet, x.category] as const])).values()) {
+    const these = free.filter((x) => x.outlet === outlet && x.category === category);
+    freeItems.push(band("item", `${outlet}, ${category}`));
+    for (const x of these) freeItems.push(row({ item: x.item, ...worth([x]) }));
+    freeItems.push(total({ item: `${category}, all items`, ...worth(these) }));
+    freeGroups.push(row({ outlet, category, ...worth(these) }));
+  }
+  if (free.length) {
+    freeItems.push(total({ item: "All items given free", ...worth(free) }));
+    freeGroups.push(total({ outlet: "All items given free", category: null, ...worth(free) }));
+  }
+
   const figures = [col("qty", "Quantity", "ratio"), col("gross", "Gross", "money"),
     col("discount", "Discount", "money"), col("net", "Net", "money"), col("share", "% share", "percent")];
   const named = (list: Choice[], id: string | undefined) => (id ? list.find((c) => c.value === id)?.label ?? id : "All");
@@ -168,13 +218,20 @@ export async function itemSalesReport(
         columns: [col("item", "Item", "text"), ...figures],
         rows: out,
         empty: "Nothing to list for these days." }] : []),
+      { key: "item-sales-nc", title: "Items given free (NC)",
+        columns: [...(detail ? [col("item", "Item", "text")] : [col("outlet", "Outlet", "text"), col("category", "Category", "text")]),
+          col("qty", "Quantity", "ratio"), col("value", "Value at menu prices", "money")],
+        rows: detail ? freeItems : freeGroups,
+        empty: "No item was given free in these days.",
+        note: `The dishes and drinks on NC bills, at menu prices. They are not sales: none of this is in the quantities, gross, discount, net or % share above.${
+          p.till ? " The till picked does not narrow this list: nobody took a payment for an NC bill." : ""}` },
     ],
     footnotes: [
-      "Paid bills only. A bill given free (NC), a voided bill, an order closed unpaid and a struck dish are not sales and are not here.",
+      "Sales are paid bills only. A bill given free (NC) is listed apart, under Items given free (NC); a voided bill, an order closed unpaid and a struck dish are not here at all.",
       "Gross is price x quantity, before any discount, service charge and GST: the same figure the Manager report's categories add up, so a category's gross here is its figure there for the same days.",
       "Discount is an item's own discount, on that item, and the bill's discount shared over its lines by what each has left; net is gross less it, before service charge and GST. % share is of the net of everything shown.",
       "Taken by is the waiter named on the bill, or, where none was named, whoever put the dish on. Kitchen is the KOT the dish went on (for a bill from before KOT kinds were recorded, the kind its dish prints on now); a line with no dish, such as a packing charge, is left out when a kitchen is picked.",
-      "Till is the cashier who took the payment (the system records no other till). Time of day is when the bill was paid, on the hotel's clock, on each day of the range; both ends count, to the minute, and a range such as 22:00 to 02:00 runs across midnight.",
+      "Till is the cashier who took the payment (the system records no other till). Time of day is when the bill was paid (or given free), on the hotel's clock, on each day of the range; both ends count, to the minute, and a range such as 22:00 to 02:00 runs across midnight.",
       "An add-on charged as a line of its own is an item of its own. An item no longer on the menu, or typed in at the till, is under Other.",
       "Days are business days.",
     ],
