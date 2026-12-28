@@ -14,7 +14,7 @@ import { useUi } from "@/lib/ui";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 import { toast, Button, StatusPill, Menu, MenuItem as MoreItem, MenuSeparator } from "@/components/ui";
-import { DiscountDialog, SplitPanel } from "@/modules/pos/pages/Till";
+import { ChargeDialog, DiscountDialog, SplitPanel } from "@/modules/pos/pages/Till";
 import { listOrders, getOrder, listChargeableRooms, openOrder, addLine, voidLine, setLineQty, takeDishes, sendToKitchen, settleOrder, abandonOrder, giveNoCharge, sendToGm, STRIKES_SENT, setOrderHeader, setServiceCharge, setSeparateBills, applyPromotion, isBarDish, numberedAddonsQuery, tillMenuQuery, setNumberedAddons, addExtras, customInputs, type CustomAddon, type MenuItem, type Order, type OrderLine, type LineAddon, type CashId } from "@/modules/pos/data/till";
 import { CashGiven, toPay } from "@/modules/pos/components/CashGiven";
 import { useLiveOrders } from "@/lib/useLiveOrders";
@@ -113,6 +113,7 @@ export default function TerminalPage() {
   /* Part - pay two ways, the Till's own panel (UXO-15). */
   const [splitting, setSplitting] = useState(false);
   const [oneItem, setOneItem] = useState(false);
+  const [charging, setCharging] = useState(false);
   const [room, setRoom] = useState("");
   const [cashId, setCashId] = useState<CashId>({});
   /* A tip for the staff, taken with a cash, card or UPI payment (260). */
@@ -1065,8 +1066,8 @@ export default function TerminalPage() {
                         <p className="text-2xs text-grey-500 tabular">
                           {`${l.qty} × ${l.extra && l.unitPrice === 0 ? "Free" : moneyPrecise(l.unitPrice)}`}
                         </p>
-                        {/* An add-on line comes off by itself (D27-291). */}
-                        {l.extra && !l.voided && order.status === "open" && (
+                        {/* An add-on line, and a charge (353), comes off by itself (D27-291). */}
+                        {(l.extra || l.packing) && !l.voided && order.status === "open" && (
                           <button
                             type="button"
                             onClick={() => takeOff(l, 0)}
@@ -1195,14 +1196,14 @@ export default function TerminalPage() {
                     <Button
                       variant="primary"
                       disabled={busy || !order.lines.some(
-                        (l) => !l.voided && l.kotStatus === "pending")}
+                        (l) => !l.voided && l.kotStatus === "pending" && !l.packing)}
                       onClick={() => void kot()}
                       size="xl"
                       className="w-full"
                     >
                       <Flame className="size-5" />
                       {order.lines.some(
-                        (l) => !l.voided && l.kotStatus === "pending")
+                        (l) => !l.voided && l.kotStatus === "pending" && !l.packing)
                         ? "Send to the kitchen"
                         : "Kitchen has it all"}
                     </Button>
@@ -1320,6 +1321,7 @@ export default function TerminalPage() {
                       <MoreItem icon={Percent} disabled={empty} reason={EMPTY} onSelect={() => setOneItem(true)}>
                         {mayNc ? "Discount on one item" : "Ask for a discount on one item"}
                       </MoreItem>
+                      <MoreItem icon={Plus} onSelect={() => setCharging(true)}>Add a charge</MoreItem>
                       {/* A coupon (265): the owner, an Admin or the GM, as a promotion (D27-352). */}
                       <MoreItem disabled={empty || !mayNc}
                         reason={empty ? EMPTY : "A coupon is applied by the GM, the owner or an Admin."}
@@ -1352,6 +1354,9 @@ export default function TerminalPage() {
                       <MoreItem danger onSelect={abandon}>Close unpaid</MoreItem>
                     </Menu>
                     {shift.dialog}
+                    {charging && (
+                      <ChargeDialog orderId={order.id} hotelId={hotelId} onClose={() => setCharging(false)} onDone={refresh} />
+                    )}
                     {oneItem && (
                       <DiscountDialog order={order} hotelId={hotelId} open onOpenChange={setOneItem}
                         onDone={refresh} send={!mayNc} oneItem />

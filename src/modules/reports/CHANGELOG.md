@@ -11,6 +11,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-28 · Lane bill-items-47 (2): other charges in the reports (353)
+
+A charge added to a restaurant bill is under the category **Other charges**, by its name, in Item sales (sold and given
+free), the Manager report's Category lines and NC bills' items: the same words in all three, so a category here is still
+its figure there. The GSTR-1's HSN/SAC summary takes a charge, and a packing charge, by the food's code (REP-25). The
+rest reads the bill's totals and needed nothing. Proved in `api/test/modules/pos/itemDiscount.test.ts`.
+
 ## 2026-12-28 · Lane bill-items-47 (3): the items given free, in Item sales
 
 **Asked for:** the owner, 28 December: "NC Items also should be included in itemised sale".

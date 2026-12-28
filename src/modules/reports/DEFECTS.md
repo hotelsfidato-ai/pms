@@ -18,6 +18,14 @@ None.
 
 ## Fixed
 
+### REP-25 · A parcel's packing charge could stop the GSTR-1 file - FIXED 28 December (lane bill-items-47)
+
+Found while adding other charges to a bill. The GSTR-1's HSN/SAC summary reads the code from each line's dish, and a
+packing charge (236) has no dish: a paid bill with one was "a dish whose kind has no HSN/SAC" however the codes were
+set, so the file was refused and that bill was left out of the summary. A packing charge, and now a charge added to a
+bill (353), goes by the code of the food it is taxed with. `api/src/modules/reports/builders/gst.ts`. Test:
+`api/test/modules/pos/itemDiscount.test.ts`, "goes by the food's HSN/SAC code on the GSTR-1".
+
 ### REP-24 · Six more places hid the Owner's name from a GM - FIXED 19 December (D19-2)
 
 Found while fixing REP-23. A person's name came from `staff` (a GM cannot read a group administrator's row) or from

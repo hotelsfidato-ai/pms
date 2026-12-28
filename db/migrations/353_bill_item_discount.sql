@@ -1,5 +1,5 @@
 -- =============================================================================
--- 353 - a discount on one item of a restaurant bill
+-- 353 - a discount on one item of a restaurant bill; other charges on it
 -- =============================================================================
 -- THE OWNER, 28 DECEMBER: "Need to apply discount on specific item in the
 -- bill." Percent or rupees on one line, always with a reason, by the Owner, an
@@ -16,6 +16,13 @@
 --   * app.pos_order_parts: each paper its own items' discounts, to the paisa.
 --   * app.pos_discount_for and the coupon's least bill read what is left after
 --     the items' discounts.
+--
+-- AND: "Need to some additional charges in the total billing like Service
+-- Charges etc." pos_order_lines.charge marks a line that is a named charge
+-- (Decoration, Cake cutting) with its amount. It is a packing line in all but
+-- name (236): a bill line, never a dish, so no KOT, kitchen or stock; it stays
+-- 'pending', so it is struck without a manager while the bill is open. It is
+-- never the service charge, which is voluntary and has its own way (260).
 --
 -- Re-runnable, additive. The older files put their own bodies back on a replay
 -- and this one, the last, restores these. Row security is the table's.
@@ -51,6 +58,31 @@ begin
     alter table pos_requests drop constraint if exists pos_requests_line;
     alter table pos_requests add constraint pos_requests_line check (
       kind = 'discount' or (kind = 'strike_line') = (line_id is not null));
+  end if;
+end $$;
+
+
+-- ── Other charges: a named charge on a bill ──────────────────────────────
+alter table pos_order_lines add column if not exists charge boolean not null default false;
+comment on column pos_order_lines.charge is
+  'A named charge on a bill (353): Decoration, Cake cutting. Also packing = true, so '
+  'everything that keeps a packing charge off a KOT keeps this off too.';
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'pos_order_lines_charge') then
+    alter table pos_order_lines add constraint pos_order_lines_charge check (
+      not charge
+      or (packing and item_id is null and kot_status = 'pending' and qty = 1 and unit_price > 0
+          and discount_type is null
+          and regexp_replace(lower(name), '[^a-z]', '', 'g') not like '%servicecharge%'));
+  end if;
+
+  -- One packing charge a bill (236); as many other charges as the guest agrees to.
+  if (select indexdef from pg_indexes where indexname = 'pos_order_lines_one_packing') not like '%charge%' then
+    drop index pos_order_lines_one_packing;
+    create unique index pos_order_lines_one_packing
+      on pos_order_lines (order_id) where packing and not voided and not charge;
   end if;
 end $$;
 

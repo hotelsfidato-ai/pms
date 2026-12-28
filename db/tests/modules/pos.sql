@@ -1654,4 +1654,26 @@ begin
   perform test.allows('pos item discount', 'a discount may',
     format($q$insert into pos_requests (hotel_id, order_id, line_id, kind, summary, reason, requested_by)
               values (%L, %L, %s, 'discount', 'x', 'x', %L)$q$, h, b, roti, waiter));
+
+  -- ---------- a charge on the bill ----------
+  insert into pos_orders (hotel_id, outlet_id, order_no, business_date, opened_by)
+  values (h, v_out, app.pos_next_order_no(h, bd), bd, waiter) returning id into b;
+  perform test.allows('pos other charges', 'a named charge, and a second one, on one bill',
+    format($q$insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by, packing, charge)
+              values (%L, %L, 'Decoration', 1, 500, 5, %L, true, true), (%L, %L, 'Cake cutting', 1, 200, 5, %L, true, true)$q$,
+      b, h, waiter, b, h, waiter));
+  perform test.raises('pos other charges', 'never the service charge by another name',
+    format($q$insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by, packing, charge)
+              values (%L, %L, 'SERVICE - Charges', 1, 50, 5, %L, true, true)$q$, b, h, waiter), '23514');
+  perform test.raises('pos other charges', 'nor for nothing',
+    format($q$insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by, packing, charge)
+              values (%L, %L, 'Decoration', 1, 0, 5, %L, true, true)$q$, b, h, waiter), '23514');
+  perform test.raises('pos other charges', 'never on a KOT',
+    format($q$update pos_order_lines set kot_status = 'sent', kot_sent_at = now(), kot_no = 1 where order_id = %L$q$, b), '23514');
+  perform test.raises('pos other charges', 'and a parcel still has one packing charge',
+    format($q$insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by, kot_status, kot_sent_at, kot_no, packing)
+              values (%L, %L, 'Packing charge', 1, 20, 5, %L, 'served', now(), 1, true), (%L, %L, 'Packing charge', 1, 20, 5, %L, 'served', now(), 1, true)$q$,
+      b, h, waiter, b, h, waiter), '23505');
+  perform test.ok('pos other charges', 'it is on the bill, with its tax',
+    (select net = 700 and tax = 35 and payable = 735 from app.pos_order_total(b)));
 end $$;

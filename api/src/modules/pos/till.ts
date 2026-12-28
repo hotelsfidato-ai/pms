@@ -4128,6 +4128,46 @@ till.post("/:code/till/orders/:id/service-charge", async (c) => {
 });
 
 
+/* ── Other charges on a bill (the owner, 28 December; 353) ─────────
+   A named charge with its amount - Decoration, Cake cutting - as a line of
+   the bill, taxed as the restaurant's food, never on a KOT. Taken off as any
+   line, while the bill is open. Not a way round the service charge, which is
+   voluntary by law and has its own way (the route above). */
+till.post("/:code/till/orders/:id/charges", async (c) => {
+  const input = await c.req.json<{ name?: unknown; amount?: unknown }>().catch(() => ({} as { name?: unknown; amount?: unknown }));
+  const name = typeof input.name === "string" ? input.name.trim().replace(/\s+/g, " ") : "";
+  if (!name) return c.json(refuse("What is the charge for? Say it as the guest should read it on the bill."), 409);
+  if (name.length > 40) return c.json(refuse("Keep the charge's name to 40 letters."), 409);
+  if (name.toLowerCase().replace(/[^a-z]/g, "").includes("servicecharge")) {
+    return c.json(refuse("A service charge is not added here. Use Service charge under More, only when the guest agrees to pay it; "
+      + "the GM sets its rate on Restaurant setup."), 409);
+  }
+  const amount = typeof input.amount === "number" ? Math.round(input.amount * 100) / 100 : NaN;
+  if (!(amount > 0 && amount < 1e7)) return c.json(refuse("Type the charge's amount in rupees."), 409);
+
+  const result = await withSession(c.get("subject"), async (client, session) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const orderId = c.req.param("id");
+    const { rows: [o] } = await client.query<{ status: string; rate: string | null }>(
+      `select status, app.gst_rate_or_null(hotel_id, 'restaurant', $3)::text as rate
+         from pos_orders where id = $1 and hotel_id = $2 for update`, [orderId, hotelId, amount]);
+    if (!o) return refuse("No such order.");
+    if (o.status !== "open") return refuse(`This order is ${o.status} and cannot be changed.`);
+    if (o.rate === null) return refuse("There is no GST rate for the restaurant. Set it on Settings, Taxes.");
+    await client.query(
+      `insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by, packing, charge)
+       values ($1, $2, $3, 1, $4, $5, $6, true, true)`,
+      [orderId, hotelId, name, amount, o.rate, session.staffId]);
+    await client.query("update pos_orders set updated_at = now() where id = $1", [orderId]);
+    return { ok: true as const, ...(await readOrder(client, orderId))! };
+  });
+
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, "ok" in result && result.ok ? 200 : 409);
+});
+
+
 /* ── Food and liquor on separate bills (the owner, 25 November) ────
    How an open bill prints, ticked on the till: two papers, one sale. Only
    while it is open, as the guest asks for it before paying; a bill printed
@@ -6217,9 +6257,9 @@ till.post("/:code/till/orders/:id/lines/:lineId/qty", async (c) => {
     const { rows: line } = await client.query<{
       qty: string; sent: boolean; addon_ids: string[]; extra_choice_ids: string[];
       item_id: string | null; variation_id: string | null; note: string | null;
-      numbered_addons: LineAddons | null; extra_kind: string | null; discounted: boolean;
+      numbered_addons: LineAddons | null; extra_kind: string | null; discounted: boolean; charge: boolean;
     }>(
-      `select qty::text, kot_status <> 'pending' as sent,
+      `select qty::text, kot_status <> 'pending' as sent, charge,
               array(select a.addon_id::text from pos_order_lines a
                      where a.parent_line_id = l.id and not a.voided
                        and a.addon_id is not null) as addon_ids,
@@ -6238,6 +6278,10 @@ till.post("/:code/till/orders/:id/lines/:lineId/qty", async (c) => {
        and add it again with the right number. */
     if (line[0].extra_kind && qty > 0) {
       return refuse("An add-on's number is set when it goes on. Strike it and add it again.");
+    }
+    /* The Till shows no + on a charge (353); the phone app's asks here. */
+    if (line[0].charge && qty > 0) {
+      return refuse("A charge has no quantity. Take it off and add it again at the right amount.");
     }
     /* More of a dish is ordering it (D27-324): the bar, the bar's dishes only. */
     if (qty > Number(line[0].qty) && line[0].item_id) {
@@ -6517,7 +6561,7 @@ async function addPacking(client: Client, orderId: string, kotNo: number, staffI
        from pos_orders o join pos_outlets ou on ou.id = o.outlet_id
       where o.id = $1 and o.order_type = 'takeaway' and ou.packing_charge is not null
         and app.gst_rate_or_null(o.hotel_id, 'restaurant', ou.packing_charge) is not null
-        and not exists (select 1 from pos_order_lines l where l.order_id = o.id and l.packing)`,
+        and not exists (select 1 from pos_order_lines l where l.order_id = o.id and l.packing and not l.charge)`,
     [orderId, kotNo, staffId]);
 }
 
@@ -6533,7 +6577,7 @@ async function fireKot(
   const { rowCount } = await client.query(
     `update pos_order_lines
         set kot_status = 'sent', kot_sent_at = now(), kot_no = $2
-      where order_id = $1 and not voided and kot_status = 'pending'`,
+      where order_id = $1 and not voided and kot_status = 'pending' and not charge`,
     [orderId, kotNo],
   );
   if (rowCount) await addPacking(client, orderId, kotNo, staffId);
@@ -6960,7 +7004,7 @@ till.post("/:code/till/orders/:id/kot", async (c) => {
     const { rowCount: sent } = await client.query(
       `update pos_order_lines
           set kot_status = 'sent', kot_sent_at = now(), kot_no = $2
-        where order_id = $1 and not voided and kot_status = 'pending'`,
+        where order_id = $1 and not voided and kot_status = 'pending' and not charge`,
       [orderId, kotNo],
     );
 

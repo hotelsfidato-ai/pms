@@ -28,7 +28,7 @@ import {
   Dialog, DialogContent, Field, fieldProps, Input, NativeSelect, IconChip, Menu, MenuItem as MoreItem, MenuSeparator,
 } from "@/components/ui";
 import { StartHere } from "@/components/app/StartHere";
-import { listOrders, listEarlierBills, getOrder, listChargeableRooms, openOrder, addLine, voidLine, setLineQty, settleOrder, sendToKitchen, abandonOrder, voidPaidBill, giveNoCharge, sendToGm, changePaymentMode, STRIKES_SENT, applyDiscount, clearDiscount, applyItemDiscount, clearItemDiscount, setRoundOff, settleSplit, listPromotions, applyPromotion, setServiceCharge, setSeparateBills, setOrderHeader, getOwnerAllowance, getAllowancePlan, settleToAllowance, allowanceWords, isBarDish, numberedAddonsQuery, tillMenuQuery, setNumberedAddons, addExtras, customInputs, type CustomAddon, type Order, type OrderLine, type LineAddon, type MenuItem, type OrderSummary, type TenderInput, type CashId } from "@/modules/pos/data/till";
+import { listOrders, listEarlierBills, getOrder, listChargeableRooms, openOrder, addLine, voidLine, setLineQty, settleOrder, sendToKitchen, abandonOrder, voidPaidBill, giveNoCharge, sendToGm, changePaymentMode, STRIKES_SENT, applyDiscount, clearDiscount, applyItemDiscount, clearItemDiscount, addCharge, setRoundOff, settleSplit, listPromotions, applyPromotion, setServiceCharge, setSeparateBills, setOrderHeader, getOwnerAllowance, getAllowancePlan, settleToAllowance, allowanceWords, isBarDish, numberedAddonsQuery, tillMenuQuery, setNumberedAddons, addExtras, customInputs, type CustomAddon, type Order, type OrderLine, type LineAddon, type MenuItem, type OrderSummary, type TenderInput, type CashId } from "@/modules/pos/data/till";
 import { CashIdFields } from "@/modules/pos/components/CashIdFields";
 import { CashGiven, toPay } from "@/modules/pos/components/CashGiven";
 import { KotStatus, KotsSent } from "@/modules/pos/components/KotStation";
@@ -729,6 +729,54 @@ function AllowanceDialog({ order, hotelId, onClose, onDone }: {
   );
 }
 
+/** Add charge (353, the owner, 28 December): what it is for, and its rupees. */
+export function ChargeDialog({ orderId, hotelId, onClose, onDone }: {
+  orderId: string; hotelId: string; onClose: () => void; onDone: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [busy, setBusy] = useState(false);
+  const add = async () => {
+    setBusy(true);
+    const res = await addCharge(hotelId, orderId, name.trim(), Number(amount));
+    setBusy(false);
+    if (!res.ok) {
+      toast.error("Not added", res.reason);
+      return;
+    }
+    toast.success("Charge added", `${name.trim()}, ${moneyPrecise(Number(amount))}`);
+    onDone();
+    onClose();
+  };
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent
+        size="sm"
+        title="Add a charge"
+        description="On the bill, not on a KOT. GST goes on it as on the food."
+        footer={
+          <>
+            <Button variant="secondary" size="lg" onClick={onClose}>Cancel</Button>
+            <Button variant="primary" size="lg" loading={busy} disabled={!name.trim() || !(Number(amount) > 0)} onClick={() => void add()}>
+              Add
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <Field label="What for" required hint="The guest reads this on the bill.">
+            {(f) => <Input {...fieldProps(f)} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />}
+          </Field>
+          <Field label="Amount, ₹" required>
+            {(f) => <Input {...fieldProps(f)} value={amount} inputMode="decimal"
+              onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} />}
+          </Field>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** A discount on the bill, or - `oneItem` (353, the owner, 28 December) - on
     one item of it: the same people, the same two ways, the same reason. */
 export function DiscountDialog({
@@ -1276,6 +1324,7 @@ export function OrderPanel({
   const [machine, setMachine] = useState("");
   const [discounting, setDiscounting] = useState(false);
   const [oneItem, setOneItem] = useState(false);
+  const [charging, setCharging] = useState(false);
   /* The owner's allowance: offered once it is set (D27-366). */
   const [onAllowance, setOnAllowance] = useState(false);
   const [splitting, setSplitting] = useState(false);
@@ -1502,7 +1551,7 @@ export function OrderPanel({
   const live = order.lines.filter((l) => !l.voided);
   const onItems = itemDiscounts(order.lines);
   const settled = order.status !== "open";
-  const unsent = live.some((l) => l.kotStatus === "pending");
+  const unsent = live.some((l) => l.kotStatus === "pending" && !l.packing);
 
   /* D27-166: the Till sends to the kitchen as the Terminal does. It had
      no send at all, so its dishes never reached the kitchen (the speed
@@ -1592,7 +1641,7 @@ export function OrderPanel({
                 )}>
                   {line.qty}×
                 </span>
-                <span className="flex-1 min-w-0 max-sm:basis-3/5">
+                <span className="flex-1 min-w-0 max-sm:basis-[calc(100%-7rem)]">
                   {/* The whole name, on two lines if it needs them (D27-349):
                       "Tubor..." told nobody which beer. */}
                   <span
@@ -1911,6 +1960,7 @@ export function OrderPanel({
               <MoreItem icon={Percent} disabled={!live.length} reason={EMPTY} onSelect={() => setOneItem(true)}>
                 {mayDiscount ? "Discount on one item" : "Ask for a discount on one item"}
               </MoreItem>
+              <MoreItem icon={Plus} onSelect={() => setCharging(true)}>Add a charge</MoreItem>
               <MoreItem disabled={!live.length} reason={EMPTY} onSelect={() => void roundOff()}>
                 {order.roundOff !== 0 ? "Undo round off" : "Round off"}
               </MoreItem>
@@ -2001,6 +2051,9 @@ export function OrderPanel({
         onDone={onChanged}
         send={!mayDiscount}
       />
+      {charging && (
+        <ChargeDialog orderId={order.id} hotelId={hotelId} onClose={() => setCharging(false)} onDone={onChanged} />
+      )}
       {oneItem && (
         <DiscountDialog order={order} hotelId={hotelId} open onOpenChange={setOneItem} onDone={onChanged}
           send={!mayDiscount} oneItem />

@@ -158,7 +158,8 @@ export interface OrderLine {
       before 14 October. */
   kotNo?: number | null;
   kotKind?: { id: string; name: string } | null;
-  /** A parcel's packing charge (D27-359): on the bill, never a dish. */
+  /** A parcel's packing charge (D27-359), or a charge added to the bill (353):
+      on the bill, never a dish, never on a KOT. */
   packing?: boolean;
   /** Null when the reader may not see that person (staff is row-secured). */
   addedBy: string | null;
@@ -945,6 +946,11 @@ export function applyDiscount(
 ): Promise<TillResult> {
   return write(`/api/hotels/${hotelId}/till/orders/${orderId}/discount`,
     { type, value, reason });
+}
+
+/** A named charge on the bill (353): Decoration, Cake cutting. Taxed as the food. */
+export function addCharge(hotelId: string, orderId: string, name: string, amount: number): Promise<TillResult> {
+  return write(`/api/hotels/${hotelId}/till/orders/${orderId}/charges`, { name, amount });
 }
 
 /** One item's own discount (353, the owner, 28 December). Same people, same reason. */

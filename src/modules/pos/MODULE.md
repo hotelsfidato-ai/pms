@@ -315,6 +315,8 @@ money       POST   /:code/till/orders/:id/discount          these three: the GM,
             POST   /:code/till/orders/:id/lines/:lineId/discount/clear    the same three (DISCOUNT); anybody else's is a
                                                             discount request with the line's id
             POST   /:code/till/orders/:id/round-off
+            POST   /:code/till/orders/:id/charges           353: {name, amount} - a named charge; TILL; taken off
+                                                            with lines/:lineId/void while the bill is open
             POST   /:code/till/orders/:id/service-charge    264: {on, agreed: true} - the voluntary service charge
                                                             at the restaurant's rate, only with the guest's yes (TILL)
             GET    /:code/till/promotions                   each with `coupon` {from, to, maxUses, minBill} or null (261)
@@ -473,7 +475,8 @@ pos_orders, pos_order_lines
   order type, KOT status on the line           034_kot.sql
   discount, round off; pos_order_tenders       038_pos_discount_and_tenders.sql
   percent or fixed discount                    039_discount_percent_or_fixed.sql
-  one item's own discount, on its line         353_bill_item_discount.sql
+  one item's own discount, on its line;
+  a named charge (`charge`)                    353_bill_item_discount.sql
   app.pos_order_by_rate — tax split, once      040_pos_by_rate.sql
 pos_kot_kinds, pos_kot_stations,               "the KOT section" (211, D27-292): kinds
   pos_bill_prints; pos_menu_categories          (Kitchen and Bar for every hotel, by trigger),
@@ -751,6 +754,13 @@ One other service's door is imported by this folder (17 September):
   `lib/pricing.ts itemDiscounts` is the items' part. A discounted line never merges
   or grows: one more is a new line. Numbered add-ons are in the dish's price, so
   in its discount; a side or an add-on line takes its own. Never on packing.
+- **A charge that is not a dish** (353, the owner, 28 December): Decoration, Cake
+  cutting. A line with `charge` AND `packing` true, no item, quantity 1, for ever
+  `pending`: so whatever leaves a packing charge out (KOT, Kitchen, stock, dish
+  profit) leaves this out too, it strikes without a manager, and anything that
+  asks "is there a dish to send" must skip `packing` lines. Taxed at the
+  restaurant's GST rate, copied when added. The words "service charge" are refused
+  by the route and by the table. In reports its category is Other charges.
 - **A voluntary service charge** (260, D27-396; the CCPA's guidelines of 4 July
   2022): never by default - a rate on Restaurant setup lets the Till and the
   Terminal offer it, and the cashier ticks it per bill with the guest's yes.

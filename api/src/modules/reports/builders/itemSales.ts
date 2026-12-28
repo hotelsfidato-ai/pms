@@ -65,7 +65,7 @@ export async function itemSalesReport(
           and ($4::uuid is null or o.outlet_id = $4::uuid)
           and ($5::text[] is null or o.order_type = any($5::text[]))
      )
-     select ou.name as outlet, coalesce(c.name, 'Other') as category,
+     select ou.name as outlet, case when l.charge then 'Other charges' else coalesce(c.name, 'Other') end as category,
             coalesce(i.name || coalesce(' (' || v.label || ')', ''), l.name) as item,
             sum(l.qty)::text as qty, sum(round(l.qty * l.unit_price, 2))::text as gross,
             sum(d.own + case when b.value = b.own then 0
@@ -91,7 +91,7 @@ export async function itemSalesReport(
      p.till ?? null, p.timeFrom ?? null, p.timeTo ?? null]);
 
   const { rows: free } = await client.query<Pick<Sold, "outlet" | "category" | "item" | "qty"> & { value: string }>(
-    `select ou.name as outlet, coalesce(c.name, 'Other') as category,
+    `select ou.name as outlet, case when l.charge then 'Other charges' else coalesce(c.name, 'Other') end as category,
             coalesce(i.name || coalesce(' (' || v.label || ')', ''), l.name) as item,
             sum(l.qty)::text as qty, sum(round(l.qty * l.unit_price, 2))::text as value
        from pos_orders o
@@ -232,7 +232,7 @@ export async function itemSalesReport(
       "Discount is an item's own discount, on that item, and the bill's discount shared over its lines by what each has left; net is gross less it, before service charge and GST. % share is of the net of everything shown.",
       "Taken by is the waiter named on the bill, or, where none was named, whoever put the dish on. Kitchen is the KOT the dish went on (for a bill from before KOT kinds were recorded, the kind its dish prints on now); a line with no dish, such as a packing charge, is left out when a kitchen is picked.",
       "Till is the cashier who took the payment (the system records no other till). Time of day is when the bill was paid (or given free), on the hotel's clock, on each day of the range; both ends count, to the minute, and a range such as 22:00 to 02:00 runs across midnight.",
-      "An add-on charged as a line of its own is an item of its own. An item no longer on the menu, or typed in at the till, is under Other.",
+      "A charge added to a bill, such as Decoration, is under Other charges, by its name. An add-on charged as a line of its own is an item of its own. An item no longer on the menu, or typed in at the till, is under Other.",
       "Days are business days.",
     ],
   };

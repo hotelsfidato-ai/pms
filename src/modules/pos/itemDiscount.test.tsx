@@ -92,11 +92,19 @@ it("a discounted dish is never folded into the same dish of another round", () =
   expect(oneLinePerDish(two).map((l) => [l.id, l.qty])).toEqual([["1", 1], ["10", 2]]);
 });
 
+it("a charge is a line of the bill paper, and it adds up (353)", () => {
+  const lines = [line({}), line({ id: "7", name: "Decoration", qty: 1, unitPrice: 500, kotStatus: "pending", kotNo: null, packing: true })];
+  const { container } = render(<BillSlip order={bill({ lines, net: 900, discount: 0, taxable: 900, tax: 45,
+    taxes: [{ scheme: "gst", rate: 5, tax: 45 }], gross: 945, roundOff: 0, payable: 945, discountType: null, discountValue: null })} heading="interim" />);
+  expect([...container.querySelectorAll("tbody tr")].map((r) => r.textContent)).toContain("Decoration1500.00500.00");
+  expect(adds(rowsOf(container))).toBe(true);
+});
+
 describe("on the Till and the Terminal", () => {
   beforeEach(() => { vi.stubGlobal("fetch", () => new Promise(() => {})); });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear(); });
 
-  function open(role: Role, screenAt: "till" | "terminal") {
+  function open(role: Role, screenAt: "till" | "terminal", now: Order = bill()) {
     startSignedIn();
     const s = useSession.getState();
     useSession.setState({ scope: { ...s.scope!, hotels: [{ hotelId: AGRA_HOTEL, role }] } });
@@ -106,9 +114,9 @@ describe("on the Till and the Terminal", () => {
       const path = url.split("?")[0]!;
       if (init?.method === "POST") {
         calls.push({ path, body: JSON.parse(String(init.body ?? "{}")) });
-        return { ok: true, ...bill() } as never;
+        return { ok: true, ...now } as never;
       }
-      if (path === `${API}/till/orders/o-5`) return bill() as never;
+      if (path === `${API}/till/orders/o-5`) return now as never;
       if (path === `${API}/till/orders`) return { businessDate: "2026-12-28", orders: [
         { id: "o-5", orderNo: "20261228-5", outlet: "REST", table: "4", status: "open", total: 435 }] } as never;
       if (path === `${API}/till/menu`) return { categories: [] } as never;
@@ -188,4 +196,27 @@ describe("on the Till and the Terminal", () => {
     await waitFor(() => expect(calls).toEqual([
       { path: `${API}/till/orders/o-5/lines/2/discount`, body: { type: "fixed", value: 30, reason: "Cold" } }]));
   });
+
+  const charged = bill({ lines: [...bill().lines,
+    line({ id: "7", name: "Decoration", qty: 1, unitPrice: 500, kotStatus: "pending", kotNo: null, packing: true })] });
+  for (const at of ["till", "terminal"] as const) {
+    it(`Add a charge on the ${at}: its words and rupees; on the bill it is nothing to send, and comes off at one tap`, async () => {
+      const calls = open("pos", at, charged);
+      if (at === "terminal") fireEvent.click(await screen.findByRole("button", { name: /20261228-5/ }));
+      expect(await screen.findByText("Decoration")).toBeTruthy();
+      expect((screen.getByRole("button", { name: /Kitchen has it all/ }) as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.queryByRole("button", { name: "One more Decoration" })).toBeNull();
+      const d = await choose("Add a charge");
+      const add = within(d).getByRole("button", { name: "Add" }) as HTMLButtonElement;
+      fireEvent.change(within(d).getByLabelText(/^What for/), { target: { value: "Cake cutting" } });
+      expect(add.disabled, "no amount yet").toBe(true);
+      fireEvent.change(within(d).getByLabelText(/^Amount/), { target: { value: "250.50" } });
+      fireEvent.click(add);
+      await waitFor(() => expect(calls).toEqual([
+        { path: `${API}/till/orders/o-5/charges`, body: { name: "Cake cutting", amount: 250.5 } }]));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      fireEvent.click(screen.getByRole("button", { name: /^Strike Decoration/ }));
+      await waitFor(() => expect(calls.at(-1)!.path).toBe(`${API}/till/orders/o-5/lines/7/void`));
+    });
+  }
 });

@@ -737,6 +737,20 @@ export const SHOTS = [
     ],
   },
   {
+    id: "A8-61", title: "A charge that is not a dish", as: "General Manager",
+    path: "/pos/5EL/till",
+    steps: [
+      { click: "text:DH-003", nth: 0 }, { waitFor: "text:More", ms: 20000 }, { wait: 800 },
+      { eval: `[...document.querySelectorAll("main button")].findLast((b) => b.innerText.trim() === "More").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))` },
+      { click: "text:Add a charge" }, { waitFor: "text:What for", ms: 10000 },
+      { eval: FILL([["What for", "Cake cutting"], ["Amount, ₹", "250"]]) }, { wait: 400 },
+    ],
+    marks: [
+      { n: 1, at: "css:[role=dialog] input", nth: 0, side: "left" },
+      { n: 2, at: "css:[role=dialog] input", nth: 1, side: "left" },
+    ],
+  },
+  {
     id: "A8-54", title: "Close restaurant day: the service charge and the tips", as: "General Manager",
     path: "/pos/5EL/day-end",
     steps: [{ waitFor: "text:Service charge and tips", ms: 20000 }, { scroll: "text:Service charge and tips" }, { wait: 500 }],
