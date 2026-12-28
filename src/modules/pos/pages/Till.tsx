@@ -10,7 +10,7 @@ import { useTableShift } from "@/modules/pos/components/TableShift";
 import { DishDialog } from "@/modules/pos/flows/DishDialog";
 import { CustomiseDialog } from "@/modules/pos/flows/CustomiseDialog";
 import { useBillPrint } from "@/modules/pos/flows/printBill";
-import { addonBreakdown, onPriceList } from "@/modules/pos/lib/pricing";
+import { addonBreakdown, itemDiscounts, itemDiscountWords, onPriceList } from "@/modules/pos/lib/pricing";
 import { oneLinePerDish } from "@/modules/pos/lib/oneLinePerDish";
 import { FunctionPicker } from "@/modules/pos/components/FunctionPicker";
 import { OrderHeaderPanel } from "@/modules/pos/flows/OrderHeaderPanel";
@@ -28,7 +28,7 @@ import {
   Dialog, DialogContent, Field, fieldProps, Input, NativeSelect, IconChip, Menu, MenuItem as MoreItem, MenuSeparator,
 } from "@/components/ui";
 import { StartHere } from "@/components/app/StartHere";
-import { listOrders, listEarlierBills, getOrder, listChargeableRooms, openOrder, addLine, voidLine, setLineQty, settleOrder, sendToKitchen, abandonOrder, voidPaidBill, giveNoCharge, sendToGm, changePaymentMode, STRIKES_SENT, applyDiscount, clearDiscount, setRoundOff, settleSplit, listPromotions, applyPromotion, setServiceCharge, setSeparateBills, setOrderHeader, getOwnerAllowance, getAllowancePlan, settleToAllowance, allowanceWords, isBarDish, numberedAddonsQuery, tillMenuQuery, setNumberedAddons, addExtras, customInputs, type CustomAddon, type Order, type OrderLine, type LineAddon, type MenuItem, type OrderSummary, type TenderInput, type CashId } from "@/modules/pos/data/till";
+import { listOrders, listEarlierBills, getOrder, listChargeableRooms, openOrder, addLine, voidLine, setLineQty, settleOrder, sendToKitchen, abandonOrder, voidPaidBill, giveNoCharge, sendToGm, changePaymentMode, STRIKES_SENT, applyDiscount, clearDiscount, applyItemDiscount, clearItemDiscount, addCharge, setRoundOff, settleSplit, listPromotions, applyPromotion, setServiceCharge, setSeparateBills, setOrderHeader, getOwnerAllowance, getAllowancePlan, settleToAllowance, allowanceWords, isBarDish, numberedAddonsQuery, tillMenuQuery, setNumberedAddons, addExtras, customInputs, type CustomAddon, type Order, type OrderLine, type LineAddon, type MenuItem, type OrderSummary, type TenderInput, type CashId } from "@/modules/pos/data/till";
 import { CashIdFields } from "@/modules/pos/components/CashIdFields";
 import { CashGiven, toPay } from "@/modules/pos/components/CashGiven";
 import { KotStatus, KotsSent } from "@/modules/pos/components/KotStation";
@@ -729,8 +729,58 @@ function AllowanceDialog({ order, hotelId, onClose, onDone }: {
   );
 }
 
-function DiscountDialog({
-  order, hotelId, open, onOpenChange, onDone, send = false,
+/** Add charge (353, the owner, 28 December): what it is for, and its rupees. */
+export function ChargeDialog({ orderId, hotelId, onClose, onDone }: {
+  orderId: string; hotelId: string; onClose: () => void; onDone: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [busy, setBusy] = useState(false);
+  const add = async () => {
+    setBusy(true);
+    const res = await addCharge(hotelId, orderId, name.trim(), Number(amount));
+    setBusy(false);
+    if (!res.ok) {
+      toast.error("Not added", res.reason);
+      return;
+    }
+    toast.success("Charge added", `${name.trim()}, ${moneyPrecise(Number(amount))}`);
+    onDone();
+    onClose();
+  };
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent
+        size="sm"
+        title="Add a charge"
+        description="On the bill, not on a KOT. GST goes on it as on the food."
+        footer={
+          <>
+            <Button variant="secondary" size="lg" onClick={onClose}>Cancel</Button>
+            <Button variant="primary" size="lg" loading={busy} disabled={!name.trim() || !(Number(amount) > 0)} onClick={() => void add()}>
+              Add
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <Field label="What for" required hint="The guest reads this on the bill.">
+            {(f) => <Input {...fieldProps(f)} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />}
+          </Field>
+          <Field label="Amount, ₹" required>
+            {(f) => <Input {...fieldProps(f)} value={amount} inputMode="decimal"
+              onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} />}
+          </Field>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** A discount on the bill, or - `oneItem` (353, the owner, 28 December) - on
+    one item of it: the same people, the same two ways, the same reason. */
+export function DiscountDialog({
+  order, hotelId, open, onOpenChange, onDone, send = false, oneItem = false,
 }: {
   order: Order;
   hotelId: string;
@@ -739,20 +789,37 @@ function DiscountDialog({
   onDone: () => void;
   /** A waiter's or cashier's: sent to the GM, who approves it (D27-363). */
   send?: boolean;
+  oneItem?: boolean;
 }) {
   const [type, setType] = useState<"percent" | "fixed">(
-    order.discountType ?? "percent");
+    (oneItem ? null : order.discountType) ?? "percent");
   const [value, setValue] = useState(
-    order.discountValue === null ? "" : String(order.discountValue));
-  const [reason, setReason] = useState(order.discountReason ?? "");
+    oneItem || order.discountValue === null ? "" : String(order.discountValue));
+  const [reason, setReason] = useState(oneItem ? "" : order.discountReason ?? "");
   const [busy, setBusy] = useState(false);
+
+  /* Each round of a dish is its own line, and takes its own. */
+  const items = order.lines.filter((l) => !l.voided && !l.packing && l.unitPrice > 0);
+  const [lineId, setLineId] = useState("");
+  const line = oneItem ? items.find((l) => l.id === lineId) : undefined;
+  const pick = (id: string) => {
+    const d = items.find((l) => l.id === id)?.discount;
+    setLineId(id);
+    setType(d?.type ?? "percent");
+    setValue(d ? String(d.value) : "");
+    setReason(d?.reason ?? "");
+  };
+  /* What it comes off: that item, or the bill after its items' discounts. */
+  const base = oneItem ? (line ? Math.round(line.qty * line.unitPrice * 100) / 100 : 0)
+    : Math.round((order.net - itemDiscounts(order.lines)) * 100) / 100;
+  const hasOne = oneItem ? Boolean(line?.discount) : order.discount > itemDiscounts(order.lines);
 
   /* Only while the dialog is open. A till left on a counter all evening
      should not be polling for a list that changes about once a month. */
   const promos = useQuery({
     queryKey: ["promotions", hotelId],
     queryFn: () => listPromotions(hotelId),
-    enabled: open && !send,
+    enabled: open && !send && !oneItem,
   });
   /* A coupon is typed from the guest's code, never a button (261). */
   const live = (promos.data?.promotions ?? []).filter((p) => p.isActive && !p.coupon);
@@ -762,11 +829,11 @@ function DiscountDialog({
   const preview = !Number.isFinite(amount) || amount <= 0
     ? null
     : type === "percent"
-      ? Math.round(order.net * amount) / 100
+      ? Math.round(base * amount) / 100
       : amount;
 
   const tooMuch = preview !== null
-    && (type === "percent" ? amount > 100 : preview > order.net);
+    && (type === "percent" ? amount > 100 : preview > base);
 
 
   const usePromotion = async (code: string) => {
@@ -781,7 +848,8 @@ function DiscountDialog({
   const apply = async () => {
     setBusy(true);
     const res = send
-      ? await sendToGm(hotelId, order.id, { kind: "discount", type, value: amount, reason: reason.trim() })
+      ? await sendToGm(hotelId, order.id, { kind: "discount", type, value: amount, reason: reason.trim(), ...(oneItem ? { lineId } : {}) })
+      : oneItem ? await applyItemDiscount(hotelId, order.id, lineId, type, amount, reason.trim())
       : await applyDiscount(hotelId, order.id, type, amount, reason.trim());
     setBusy(false);
     if (!res.ok) return toast.error(send ? "Not sent" : "Not discounted", res.reason);
@@ -792,7 +860,7 @@ function DiscountDialog({
 
   const remove = async () => {
     setBusy(true);
-    const res = await clearDiscount(hotelId, order.id);
+    const res = oneItem ? await clearItemDiscount(hotelId, order.id, lineId) : await clearDiscount(hotelId, order.id);
     setBusy(false);
     if (!res.ok) return toast.error("Not removed", res.reason);
     onOpenChange(false);
@@ -802,13 +870,14 @@ function DiscountDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        title={send ? "Ask the GM for a discount" : "Discount this bill"}
+        title={oneItem ? (send ? "Ask the GM for a discount on one item" : "Discount one item")
+          : send ? "Ask the GM for a discount" : "Discount this bill"}
         description={send ? "The GM decides, on their own screen. Off the net, so the tax falls with it."
           : "Off the net, so the tax falls with it."}
         size="sm"
         footer={
           <div className="flex gap-2 w-full">
-            {order.discount > 0 && !send && (
+            {hasOne && !send && (
               <Button variant="ghost" size="lg" loading={busy}
                 onClick={() => void remove()}>
                 Remove
@@ -826,7 +895,7 @@ function DiscountDialog({
                  shown beside the field. The server refuses it too —
                  Rule 6 needs both ends, because a till that has not
                  reloaded still posts. */
-              disabled={!reason.trim() || preview === null || tooMuch}
+              disabled={!reason.trim() || preview === null || tooMuch || (oneItem && !line)}
               onClick={() => void apply()}
             >
               {send ? "Send to the GM" : "Apply"}
@@ -835,9 +904,23 @@ function DiscountDialog({
         }
       >
         <div className="space-y-4">
+          {oneItem && (
+            <Field label="Item" required>
+              {(f) => (
+                <NativeSelect {...fieldProps(f)} value={lineId} onChange={(e) => pick(e.target.value)}>
+                  <option value="">Choose the item</option>
+                  {items.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {`${l.qty} × ${l.name}, ${moneyPrecise(l.qty * l.unitPrice)}${l.kotNo ? ` (KOT ${l.kotNo})` : ""}`}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+          )}
           {/* A COUPON (261): the code the guest brings; its dates, uses and
               least bill are the server's to check, in a sentence. */}
-          {!send && (
+          {!send && !oneItem && (
             <div className="space-y-1.5">
               <div className="flex items-end gap-2">
                 <Field label="Coupon code" className="flex-1">
@@ -932,17 +1015,17 @@ function DiscountDialog({
             <p className="text-sm text-grey-600">
               Takes <span className="tabular font-medium text-ink-900">
                 {money(preview)}
-              </span> off {money(order.net)}.
+              </span> off {money(base)}.
             </p>
           )}
           {tooMuch && (
             <p className="text-sm text-brand-red-700">
-              That is more than the bill. A discount cannot make it negative.
+              That is more than the {oneItem ? "item" : "bill"}. A discount cannot make it negative.
             </p>
           )}
-          {!tooMuch && preview === null && (
+          {!tooMuch && preview === null && (!oneItem || line) && (
             <p className="text-sm text-grey-500">
-              Any percentage or amount, up to the bill's {money(order.net)}.
+              Any percentage or amount, up to the {oneItem ? "item" : "bill"}'s {money(base)}.
             </p>
           )}
 
@@ -978,7 +1061,7 @@ function DiscountDialog({
    which rate a partial payment settles.
 
    The Terminal shows this same panel (UXO-15): split payment only; the
-   discount and the owner's allowance stay off the counter (D27-400, Q7).
+   bill's discount and the owner's allowance stay off the counter (D27-400, Q7).
    ══════════════════════════════════════════════════════════════════ */
 export function SplitPanel({
   order, hotelId, busy, setBusy, onCancel, onDone,
@@ -1240,6 +1323,8 @@ export function OrderPanel({
   /* The card machine (330), sent with Card. */
   const [machine, setMachine] = useState("");
   const [discounting, setDiscounting] = useState(false);
+  const [oneItem, setOneItem] = useState(false);
+  const [charging, setCharging] = useState(false);
   /* The owner's allowance: offered once it is set (D27-366). */
   const [onAllowance, setOnAllowance] = useState(false);
   const [splitting, setSplitting] = useState(false);
@@ -1464,8 +1549,9 @@ export function OrderPanel({
   };
 
   const live = order.lines.filter((l) => !l.voided);
+  const onItems = itemDiscounts(order.lines);
   const settled = order.status !== "open";
-  const unsent = live.some((l) => l.kotStatus === "pending");
+  const unsent = live.some((l) => l.kotStatus === "pending" && !l.packing);
 
   /* D27-166: the Till sends to the kitchen as the Terminal does. It had
      no send at all, so its dishes never reached the kitchen (the speed
@@ -1537,8 +1623,10 @@ export function OrderPanel({
             {oneLinePerDish(order.lines).map((line) => (
               <li
                 key={line.id}
+                /* On a phone the buttons go under the name: four of them beside
+                   it pushed the bill off the screen's right edge. */
                 className={cn(
-                  "flex items-center gap-2",
+                  "flex items-center gap-2 max-sm:flex-wrap max-sm:justify-end",
                   line.voided && "opacity-45",
                   /* A side is indented under its dish, exactly as the
                      printed kitchen docket has it. Flat, the bill reads
@@ -1553,7 +1641,7 @@ export function OrderPanel({
                 )}>
                   {line.qty}×
                 </span>
-                <span className="flex-1 min-w-0">
+                <span className="flex-1 min-w-0 max-sm:basis-[calc(100%-7rem)]">
                   {/* The whole name, on two lines if it needs them (D27-349):
                       "Tubor..." told nobody which beer. */}
                   <span
@@ -1572,6 +1660,11 @@ export function OrderPanel({
                   {line.numberedAddons && order.status !== "no_charge" && (
                     <span className="block truncate text-2xs text-grey-600 tabular">
                       {addonBreakdown(line.numberedAddons)}
+                    </span>
+                  )}
+                  {line.discount && order.status !== "no_charge" && (
+                    <span className="block text-2xs text-grey-600 tabular">
+                      <span className="whitespace-nowrap">{itemDiscountWords(line.discount)}</span> - {line.discount.reason}
                     </span>
                   )}
                 </span>
@@ -1644,11 +1737,12 @@ export function OrderPanel({
             <>
               {/* The rate, not just the money. A guest querying the bill
                   next month needs the statement that was actually made. */}
-              <Row
+              {onItems > 0 && <Row label="Item discounts" value={`-${money(onItems)}`} />}
+              {order.discount > onItems && <Row
                 label={`${order.couponCode ? `Coupon ${order.couponCode}` : "Discount"}${
                   order.discountType === "percent" ? ` ${order.discountValue}%` : ""}`}
-                value={`-${money(order.discount)}`}
-              />
+                value={`-${money(order.discount - onItems)}`}
+              />}
               {!order.serviceCharge && <Row label="Taxable" value={money(order.taxable)} />}
             </>
           )}
@@ -1779,7 +1873,7 @@ export function OrderPanel({
                 list offers (UXO-12): a charge to the wrong room is the
                 mistake this box can make. */}
             <div className="flex items-end gap-2">
-              <Field label="Room" className="w-36 shrink-0">
+              <Field label="Room" className="w-36 max-sm:w-24 shrink-0">
                 {(f) => (
                   <input
                     id={f.id}
@@ -1829,7 +1923,7 @@ export function OrderPanel({
               <label htmlFor="till-reference" className="text-sm text-grey-600 shrink-0">Card or UPI reference</label>
               <input id="till-reference" value={reference} maxLength={60} disabled={onFunction}
                 onChange={(e) => setReference(e.target.value)} placeholder="UTR or approval no."
-                className="flex-1 min-w-0 h-11 px-3 rounded-md border border-grey-300 text-base tabular pointer-coarse:text-[16px] disabled:bg-grey-50" />
+                className="w-0 flex-1 h-11 px-3 rounded-md border border-grey-300 text-base tabular pointer-coarse:text-[16px] disabled:bg-grey-50" />
             </div>
             {/* WHICH CARD MACHINE (330): for Card below; optional unless the hotel asks. */}
             {!onFunction && <CardMachineField hotelId={hotelId} forCard value={machine} onChange={setMachine} />}
@@ -1860,8 +1954,13 @@ export function OrderPanel({
                 a finger away from Cash. A greyed row says why. */}
             <Menu label="More" align="start" className="w-full h-11">
               <MoreItem icon={Percent} disabled={!live.length} reason={EMPTY} onSelect={() => setDiscounting(true)}>
-                {!mayDiscount ? "Ask for a discount" : order.discount > 0 ? "Change discount" : "Discount"}
+                {!mayDiscount ? "Ask for a discount" : order.discount > onItems ? "Change discount" : "Discount"}
               </MoreItem>
+              {/* On one item of it (353, the owner, 28 December). */}
+              <MoreItem icon={Percent} disabled={!live.length} reason={EMPTY} onSelect={() => setOneItem(true)}>
+                {mayDiscount ? "Discount on one item" : "Ask for a discount on one item"}
+              </MoreItem>
+              <MoreItem icon={Plus} onSelect={() => setCharging(true)}>Add a charge</MoreItem>
               <MoreItem disabled={!live.length} reason={EMPTY} onSelect={() => void roundOff()}>
                 {order.roundOff !== 0 ? "Undo round off" : "Round off"}
               </MoreItem>
@@ -1952,6 +2051,13 @@ export function OrderPanel({
         onDone={onChanged}
         send={!mayDiscount}
       />
+      {charging && (
+        <ChargeDialog orderId={order.id} hotelId={hotelId} onClose={() => setCharging(false)} onDone={onChanged} />
+      )}
+      {oneItem && (
+        <DiscountDialog order={order} hotelId={hotelId} open onOpenChange={setOneItem} onDone={onChanged}
+          send={!mayDiscount} oneItem />
+      )}
     </Card>
   );
 }

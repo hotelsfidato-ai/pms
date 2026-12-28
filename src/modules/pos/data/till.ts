@@ -158,7 +158,8 @@ export interface OrderLine {
       before 14 October. */
   kotNo?: number | null;
   kotKind?: { id: string; name: string } | null;
-  /** A parcel's packing charge (D27-359): on the bill, never a dish. */
+  /** A parcel's packing charge (D27-359), or a charge added to the bill (353):
+      on the bill, never a dish, never on a KOT. */
   packing?: boolean;
   /** Null when the reader may not see that person (staff is row-secured). */
   addedBy: string | null;
@@ -185,6 +186,9 @@ export interface OrderLine {
   /** Prints on the Liquor bill when billed apart (279): alcohol, a ticked
       section, or under such a dish. Absent before 29 November: VAT lines. */
   onLiquorBill?: boolean;
+  /** This item's own discount (353): as entered, and the rupees it comes to
+      now. Inside the order's `discount`. Null or absent: none. */
+  discount?: { type: "percent" | "fixed"; value: number; amount: number; reason: string; by: string | null } | null;
 }
 
 /** One of the two papers of Separate bills (279), from the server's split. */
@@ -378,7 +382,8 @@ export interface Order {
   lines: OrderLine[];
 
   net: number;
-  /** As APPLIED, which is what the arithmetic used. */
+  /** As APPLIED, which is what the arithmetic used: the items' own discounts
+      (353) and the bill's. lib/pricing's itemDiscounts is the items' part. */
   discount: number;
   /** What the biller ENTERED, and what the bill prints. "10% off" reads
       differently from "₹115.70 off" even when the money is identical, and
@@ -941,6 +946,23 @@ export function applyDiscount(
 ): Promise<TillResult> {
   return write(`/api/hotels/${hotelId}/till/orders/${orderId}/discount`,
     { type, value, reason });
+}
+
+/** A named charge on the bill (353): Decoration, Cake cutting. Taxed as the food. */
+export function addCharge(hotelId: string, orderId: string, name: string, amount: number): Promise<TillResult> {
+  return write(`/api/hotels/${hotelId}/till/orders/${orderId}/charges`, { name, amount });
+}
+
+/** One item's own discount (353, the owner, 28 December). Same people, same reason. */
+export function applyItemDiscount(
+  hotelId: string, orderId: string, lineId: string,
+  type: "percent" | "fixed", value: number, reason: string,
+): Promise<TillResult> {
+  return write(`/api/hotels/${hotelId}/till/orders/${orderId}/lines/${lineId}/discount`, { type, value, reason });
+}
+
+export function clearItemDiscount(hotelId: string, orderId: string, lineId: string): Promise<TillResult> {
+  return write(`/api/hotels/${hotelId}/till/orders/${orderId}/lines/${lineId}/discount/clear`);
 }
 
 /* ══════════════════════════════════════════════════════════════════

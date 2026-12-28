@@ -305,7 +305,7 @@ describe("Item sales in depth", () => {
 
   it("by group lists the categories only; a bad filter is refused in words, on the screen and the file", async () => {
     const doc = await read("&mode=group");
-    expect(doc.sections.map((s) => s.key)).toEqual(["item-sales-summary"]);
+    expect(doc.sections.map((s) => s.key)).toEqual(["item-sales-summary", "item-sales-nc"]);
     const bad = await call(gm, `/reports/item-sales?from=${day}&asOn=${day}&billType=takeout`);
     expect(bad.status).toBe(400);
     expect(((await bad.json()) as { error: string }).error).toBe("The bill type is dine-in, parcel or room service.");
@@ -325,6 +325,63 @@ describe("Item sales in depth", () => {
   });
 });
 
+describe("Item sales: the items given free (the owner, 28 December)", () => {
+  const read = async (extra = "") => {
+    const res = await call(gm, `/reports/item-sales?from=${day}&asOn=${day}${extra}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    return (await res.json()) as Doc & { choices: Record<string, { value: string; label: string }[]> };
+  };
+  const nc = (d: Doc) => d.sections.find((s) => s.key === "item-sales-nc")!.rows;
+  const freeTikka = (d: Doc) => Number(nc(d).find((r) => r.kind === "row" && r.cells["item"] === "Paneer Tikka")?.cells["qty"] ?? 0);
+
+  it("lists them at menu prices, the NC bills' own total, and in no sales figure", async () => {
+    const doc = await read();
+    const [t] = await sql<{ qty: string; value: string }>(
+      `select sum(l.qty)::text as qty, sum(round(l.qty * l.unit_price, 2))::text as value
+         from pos_orders o join pos_order_lines l on l.order_id = o.id and not l.voided join hotels h on h.id = o.hotel_id
+        where h.code = '5EL' and o.status = 'no_charge' and o.business_date = $1::date`, [day]);
+    expect(nc(doc)[0]).toMatchObject({ kind: "band" });
+    expect(nc(doc).at(-1)).toMatchObject({ kind: "total",
+      cells: { item: "All items given free", qty: Number(t!.qty), value: Number(t!.value) } });
+    expect(freeTikka(doc)).toBeGreaterThanOrEqual(3);
+    /* The sales half is the paid bills', to the paisa. */
+    const [paid] = await sql<{ gross: string }>(
+      `select sum(round(l.qty * l.unit_price, 2))::text as gross
+         from pos_orders o join pos_order_lines l on l.order_id = o.id and not l.voided join hotels h on h.id = o.hotel_id
+        where h.code = '5EL' and o.status = 'settled' and o.business_date = $1::date`, [day]);
+    expect(doc.sections[0]!.rows.filter((r) => r.kind === "total").at(-1)!.cells["gross"]).toBe(Number(paid!.gross));
+  });
+
+  it("takes the outlet, bill type, taken by, kitchen and time filters; the till's does not touch it", async () => {
+    const all = await read();
+    const [g] = await sql<{ clk: string; outlet: string; kitchen: string }>(
+      `select app.hotel_clock(o.hotel_id, o.nc_at, 'HH24:MI') as clk, o.outlet_id::text as outlet, l.kot_kind_id::text as kitchen
+         from pos_orders o join pos_order_lines l on l.order_id = o.id where o.id = $1`, [given.id]);
+    const [h, m] = g!.clk.split(":").map(Number);
+    const at = (hours: number) => `${String((h! + hours + 24) % 24).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    for (const same of [`&outlet=${g!.outlet}`, "&billType=dine_in", `&kitchen=${g!.kitchen}`, `&till=${waiter}`,
+                        `&timeFrom=${at(-1)}&timeTo=${at(1)}`]) {
+      expect(freeTikka(await read(same)), same).toBe(freeTikka(all));
+    }
+    expect(freeTikka(await read(`&takenBy=${waiter}`))).toBe(3);
+    expect(freeTikka(await read("&billType=parcel"))).toBe(0);
+    expect(freeTikka(await read(`&timeFrom=${at(2)}&timeTo=${at(3)}`))).toBe(0);
+  });
+
+  it("by group: the categories only, the same total; and it is in the file", async () => {
+    const rows = nc(await read("&mode=group"));
+    expect(rows.find((r) => r.cells["category"] === tikkaCategory)!.cells["outlet"]).toBe(outlet);
+    expect(rows.some((r) => "item" in r.cells)).toBe(false);
+    expect(rows.at(-1)!.cells["value"]).toBe(nc(await read()).at(-1)!.cells["value"]);
+    const csv = await (await call(gm, `/reports/item-sales.csv?from=${day}&asOn=${day}`)).text();
+    expect(csv).toContain("Items given free (NC)");
+    expect(csv).toContain("All items given free");
+    for (const ext of ["pdf", "xlsx"]) {
+      expect((await call(gm, `/reports/item-sales.${ext}?from=${day}&asOn=${day}`)).status, ext).toBe(200);
+    }
+  });
+});
+
 describe("Item sales: till and time of day (release 45)", () => {
   const read = async (extra: string) => {
     const res = await call(gm, `/reports/item-sales?from=${day}&asOn=${day}${extra}`);
@@ -332,7 +389,7 @@ describe("Item sales: till and time of day (release 45)", () => {
     return (await res.json()) as Doc & { choices: Record<string, { value: string; label: string }[]>; facts: { label: string; value: string }[] };
   };
   const qty = (d: Doc) => Number(tikkaRow(d)["qty"]);
-  /** When our first bill was paid, on the hotel's clock, and that clock moved by whole hours. */
+  /** When our last bill was paid (the first may be a minute earlier), on the hotel's clock, and that clock moved by whole hours. */
   let clk = "";
   const shift = (hours: number) => {
     const [h, m] = clk.split(":").map(Number);
@@ -340,7 +397,7 @@ describe("Item sales: till and time of day (release 45)", () => {
   };
   beforeAll(async () => {
     const [r] = await sql<{ c: string }>(
-      "select app.hotel_clock(hotel_id, settled_at, 'HH24:MI') as c from pos_orders where id = $1", [sold[0]!.id]);
+      "select app.hotel_clock(hotel_id, settled_at, 'HH24:MI') as c from pos_orders where id = $1", [sold.at(-1)!.id]);
     clk = r!.c;
   });
 

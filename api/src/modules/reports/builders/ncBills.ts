@@ -64,7 +64,7 @@ export async function ncBillsReport(client: Client, property: Property, from: st
     order_id: string; item: string; category: string; qty: string; amount: string;
   }>(
     `select l.order_id::text, coalesce(i.name || coalesce(' (' || v.label || ')', ''), l.name) as item,
-            coalesce(c.name, 'Other') as category, l.qty::text, round(l.qty * l.unit_price, 2)::text as amount
+            case when l.charge then 'Other charges' else coalesce(c.name, 'Other') end as category, l.qty::text, round(l.qty * l.unit_price, 2)::text as amount
        from pos_order_lines l
        join pos_orders o on o.id = l.order_id
        left join pos_menu_items i on i.id = l.item_id

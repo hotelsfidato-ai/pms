@@ -163,7 +163,8 @@ export async function gstr1Data(client: Client, property: Property, month: strin
        cross join lateral app.pos_order_by_tax(o.id) r
        cross join lateral (
          select array_agg(distinct ts.sac_code) filter (where ts.sac_code is not null) as sacs,
-                count(*) filter (where ts.sac_code is null) as missing
+                /* A charge is no dish: it goes by the food's code (353). */
+                count(*) filter (where ts.sac_code is null and not l.packing) as missing
            from pos_order_lines l
            left join pos_menu_items mi on mi.id = l.item_id
            left join pos_menu_categories c on c.id = mi.category_id

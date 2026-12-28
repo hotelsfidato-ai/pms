@@ -8,7 +8,8 @@ import type { OrderLine } from "@/modules/pos/data/till";
    so "Kingfisher 1" twice on the bill. The bill and the order screens show
    it once, "2× Kingfisher", where it was first ordered. The same dish, size,
    further choices, sides, add-ons, note and price - anything else differing
-   keeps it apart; a struck line stays its own.
+   keeps it apart; a struck line stays its own, and so does one with a
+   discount of its own (353), or with one on a side.
 
    Display only: nothing stored changes, and the KOTs stay one per round.
    The merged line carries the NEWEST round's id, so a −, + or × acts on
@@ -18,8 +19,8 @@ import type { OrderLine } from "@/modules/pos/data/till";
 
 export function oneLinePerDish(lines: readonly OrderLine[]): OrderLine[] {
   const kids = (id: string) => lines.filter((c) => c.parentLineId === id);
-  const kidKey = (c: OrderLine) => JSON.stringify([c.name, c.unitPrice, c.addonId ?? null, c.extra ?? null]);
-  const key = (l: OrderLine) => l.voided ? `struck ${l.id}` : JSON.stringify([
+  const kidKey = (c: OrderLine) => JSON.stringify([c.name, c.unitPrice, c.addonId ?? null, c.extra ?? null, c.discount ? c.id : null]);
+  const key = (l: OrderLine) => l.voided || l.discount ? `own ${l.id}` : JSON.stringify([
     l.itemId ?? null, l.name, l.variationId ?? null, l.unitPrice, l.taxRate, l.note ?? "",
     l.numberedAddons ?? null, [...(l.moreChoiceIds ?? [])].sort(), l.extra ?? null,
     kids(l.id).filter((c) => !c.voided).map((c) => `${kidKey(c)} ${c.qty / l.qty}`).sort(),

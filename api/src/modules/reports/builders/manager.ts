@@ -465,7 +465,7 @@ export async function posRows(client: Client, hotelId: string, from: string, to:
       `select id::text, name from pos_outlets where hotel_id = $1 and is_active order by name`, [hotelId]),
     client.query<{ outlet: string; date: string; kind: string; category: string; net: string }>(
       `select o.outlet_id::text as outlet, to_char(o.business_date, 'YYYY-MM-DD') as date, o.order_type as kind,
-              coalesce(c.name, 'Other') as category,
+              case when l.charge then 'Other charges' else coalesce(c.name, 'Other') end as category,
               sum(round(l.qty * l.unit_price, 2))::text as net
          from pos_orders o
          join pos_order_lines l on l.order_id = o.id and not l.voided

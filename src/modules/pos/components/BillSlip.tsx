@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn";
 import { moneyPrecise, dateShort } from "@/lib/format";
-import { addonBreakdown } from "@/modules/pos/lib/pricing";
+import { addonBreakdown, itemDiscounts, itemDiscountWords } from "@/modules/pos/lib/pricing";
 import { oneLinePerDish } from "@/modules/pos/lib/oneLinePerDish";
 import { BILL_TITLE, allowanceWords, type BillHeading, type Order } from "@/modules/pos/data/till";
 import { useIsTestHotel } from "@/lib/testHotel";
@@ -20,6 +20,10 @@ import { UpiQr } from "@/modules/finance";
    then Sub total, Discount, the tax lines, Round off and GRAND TOTAL. It is
    handed over BEFORE payment, so it never says "interim" or "not paid";
    after payment it says how it was paid, and a reprint says DUPLICATE.
+
+   A DISCOUNT ON ONE ITEM (353, the owner, 28 December) prints under that item
+   and again as "Item discounts", so the rows still add up; "Discount" is the
+   bill's own, on what is left.
 
    IT ADDS UP. The tax lines are the database's own split (`taxes`, on the
    discounted value) and GRAND TOTAL is `payable`, what the till asks for:
@@ -94,11 +98,14 @@ export function BillSlip({ order: whole, heading, sample, part }: {
     const cgst = Math.round(t.tax * 50) / 100;
     return [[`CGST ${t.rate / 2}%`, cgst], [`SGST ${t.rate / 2}%`, Math.round((t.tax - cgst) * 100) / 100]];
   });
+  const onItems = itemDiscounts(o.lines);
+  const onBill = r2(o.discount - onItems);
   const rows: Array<[string, string]> = [
     ["Sub total", fig(o.net)],
-    ...(o.discount > 0 ? [[
+    ...(onItems > 0 ? [["Item discounts", fig(-onItems)] as [string, string]] : []),
+    ...(onBill > 0 ? [[
       `${o.couponCode ? `Coupon ${o.couponCode}` : "Discount"}${o.discountType === "percent" && o.discountValue !== null ? ` ${o.discountValue}%` : ""}`,
-      fig(-o.discount),
+      fig(-onBill),
     ] as [string, string]] : []),
     /* The voluntary service charge the guest agreed to (260): it says so,
        as the CCPA's guidelines ask; the tax lines below include its GST. */
@@ -164,6 +171,8 @@ export function BillSlip({ order: whole, heading, sample, part }: {
                   <span className="block text-xs">{addonBreakdown(l.numberedAddons)}</span>
                 )}
                 {l.note && <span className="block text-xs">{l.note}</span>}
+                {/* NC keeps the menu prices: nothing was sold to discount. */}
+                {l.discount && !nc && <span className="block text-xs">{itemDiscountWords(l.discount)}</span>}
               </td>
               <td className="py-1 px-1 text-right">{l.qty}</td>
               <td className="py-1 px-1 text-right whitespace-nowrap">{fig(l.unitPrice)}</td>

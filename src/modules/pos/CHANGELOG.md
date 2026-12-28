@@ -11,6 +11,24 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-28 · Lane bill-items-47 (2): a charge that is not a dish (migration 353)
+
+**Asked for:** the owner, 28 December: "Need to some additional charges in the total billing like Service Charges etc. Please add option in the billing".
+**Shipped:** `POST .../till/orders/:id/charges` {name, amount} (roleGate TILL) and **More, Add a charge** on the Till, the Tables panel and the Terminal: what it is for and its rupees, a line of the bill, taxed as the restaurant's food, never on a KOT or in the Kitchen, taken off with its X while the bill is open. "Service charge" in any spelling of its spaces and capitals is refused, by the route and by the table: that one is voluntary and has its own line. In Item sales, the Manager report and NC bills it is under Other charges. MODULE.md, "A charge that is not a dish". Manual A8.7 (Figure A8-61), A8.8, A11, built.
+**Found:** a packing charge could stop the GSTR-1 file (REP-25), fixed as a charge would have done the same. On a phone, a short price left a dish's buttons on two lines (POS-42).
+**Proved:** `itemDiscount.test.ts` 25/25 (seven new) and `itemDiscount.test.tsx` 12/12; the database's own refusals in `db/tests/modules/pos.sql`; every existing bill the same to the paisa with the finished 353 (the lane's report). Opened at 1280 and 375 pixels: the Till, the Tables panel, the Terminal, the bill paper, the Kitchen, Item sales.
+**Left open:** on a phone the Terminal's More menu is wider than the screen for a waiter (the reason under Coupon is cut at the edge); it was before this lane, and the menu is a shared component.
+**Commits:** branch `worktree-agent-ab463f82fbb46b978`.
+
+## 2026-12-28 · Lane bill-items-47 (1): a discount on one item of a bill (migration 353)
+
+**Asked for:** the owner, 28 December: "Need to apply discount on specific item in the bill"; then: for the Owner, an Admin and the General Manager only, everybody else asks and the GM decides, at every hotel, no switch.
+**Shipped:** `POST .../lines/:lineId/discount` and `/discount/clear` (roleGate DISCOUNT); a discount request may name a line. The sum is in `app.pos_order_by_tax` and nowhere else (MODULE.md, "A discount on one item"). Screens: **More, Discount on one item** (or **Ask for a discount on one item**) on the Till, the Tables panel and the Terminal; the discount and its reason under the item; "Item discounts" on the Till and on the bill paper, food and liquor papers each their own. Reports: Item sales puts it on that item; the Night audit report's Item Discount column, a dash until now, has its figure; Profit per dish sells at the price after it. Manual A8.7 (Figure A8-60), A8.6, A8.8, A11, built.
+**Found:** on a phone the Till's bill ran off the right edge of the screen (four 44px buttons beside a dish's name): the buttons now go under the name. The Night audit report's Item Discount was missed in the first design and found by the manual's own words.
+**Proved:** see the lane's report (`.local/lanes/bill-items-47-report.md`). 6,006 bills on the demo, every split by tax and rate, total, paper and day summary read before and after 353: 65,677 lines, identical to the paisa. The same bills with item discounts put on 4,761 of them at random: every total is its parts, no tax group below zero, no paper apart from its bill.
+**Left open:** the night audit's own snapshot (`night-audit/nightAudit.ts`) reads the restaurant from its lines and ignores every discount and the service charge; it did before this lane.
+**Commits:** branch `worktree-agent-ab463f82fbb46b978`.
+
 ## 2026-12-14 · Lane till-tender-card-machine: a payment changed to card names its card machine (POS-41)
 
 **Asked for:** the master: lanes FIN2's and card-machine-picker's "Left open" here, the Till's own "Change how it was paid" (`ModeChange`, `tenderChanges.ts`) to take the card machine and be refused with the hotel's switch on, the same as the desk's Settle, finance's Change how it was paid and the batch settle.

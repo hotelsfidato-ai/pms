@@ -20,6 +20,14 @@ Nothing open (25 October audit).
 
 ## Fixed
 
+### POS-42 · On a phone the Till's bill ran off the right edge of the screen - FIXED 28 December (lane bill-items-47)
+**What happened:** found by opening the Till at 375 pixels for the item discount. A dish's row held its name, price
+and four 44px buttons on one line, and the reference and Room fields kept their full width, so the panel was wider
+than the phone.
+**Done:** `pages/Till.tsx`: under 640px the buttons go under the name (the name leaves room for its price only), and
+the two fields shrink. Measured at 320, 375, 430 and 600 pixels: no overflow, each row's buttons on one line.
+**Rule:** a row of 44px buttons beside a name needs its own line on a phone.
+
 ### POS-41 · A restaurant payment changed to card named no card machine, even with the hotel's switch on - FIXED 14 December (lane till-tender-card-machine)
 **What happened:** found by lanes FIN2 and card-machine-picker (both "Left open"). The
 Till's "Change how it was paid" (`tenderChanges.ts`, D27-363) turned a cash or UPI tender

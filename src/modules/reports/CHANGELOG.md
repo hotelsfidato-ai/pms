@@ -11,6 +11,29 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-28 · Lane bill-items-47 (2): other charges in the reports (353)
+
+A charge added to a restaurant bill is under the category **Other charges**, by its name, in Item sales (sold and given
+free), the Manager report's Category lines and NC bills' items: the same words in all three, so a category here is still
+its figure there. The GSTR-1's HSN/SAC summary takes a charge, and a packing charge, by the food's code (REP-25). The
+rest reads the bill's totals and needed nothing. Proved in `api/test/modules/pos/itemDiscount.test.ts`.
+
+## 2026-12-28 · Lane bill-items-47 (3): the items given free, in Item sales
+
+**Asked for:** the owner, 28 December: "NC Items also should be included in itemised sale".
+**Shipped:** a third section, Items given free (NC), by outlet, category and item: quantity and value at menu prices, and a total; By group, the categories only; on the screen, the print, the PDF, Excel, CSV and the emailed file, which are one document. Never in Quantity, Gross, Discount, Net or % share (D27-394), and the note says so. Outlet, Bill type, Taken by, Kitchen and the time of day narrow it (its time is when the bill was given free, `nc_at`); Till does not, as nobody took a payment, and with a Till picked the note says that. Taken by offers whoever took an NC order too. No migration. Manual A11 (Figure A11-42 taken again), built.
+**Found:** `ncAndItemSales.test.ts` "runs a window across midnight" failed when its two bills were paid either side of a minute: it read the first bill's minute. It reads the last one's now.
+**Proved:** `ncAndItemSales.test.ts` 24/24, three of them new (the section's total is the NC bills' own from the database, and the sales total is the paid bills' alone). Opened at 1280 and 375 pixels, by item and by group, and the PDF read.
+**Commits:** branch `worktree-agent-ab463f82fbb46b978`.
+
+## 2026-12-28 · Lane bill-items-47: an item's own discount in the reports (353)
+
+Item sales puts an item's own discount on that item and shares only the bill's own over the lines, by what each has
+left. The Night audit report's POS Summary has a figure under Item Discount (a dash until now); Order Discount is the
+bills' own, so the two are the old column. The Manager report, the GST registers, Bill history and Close restaurant day
+read `app.pos_order_by_tax` and needed no change: `pos/itemDiscount.test.ts` ties them to the paisa. The whole story:
+`src/modules/pos/CHANGELOG.md`.
+
 ## 2026-12-22 · Every file of a report or a list is in the activity log (lane audit-low, migration 352)
 
 `listFiles.ts`, `group.ts`, `documents.ts` (GSTR-1) and `ReportShell`'s CSV write one line each through

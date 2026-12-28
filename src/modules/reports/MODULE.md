@@ -369,8 +369,7 @@ As of 17 September 2026, after the eight reports landed:
 - **Finance's "Company accounts"** still reads balances by booking source; the
   owner has since decided it moves to the transfers this service counts
   (D17-86). Finance's screen, not this one.
-- **Not recorded anywhere in this system, so always "-"**: service charges,
-  tips, item discounts, Expense, a company's payment against its city ledger
+- **Not recorded anywhere in this system, so always "-"**: Expense, a company's payment against its city ledger
   account, and commission paid to an OTA.
 - **`listDailyStatistics`** still has no caller (PENDING § 4).
 - REP-1 to REP-10 are fixed (`DEFECTS.md`).

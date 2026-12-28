@@ -176,7 +176,7 @@ describe("automatic round-off on the pay buttons", () => {
 /* ── UXO-16, UXO-15 · the Terminal ─────────────────────────────────── */
 
 describe("the Terminal's bill (UXO-16, UXO-15)", () => {
-  it("keeps the rare acts behind More - no discount and no allowance there - and splits a payment", async () => {
+  it("keeps the rare acts behind More - no bill discount and no allowance there - and splits a payment", async () => {
     as("gm");
     let now = anOrder();
     const calls = terminalWith(() => now, {
@@ -193,7 +193,8 @@ describe("the Terminal's bill (UXO-16, UXO-15)", () => {
     const menu = await more();
     const list = items(menu);
     expect(list.at(-1)).toBe("Close unpaid");
-    expect(list.some((l) => /Discount|allowance/i.test(l ?? "")), "the counter's leakage control (Q7)").toBe(false);
+    expect(list.some((l) => /^Discount$|allowance/i.test(l ?? "")), "the counter's leakage control (Q7)").toBe(false);
+    expect(list, "one item's is there: the owner, 28 December (353)").toContain("Discount on one item");
 
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Part - pay two ways" }));
     fireEvent.change(await screen.findByPlaceholderText("Amount"), { target: { value: "400" } });

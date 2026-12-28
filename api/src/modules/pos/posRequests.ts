@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import type { PoolClient as Client } from "pg";
 import { withSession, type Session } from "../../auth.ts";
 import { businessDateFor } from "../../businessDate.ts";
-import { discountOrder, discountProblem, noChargeBill, strikeLine, voidBill } from "./till.ts";
+import { discountLine, discountOrder, discountProblem, noChargeBill, strikeLine, voidBill } from "./till.ts";
 
 /* ══════════════════════════════════════════════════════════════════
    A WAITER'S REQUEST TO THE GM (the owner's D27-363, 25 October)
@@ -23,6 +23,7 @@ import { discountOrder, discountProblem, noChargeBill, strikeLine, voidBill } fr
    POST /:code/till/orders/:id/requests
         { kind: strike_line | discount | no_charge | void_bill, reason,
           lineId?, type?, value?, reference? }
+        A discount with a lineId is on that one item (353).
 
    Registered on the till's router by till.ts, as the KOT section is.
    ══════════════════════════════════════════════════════════════════ */
@@ -49,7 +50,8 @@ export function registerPosRequests(till: App, hotelFor: HotelFor): void {
       const problem = discountProblem(input.type, input.value, reason);
       if (problem) return c.json(refuse(problem), 409);
     }
-    if (kind === "strike_line" && !(typeof input.lineId === "string" && /^\d+$/.test(input.lineId))) {
+    if ((kind === "strike_line" || (kind === "discount" && input.lineId !== undefined))
+        && !(typeof input.lineId === "string" && /^\d+$/.test(input.lineId))) {
       return c.json(refuse("Which dish?"), 409);
     }
     const reference = typeof input.reference === "string" && input.reference.trim() ? input.reference.trim().slice(0, 60) : null;
@@ -102,7 +104,20 @@ export function registerPosRequests(till: App, hotelFor: HotelFor): void {
           details["type"] = input.type;
           details["value"] = value;
           amount = input.type === "fixed" ? value : null;
-          summary = `Discount ${input.type === "percent" ? `${value}%` : rupees(value)} on ${rupees(Number(o.payable))} - ${where}`;
+          const off = `Discount ${input.type === "percent" ? `${value}%` : rupees(value)} on `;
+          if (input.lineId === undefined) {
+            summary = `${off}${rupees(Number(o.payable))} - ${where}`;
+          } else {
+            const { rows: [l] } = await client.query<{ name: string; qty: string; value: string; packing: boolean }>(
+              `select name, qty::text, round(qty * unit_price, 2)::text as value, packing
+                 from pos_order_lines where id = $1 and order_id = $2 and not voided`, [input.lineId, o.id]);
+            if (!l || l.packing) return refuse("That dish is struck, or is not on this bill.");
+            if (input.type === "fixed" && value > Number(l.value)) {
+              return refuse(`${rupees(value)} is more than ${l.name}'s ${rupees(Number(l.value))}.`);
+            }
+            lineId = input.lineId as string;
+            summary = `${off}one item, ${Number(l.qty)} x ${l.name} ${rupees(Number(l.value))} - ${where}`;
+          }
         } else {
           summary = `NC, the bill free: ${rupees(Number(o.payable))} - ${where}`;
         }
@@ -150,8 +165,11 @@ export async function performPosRequest(client: Client, session: Session, hotelI
     done = await strikeLine(client, session, hotelId, r.order_id, r.line_id!, why);
   } else if (r.kind === "discount") {
     const problem = discountProblem(r.details["type"], r.details["value"], why);
+    const type = r.details["type"] as "percent" | "fixed";
+    const value = Number(r.details["value"]);
     done = problem ? refuse(problem)
-      : await discountOrder(client, r.order_id, hotelId, r.details["type"] as "percent" | "fixed", Number(r.details["value"]), why);
+      : r.line_id ? await discountLine(client, session, hotelId, r.order_id, r.line_id, { type, value, reason: why })
+      : await discountOrder(client, r.order_id, hotelId, type, value, why);
   } else if (r.kind === "no_charge") {
     done = await noChargeBill(client, session, hotelId, r.order_id, why);
   } else {

@@ -339,7 +339,7 @@
       <li>Before the audit runs, a guest who has not arrived is still in Room Charges. They go when the night audit marks the no-show.</li>
       <li>A night's room charge is shown on the night it pays for, whatever day it was posted.</li>
       <li>A bill sent to a company is not a receipt: it is on the Manager report as Charges Raised.</li>
-      <li>Charges, item discounts and tips are not recorded in this system: in the POS Summary they show “-”.</li>
+      <li>In the POS Summary, <b>Item Discount</b> is the discounts given on single items and <b>Order Discount</b> the bills' own. <b>Charges</b> is the voluntary service charge; tips are shown but are not in the Total.</li>
     </ul>
   </div>
 
@@ -407,31 +407,33 @@
   </ul>
 
   <h3>Item sales: each dish and drink sold</h3>
-  <p><span class="ui">Item sales</span> (<code>/reports/item-sales</code>) lists each item sold for the days you choose, by outlet and menu category: how many, the gross, the bill's discount on it, the net and its <b>% share</b> of the net. A dish's sizes are lines of their own, “Paneer Tikka (Half)” and “Paneer Tikka (Full)”. It opens on the month so far; change <span class="ui">From</span> and <span class="ui">To</span> to look at other days.</p>
-  <p>Beside the days, four pickers narrow it, each starting at <b>All</b>: <span class="ui">Outlet</span>, <span class="ui">Bill type</span> (Dine-in, Parcel, which is takeaway and home delivery, or Room service), <span class="ui">Taken by</span> (the waiter named on the bill, or whoever put the dish on where none was named) and <span class="ui">Kitchen</span> (the KOT the dish went on). <span class="ui">By group</span> shows the categories only; <span class="ui">Detailed</span>, where it opens, every item under them too. Print, PDF, Excel, CSV and Email carry the same choices, and the file names them at its head.</p>
-  <p>Two more narrow it since 14 December. <span class="ui">Till</span> is the cashier who took the payment; the system records no other till. <span class="ui">Time from</span> and <span class="ui">Time to</span> keep only the bills paid between those two clock times on each day of the range, on the hotel's own clock: <b>12:00</b> to <b>15:00</b> is lunch. Both ends count, to the minute, and a range across midnight, <b>22:00</b> to <b>02:00</b>, works. Fill in both or neither. The time is when the bill was paid, so a dish rung up at 14:50 on a bill paid at 15:10 falls outside that lunch. The head of the report says <span class="ui">Till</span> and <span class="ui">Time of day</span>. The picture below does not show the two new pickers yet.</p>
+  <p><span class="ui">Item sales</span> (<code>/reports/item-sales</code>) lists each item sold for the days you choose, by outlet and menu category: how many, the gross, the discount on it, the net and its <b>% share</b> of the net. A dish's sizes are lines of their own, “Paneer Tikka (Half)” and “Paneer Tikka (Full)”. It opens on the month so far; change <span class="ui">From</span> and <span class="ui">To</span> to look at other days.</p>
+  <p>Beside the days, four pickers narrow it, each starting at <b>All</b>: <span class="ui">Outlet</span>, <span class="ui">Bill type</span> (Dine-in, Parcel, which is takeaway and home delivery, or Room service), <span class="ui">Taken by</span> (the waiter named on the bill, or whoever put the dish on where none was named) and <span class="ui">Kitchen</span> (the KOT the dish went on). <span class="ui">By group</span> shows the categories only (of the items given free too); <span class="ui">Detailed</span>, where it opens, every item under them too. Print, PDF, Excel, CSV and Email carry the same choices, and the file names them at its head.</p>
+  <p>Two more narrow it since 14 December. <span class="ui">Till</span> is the cashier who took the payment; the system records no other till. <span class="ui">Time from</span> and <span class="ui">Time to</span> keep only the bills paid between those two clock times on each day of the range, on the hotel's own clock: <b>12:00</b> to <b>15:00</b> is lunch. Both ends count, to the minute, and a range across midnight, <b>22:00</b> to <b>02:00</b>, works. Fill in both or neither. The time is when the bill was paid, so a dish rung up at 14:50 on a bill paid at 15:10 falls outside that lunch. The head of the report says <span class="ui">Till</span> and <span class="ui">Time of day</span>.</p>
+  <p>Under the sales, <span class="ui">Items given free (NC)</span> lists what went on NC bills in the same days: each item, how many, and its value at menu prices, with a total. It is there to be read beside the sales, and is never in them: not in the quantities, the gross, the discount, the net or the % share. The pickers narrow it too, by the time the bill was given free; only <span class="ui">Till</span> does not, because nobody took a payment for it.</p>
 
   <figure class="shot" id="fig-A11-42">
-    <img src="img/A11-42.png" alt="Item sales: From and To, the Outlet, Bill type, Taken by and Kitchen pickers, By group or Detailed, the totals by outlet and category, and every item sold with its quantity, gross, discount, net and % share">
+    <img src="img/A11-42.png" alt="Item sales: From and To, the Outlet, Bill type, Taken by and Kitchen pickers, By group or Detailed, the totals by outlet and category, every item sold with its quantity, gross, discount, net and % share, and the items given free (NC) with their value at menu prices">
     <figcaption><b>Figure A11-42.</b> Item sales.</figcaption>
     <ol class="callouts">
       <li>From and To: the days the report covers</li>
       <li>Outlet, Bill type, Taken by and Kitchen, each All until you pick one; By group or Detailed</li>
       <li>By outlet and category: each category's quantity, gross, discount, net and % share</li>
       <li>Every item sold, under its outlet and category, with the category's total</li>
+      <li>Items given free (NC), at menu prices: not sales</li>
     </ol>
   </figure>
   <ul>
-    <li><b>Paid bills only.</b> A bill given free (NC), a voided bill, an order closed unpaid and a struck dish are not sales and are not here.</li>
-    <li><b>Gross</b> is the price times the quantity, before the bill's discount, service charge and GST. It is what the Manager report's <span class="ui">Category -</span> lines add up, so a category's gross here is its figure there for the same days.</li>
-    <li><b>Discount</b> is the bill's own discount shared over its dishes by their value, so an outlet's discount here is the Manager report's <span class="ui">Discount</span> for the same days. <b>Net</b> is gross less it; <b>% share</b> is of the net of everything shown.</li>
-    <li>An add-on charged as a line of its own is an item of its own. An item typed in at the till, or no longer on the menu, is under <b>Other</b>.</li>
+    <li><b>Sales are paid bills only.</b> The items of a bill given free (NC) are listed apart, under Items given free (NC). A voided bill, an order closed unpaid and a struck dish are not here at all.</li>
+    <li><b>Gross</b> is the price times the quantity, before any discount, service charge and GST. It is what the Manager report's <span class="ui">Category -</span> lines add up, so a category's gross here is its figure there for the same days.</li>
+    <li><b>Discount</b> is the item's own discount, if it was given one (A8.7), and its share of the bill's discount, which is shared over the dishes by what is left of their value. So an outlet's discount here is the Manager report's <span class="ui">Discount</span> for the same days. <b>Net</b> is gross less it; <b>% share</b> is of the net of everything shown.</li>
+    <li>A charge added to a bill (Decoration, say, A8.7) is under <b>Other charges</b>, by its name. An add-on charged as a line of its own is an item of its own. An item typed in at the till, or no longer on the menu, is under <b>Other</b>.</li>
     <li>Both reports are opened by the people who open Voids. A waiter, the bar, the kitchen manager and the chef cannot.</li>
   </ul>
 
   <div class="box why">
     <h4>Why it works this way</h4>
-    <p>The NC bills over any days with the approval comment, the sale of each item, and Bar stock over any days: the owner, 16 November 2026. Each NC bill's items, the items given free added up, the bill number opening the bill, and the report in Excel: the owner, 2 December 2026. Search, sort, totals and files made on the server, so the file is what is on screen, two files at a time: the owner's choice of 2 December 2026.</p>
+    <p>The NC bills over any days with the approval comment, the sale of each item, and Bar stock over any days: the owner, 16 November 2026. Each NC bill's items, the items given free added up, the bill number opening the bill, and the report in Excel: the owner, 2 December 2026. Search, sort, totals and files made on the server, so the file is what is on screen, two files at a time: the owner's choice of 2 December 2026. The items given free in Item sales, apart from the sales: the owner, 28 December 2026 (an NC bill's value is never a sale: <span class="d">D27-394</span>).</p>
   </div>
 
   <!-- A11.5 -->
