@@ -1109,7 +1109,7 @@ npx vitest run          197 passed, 13 files
 > **28 December: ONE DEPLOYMENT (D28D-1 to D28D-3).** The launch of release 46 waits for lane `bill-items-47` and goes out with
 > release 47 (D28D-4: with lane `rest-47` too, and W-5 on the phone app's branch `lane/password-box`): merge the lanes, full gates, migration rehearsal from release 39, website build, then a new launch sheet.
 > 28 December, evening: both lanes are merged; `release/r47` is cut from cp6 in `.claude/worktrees/release-r47` (353 is its last migration).
-> The FULL gates have not run on release 47; they run when it is put together.
+> **READY, 28 December, 19:05:** `release/r47` at 2f1b974f, FULL gates green on it (2,234 website, 4,147 API, 2,544 database), rehearsed 310 to 353 in 5 s, website `index-CCqyPKDw.js`. The sheet is `.local/LAUNCH-ALL.md`. The launch is the owner's; live is still release 39 (checked 19:05).
 > Next for the master: after the launch, `npm ci` in both main folders and recycle the r13-r44 copies; the "What is new"
 > videos for 46; then whatever the owner answers (below, and `docs/briefs/decisions-2026-12-22.md`).
 

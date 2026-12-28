@@ -14,6 +14,8 @@ goes there; work across services, in the core, or on the process goes here.
 
 ## 28 December · Release 47 built, for one deployment with 46 (D28D-1 to D28D-4)
 
+**Ready at 19:05 (2f1b974f):** the first full run was red on one test that forgot alcohol (MEMORY 530, the product was right); the second is green throughout. Rehearsed from release 39, website built, till, invoice, Night audit and Item sales opened at desktop and phone width. Not pushed, not deployed.
+
 **Asked for:** a discount on one item of a bill, other charges, NC items in Item sales; "build everything and give me a final launch".
 
 **Shipped** (merged on cp6)
