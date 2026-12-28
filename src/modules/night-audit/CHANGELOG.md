@@ -8,6 +8,11 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-28 · The restaurant's total after an audit is the bills' own (NA-17)
+
+**Shipped:** `restaurantTakings` adds `app.pos_order_by_tax`: after discounts, with the service charge. The screen only.
+**Proved:** "the reports tie" in `api/test/modules/pos/itemDiscount.test.ts`, with the night audit's own two files: 63 of 63.
+
 ## 2026-12-28 · The Night audit page shows what the last automatic run did (V-3, lane rest-47)
 
 **Asked for:** the brief's V-3: as it does after a person's run.

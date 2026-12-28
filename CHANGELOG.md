@@ -12,6 +12,22 @@ goes there; work across services, in the core, or on the process goes here.
 
 ---
 
+## 28 December · Release 47 built, for one deployment with 46 (D28D-1 to D28D-4)
+
+**Asked for:** a discount on one item of a bill, other charges, NC items in Item sales; "build everything and give me a final launch".
+
+**Shipped** (merged on cp6)
+- Lane `bill-items-47`, migration 353: a discount on one item (Owner, Admin, GM; others ask); "Add a charge" on a restaurant
+  bill; "Items given free (NC)" in Item sales. Also POS-42, REP-25 and the Night audit report's Item Discount column.
+- Lane `rest-47`: P-3, V-1 to V-3, the invoice page's sentence; its buttons wrap on a phone.
+- NA-17: after an audit the restaurant's total is the bills' own, after discounts and with the service charge.
+- The phone app's password box (W-5), merged in its own repository only.
+
+**Proved:** 6,006 practice bills came out the same to the paisa before and after 353 (the lane's report). The lanes' own tests,
+then 63 server tests on the merged code. The full gates and the rehearsal from release 39: see the release's own entry.
+
+**Left open:** the launch (the owner's). On the phone app: an item's discount is not shown, and sign-in by user ID and the two-step code are missing.
+
 ## 26 December · Launch sheet checked again, the stamp seen on a real invoice, Approvals says "the general manager"
 
 - `LAUNCH-ALL.md` is still right for today (live 39, `release/r46` a6284dea clean) and has a new Part H, the hotel's stamp.

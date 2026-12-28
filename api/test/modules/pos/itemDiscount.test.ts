@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { app } from "../../../src/server.ts";
 import { closePool } from "../../../src/db.ts";
+import { restaurantTakings } from "../../../src/modules/night-audit/nightAudit.ts";
 import { openTillDay } from "../../drawer.ts";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -536,6 +537,16 @@ describe("the reports tie", () => {
     expect(Number(own!.d)).toBeGreaterThan(0);
     expect(night["itemDiscount"], "the Night audit report's own column").toBe(-Number(own!.d));
     expect(paise(Number(night["itemDiscount"]) + Number(night["orderDiscount"]))).toBe(-discount);
+    /* What Finalize says the restaurant took, by the bills' own sums (NA-17). */
+    const [bills] = await sql<{ net: string; tax: string }>(
+      `select sum(r.taxable)::text as net, sum(r.tax)::text as tax
+         from pos_orders o cross join lateral app.pos_order_by_tax(o.id) r
+        where o.hotel_id = $1 and o.status = 'settled' and o.business_date = $2::date`, [hotel, day]);
+    const db = new (await import("pg")).default.Client({ connectionString: SUPER });
+    await db.connect();
+    try {
+      expect(await restaurantTakings(db as never, hotel, day)).toMatchObject({ net: Number(bills!.net), tax: Number(bills!.tax) });
+    } finally { await db.end(); }
     const [end] = await sql<{ d: string }>(
       `select sum(s.discount_given)::text as d from pos_outlets ou, app.pos_day_summary(ou.id, $2::date) s where ou.hotel_id = $1`, [hotel, day]);
     expect(Number(end!.d)).toBe(discount);

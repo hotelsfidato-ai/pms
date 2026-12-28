@@ -55,6 +55,15 @@ they read, or the branch it drops is untested everywhere at once.
 
 ## Fixed
 
+### NA-17 · After an audit, the restaurant's total left out every discount and the service charge - FIXED 28 December
+
+**Found** - by lane bill-items-47, reading. The green card's "Restaurant" line added the dishes at menu price, so a
+discounted bill counted in full and a service charge not at all; the tenders under it did not add up to it. The screen
+only: nothing was posted or kept from it, and every report was right.
+**Fixed** - `restaurantTakings` adds `app.pos_order_by_tax`, as the bills and the reports do. Test: "the reports tie" in
+`api/test/modules/pos/itemDiscount.test.ts`.
+**Rule** - a restaurant figure comes from the shared bill sum, never from the lines again.
+
 ### NA-16 · Nobody was shown what the automatic audit did - FIXED 28 December (V-3)
 
 **Found** in the brief for release 47 (V-3). The green card came only from the answer to a person's press, so a day closed at 03:00 left nothing on the page in the morning.

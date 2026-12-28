@@ -10094,3 +10094,31 @@ same hotel, same minute, 14 September. Two definitions — stays against rooms,
 sold tonight against occupied now — and neither labelled which. Not fixed in
 Phase 1; recorded in PENDING.md. The rule it breaks is the oldest one here:
 one definition, or two screens disagree and nobody can say which is right.
+
+### 525 · A figure the reports had never held was printed as a dash after the till began to keep it (28 December)
+
+The Night audit report's "Item Discount" was always a dash, "not recorded here". Lane bill-items-47 built the discount on
+one item and found the column only while reading the manual. **Rule:** before designing a new figure, search the reports
+and the manual for its words. **Fixed** in the same lane.
+
+### 526 · A bill line with no dish is missed by whatever joins the menu (28 December, REP-25)
+
+A parcel's packing charge has no menu item, so the GSTR-1 file counted it as a dish with no HSN/SAC code and could refuse
+the month. **Rule:** when a line without an item is added, look at every `left join pos_menu_items`.
+
+### 527 · The night audit added the restaurant from its dishes, not its bills (28 December, NA-17)
+
+After a run, the green card's restaurant total ignored every discount and the service charge, while its own comment said
+the charge was in it. The screen only; no report and nothing posted. **Rule:** a restaurant figure comes from
+`app.pos_order_by_tax`, never from the lines again.
+
+### 528 · The "printed paper is unchanged" tests fail in the main folder, not in the release (28 December)
+
+The main folder's packages wait for the launch (an older Vite), and `testHotel.real-*.html` was saved with the newer ones
+(21aa9f4d). Three failures there, none with release 46's packages on the same code. **Rule:** judge the paper tests in a
+copy with the release's packages. Also: vitest 2 needs `--minWorkers=1` beside `--maxWorkers=2`, or it runs no test at all.
+
+### 529 · Two small traps in tests and comparisons (28 December)
+
+A test that read the clock of the first of two events failed across a minute: read the last one. And two outputs compared
+byte by byte must come from the same command: `psql` without `-q` adds a banner line.

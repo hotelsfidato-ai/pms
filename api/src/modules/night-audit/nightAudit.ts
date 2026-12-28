@@ -422,6 +422,21 @@ nightAudit.post("/:code/night-audit/run", async (c) => {
   return c.json(result, result["ok"] ? 200 : 409);
 });
 
+/** What the restaurant's paid bills of a day came to: after every discount, with
+    the voluntary service charge, by the one sum the bills themselves use
+    (app.pos_order_by_tax). It was added from the dishes, so a discount was
+    still in it (NA-17). */
+export async function restaurantTakings(client: Client, hotelId: string, day: string) {
+  const { rows: [t] } = await client.query<Record<"orders" | "covers" | "net" | "tax", string>>(
+    `select count(*)::text as orders, coalesce(sum(o.covers), 0)::text as covers,
+            coalesce(sum(b.net), 0)::text as net, coalesce(sum(b.tax), 0)::text as tax
+       from pos_orders o
+       cross join lateral (select sum(r.taxable) as net, sum(r.tax) as tax from app.pos_order_by_tax(o.id) r) b
+      where o.hotel_id = $1 and o.business_date = $2::date and o.status = 'settled'`, [hotelId, day]);
+  const net = Number(t!.net), tax = Number(t!.tax);
+  return { orders: Number(t!.orders), covers: Number(t!.covers), net, tax, gross: Math.round((net + tax) * 100) / 100 };
+}
+
 /** Close `closing` at the hotel, as `session`: a person's Run, and the
     hotel's timer (automatic.ts, D22D-8) - one audit, whoever starts it. */
 export async function closeDay(
@@ -725,28 +740,7 @@ export async function closeDay(
        Reported side by side and never added together: a variance at the
        desk and a variance at the till are different people's counts and
        different conversations. */
-    const { rows: pos } = await client.query<{
-      orders: string; net: string; tax: string; gross: string;
-      covers: string;
-    }>(
-      `select count(*)::text                                as orders,
-              coalesce(sum(t.net), 0)::text                 as net,
-              coalesce(sum(t.tax), 0)::text                 as tax,
-              coalesce(sum(t.net + t.tax), 0)::text         as gross,
-              coalesce(sum(o.covers), 0)::text              as covers
-         from pos_orders o
-         cross join lateral (
-           select coalesce(sum(round(l.qty * l.unit_price, 2)), 0) as net,
-                  coalesce(sum(round(l.qty * l.unit_price
-                                     * l.tax_rate / 100.0, 2)), 0) as tax
-             from pos_order_lines l
-            where l.order_id = o.id and not l.voided
-         ) t
-        where o.hotel_id = $1
-          and o.business_date = $2::date
-          and o.status = 'settled'`,
-      [hotelId, businessDate],
-    );
+    const pos = await restaurantTakings(client, hotelId, businessDate);
 
     /* By tender, because "what did we take" and "what is in the drawer"
        are different questions and only the cash line answers the second. */
@@ -803,11 +797,7 @@ export async function closeDay(
       nextBusinessDate: next,
       /* The restaurant's day, read from settled orders. */
       restaurant: {
-        orders: Number(pos[0]?.orders ?? 0),
-        covers: Number(pos[0]?.covers ?? 0),
-        net: num(pos[0]?.net),
-        tax: num(pos[0]?.tax),
-        gross: num(pos[0]?.gross),
+        ...pos,
         byTender: tenders.map((t) => ({
           method: t.method, amount: num(t.amount),
         })),
