@@ -332,7 +332,7 @@ describe("Item sales: till and time of day (release 45)", () => {
     return (await res.json()) as Doc & { choices: Record<string, { value: string; label: string }[]>; facts: { label: string; value: string }[] };
   };
   const qty = (d: Doc) => Number(tikkaRow(d)["qty"]);
-  /** When our first bill was paid, on the hotel's clock, and that clock moved by whole hours. */
+  /** When our last bill was paid (the first may be a minute earlier), on the hotel's clock, and that clock moved by whole hours. */
   let clk = "";
   const shift = (hours: number) => {
     const [h, m] = clk.split(":").map(Number);
@@ -340,7 +340,7 @@ describe("Item sales: till and time of day (release 45)", () => {
   };
   beforeAll(async () => {
     const [r] = await sql<{ c: string }>(
-      "select app.hotel_clock(hotel_id, settled_at, 'HH24:MI') as c from pos_orders where id = $1", [sold[0]!.id]);
+      "select app.hotel_clock(hotel_id, settled_at, 'HH24:MI') as c from pos_orders where id = $1", [sold.at(-1)!.id]);
     clk = r!.c;
   });
 

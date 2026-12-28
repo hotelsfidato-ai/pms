@@ -15,7 +15,7 @@ import { withSession } from "../../auth.ts";
    so no margin either.
 
    The period's sales: the dishes on PAID bills of those business days, at
-   the price each was sold (before the bill's discount; NC, voided and
+   the price each was sold (after its own discount, 353, before the bill's; NC, voided and
    closed-unpaid bills are not sales), with the same cost per dish.
    ponytail: today's average cost, not the cost on the day of each sale, and
    sides and add-ons are left out (their own lines); a cost at the moment of
@@ -76,7 +76,8 @@ export function registerDishProfit(till: App, hotelFor: HotelFor): void {
          ),
          sold as (
            select l.item_id, l.variation_id, o.order_type in ('takeaway', 'delivery') as parcel,
-                  sum(l.qty) as qty, sum(round(l.qty * l.unit_price, 2)) as sales
+                  sum(l.qty) as qty, sum(round(l.qty * l.unit_price, 2)
+                      - app.pos_line_discount(l.discount_type, l.discount_value, l.qty, l.unit_price)) as sales
              from pos_order_lines l
              join pos_orders o on o.id = l.order_id
             where o.hotel_id = $1 and o.status = 'settled'

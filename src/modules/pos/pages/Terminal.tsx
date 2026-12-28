@@ -5,7 +5,7 @@ import { useParams, Link } from "react-router";
 import {
   UtensilsCrossed, X, BedDouble, Banknote, CreditCard, Smartphone,
   ArrowLeft, Printer, Lock, Minus, Plus, MessageSquare, Flame,
-  CalendarHeart, ChevronRight, SlidersHorizontal, Gift, Split, ArrowRightLeft, Merge,
+  CalendarHeart, ChevronRight, SlidersHorizontal, Gift, Split, ArrowRightLeft, Merge, Percent,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { hasFoodAndLiquor } from "@/modules/pos/components/BillSlip";
@@ -14,7 +14,7 @@ import { useUi } from "@/lib/ui";
 import { can } from "@/lib/permissions";
 import { useRole } from "@/lib/session";
 import { toast, Button, StatusPill, Menu, MenuItem as MoreItem, MenuSeparator } from "@/components/ui";
-import { SplitPanel } from "@/modules/pos/pages/Till";
+import { DiscountDialog, SplitPanel } from "@/modules/pos/pages/Till";
 import { listOrders, getOrder, listChargeableRooms, openOrder, addLine, voidLine, setLineQty, takeDishes, sendToKitchen, settleOrder, abandonOrder, giveNoCharge, sendToGm, STRIKES_SENT, setOrderHeader, setServiceCharge, setSeparateBills, applyPromotion, isBarDish, numberedAddonsQuery, tillMenuQuery, setNumberedAddons, addExtras, customInputs, type CustomAddon, type MenuItem, type Order, type OrderLine, type LineAddon, type CashId } from "@/modules/pos/data/till";
 import { CashGiven, toPay } from "@/modules/pos/components/CashGiven";
 import { useLiveOrders } from "@/lib/useLiveOrders";
@@ -29,7 +29,7 @@ import { KotStatus, KotsSent } from "@/modules/pos/components/KotStation";
 import { DishDialog } from "@/modules/pos/flows/DishDialog";
 import { CustomiseDialog } from "@/modules/pos/flows/CustomiseDialog";
 import { useBillPrint } from "@/modules/pos/flows/printBill";
-import { addonBreakdown, onPriceList } from "@/modules/pos/lib/pricing";
+import { addonBreakdown, itemDiscounts, itemDiscountWords, onPriceList } from "@/modules/pos/lib/pricing";
 import { oneLinePerDish } from "@/modules/pos/lib/oneLinePerDish";
 import { useAddPulse } from "@/modules/pos/lib/addPulse";
 import { GuestOrders, useGuestOrderAlert } from "@/modules/pos/components/GuestOrders";
@@ -112,6 +112,7 @@ export default function TerminalPage() {
   const [settling, setSettling] = useState(false);
   /* Part - pay two ways, the Till's own panel (UXO-15). */
   const [splitting, setSplitting] = useState(false);
+  const [oneItem, setOneItem] = useState(false);
   const [room, setRoom] = useState("");
   const [cashId, setCashId] = useState<CashId>({});
   /* A tip for the staff, taken with a cash, card or UPI payment (260). */
@@ -975,6 +976,11 @@ export default function TerminalPage() {
                         {addonBreakdown(l.numberedAddons)}
                       </p>
                     )}
+                    {l.discount && order.status !== "no_charge" && (
+                      <p className="text-2xs text-grey-600 tabular mt-0.5 pl-0.5">
+                        <span className="whitespace-nowrap">{itemDiscountWords(l.discount)}</span> - {l.discount.reason}
+                      </p>
+                    )}
 
                     {/* The note, under the dish it belongs to. It reaches
                         the kitchen copy, so it has to be visible to the
@@ -1089,9 +1095,11 @@ export default function TerminalPage() {
 
               <div className="border-t border-grey-200 p-4 shrink-0 space-y-3">
                 {/* The coupon and the voluntary service charge on it (260, 261). */}
+                {/* One row, the items' own (353) in it: the dishes need the height. */}
                 {order.status !== "no_charge" && order.discount > 0 && (
                   <div className="flex items-baseline justify-between text-sm text-grey-600">
-                    <span>{order.couponCode ? `Coupon ${order.couponCode}` : "Discount"}</span>
+                    <span>{!order.couponCode ? "Discount"
+                      : `Coupon ${order.couponCode}${itemDiscounts(order.lines) > 0 ? " and item discounts" : ""}`}</span>
                     <span className="tabular">-{moneyPrecise(order.discount)}</span>
                   </div>
                 )}
@@ -1297,8 +1305,9 @@ export default function TerminalPage() {
                       disabled={Boolean(order.eventId)} className={cn(FIELD, "h-12 px-3 text-base")} />
                     {/* EVERYTHING RARE, BEHIND ONE MORE (UXO-16, as the Till's
                         UXO-04): on a phone the footer's nine stacked buttons
-                        left the dishes a sliver. No discount and no allowance
-                        here: the counter's leakage control (D27-400, Q7). */}
+                        left the dishes a sliver. No bill discount and no
+                        allowance here: the counter's leakage control (D27-400, Q7);
+                        one item's is, the owner's words of 28 December (353). */}
                     <Menu label="More" align="start" className="w-full h-12">
                       {/* Where the GM set a rate (260). */}
                       {(order.serviceChargeOffered != null || order.serviceChargePct != null) && (
@@ -1308,6 +1317,9 @@ export default function TerminalPage() {
                             : `Service charge ${order.serviceChargeOffered}%, if the guest agrees`}
                         </MoreItem>
                       )}
+                      <MoreItem icon={Percent} disabled={empty} reason={EMPTY} onSelect={() => setOneItem(true)}>
+                        {mayNc ? "Discount on one item" : "Ask for a discount on one item"}
+                      </MoreItem>
                       {/* A coupon (265): the owner, an Admin or the GM, as a promotion (D27-352). */}
                       <MoreItem disabled={empty || !mayNc}
                         reason={empty ? EMPTY : "A coupon is applied by the GM, the owner or an Admin."}
@@ -1340,6 +1352,10 @@ export default function TerminalPage() {
                       <MoreItem danger onSelect={abandon}>Close unpaid</MoreItem>
                     </Menu>
                     {shift.dialog}
+                    {oneItem && (
+                      <DiscountDialog order={order} hotelId={hotelId} open onOpenChange={setOneItem}
+                        onDone={refresh} send={!mayNc} oneItem />
+                    )}
                     {/* Ticked in More, so said here too: how this bill will print. */}
                     {order.separateBills && hasFoodAndLiquor(order) && (
                       <p className="text-sm text-grey-600">Food and liquor print on separate bills.</p>

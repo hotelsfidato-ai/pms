@@ -1925,6 +1925,8 @@ till.get("/:code/till/rooms", async (c) => {
 /* ── Orders ───────────────────────────────────────────────────────── */
 
 /** One order with its lines and what it comes to. */
+type OrderLineDiscount = { type: "percent" | "fixed"; value: number; amount: number; reason: string; by: string | null };
+
 export async function readOrder(client: Client, orderId: string) {
   const { rows: head } = await client.query<{
     id: string; order_no: string; outlet: string; outlet_name: string;
@@ -2054,6 +2056,7 @@ export async function readOrder(client: Client, orderId: string) {
     extra_kind: "custom" | "numbered" | null;
     kot_no: number | null; kot_kind_id: string | null; kot_kind_name: string | null;
     packing: boolean; on_liquor_bill: boolean;
+    discount: OrderLineDiscount | null;
   }>(
     `select l.id::text, l.name, l.qty::text, l.unit_price::text,
             l.tax_rate::text, l.tax_scheme, l.note, l.voided, l.kot_status,
@@ -2062,9 +2065,15 @@ export async function readOrder(client: Client, orderId: string) {
             l.item_id::text, l.extra_choice_ids::text[] as extra_choice_ids,
             l.numbered_addons, l.extra_kind,
             l.kot_no, k.id::text as kot_kind_id, k.name as kot_kind_name, l.packing,
-            app.pos_line_on_liquor_bill(l.id) as on_liquor_bill
+            app.pos_line_on_liquor_bill(l.id) as on_liquor_bill,
+            /* Its own discount (353): as entered, and its rupees now. */
+            case when l.discount_type is not null then json_build_object(
+              'type', l.discount_type, 'value', l.discount_value,
+              'amount', app.pos_line_discount(l.discount_type, l.discount_value, l.qty, l.unit_price),
+              'reason', l.discount_reason, 'by', d.full_name) end as discount
        from pos_order_lines l
        left join staff s on s.id = l.added_by
+       left join staff d on d.id = l.discount_by
        /* A sent line's kind; one sent before kinds were stamped (211) by its
           dish, as the station reads it - so its KOT reprints per kind. */
        left join pos_kot_kinds k on k.id = case when l.kot_no is not null and not l.packing
@@ -2280,6 +2289,8 @@ export async function readOrder(client: Client, orderId: string) {
       extra: l.extra_kind,
       /* Prints on the Liquor bill when billed apart (279). */
       onLiquorBill: l.on_liquor_bill,
+      /* This item's own discount (353), inside the order's `discount`. */
+      discount: l.discount,
     })),
     net: Number(total[0]!.net),
     /* The discount as APPLIED, which is what the arithmetic used. type and
@@ -3159,6 +3170,11 @@ async function addOneLine(
                   Kebab is one more of a Biryani with Kebab, never of a plain
                   one. Kept in number order, so the same choice compares equal. */
                and l.numbered_addons is not distinct from $8::jsonb
+               /* Nor one with a discount of its own, on it or its sides (353):
+                  one more is at the full price until somebody discounts it. */
+               and not exists (select 1 from pos_order_lines x
+                                where (x.id = l.id or x.parent_line_id = l.id) and not x.voided
+                                  and x.discount_type is not null)
              order by l.added_at limit 1)
           returning id::text`,
         [qty, orderId, input.itemId, input.note?.trim() || null,
@@ -3552,7 +3568,7 @@ till.post("/:code/till/orders/:id/lines/:lineId/void", async (c) => {
 export function discountProblem(type: unknown, rawValue: unknown, rawReason: unknown): string | null {
   if (type !== "percent" && type !== "fixed") return "A discount is a percentage or a fixed amount.";
   const value = Number(rawValue);
-  if (!Number.isFinite(value) || value <= 0) return "How much is the discount?";
+  if (!Number.isFinite(value) || value < 0.01) return "How much is the discount?";
   if (type === "percent" && value > 100) return "More than 100% is a refund, not a discount.";
   /* The reason is the whole point. An amount with nobody's explanation
      attached is an unauditable hole in revenue, which is worse than
@@ -3577,8 +3593,9 @@ export async function discountOrder(
       return refuse(`This order is ${order[0].status} and cannot be changed.`);
     }
 
+    /* What is left after the items' own discounts (353). */
     const { rows: t } = await client.query<{ net: string }>(
-      `select net::text from app.pos_order_total($1)`, [orderId]);
+      `select (net - app.pos_order_item_discount($1))::text as net from app.pos_order_total($1)`, [orderId]);
     if (Number(t[0]!.net) <= 0) {
       return refuse("There is nothing on this order to discount.");
     }
@@ -3690,8 +3707,9 @@ till.post("/:code/till/orders/:id/promotion", async (c) => {
       return refuse(`${p.name} is not running any more.`);
     }
 
+    /* What is left after the items' own discounts (353). */
     const { rows: t } = await client.query<{ net: string }>(
-      "select net::text from app.pos_order_total($1)", [orderId]);
+      "select (net - app.pos_order_item_discount($1))::text as net from app.pos_order_total($1)", [orderId]);
     if (Number(t[0]!.net) <= 0) {
       return refuse("There is nothing on this order to discount.");
     }
@@ -3770,6 +3788,76 @@ till.post("/:code/till/orders/:id/discount/clear", async (c) => {
 
   if (!result) return c.json({ error: "No such property." }, 404);
   return c.json(result, "ok" in result && result.ok ? 200 : 409);
+});
+
+/* ── A discount on ONE item (353, the owner, 28 December) ──────────
+   The same three people and the same reason as the bill's discount. Kept
+   as entered on the line; app.pos_line_discount makes the rupees. */
+
+/** Puts a discount on one line, or takes it off with null. The GM approving a
+    waiter's request comes here too. Checked by discountProblem first. */
+export async function discountLine(
+  client: Client, session: Session, hotelId: string, orderId: string, lineId: string,
+  give: { type: "percent" | "fixed"; value: number; reason: string } | null,
+): Promise<Act> {
+  const { rows: [o] } = await client.query<{ status: string }>(
+    "select status from pos_orders where id = $1 and hotel_id = $2 for update", [orderId, hotelId]);
+  if (!o) return refuse("No such order.");
+  if (o.status !== "open") return refuse(`This order is ${o.status} and cannot be changed.`);
+  const { rows: [l] } = await client.query<{ name: string; value: string; packing: boolean }>(
+    `select name, round(qty * unit_price, 2)::text as value, packing from pos_order_lines
+      where id::text = $1 and order_id = $2 and not voided for update`, [lineId, orderId]);
+  if (!l) return refuse("That line is struck, or is not here.");
+  if (give) {
+    const value = Number(l.value);
+    if (l.packing) return refuse(`${l.name} is a charge, not an item. Take it off instead.`);
+    if (value <= 0) return refuse(`${l.name} is already free.`);
+    if (give.type === "fixed" && give.value > value + 0.005) {
+      return refuse(`₹${give.value.toLocaleString("en-IN")} is more than ${l.name}'s ₹${value.toLocaleString("en-IN")}.`);
+    }
+  }
+  await client.query(
+    `update pos_order_lines set discount_type = $2, discount_value = $3, discount_reason = $4,
+            discount_by = $5, discount_at = case when $2::text is null then null else now() end
+      where id = $1`,
+    [lineId, give?.type ?? null, give?.value ?? null, give?.reason ?? null, give ? session.staffId : null]);
+  /* The bill's own percentage is of what is left after the items' discounts,
+     and what is left has just changed. An amount in rupees stays as typed. */
+  await client.query(
+    `update pos_orders set discount_amount = app.pos_discount_for(id, discount_value), updated_at = now()
+      where id = $1 and discount_type = 'percent'`, [orderId]);
+  return { ok: true };
+}
+
+till.post("/:code/till/orders/:id/lines/:lineId/discount", async (c) => {
+  type Body = { type?: string; value?: number; reason?: string };
+  const input = await c.req.json<Body>().catch(() => ({}) as Body);
+  const problem = discountProblem(input.type, input.value, input.reason);
+  if (problem) return c.json(refuse(problem), 409);
+  const result = await withSession(c.get("subject"), async (client, session) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const orderId = c.req.param("id");
+    const done = await discountLine(client, session, hotelId, orderId, c.req.param("lineId"),
+      { type: input.type as "percent" | "fixed", value: Number(input.value), reason: input.reason!.trim() });
+    if (!done.ok) return done;
+    return { ok: true as const, ...(await readOrder(client, orderId))! };
+  });
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
+});
+
+till.post("/:code/till/orders/:id/lines/:lineId/discount/clear", async (c) => {
+  const result = await withSession(c.get("subject"), async (client, session) => {
+    const hotelId = await hotelFor(client, c.req.param("code"));
+    if (!hotelId) return null;
+    const orderId = c.req.param("id");
+    const done = await discountLine(client, session, hotelId, orderId, c.req.param("lineId"), null);
+    if (!done.ok) return done;
+    return { ok: true as const, ...(await readOrder(client, orderId))! };
+  });
+  if (!result) return c.json({ error: "No such property." }, 404);
+  return c.json(result, result.ok ? 200 : 409);
 });
 
 /* ── The promotions themselves ─────────────────────────────────────
@@ -5582,13 +5670,14 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
 
     /* A COUPON'S LEAST BILL, asked again (261): a dish struck after it went on
        can take the bill under it. */
-    const { rows: [coupon] } = await client.query<{ name: string; min_bill: string }>(
-      `select p.name, p.min_bill::text from pos_orders o join pos_promotions p on p.id = o.promotion_id
-        where o.id = $1 and p.min_bill is not null`, [orderId]);
-    if (coupon && net < Number(coupon.min_bill)) {
+    const { rows: [coupon] } = await client.query<{ name: string; min_bill: string; left: string }>(
+      `select p.name, p.min_bill::text, ($2::numeric - app.pos_order_item_discount(o.id))::text as left
+         from pos_orders o join pos_promotions p on p.id = o.promotion_id
+        where o.id = $1 and p.min_bill is not null`, [orderId, net]);
+    if (coupon && Number(coupon.left) < Number(coupon.min_bill)) {
       await undo();
       return refuse(`${coupon.name} is for a bill of at least ₹${Number(coupon.min_bill).toLocaleString("en-IN")}; `
-        + `this one is now ₹${net.toLocaleString("en-IN")}. Take the coupon off, or add to the bill.`);
+        + `this one is now ₹${Number(coupon.left).toLocaleString("en-IN")}. Take the coupon off, or add to the bill.`);
     }
     /* More tip than bill is a slip of the finger, not generosity (D27-396). */
     if (tip !== null && tip > payable) {
@@ -6128,14 +6217,17 @@ till.post("/:code/till/orders/:id/lines/:lineId/qty", async (c) => {
     const { rows: line } = await client.query<{
       qty: string; sent: boolean; addon_ids: string[]; extra_choice_ids: string[];
       item_id: string | null; variation_id: string | null; note: string | null;
-      numbered_addons: LineAddons | null; extra_kind: string | null;
+      numbered_addons: LineAddons | null; extra_kind: string | null; discounted: boolean;
     }>(
       `select qty::text, kot_status <> 'pending' as sent,
               array(select a.addon_id::text from pos_order_lines a
                      where a.parent_line_id = l.id and not a.voided
                        and a.addon_id is not null) as addon_ids,
               item_id::text, variation_id::text, note, extra_choice_ids::text[],
-              numbered_addons, extra_kind
+              numbered_addons, extra_kind,
+              exists (select 1 from pos_order_lines x
+                       where (x.id = l.id or x.parent_line_id = l.id) and not x.voided
+                         and x.discount_type is not null) as discounted
          from pos_order_lines l
         where id = $1 and order_id = $2 and not voided
         for update`,
@@ -6154,8 +6246,9 @@ till.post("/:code/till/orders/:id/lines/:lineId/qty", async (c) => {
     }
     /* MORE of a dish the kitchen has is a new line, for the next docket -
        the same as tapping it again (the owner, 28 September), sides and
-       all (D27-192, Q7). */
-    const moreSent = line[0].sent && qty > Number(line[0].qty);
+       all (D27-192, Q7). So is more of one with its own discount (353): a
+       discount never grows by itself. */
+    const moreSent = (line[0].sent || line[0].discounted) && qty > Number(line[0].qty);
     /* Fewer of a dish the kitchen already has is a strike (D27-119). */
     const fewerSent = line[0].sent && qty < Number(line[0].qty);
     if (fewerSent) {
@@ -6271,9 +6364,10 @@ till.post("/:code/till/orders/:id/lines/:lineId/numbered-addons", async (c) => {
       numbered_addons: LineAddons | null; item_id: string | null;
       parent_line_id: string | null; qty: string; variation_id: string | null;
       extra_choice_ids: string[]; note: string | null; addon_ids: string[];
-      tax_rate: string; tax_scheme: string;
+      tax_rate: string; tax_scheme: string; discounted: boolean;
     }>(
       `select l.name, l.unit_price::text, l.kot_status, l.numbered_addons,
+              l.discount_type is not null as discounted,
               l.item_id::text, l.parent_line_id::text, l.qty::text,
               l.variation_id::text, l.extra_choice_ids::text[], l.note,
               l.tax_rate::text, l.tax_scheme,
@@ -6292,6 +6386,10 @@ till.post("/:code/till/orders/:id/lines/:lineId/numbered-addons", async (c) => {
     const dish = line[0].numbered_addons?.dish ?? line[0].name;
     if (line[0].kot_status !== "pending") {
       return refuse(`The kitchen already has ${dish}. Add a fresh line for its add-ons.`);
+    }
+    /* Its price is about to change under a discount somebody approved (353). */
+    if (line[0].discounted) {
+      return refuse(`${dish} has a discount. Take it off, customise the dish, then give the discount again.`);
     }
 
     /* The set, always: an empty one is the deliberate way to take them all

@@ -1577,3 +1577,81 @@ begin
   select count(*) into n from pos_outlets where code = 'R44POS';
   perform test.ok('pos r44', 'the fixtures do not outlive the test', n = 0, n || ' left behind');
 end $$;
+
+
+-- =============================================================================
+-- A DISCOUNT ON ONE ITEM (the owner, 28 December; "a discount on one item of a
+-- restaurant bill")
+-- =============================================================================
+-- Kept as entered on the line, whole or not at all; its rupees are worked out
+-- and never above the line. The items' first, then the bill's on what is left,
+-- then the service charge, then the tax; each paper its own. A paid bill's
+-- never changes. Uses the service charge test's property, PSC.
+-- =============================================================================
+do $$
+declare
+  h uuid; waiter uuid; v_out uuid; bd date; b uuid; thali bigint; roti bigint; beer bigint; t record;
+  give constant text := $q$update pos_order_lines set discount_type = %L, discount_value = %s, discount_reason = %L,
+                             discount_by = %L, discount_at = now() where id = %s$q$;
+begin
+  select id into h from hotels where code = 'PSC';
+  select id into waiter from staff where email = 'agra@fidato.in';
+  select id into v_out from pos_outlets where hotel_id = h and code = 'SCT';
+  bd := app.business_date(h);
+  insert into pos_orders (hotel_id, outlet_id, order_no, business_date, opened_by)
+  values (h, v_out, app.pos_next_order_no(h, bd), bd, waiter) returning id into b;
+  insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by)
+  values (b, h, 'Thali', 2, 200, 5, waiter) returning id into thali;
+  insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by)
+  values (b, h, 'Roti', 1, 100, 5, waiter) returning id into roti;
+  insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, tax_scheme, added_by)
+  values (b, h, 'Beer', 1, 300, 10, 'vat', waiter) returning id into beer;
+
+  perform test.raises('pos item discount', 'never without a reason',
+    format(give, 'percent', 10, ' ', waiter, thali), '23514');
+  perform test.raises('pos item discount', 'nor without who gave it',
+    format('update pos_order_lines set discount_type = ''percent'', discount_value = 10, discount_reason = ''x'' where id = %s', thali), '23514');
+  perform test.raises('pos item discount', 'nor above 100%',
+    format(give, 'percent', 101, 'x', waiter, thali), '23514');
+  perform test.raises('pos item discount', 'nor of nothing',
+    format(give, 'fixed', 0, 'x', waiter, thali), '23514');
+  perform test.allows('pos item discount', '10% off one item, with a reason',
+    format(give, 'percent', 10, 'Late', waiter, thali));
+  perform test.allows('pos item discount', 'and rupees off another',
+    format(give, 'fixed', 50, 'Late', waiter, beer));
+  perform test.ok('pos item discount', 'the items'' own add up',
+    app.pos_order_item_discount(b) = 90, app.pos_order_item_discount(b)::text);
+  perform test.ok('pos item discount', 'a bill''s percentage is of what is left',
+    app.pos_discount_for(b, 10) = 71, app.pos_discount_for(b, 10)::text);
+
+  update pos_orders set discount_type = 'percent', discount_value = 10, discount_amount = 71,
+                        discount_reason = 'Regular', service_charge_pct = 5 where id = b;
+  select * into t from app.pos_order_by_tax(b) where tax_scheme = 'gst';
+  perform test.ok('pos item discount', 'food: its item, its share of the bill''s, the service charge, then the tax',
+    t.rate_net = 500 and t.discount = 86 and t.taxable = 434.70 and t.tax = 21.74, t::text);
+  select * into t from app.pos_order_by_tax(b) where tax_scheme = 'vat';
+  perform test.ok('pos item discount', 'and the alcohol its own',
+    t.rate_net = 300 and t.discount = 75 and t.taxable = 225 and t.tax = 22.50, t::text);
+  select * into t from app.pos_order_parts(b) where part = 'liquor';
+  perform test.ok('pos item discount', 'the liquor paper carries the beer''s discount and nobody else''s',
+    t.net = 300 and t.discount = 75 and t.tax = 22.50, t::text);
+
+  update pos_order_lines set qty = 1, unit_price = 40 where id = beer;
+  perform test.ok('pos item discount', 'never more than the item: 50 off a 40 line is 40',
+    app.pos_order_item_discount(b) = 80, app.pos_order_item_discount(b)::text);
+  update pos_order_lines set voided = true, voided_by = waiter, voided_at = now() where id = thali;
+  perform test.ok('pos item discount', 'a struck item''s goes with it',
+    app.pos_order_item_discount(b) = 40, app.pos_order_item_discount(b)::text);
+
+  update pos_orders set status = 'settled', settled_by = waiter, settled_at = now(), payment_method = 'cash' where id = b;
+  perform test.raises('pos item discount', 'a paid bill''s never changes',
+    format(give, 'percent', 50, 'x', waiter, roti), '23000');
+
+  -- ---------- a request for one names its item ----------
+  perform test.raises('pos item discount', 'only a discount or a strike names an item in a request',
+    format($q$insert into pos_requests (hotel_id, order_id, line_id, kind, summary, reason, requested_by)
+              values (%L, %L, %s, 'no_charge', 'x', 'x', %L)$q$, h, b, roti, waiter), '23514');
+  perform test.allows('pos item discount', 'a discount may',
+    format($q$insert into pos_requests (hotel_id, order_id, line_id, kind, summary, reason, requested_by)
+              values (%L, %L, %s, 'discount', 'x', 'x', %L)$q$, h, b, roti, waiter));
+end $$;

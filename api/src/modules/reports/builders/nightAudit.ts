@@ -602,7 +602,7 @@ export async function nightAuditReport(
       ],
       rows: pos.summary,
       empty: "The restaurant took nothing on this day.",
-      note: "Charges, item discounts and tips are not recorded in this system and show \"-\"." },
+      note: "Item Discount is the discounts given on single items, Order Discount the bills' own." },
     { key: "pos-payment-summary", title: "POS Payment Summary",
       columns: [
         col("method", "Pay Method", "text"), col("outlet", "Outlet", "text"),
@@ -708,7 +708,7 @@ async function posDay(client: Client, hotelId: string, asOn: string) {
        rate breakdown would count a bill's round-off once per tax rate. */
     client.query<{
       outlet: string; net: string; discount: string; tax: string; round_off: string;
-      service: string; tips: string;
+      service: string; tips: string; items: string;
     }>(
       `with by_rate as (
          select o.outlet_id,
@@ -725,12 +725,14 @@ async function posDay(client: Client, hotelId: string, asOn: string) {
        by_order as (
          select o.outlet_id, coalesce(sum(o.round_off), 0) as round_off,
                 /* Tips for the staff (pos 264): no sale, so outside Total. */
-                coalesce(sum(o.tip), 0) as tips
+                coalesce(sum(o.tip), 0) as tips,
+                /* The discounts on single items (353), inside by_rate.discount. */
+                coalesce(sum(app.pos_order_item_discount(o.id)), 0) as items
            from pos_orders o where ${settled} group by o.outlet_id
        )
        select ou.name as outlet, by_rate.net::text, by_rate.discount::text,
               by_rate.tax::text, by_order.round_off::text,
-              by_rate.service::text, by_order.tips::text
+              by_rate.service::text, by_order.tips::text, by_order.items::text
          from by_rate
          join by_order on by_order.outlet_id = by_rate.outlet_id
          join pos_outlets ou on ou.id = by_rate.outlet_id
@@ -748,6 +750,7 @@ async function posDay(client: Client, hotelId: string, asOn: string) {
   for (const t of totals) {
     const net = round2(Number(t.net));
     const discount = round2(Number(t.discount));
+    const items = round2(Number(t.items));
     const tax = round2(Number(t.tax));
     const roundOff = round2(Number(t.round_off));
     const service = round2(Number(t.service));
@@ -761,12 +764,12 @@ async function posDay(client: Client, hotelId: string, asOn: string) {
     summary.push(row({
       outlet: t.outlet,
       sales: net,
-      /* The voluntary service charge (pos 264); item discounts are not
-         recorded here. Tips are the staff's, outside Total. */
+      /* The voluntary service charge (pos 264). Tips are the staff's,
+         outside Total. */
       charges: service,
       tax,
-      itemDiscount: null,
-      orderDiscount: -discount,
+      itemDiscount: 0 - items,
+      orderDiscount: round2(items - discount),
       roundOff,
       tips: round2(Number(t.tips)),
       total: round2(net - discount + service + tax + roundOff),
@@ -778,7 +781,7 @@ async function posDay(client: Client, hotelId: string, asOn: string) {
     const sum = (k: string) => round2(summary.reduce((s, r) => s + Number(r.cells[k] ?? 0), 0));
     summary.push(total({
       outlet: "Total", sales: sum("sales"), charges: sum("charges"), tax: sum("tax"),
-      itemDiscount: null, orderDiscount: sum("orderDiscount"), roundOff: sum("roundOff"),
+      itemDiscount: sum("itemDiscount"), orderDiscount: sum("orderDiscount"), roundOff: sum("roundOff"),
       tips: sum("tips"), total: sum("total"), payments: sum("payments"), posting: sum("posting"),
     }));
   }

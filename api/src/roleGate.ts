@@ -614,6 +614,8 @@ export const WRITE_RULES: Readonly<Record<string, Rule>> = {
   [`POST ${H}/till/orders/:id/discount`]: DISCOUNT,  // D27-352
   [`POST ${H}/till/orders/:id/promotion`]: DISCOUNT,
   [`POST ${H}/till/orders/:id/discount/clear`]: DISCOUNT,
+  [`POST ${H}/till/orders/:id/lines/:lineId/discount`]: DISCOUNT,  // one item's (353)
+  [`POST ${H}/till/orders/:id/lines/:lineId/discount/clear`]: DISCOUNT,
   [`POST ${H}/till/orders/:id/round-off`]: TILL,
   /* The voluntary service charge, ticked with the guest's agreement (260). */
   [`POST ${H}/till/orders/:id/service-charge`]: TILL,

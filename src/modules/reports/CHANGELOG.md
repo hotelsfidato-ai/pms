@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-28 · Lane bill-items-47: an item's own discount in the reports (353)
+
+Item sales puts an item's own discount on that item and shares only the bill's own over the lines, by what each has
+left. The Night audit report's POS Summary has a figure under Item Discount (a dash until now); Order Discount is the
+bills' own, so the two are the old column. The Manager report, the GST registers, Bill history and Close restaurant day
+read `app.pos_order_by_tax` and needed no change: `pos/itemDiscount.test.ts` ties them to the paisa. The whole story:
+`src/modules/pos/CHANGELOG.md`.
+
 ## 2026-12-22 · Every file of a report or a list is in the activity log (lane audit-low, migration 352)
 
 `listFiles.ts`, `group.ts`, `documents.ts` (GSTR-1) and `ReportShell`'s CSV write one line each through

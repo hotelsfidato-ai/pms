@@ -719,6 +719,24 @@ export const SHOTS = [
     ],
   },
   {
+    id: "A8-60", title: "A discount on one item", as: "General Manager",
+    path: "/pos/5EL/till",
+    steps: [
+      { click: "text:DH-004", nth: 0 }, { waitFor: "text:More", ms: 20000 }, { wait: 800 },
+      { eval: `[...document.querySelectorAll("main button")].findLast((b) => b.innerText.trim() === "More").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))` },
+      { click: "text:Discount on one item" }, { waitFor: "text:Discount one item", ms: 10000 },
+      { eval: `(() => { const s = document.querySelector('[role=dialog] select');
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, s.options[1].value);
+        s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()` }, { wait: 300 },
+      { eval: FILL([["Percent off", "10"], ["Why", "Late from the kitchen"]]) }, { wait: 400 },
+    ],
+    marks: [
+      { n: 1, at: "css:[role=dialog] select", side: "left" },
+      { n: 2, at: "css:[role=dialog] input", nth: 0, side: "left" },
+      { n: 3, at: "css:[role=dialog] input", nth: 1, side: "left" },
+    ],
+  },
+  {
     id: "A8-54", title: "Close restaurant day: the service charge and the tips", as: "General Manager",
     path: "/pos/5EL/day-end",
     steps: [{ waitFor: "text:Service charge and tips", ms: 20000 }, { scroll: "text:Service charge and tips" }, { wait: 500 }],

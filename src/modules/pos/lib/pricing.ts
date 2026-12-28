@@ -1,4 +1,5 @@
-import type { MenuItem, MenuVariation } from "@/modules/pos/data/till";
+import type { MenuItem, MenuVariation, OrderLine } from "@/modules/pos/data/till";
+import { moneyPrecise } from "@/lib/format";
 
 /* ══════════════════════════════════════════════════════════════════
    WHAT ONE DISH COSTS
@@ -170,3 +171,12 @@ export function onPriceList<C extends { items: MenuItem[] }>(categories: C[], li
     }),
   }));
 }
+
+/** The items' own discounts on these lines, added up (353): the server's own
+    rupees for each line, never worked out here. */
+export const itemDiscounts = (lines: readonly OrderLine[]): number =>
+  Math.round(lines.reduce((t, l) => t + (l.voided ? 0 : l.discount?.amount ?? 0), 0) * 100) / 100;
+
+/** "Discount 10%: -₹40.00", under the item it is on. */
+export const itemDiscountWords = (d: NonNullable<OrderLine["discount"]>): string =>
+  `Discount${d.type === "percent" ? ` ${d.value}%` : ""}: -${moneyPrecise(d.amount)}`;

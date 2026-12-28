@@ -7,12 +7,13 @@ import { heading, type Property } from "../figures.ts";
    category; we need the sale of each item sold")
 
    Each dish, drink and add-on sold over a range of days, by outlet and
-   menu category: how many, gross, the bill's discount on it, net and its
+   menu category: how many, gross, the discount on it, net and its
    share of the net. A dish's sizes are separate lines - "Paneer Tikka
    (Half)", "(Full)". Paid bills only. Gross is read the way the Manager
    report's "Category -" figures are (price x quantity, before the bill's
-   discount and GST), and the discount is the bill's own as the till
-   resolved it (app.pos_order_by_tax), shared over its lines by value, so
+   discount and GST). An item's own discount (353) is on that item, and the
+   bill's, as the till resolved both (app.pos_order_by_tax), is shared over
+   its lines by what each has left, so
    a category's gross and an outlet's discount here are the Manager
    report's for the same days.
 
@@ -50,7 +51,8 @@ export async function itemSalesReport(
               app.hotel_clock(o.hotel_id, o.settled_at, 'HH24:MI') as clk,
               (select coalesce(sum(r.discount), 0) from app.pos_order_by_tax(o.id) r) as disc,
               (select coalesce(sum(round(x.qty * x.unit_price, 2)), 0)
-                 from pos_order_lines x where x.order_id = o.id and not x.voided) as value
+                 from pos_order_lines x where x.order_id = o.id and not x.voided) as value,
+              app.pos_order_item_discount(o.id) as own
          from pos_orders o
         where o.hotel_id = $1 and o.status = 'settled'
           and o.business_date between $2::date and $3::date
@@ -60,11 +62,12 @@ export async function itemSalesReport(
      select ou.name as outlet, coalesce(c.name, 'Other') as category,
             coalesce(i.name || coalesce(' (' || v.label || ')', ''), l.name) as item,
             sum(l.qty)::text as qty, sum(round(l.qty * l.unit_price, 2))::text as gross,
-            sum(case when b.value = 0 then 0
-                     else round(l.qty * l.unit_price, 2) * b.disc / b.value end)::text as discount
+            sum(d.own + case when b.value = b.own then 0
+                     else (round(l.qty * l.unit_price, 2) - d.own) * (b.disc - b.own) / (b.value - b.own) end)::text as discount
        from bills b
        join pos_outlets ou on ou.id = b.outlet_id
        join pos_order_lines l on l.order_id = b.id and not l.voided
+       cross join lateral (select app.pos_line_discount(l.discount_type, l.discount_value, l.qty, l.unit_price) as own) d
        left join pos_menu_items i on i.id = l.item_id
        left join pos_item_variations v on v.id = l.variation_id
        left join pos_menu_categories c on c.id = i.category_id
@@ -168,8 +171,8 @@ export async function itemSalesReport(
     ],
     footnotes: [
       "Paid bills only. A bill given free (NC), a voided bill, an order closed unpaid and a struck dish are not sales and are not here.",
-      "Gross is price x quantity, before the bill's discount, service charge and GST: the same figure the Manager report's categories add up, so a category's gross here is its figure there for the same days.",
-      "Discount is the bill's own discount shared over its lines by their value; net is gross less it, before service charge and GST. % share is of the net of everything shown.",
+      "Gross is price x quantity, before any discount, service charge and GST: the same figure the Manager report's categories add up, so a category's gross here is its figure there for the same days.",
+      "Discount is an item's own discount, on that item, and the bill's discount shared over its lines by what each has left; net is gross less it, before service charge and GST. % share is of the net of everything shown.",
       "Taken by is the waiter named on the bill, or, where none was named, whoever put the dish on. Kitchen is the KOT the dish went on (for a bill from before KOT kinds were recorded, the kind its dish prints on now); a line with no dish, such as a packing charge, is left out when a kitchen is picked.",
       "Till is the cashier who took the payment (the system records no other till). Time of day is when the bill was paid, on the hotel's clock, on each day of the range; both ends count, to the minute, and a range such as 22:00 to 02:00 runs across midnight.",
       "An add-on charged as a line of its own is an item of its own. An item no longer on the menu, or typed in at the till, is under Other.",
