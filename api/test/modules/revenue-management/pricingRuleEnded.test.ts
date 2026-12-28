@@ -210,6 +210,43 @@ describe("a price somebody changed by hand is left alone", () => {
   });
 });
 
+describe("a price typed over a rule's figure while the rule still fits (P-3)", () => {
+  it("⚠ is the hotel's own rate: the rule goes on from it, and goes back to it when it ends", async () => {
+    const night = "2029-07-11";
+    await rules(season("Typed", night, 10));
+    expect((await approve(night, 4500, 4000)).status).toBe(200);
+    expect(await on(night)).toMatchObject({ current: 4500, suggested: 4950,
+      line: 'Pricing rule "Typed": +10% on your own rate ₹4,500; +10%' });
+    const [last] = (await suggestions()).history;
+    expect(last).toMatchObject({ night, to: 4500, suggested: 4400, rule: "Typed" });
+    expect(last).not.toHaveProperty("back");
+    expect((await approve(night, 4950, 4500)).status).toBe(200);
+    expect((await on(night)).suggested).toBe(4950);   // never on top of itself
+    await rules();
+    expect(await on(night)).toMatchObject({ current: 4950, suggested: 4500,
+      line: 'Pricing rule "Typed" no longer applies: back to your own rate ₹4,500; -9%' });
+  });
+  it("⚠ over a price a rule had already made, and for a run of nights at one price", async () => {
+    await rules({ name: "Run", dateFrom: "2029-07-13", dateTo: "2029-07-14", change: 10 });
+    const run = (rate: number, seen: number) => call(gm, "POST", "/approve", { roomTypeId: deluxe,
+      nights: ["2029-07-13", "2029-07-14"].map((night) => ({ night, rate, seen })) });
+    expect((await run(4400, 4000)).status).toBe(200);
+    expect((await run(5000, 4400)).status).toBe(200);
+    for (const night of ["2029-07-13", "2029-07-14"]) {
+      expect(await on(night)).toMatchObject({ current: 5000, suggested: 5500 });
+    }
+  });
+  it("a night typed over before this change is not altered: the rule goes on from the rate it kept", async () => {
+    const night = "2029-07-16";
+    await rules(season("Before", night, 10));
+    expect((await approve(night, 4500, 4000)).status).toBe(200);
+    /* As release 46 recorded it. */
+    await sql("update rate_approvals set own_rate = 4000 where hotel_id = $1 and night = $2", [hotel, night]);
+    expect(await on(night)).toMatchObject({ current: 4500, suggested: 4400,
+      line: 'Pricing rule "Before": +10% on your own rate ₹4,000; -2%' });
+  });
+});
+
 describe("no guess", () => {
   it("⚠ the own rate not on record: no suggestion, whether another rule fits or not", async () => {
     const night = "2029-06-27";

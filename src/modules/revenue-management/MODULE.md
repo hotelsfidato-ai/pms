@@ -202,7 +202,9 @@ sideways scroll and no console error; Reception is refused by name.
      or occupancy have passed, or it was changed or removed), a night approved
      from it is suggested back to that own rate, and the line names the rule. A
      person approves it, through the same one route. A figure typed in place of
-     the rule's own is a person's price: left alone. Own rate not on record, or
+     the rule's own is a person's price: left alone. Since 28 December (P-3) it
+     is the own rate while a rule still fits too: the approval records it as
+     `own_rate`, and the rules go on from it. Rows from before are not altered. Own rate not on record, or
      now outside the floor and ceiling: no suggestion, and why. If another rule
      fits, that rule's suggestion comes first, from the same own rate, so rules
      in turn never add up. The approval back is recorded with the rule's name

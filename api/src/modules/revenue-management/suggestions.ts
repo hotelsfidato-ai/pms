@@ -39,6 +39,10 @@ import { endedLine, ruleFor, ruleRate, rulesOf, rupees } from "./rules.ts";
    23 DECEMBER (D23D-2): a night approved from a rule that no longer
    applies is suggested back to the hotel's own rate, the one its approval
    recorded. Not on record, no suggestion; typed over since, left alone.
+
+   28 DECEMBER (P-3): a price typed over a rule's figure is recorded as the
+   hotel's own rate, even while the rule fits. A night typed over before
+   that keeps the own rate it recorded.
    ══════════════════════════════════════════════════════════════════ */
 
 export const suggestions = new Hono<{ Variables: { subject: string } }>();
@@ -444,14 +448,18 @@ suggestions.post("/:code/revenue/approve", async (c) => {
 
     for (const { night, rate, n } of changes) {
       /* Going back, a price typed instead is the hotel's own from here: no rule made it. */
-      const rule = n.rule?.ended && rate !== n.suggested ? undefined : n.rule;
+      const typed = rate !== n.suggested;
+      const rule = n.rule?.ended && typed ? undefined : n.rule;
+      /* Typed over a rule that still fits, the price is the hotel's own rate
+         too: the rules go on from it (P-3). */
+      const own = rule ? (typed ? rate : rule.own) : null;
       await client.query(
         "select app.set_base_price($1, $2::uuid, $3::date, $4::date, $5, $6, $7)",
         [p.id, t.id, night, plusDays(night, 1), rate, LABEL, session.staffId]);
       await client.query(
         `insert into rate_approvals (hotel_id, room_type_id, night, from_rate, to_rate, suggested, approved_by, rule_name, own_rate)
          values ($1, $2::uuid, $3::date, $4, $5, $6, $7, $8, $9)`,
-        [p.id, t.id, night, n.current, rate, n.suggested, session.staffId, rule?.name ?? null, rule?.own ?? null]);
+        [p.id, t.id, night, n.current, rate, n.suggested, session.staffId, rule?.name ?? null, own]);
     }
     const one = changes[0]!;
     return run

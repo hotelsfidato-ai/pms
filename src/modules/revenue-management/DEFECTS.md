@@ -77,6 +77,12 @@ worth reading.**
 
 ## Fixed
 
+### RM-7 · A price typed over a rule's figure was forgotten as the own rate while a rule still fitted - FIXED 28 December (P-3)
+
+**Found** in the brief for release 47 (P-3). The approval kept the own rate from before the rule, so the next suggestion ignored what the person had typed.
+**Done:** `suggestions.ts` records the typed figure as `own_rate`. Older rows are read as they were written. `pricingRuleEnded.test.ts`.
+**Rule:** when a person overrides a suggestion, the record must say what they meant from now on, not only what was approved.
+
 ### RM-6 · A rule's approved price stayed after the rule ended, and the ordinary suggestion worked from it - FIXED 23 December (D23D-2)
 
 **Found** by lane price-rules on 22 December (its report, question 2). "60 days ahead, 10% down", approved, stayed on the night once it was 59 days away, and the guide then suggested from the lowered rate as if it were the hotel's own.
