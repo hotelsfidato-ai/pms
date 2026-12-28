@@ -10122,3 +10122,9 @@ copy with the release's packages. Also: vitest 2 needs `--minWorkers=1` beside `
 
 A test that read the clock of the first of two events failed across a minute: read the last one. And two outputs compared
 byte by byte must come from the same command: `psql` without `-q` adds a banner line.
+
+### 530 · MINE: release 47's first complete run was red on one API test that forgot alcohol (28 December)
+
+The day book's sales are room + extras + restaurant + alcohol less the discount; `dayBook.test.ts` left alcohol out and held
+only while no other file left a drink behind. `itemDiscount.test.ts` now charges one to a room. The product was right.
+**Rule:** a new test that leaves a sale of a kind no other test leaves is run with the accounts' and reports' files too.

@@ -156,12 +156,13 @@ describe("money is money", () => {
      was exactly the restaurant revenue it had been told to exclude.
 
      A test that holds only while the thing it forgets about happens to be
-     zero is not a test of the sum. The restaurant is in it now. */
+     zero is not a test of the sum. The restaurant is in it now, and alcohol,
+     which has a column of its own (D21-91). */
   it("sales are the room, the extras and the restaurant, less the discount", async () => {
     const b = await theBook();
     for (const d of b.days) {
       expect(paise(d.sales))
-        .toBe(paise(d.room) + paise(d.extra) + paise(d.pos) - paise(d.discount));
+        .toBe(paise(d.room) + paise(d.extra) + paise(d.pos) + paise(d.alcohol) - paise(d.discount));
       expect(paise(d.tax))
         .toBe(paise(d.roomTax) + paise(d.extraTax) + paise(d.posTax));
     }
