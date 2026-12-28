@@ -25,7 +25,9 @@ answers a question a person must answer, so at a 23:30 audit every due-out is
 stops, naming the room. After midnight (an audit at 03:00) the hotel's clock
 is before its check-out time and the step acts. **What was done:** nothing
 forced; the refusal names the room and why. The owner is asked whether the
-audit's own check-out counts as on time (report, open questions).
+audit's own check-out counts as on time (report, open questions). **28 December (V-1):**
+the settings window now says a time after midnight works best, and why. The step
+itself is unchanged.
 
 ### NA-4 · A web test cannot see a refusal's payload
 

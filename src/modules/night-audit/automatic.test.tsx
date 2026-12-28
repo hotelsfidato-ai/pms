@@ -79,6 +79,16 @@ describe("the automatic steps' card", { timeout: 30_000 }, () => {
     expect(saved[0]).toEqual({ auto: false, at: null, unarrived: "no_show", cancelReason: null, extend: true, checkOut: false });
   });
 
+  it("says a time after midnight works best, and why (V-1)", async () => {
+    server({ automatic: { ...OFF, auto: true, at: "23:30" } });
+    wrap(<AutomaticCard hotelId={HOTEL} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }, SLOW));
+    expect(await screen.findByText(/A time after midnight works best/, {}, SLOW)).toBeTruthy();
+    expect(document.body.textContent).toContain("Before midnight, a paid guest due out is past their check-out time, and only a person can check them out");
+    /* Words only: the hotel's time is as it was. */
+    expect((screen.getByLabelText(/^At/) as HTMLInputElement).value).toBe("23:30");
+  });
+
   it("offers no Edit to somebody who may not change them", async () => {
     server({ automatic: { ...OFF, mayChange: false } });
     wrap(<AutomaticCard hotelId={HOTEL} />);

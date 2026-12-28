@@ -8,6 +8,13 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-28 · The automatic steps say a time after midnight works best (V-1, lane rest-47)
+
+**Asked for:** the brief's V-1: the settings window says so, and why. No hotel's time is changed.
+**Shipped:** the hint under At in `AutomaticCard.tsx`. Words only.
+**Found:** the brief's reason can be read the other way round. A guest due out is past their check-out time BEFORE midnight (`app.departure_is_late`, NA-14), and the screen says that.
+**Proved:** `automatic.test.tsx`, seen failing on the old words. Opened at 1280 and 375.
+
 ## 2026-12-22 · The night audit's automatic steps, each a hotel's switch, all off (D22D-8, lane audit-timer, migration 348)
 
 **Asked for:** the owner's D22D-8 ("Add all the options, but don't make it default right now. Don't break the current system."): the audit at a set time, unarrived bookings no-show or cancelled, overstays kept on one night, a paid guest due out checked out; no automatic check-in.
