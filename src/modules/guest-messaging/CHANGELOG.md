@@ -11,6 +11,10 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-28 · Why Send invoice is off is its own line (lane rest-47)
+
+**Shipped:** `SendInvoice` is the button alone; `WhyInvoiceNotSent` is the sentence, for finance's Invoice page to give a full row. `settings.test.tsx` mounts both.
+
 ## 2026-12-22 · Email templates each hotel can edit, and Send email on the booking (D22D-11), migration 350
 
 **Asked for:** the owner's D22D-11, "Build now", under "Add all the options, but don't make it default right now. Don't break the current system."

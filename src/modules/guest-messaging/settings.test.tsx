@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import * as apiModule from "@/lib/api";
 import { useUi } from "@/lib/ui";
-import { SendInvoice } from "@/modules/guest-messaging";
+import { SendInvoice, WhyInvoiceNotSent } from "@/modules/guest-messaging";
 import MessageSwitches, { OnlineCheckIn } from "@/modules/guest-messaging/pages/MessageSwitches";
 import { settingsPages } from "@/modules/guest-messaging/messages.settings";
 import DailyReportEmails from "@/modules/guest-messaging/pages/DailyReportEmails";
@@ -139,7 +139,7 @@ describe("Send invoice", () => {
       [READ]: () => ({ connected, notConnected: connected ? null : "Sending is not set up yet.", messages: [], unreachable: [] }),
       [SEND]: () => ({ ok: true }),
     });
-    mount(<SendInvoice hotelId="5EL" number="5EL/2026-27/0001" />);
+    mount(<><SendInvoice hotelId="5EL" number="5EL/2026-27/0001" /><WhyInvoiceNotSent hotelId="5EL" /></>);
     expect(await screen.findByText("Sending is not set up yet.")).toBeTruthy();
     expect((screen.getByRole("button", { name: /Send invoice/ }) as HTMLButtonElement).disabled).toBe(true);
     cleanup();
