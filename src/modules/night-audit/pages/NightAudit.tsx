@@ -377,6 +377,25 @@ export default function NightAuditPage() {
             </Card>
           )}
 
+          {/* THE LAST AUDIT RAN BY ITSELF: nobody saw its green card, so the page
+              shows what it did, until a person runs the next. */}
+          {!result?.ok && data.lastAutomatic && (
+            <Card className="mt-4 border-success-100 bg-success-50" data-last-automatic>
+              <CardBody className="space-y-1.5">
+                <p className="text-sm font-medium text-success-600">
+                  {dateLong(data.lastAutomatic.businessDate)} was closed by the automatic night audit, {dateTime(data.lastAutomatic.completedAt)}.
+                </p>
+                <p className="text-base text-success-600">
+                  {orDash(data.lastAutomatic.roomsPosted)} room{data.lastAutomatic.roomsPosted === 1 ? "" : "s"} posted
+                  {" · "}{moneyOrDash(data.lastAutomatic.revenuePosted)}
+                  {data.lastAutomatic.noShows
+                    ? ` · ${data.lastAutomatic.noShows} no-show${data.lastAutomatic.noShows === 1 ? "" : "s"}` : ""}
+                </p>
+                <ByItself automatic={data.lastAutomatic.automatic} leftForTheDesk={data.lastAutomatic.leftForTheDesk} />
+              </CardBody>
+            </Card>
+          )}
+
           {result?.ok && (
             <Card className="mt-4 border-success-100 bg-success-50">
               <CardBody className="space-y-1.5">
@@ -408,24 +427,7 @@ export default function NightAuditPage() {
 
                 {/* What the hotel's switches did by themselves (D22D-8):
                     nothing drawn with them off. */}
-                {(result.leftForTheDesk ?? []).length > 0 && (
-                  <div className="pt-2 mt-2 border-t border-success-100" data-left-for-the-desk>
-                    <p className="text-sm font-medium text-ink-900">Left for the desk</p>
-                    <ul className="text-sm text-ink-900 mt-0.5 space-y-0.5">
-                      {result.leftForTheDesk!.map((l) => <li key={l}>{l}</li>)}
-                    </ul>
-                  </div>
-                )}
-                {(result.automatic ?? []).length > 0 && (
-                  <div className="pt-2 mt-2 border-t border-success-100" data-automatic-acts>
-                    <p className="text-sm font-medium text-success-600">Done automatically</p>
-                    <ul className="text-sm text-success-600 mt-0.5 space-y-0.5">
-                      {result.automatic!.map((a) => (
-                        <li key={`${a.act}-${a.reservationId}`}>Room {a.room} · {a.guest} · {a.detail}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                <ByItself automatic={result.automatic} leftForTheDesk={result.leftForTheDesk} />
 
                 {/* ── The restaurant's day ───────────────────────
                     READ, not posted. Every rupee here is already on the
@@ -564,6 +566,33 @@ export default function NightAuditPage() {
           onClose={() => setCorrecting(null)} />
       )}
     </Page>
+  );
+}
+
+/* What an audit did by itself and what it left for a person (D22D-8): the
+   same words after a person's run and after the timer's. */
+function ByItself({ automatic = [], leftForTheDesk = [] }: Pick<NightAuditResult, "automatic" | "leftForTheDesk">) {
+  return (
+    <>
+      {leftForTheDesk.length > 0 && (
+        <div className="pt-2 mt-2 border-t border-success-100" data-left-for-the-desk>
+          <p className="text-sm font-medium text-ink-900">Left for the desk</p>
+          <ul className="text-sm text-ink-900 mt-0.5 space-y-0.5">
+            {leftForTheDesk.map((l) => <li key={l}>{l}</li>)}
+          </ul>
+        </div>
+      )}
+      {automatic.length > 0 && (
+        <div className="pt-2 mt-2 border-t border-success-100" data-automatic-acts>
+          <p className="text-sm font-medium text-success-600">Done automatically</p>
+          <ul className="text-sm text-success-600 mt-0.5 space-y-0.5">
+            {automatic.map((a) => (
+              <li key={`${a.act}-${a.reservationId}`}>Room {a.room} · {a.guest} · {a.detail}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
   );
 }
 

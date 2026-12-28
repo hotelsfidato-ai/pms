@@ -96,7 +96,10 @@ timer is `runAutomaticAudits`, asked once a minute by guest messaging's sweep
 (its `jobs.ts`); `autoAuditHotel` closes the day as the account, once per
 business date (`night_audit_auto_tries`, primary key), never while a person's
 audit holds the lock (`pg_try_advisory_xact_lock`). A stop is shown on the
-bell (`automaticAuditStopped`, `routes/notifications.ts`).
+bell (`automaticAuditStopped`, `routes/notifications.ts`), at the time it
+stopped (`tried_at`, V-2). GET `/night-audit` answers
+`lastAutomatic`: what the last completed audit did, only when it was the
+timer's (`lastAutomaticRun`, V-3); a person's run since makes it null.
 
 Before them, 10 endpoints. The checklist imports `blockersFor` and `earlyAudit` from
 `nightAudit.ts`, beside it, so what the screen shows and what the run refuses

@@ -25,7 +25,9 @@ answers a question a person must answer, so at a 23:30 audit every due-out is
 stops, naming the room. After midnight (an audit at 03:00) the hotel's clock
 is before its check-out time and the step acts. **What was done:** nothing
 forced; the refusal names the room and why. The owner is asked whether the
-audit's own check-out counts as on time (report, open questions).
+audit's own check-out counts as on time (report, open questions). **28 December (V-1):**
+the settings window now says a time after midnight works best, and why. The step
+itself is unchanged.
 
 ### NA-4 · A web test cannot see a refusal's payload
 
@@ -52,6 +54,18 @@ they read, or the branch it drops is untested everywhere at once.
 ---
 
 ## Fixed
+
+### NA-16 · Nobody was shown what the automatic audit did - FIXED 28 December (V-3)
+
+**Found** in the brief for release 47 (V-3). The green card came only from the answer to a person's press, so a day closed at 03:00 left nothing on the page in the morning.
+**Done:** the page reads the last automatic run from the server (`lastAutomaticRun`).
+**Rule:** work done with nobody watching must say what it did where people look next.
+
+### NA-15 · The bell said 09:00 for an audit that stopped at 03:00, and for a hold released at any hour - FIXED 28 December (V-2)
+
+**Found** in the brief for release 47 (V-2). Every line of the bell without its own time is stamped 09:00 of the hotel's day.
+**Done:** these two carry the time they happened (`tried_at`, `cancelled_at`). The others describe a state, not an event, and keep 09:00.
+**Rule:** an event on the bell carries its own time.
 
 ### NA-13 · A second audit closed a day that had not begun — FIXED 2 November (D27-389)
 

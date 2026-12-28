@@ -93,7 +93,7 @@ function AutomaticDialog({ hotelId, current, onClose }: {
             description="At the time below, by the hotel's clock, as the Automatic night audit. Anything a person must settle first - a drawer, the till, a guest due out - stops it before anything changes, and the bell tells the GM. A day already behind is closed by a person." />
           {s.auto && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="At" required hint="The first time it comes after the night audit opens.">
+              <Field label="At" required hint="The first time it comes after the night audit opens. A time after midnight works best, such as 03:00. Before midnight, a paid guest due out is past their check-out time, and only a person can check them out.">
                 {(f) => (
                   <Input {...fieldProps(f)} type="time" value={s.at ?? ""}
                     onChange={(e) => set({ at: e.target.value || null })} />

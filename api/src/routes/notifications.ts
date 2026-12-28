@@ -211,7 +211,7 @@ notifications.get("/:code/notifications", async (c) => {
           id: `night-audit-stopped-${stopped.iso}`, hotelId: code, category: "system",
           title: `The automatic night audit did not close ${stopped.day}`,
           body: `${stopped.reason} Nothing was changed. Settle it, then run the night audit.`,
-          isRead: false, at, link: `/h/${code}/night-audit`, actionRequired: true,
+          isRead: false, at: stopped.at.toISOString(), link: `/h/${code}/night-audit`, actionRequired: true,
         });
       }
     }
@@ -432,12 +432,12 @@ notifications.get("/:code/notifications", async (c) => {
         isRead: false, at, link: `/h/${code}/reservations`, actionRequired: true,
       });
     }
-    if (holds.released.length) {
+    if (holds.releasedAt) {
       out.push({
         id: `holds-released-${holds.released.join("-")}`, hotelId: code, category: "reservation",
         title: `Hold released: ${holds.released.slice(0, 3).join(", ")}${holds.released.length > 3 ? ` and ${holds.released.length - 3} more` : ""}`,
         body: "Not confirmed by its release time, so the system cancelled it, with no charge. Its room is free.",
-        isRead: false, at, link: `/h/${code}/reservations`, actionRequired: false,
+        isRead: false, at: holds.releasedAt.toISOString(), link: `/h/${code}/reservations`, actionRequired: false,
       });
     }
 

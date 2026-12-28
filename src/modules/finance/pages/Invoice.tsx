@@ -20,7 +20,7 @@ import { CreditNoteFlow } from "@/modules/finance/flows/CreditNoteFlow";
 import { AddCompanyGstin } from "@/modules/finance/flows/AddCompanyGstin";
 import { getInvoice, recordPrint, type InvoiceDetail } from "@/modules/finance/data/billing";
 import { placeAfter } from "@/modules/finance/place";
-import { SendInvoice } from "@/modules/guest-messaging";
+import { SendInvoice, WhyInvoiceNotSent } from "@/modules/guest-messaging";
 import { useIsTestHotel } from "@/lib/testHotel";
 import { TestDocumentMark } from "@/components/app/TestHotel";
 import { UpiQr, loadUpiQr } from "@/modules/finance/flows/UpiQr";
@@ -224,6 +224,10 @@ export default function InvoicePage() {
     );
   }
 
+  /* Not on a credit note, a cancelled invoice (Q6) or a group's master bill:
+     nothing sends those (D27-307 (4)). */
+  const sends = data.creditsInvoiceId === null && !data.creditedBy && !data.masterBill;
+
   return (
     <DocPage
       toolbar={
@@ -254,8 +258,7 @@ export default function InvoicePage() {
             {data.creditsInvoiceId === null && !data.creditedBy && !data.recipient.gstin && (
               <AddCompanyGstin hotelId={hotelId} number={data.number} />
             )}
-            {/* Not on a group's master bill: nothing sends it (D27-307 (4)). */}
-            {data.creditsInvoiceId === null && !data.creditedBy && !data.masterBill && <SendInvoice hotelId={hotelId} number={data.number} />}
+            {sends && <SendInvoice hotelId={hotelId} number={data.number} />}
             {/* SAVE PDF (the owner, 3 December): the PDF the guest is emailed -
                 the copy kept when it was issued, else drawn by the same renderer. */}
             <Button variant="ghost" data-invoice-save-pdf
@@ -269,6 +272,7 @@ export default function InvoicePage() {
               Print
             </Button>
           </div>
+          {sends && <WhyInvoiceNotSent hotelId={hotelId} />}
         </>
       }
     >

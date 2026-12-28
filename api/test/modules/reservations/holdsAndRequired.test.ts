@@ -62,7 +62,7 @@ const stay = async (id: string) =>
 const status = async (id: string) => (await sql<{ status: string; cancel_reason: string | null; by: string | null }>(
   "select status, cancel_reason, cancelled_by::text as by from reservations where id = $1", [id]))[0]!;
 const bell = async () =>
-  (await (await call("/notifications")).json()) as Array<{ id: string; title: string }>;
+  (await (await call("/notifications")).json()) as Array<{ id: string; title: string; at: string }>;
 
 beforeAll(async () => {
   const owner = (await sql<{ id: string }>("select id::text from staff where email = 'owner@fidato.in'"))[0]!.id;
@@ -212,7 +212,11 @@ describe("holds, with release dates switched on", () => {
       await runHolds();
       expect(await status(b.id)).toEqual({ status: "cancelled", cancel_reason: "Hold released", by: null });
       expect((await status(firm.id)).status).toBe("confirmed");
-      expect((await bell()).find((n) => n.id.startsWith("holds-released-"))?.title).toContain(b.reference);
+      const note = (await bell()).find((n) => n.id.startsWith("holds-released-"));
+      expect(note?.title).toContain(b.reference);
+      /* V-2: when the newest was released, not 09:00 of the hotel's day. */
+      const [gone] = await sql<{ at: Date }>("select cancelled_at as at from reservations where id = $1", [b.id]);
+      expect(note?.at).toBe(gone!.at.toISOString());
     } finally {
       expect((await settings({ holdsAutoRelease: false })).status).toBe(200);
     }

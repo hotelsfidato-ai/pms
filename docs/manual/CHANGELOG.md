@@ -2,6 +2,11 @@
 
 One line per chapter and picture set, in the order they were committed; the decision numbers are the owner's.
 
+- 28 Dec, A15.3 and A17.6 (release 47, P-3): a price typed over a pricing rule's suggestion is the hotel's own rate, and the rule goes on from it. No picture shows it.
+- 28 Dec, A7.4 and A17.11 (release 47, V-1): the automatic night audit works best at a time after midnight, and why. Picture retaken: A17-71.
+- 28 Dec, A7.4 and A17.11 (release 47, V-2): the bell shows when an automatic night audit stopped and when a hold was released. No picture shows the bell's time.
+- 28 Dec, A7.4 (release 47, V-3): the Night audit page shows what the last automatic run did. New picture: A7-09.
+- 28 Dec, A4 (release 47): on an invoice's page, why Send invoice is off is one line under the buttons. Picture retaken: A4-25 (another made-up guest).
 - 22 Dec, A0.1 and A4 (release 46): the two password boxes that must be answered ask for the current password and have Sign out (D18-9); a verified deposit's slip photo cannot be changed (D18-10). No picture shows either.
 - 18 Dec, A0.4 (release 45): the modules table matches the app's menus (Business activity, Room amenities, the laundry screens, Discount at check-out, Card reconciliation, Online payments, Card machines, Pickup and drop, Banquet and Spa screens, Settings' groups with System), the shorter menus of Reception, Housekeeping, Inventory Manager, Waiter, Bar, Chef and Kitchen manager, and the N key for New booking. Pictures retaken: A0-4, A0-6, A0-7, A1-6, A2-11, A11-42. Stale, not retakeable on this demo database (missing data): the A3 online check-in set (A3-T8, T9, T10), A9-56, A13-27, A1-10.
 - 14 Dec, A11.4 (lane item-sales-filters): Item sales' Till and Time from / Time to, in words. Picture stale: A11-42 (no Till or time boxes).

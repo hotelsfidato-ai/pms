@@ -41,6 +41,9 @@ export interface NightAuditState {
   early?: EarlyAudit | null;
   /** The hotel's automatic steps (D22D-8). Absent from a server before it. */
   automatic?: AutomaticSettings;
+  /** What the last audit did, when it ran by itself: null once a person has
+      run one since. Absent from a server before it. */
+  lastAutomatic?: LastAutomatic | null;
 }
 
 export interface AuditBlocker {
@@ -360,6 +363,18 @@ export interface AutomaticAct {
   room: string;
   guest: string;
   detail: string;
+}
+
+export interface LastAutomatic {
+  businessDate: string;
+  completedAt: string;
+  /* null where the record holds nothing: a dash, never a zero. */
+  roomsPosted: number | null;
+  revenuePosted: number | null;
+  noShows: number | null;
+  automatic: AutomaticAct[];
+  /** Still waiting for the desk: a booking since settled is no longer named. */
+  leftForTheDesk: string[];
 }
 
 export interface AutomaticSetup extends AutomaticSettings {

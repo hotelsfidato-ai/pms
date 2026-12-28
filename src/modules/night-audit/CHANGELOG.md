@@ -8,6 +8,26 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-28 · The Night audit page shows what the last automatic run did (V-3, lane rest-47)
+
+**Asked for:** the brief's V-3: as it does after a person's run.
+**Shipped:** `lastAutomaticRun` on GET `/night-audit`; the green card on `NightAudit.tsx`, which shares its two lists with the card after a person's run. `leftForTheDesk` moved from `closeDay` to `automatic.ts`, unchanged. No migration.
+**Proved:** `automatic.test.ts` and `automatic.test.tsx`, both seen failing on the old code; that it goes after a person's run was seen failing with that check taken out. Opened at 1280 and 375 after the once-a-minute sweep closed a day by itself.
+**Left open:** the card has no restaurant's day and no drawers; they are on the Night audit report.
+
+## 2026-12-28 · The bell shows when the automatic audit stopped (V-2, lane rest-47)
+
+**Asked for:** the brief's V-2: a stopped audit and a released hold show the time they happened, not 09:00. Only those two.
+**Shipped:** `automaticAuditStopped` gives `at` (`tried_at`); reservations' `holdAlerts` gives `releasedAt`; two lines in `routes/notifications.ts`.
+**Proved:** `automatic.test.ts` and `holdsAndRequired.test.ts`, both seen failing on the old code. That the others keep 09:00 was seen failing with their time changed. Opened: both said "3 minutes ago", the others "about 6 hours ago".
+
+## 2026-12-28 · The automatic steps say a time after midnight works best (V-1, lane rest-47)
+
+**Asked for:** the brief's V-1: the settings window says so, and why. No hotel's time is changed.
+**Shipped:** the hint under At in `AutomaticCard.tsx`. Words only.
+**Found:** the brief's reason can be read the other way round. A guest due out is past their check-out time BEFORE midnight (`app.departure_is_late`, NA-14), and the screen says that.
+**Proved:** `automatic.test.tsx`, seen failing on the old words. Opened at 1280 and 375.
+
 ## 2026-12-22 · The night audit's automatic steps, each a hotel's switch, all off (D22D-8, lane audit-timer, migration 348)
 
 **Asked for:** the owner's D22D-8 ("Add all the options, but don't make it default right now. Don't break the current system."): the audit at a set time, unarrived bookings no-show or cancelled, overstays kept on one night, a paid guest due out checked out; no automatic check-in.

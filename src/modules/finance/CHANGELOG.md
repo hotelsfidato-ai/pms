@@ -8,6 +8,13 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-28 · The invoice page's sending sentence has the full width (lane rest-47)
+
+**Asked for:** the brief: "Sending is not set up yet" was squeezed into a narrow column above the invoice.
+**Shipped:** `Invoice.tsx` puts `WhyInvoiceNotSent` (guest messaging) under the buttons. The printed invoice and its PDF are untouched.
+**Proved:** `invoiceNotSent.test.tsx`, seen failing on the old page. Opened at 1280 and 375; printed to PDF, and the paper has no such line.
+**Left open:** on a phone the row of buttons runs past the right edge, as it did before (it does not wrap).
+
 ## 2026-12-26 · "Who paid" lists a company that owes only an opening bill (FIN-43, for release 47)
 
 - **Found:** filming the Accountant's day: Company accounts showed the debt, Record payment said "No matches".

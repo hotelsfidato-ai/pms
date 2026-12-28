@@ -25,6 +25,12 @@ issued, beside a GSTIN that does not change. **Not changed:** freezing them is t
 
 ## Fixed
 
+### FIN-44 · The invoice page's "Sending is not set up yet" was squeezed to the button's width - FIXED 28 December
+
+**Found** by the lane that filmed the role videos. The sentence sat inside the button's own box in the row of buttons.
+**Done:** it is a full row under them. `invoiceNotSent.test.tsx`.
+**Rule:** a sentence never shares a row with buttons.
+
 ### FIN-43 · A company that owes only an opening bill was not on Company accounts' "Who paid" - FIXED 26 December (release 47)
 
 **Found** - 26 December, filming the Accountant's day: Company accounts showed a company owing 18,250

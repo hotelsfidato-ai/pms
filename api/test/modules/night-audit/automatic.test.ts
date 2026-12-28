@@ -316,19 +316,57 @@ describe("the timer", () => {
     expect((await status(unpaid.id)).status).toBe("no_show");
   });
 
+  /* V-3: the Night audit page shows what the last audit did when it ran by itself. */
+  it("the Night audit page is told what the last automatic run did, until a person runs the next", async () => {
+    type Last = { businessDate: string; roomsPosted: number; noShows: number; revenuePosted: number; completedAt: string;
+      automatic: { act: string; room: string; guest: string; detail: string }[]; leftForTheDesk: string[] };
+    const last = async () => ((await (await as(ownerId, "/night-audit")).json()) as { lastAutomatic: Last | null }).lastAutomatic;
+    expect((await setSwitches({ auto: true, at: "00:30", extend: true })).status).toBe(200);
+    await sql("update hotels set night_audit_auto_since = now() - interval '400 days' where id = $1", [puneId]);
+    const kept = await stay(2, 2, 2400);
+    const paid = await stay(2, 0, 2000, "confirmed");
+    await advance(paid.id, 1000);
+    const closing = await day();
+    expect(await autoAuditHotel(puneId, (await account())!)).toBe("completed");
+
+    const said = (await last())!;
+    expect(said).toMatchObject({ businessDate: closing, noShows: 0,
+      automatic: [{ act: "extended", reservationId: kept.id, room: kept.room, guest: `${tag} guest ${kept.room}` }] });
+    expect(said.automatic[0]!.detail).toContain("Kept on one more night");
+    expect(said.leftForTheDesk).toHaveLength(1);
+    expect(said.leftForTheDesk[0]).toContain("money held");
+    const [r] = await sql<{ n: number; rev: string; at: Date }>(
+      `select rooms_posted as n, revenue_posted::text as rev, completed_at as at from night_audit_runs
+        where hotel_id = $1 and business_date = $2::date`, [puneId, closing]);
+    expect(said).toMatchObject({ roomsPosted: r!.n, revenuePosted: Number(r!.rev), completedAt: r!.at.toISOString() });
+
+    /* A person's run is the last one now: nothing old is shown. */
+    await clearHouse();
+    await setSwitches({});
+    const body = await run();
+    expect(body.ok, JSON.stringify(body)).toBe(true);
+    expect(await last()).toBeNull();
+  });
+
   /* After "waits": a stop is the day's one try. */
   it("a stop changes nothing, keeps the date and tells the bell", async () => {
     expect((await setSwitches({ auto: true, at: "00:30" })).status).toBe(200);
     await sql("update hotels set night_audit_auto_since = now() - interval '400 days' where id = $1", [puneId]);
     const out = await stay(2, 2, 2000);
+    await stay(2, 0, 2000, "confirmed");
     const before = await day();
     expect(await autoAuditHotel(puneId, (await account())!)).toBe("stopped");
     expect(await day()).toBe(before);
     expect((await status(out.id)).status).toBe("checked_in");
     expect(await autoAuditHotel(puneId, (await account())!)).toBe("tried");
-    const bell = (await (await as(ownerId, "/notifications")).json()) as { id: string; body: string }[];
+    const bell = (await (await as(ownerId, "/notifications")).json()) as { id: string; body: string; at: string }[];
     const note = bell.find((n) => n.id.startsWith("night-audit-stopped-"));
     expect(note?.body).toContain("due out");
+    /* V-2: when it stopped, not 09:00 of the hotel's day. Only this and a released hold. */
+    const [t] = await sql<{ at: Date }>(
+      "select tried_at as at from night_audit_auto_tries where hotel_id = $1 and business_date = $2::date", [puneId, before]);
+    expect(note?.at).toBe(t!.at.toISOString());
+    expect(bell.find((n) => n.id === "arrivals-outstanding")?.at).toBe(`${before}T09:00:00+05:30`);
   });
 
   it("does nothing before its time, or for a day due before it was switched on", async () => {

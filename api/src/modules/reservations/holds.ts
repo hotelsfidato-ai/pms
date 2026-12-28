@@ -159,19 +159,21 @@ export async function runHolds(run: Run = nobody): Promise<{ released: number; r
    waiting: the automatic release is off, or not yet run), holds within a day
    of it, and holds the system released in the last day. */
 export async function holdAlerts(client: Client, hotelId: string): Promise<{
-  past: number; soon: number; released: string[];
+  past: number; soon: number; released: string[]; /** When the newest was released. */ releasedAt: Date | null;
 }> {
-  const { rows: [a] } = await client.query<{ on: boolean; past: number; soon: number; released: string[] }>(
+  /* RELEASED: by the system, in the last day. */
+  const RELEASED = `r.status = 'cancelled' and r.cancel_reason = $2 and r.cancelled_by is null
+                and r.cancelled_at > now() - interval '1 day'`;
+  const { rows: [a] } = await client.query<{ on: boolean; past: number; soon: number; released: string[]; releasedAt: Date | null }>(
     `select h.holds_release_on as on,
             count(*) filter (where r.status = 'tentative' and r.hold_release_at <= now())::int as past,
             count(*) filter (where r.status = 'tentative' and r.hold_release_at > now()
                                and r.hold_release_at <= now() + interval '1 day')::int as soon,
-            coalesce(array_agg(r.reference order by r.reference) filter (
-              where r.status = 'cancelled' and r.cancel_reason = $2 and r.cancelled_by is null
-                and r.cancelled_at > now() - interval '1 day'), '{}') as released
+            coalesce(array_agg(r.reference order by r.reference) filter (where ${RELEASED}), '{}') as released,
+            max(r.cancelled_at) filter (where ${RELEASED}) as "releasedAt"
        from hotels h
        left join reservations r on r.hotel_id = h.id and r.hold_release_at is not null
       where h.id = $1
       group by h.holds_release_on`, [hotelId, HOLD_RELEASED]);
-  return a?.on ? { past: a.past, soon: a.soon, released: a.released } : { past: 0, soon: 0, released: [] };
+  return a?.on ? a : { past: 0, soon: 0, released: [], releasedAt: null };
 }

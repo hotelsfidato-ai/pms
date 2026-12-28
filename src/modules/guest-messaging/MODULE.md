@@ -171,7 +171,7 @@ booking's Booked card, the booking panel) - one line each.
   was last turned on (Q3, Q4); one made out to an OTA, an agent or a company
   only by the desk's **Send invoice** (the switch's own sentence on
   Guest messages on/off says so, D27-316 (5): "...by email, if it is made out
-  to the guest. ... goes by Send invoice."; `SendInvoice`, on finance's Invoice page; `POST /:code/invoices/:number/send`,
+  to the guest. ... goes by Send invoice."; `SendInvoice`, on finance's Invoice page, with `WhyInvoiceNotSent` under the buttons; `POST /:code/invoices/:number/send`,
   whoever may issue one); never a credit note (Q6). ⚠ The recipient rule is
   in two places, finance's TypeScript and the function: change both
   (`messagesAndReports.test.ts` issues through finance's route and fails on a

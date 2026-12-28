@@ -5,7 +5,7 @@ export { getGuestMessages, type GuestMessages, type SentMessage } from "./data/g
 /* Send check-in link (D27-105): the button, for the booking's own screens
    to place - the lane that owns each screen adds the one line. */
 export { SendCheckInLink } from "./SendCheckInLink";
-export { SendInvoice } from "./SendInvoice";
+export { SendInvoice, WhyInvoiceNotSent } from "./SendInvoice";
 /* Send email on the booking (D22D-11): the dialog the booking's menu opens. */
 export { SendEmailFlow } from "./SendEmailFlow";
 /* Record only (288): the desk's "Send anyway?", for Send voucher on the Booked card. */

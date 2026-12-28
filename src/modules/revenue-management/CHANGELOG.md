@@ -12,6 +12,13 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-28 · A price typed over a rule's figure is the hotel's own rate (P-3, lane rest-47)
+
+**Asked for:** the brief's P-3: a price typed over a rule's figure becomes the hotel's own rate, even while a rule still fits. Nights typed over before are not altered.
+**Shipped:** `suggestions.ts`, the approval: a rate other than the one suggested is recorded as `own_rate`. The rule's name is still recorded. No migration, no screen change.
+**Proved:** `pricingRuleEnded.test.ts`, three new tests: two failed on the old code; the third (a night typed over before) was seen failing with the reader changed. The whole folder passes. Opened on Rates: ₹4,800 typed over ₹4,509 at +10%, and the next suggestion is ₹5,280 on the own rate ₹4,800.
+**Left open:** nothing.
+
 ## 2026-12-23 · When an approved pricing rule stops applying (D23D-2; lane price-ended, branch `lane/price-ended`)
 
 **Asked for:** the owner's D23D-2: with Pricing rules on, a night approved from a rule that no longer applies is suggested back to the hotel's own rate, naming the rule; a person approves it as any other.

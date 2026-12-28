@@ -13,7 +13,7 @@ import { asksFirst, SendAnyway } from "./SendAnyway";
    The tax invoice with its PDF to the stay's guest, by email only (D27-284),
    if it has not gone yet - a company's too (Q5), never a credit
    note (Q6). Where nothing can send, the button is off and the sender's own
-   sentence says why, as Send check-in link does.
+   sentence says why (WhyInvoiceNotSent).
    ══════════════════════════════════════════════════════════════════ */
 
 export function SendInvoice({ hotelId, number }: { hotelId: string; number: string }) {
@@ -49,13 +49,17 @@ export function SendInvoice({ hotelId, number }: { hotelId: string; number: stri
   }
 
   return (
-    <div className="space-y-1 print:hidden">
-      <Button variant="secondary" loading={busy} disabled={!connected || test} onClick={() => void send()}>
-        <Send className="size-4" /> Send invoice
-      </Button>
-      {test ? (
-        <p className="text-sm text-grey-500">{NOTHING_SENT}</p>
-      ) : state.data && !connected && <p className="text-sm text-grey-500">{state.data.notConnected}</p>}
-    </div>
+    <Button variant="secondary" className="print:hidden" loading={busy} disabled={!connected || test} onClick={() => void send()}>
+      <Send className="size-4" /> Send invoice
+    </Button>
   );
+}
+
+/** Why Send invoice is off: a full row of the page's bar, for under the buttons.
+    Beside the button it was squeezed to the button's width. */
+export function WhyInvoiceNotSent({ hotelId }: { hotelId: string }) {
+  const state = useQuery({ queryKey: ["guest-messages", hotelId], queryFn: () => getGuestMessages(hotelId) });
+  const test = useSendsNothing(hotelId);
+  const why = test ? NOTHING_SENT : state.data && !state.data.connected ? state.data.notConnected : null;
+  return why ? <p className="basis-full text-sm text-grey-500">{why}</p> : null;
 }

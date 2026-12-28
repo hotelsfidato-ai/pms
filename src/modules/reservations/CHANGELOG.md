@@ -8,6 +8,12 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-28 · The bell shows when a hold was released (V-2, lane rest-47)
+
+**Asked for:** the brief's V-2 (night audit's changelog has the whole of it).
+**Shipped:** `holdAlerts` gives `releasedAt`, the latest `cancelled_at` of the holds it names. Where several were released, the one line shows the newest one's time.
+**Proved:** `holdsAndRequired.test.ts`, seen failing on the old code.
+
 ## 2026-12-22 · Holds with a release date (D22D-6) and required fields per hotel for bookings and walk-ins (D22D-7), migration 347
 
 **Asked for:** lane booking-form (`docs/briefs/lanes/booking-form.md`): the owner, 22 December, "Add all the options, but don't make it default right now. Don't break the current system."
