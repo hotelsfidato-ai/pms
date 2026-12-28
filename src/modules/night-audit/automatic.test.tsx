@@ -34,7 +34,7 @@ const checklist: NightAuditState = {
 beforeEach(() => startSignedIn());
 afterEach(() => vi.restoreAllMocks());
 
-function server(answers: { automatic?: AutomaticSetup; run?: unknown; put?: (b: unknown) => unknown }) {
+function server(answers: { checklist?: Partial<NightAuditState>; automatic?: AutomaticSetup; run?: unknown; put?: (b: unknown) => unknown }) {
   vi.spyOn(apiModule, "api").mockImplementation(async (url: string, init?: RequestInit) => {
     const path = url.split("?")[0]!;
     const method = init?.method ?? "GET";
@@ -42,7 +42,7 @@ function server(answers: { automatic?: AutomaticSetup; run?: unknown; put?: (b: 
       if (method === "PUT" && answers.put) return answers.put(JSON.parse(String(init?.body))) as never;
       return answers.automatic as never;
     }
-    if (method === "GET" && path === `/api/hotels/${HOTEL}/night-audit`) return checklist as never;
+    if (method === "GET" && path === `/api/hotels/${HOTEL}/night-audit`) return { ...checklist, ...answers.checklist } as never;
     if (method === "GET" && path.startsWith(`/api/hotels/${HOTEL}/night-audit/`)) return [] as never;
     if (method === "POST" && path === `/api/hotels/${HOTEL}/night-audit/run`) return answers.run as never;
     throw new ApiError(500, `Unexpected request: ${method} ${url}`);
@@ -125,5 +125,41 @@ describe("the closed card", { timeout: 30_000 }, () => {
     await close();
     expect(screen.queryByText("Done automatically")).toBeNull();
     expect(screen.queryByText("Left for the desk")).toBeNull();
+  });
+});
+
+describe("the last run, when it ran by itself (V-3)", { timeout: 30_000 }, () => {
+  const LAST = {
+    businessDate: "2026-09-15", completedAt: "2026-09-15T21:30:00.000Z", roomsPosted: 12, revenuePosted: 31000, noShows: 1,
+    automatic: [{ act: "checked_out" as const, reservationId: "r9", room: "101", guest: "Meera Joshi",
+      detail: "Checked out: nothing owed, tax invoice 5EL/2026-27/00012" }],
+    leftForTheDesk: ["FH-7 · Ravi Shah · money held on the booking or its group: left for the desk"],
+  };
+
+  it("shows what it did, until a person runs the next", async () => {
+    server({ checklist: { lastAutomatic: LAST }, run: { ok: true, businessDate: SHOWN, roomsPosted: 1, automatic: [] } });
+    wrap(<NightAuditPage />);
+    const card = (await screen.findByText(/15 September 2026 was closed by the automatic night audit/, {}, SLOW))
+      .closest("[data-last-automatic]")!;
+    expect(card.textContent).toContain("12 rooms posted");
+    expect(card.textContent).toContain("1 no-show");
+    expect(card.textContent).toContain("Done automatically");
+    expect(card.textContent).toContain("Room 101 · Meera Joshi · Checked out: nothing owed");
+    expect(card.textContent).toContain("Left for the desk");
+    expect(card.textContent).toContain("FH-7 · Ravi Shah");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Run night audit" }, SLOW));
+    await screen.findByRole("button", { name: /^Close 16 Sep/ }, SLOW);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: /^Close 16 Sep/ }));
+    await screen.findByText(/is closed\./, {}, SLOW);
+    expect(document.querySelector("[data-last-automatic]")).toBeNull();
+  });
+
+  it("shows nothing when the last audit was a person's, or the server is older", async () => {
+    server({ checklist: { lastAutomatic: null } });
+    wrap(<NightAuditPage />);
+    await screen.findByRole("button", { name: "Run night audit" }, SLOW);
+    expect(document.querySelector("[data-last-automatic]")).toBeNull();
   });
 });

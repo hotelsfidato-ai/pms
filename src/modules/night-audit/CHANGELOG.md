@@ -8,6 +8,13 @@ project, still goes in the root `CHANGELOG.md`.
 
 ---
 
+## 2026-12-28 · The Night audit page shows what the last automatic run did (V-3, lane rest-47)
+
+**Asked for:** the brief's V-3: as it does after a person's run.
+**Shipped:** `lastAutomaticRun` on GET `/night-audit`; the green card on `NightAudit.tsx`, which shares its two lists with the card after a person's run. `leftForTheDesk` moved from `closeDay` to `automatic.ts`, unchanged. No migration.
+**Proved:** `automatic.test.ts` and `automatic.test.tsx`, both seen failing on the old code; that it goes after a person's run was seen failing with that check taken out. Opened at 1280 and 375 after the once-a-minute sweep closed a day by itself.
+**Left open:** the card has no restaurant's day and no drawers; they are on the Night audit report.
+
 ## 2026-12-28 · The bell shows when the automatic audit stopped (V-2, lane rest-47)
 
 **Asked for:** the brief's V-2: a stopped audit and a released hold show the time they happened, not 09:00. Only those two.

@@ -3,7 +3,7 @@ import { withSession } from "../../auth.ts";
 import type { Client } from "../../db.ts";
 import { businessDateFor } from "../../businessDate.ts";
 import { blockersFor, earlyAudit, earlyRefusal, POSTS_TONIGHT } from "./nightAudit.ts";
-import { automaticSettings } from "./automatic.ts";
+import { automaticSettings, lastAutomaticRun } from "./automatic.ts";
 import { drawersOfDay } from "../finance/index.ts";
 import { can, type Role } from "../../permissions.ts";
 
@@ -120,6 +120,8 @@ checklist.get("/:code/night-audit", async (c) => {
       businessDate: asOn,
       /* The hotel's automatic steps (D22D-8): all off, nothing changes. */
       automatic,
+      /* What the last audit did, when it ran by itself (V-3). */
+      lastAutomatic: await lastAutomaticRun(client, hotelId),
       nextBusinessDate: next.toISOString().slice(0, 10),
       checks: [
         {

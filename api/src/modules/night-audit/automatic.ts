@@ -341,3 +341,44 @@ export async function automaticAuditStopped(
     [hotelId]);
   return t ?? null;
 }
+
+/** The Night audit page (V-3): what the last audit did, when it ran by itself -
+    what a person sees on the green card after their own run. Null once a person
+    has run one since: theirs is the last then. The restaurant's day and the
+    drawers are on the printed Night audit report. */
+export async function lastAutomaticRun(client: Client, hotelId: string) {
+  const { rows: [n] } = await client.query<{
+    day: string; at: Date; rooms: number | null; revenue: string | null; no_shows: number | null; timer: boolean;
+  }>(
+    `select n.business_date::text as day, n.completed_at as at, n.rooms_posted as rooms,
+            n.revenue_posted::text as revenue, n.no_shows,
+            coalesce(n.run_by = app.night_audit_account(n.hotel_id), false) as timer
+       from night_audit_runs n
+      where n.hotel_id = $1 and n.status = 'completed'
+      order by n.business_date desc limit 1`, [hotelId]);
+  if (!n?.timer) return null;
+  const { rows: acts } = await client.query<AutomaticAct>(
+    `select a.act, a.reservation_id::text as "reservationId", coalesce(app.stay_room(a.reservation_id), '-') as room,
+            g.full_name as guest, a.detail
+       from night_audit_automatic a
+       join reservations r on r.id = a.reservation_id
+       join guests g on g.id = r.guest_id
+      where a.hotel_id = $1 and a.business_date = $2::date
+      order by a.done_at, room`, [hotelId, n.day]);
+  return {
+    businessDate: n.day, completedAt: n.at.toISOString(), roomsPosted: n.rooms,
+    revenuePosted: n.revenue === null ? null : Number(n.revenue), noShows: n.no_shows,
+    automatic: acts, leftForTheDesk: await leftForTheDesk(client, hotelId, n.day),
+  };
+}
+
+/** Arrivals that never came, left as they are because money is held (RES-20). */
+export async function leftForTheDesk(client: Client, hotelId: string, day: string): Promise<string[]> {
+  const { rows } = await client.query<{ line: string }>(
+    `select r.reference || ' · ' || g.full_name || ' · money held on the booking or its group: left for the desk' as line
+       from reservations r join guests g on g.id = r.guest_id
+      where r.hotel_id = $1 and r.status = 'confirmed' and r.check_in <= $2::date
+        and app.money_held(r.id)
+      order by r.check_in, r.reference`, [hotelId, day]);
+  return rows.map((r) => r.line);
+}

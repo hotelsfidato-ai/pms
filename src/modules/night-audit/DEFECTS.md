@@ -55,6 +55,12 @@ they read, or the branch it drops is untested everywhere at once.
 
 ## Fixed
 
+### NA-16 · Nobody was shown what the automatic audit did - FIXED 28 December (V-3)
+
+**Found** in the brief for release 47 (V-3). The green card came only from the answer to a person's press, so a day closed at 03:00 left nothing on the page in the morning.
+**Done:** the page reads the last automatic run from the server (`lastAutomaticRun`).
+**Rule:** work done with nobody watching must say what it did where people look next.
+
 ### NA-15 · The bell said 09:00 for an audit that stopped at 03:00, and for a hold released at any hour - FIXED 28 December (V-2)
 
 **Found** in the brief for release 47 (V-2). Every line of the bell without its own time is stamped 09:00 of the hotel's day.

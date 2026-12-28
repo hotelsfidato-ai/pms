@@ -6,7 +6,7 @@ import { POSTING_NIGHTS } from "../reports/index.ts";
 import { roomNightsDue, postRoomNight } from "./roomNight.ts";
 import { struckAfterKitchen, voidedBills, noChargeBills, serviceAndTips } from "../pos/index.ts";
 import { SHIFT_ENDED } from "../finance/index.ts";
-import { automaticSettings, answerDueOuts, cancelUnarrived, type AutomaticAct } from "./automatic.ts";
+import { automaticSettings, answerDueOuts, cancelUnarrived, leftForTheDesk, type AutomaticAct } from "./automatic.ts";
 
 /* Who is charged for a night, what the charge is and the insert that writes
    it are in roomNight.ts, which check-in calls too (D27-204). */
@@ -538,12 +538,7 @@ export async function closeDay(
       done.push(...steps.acts, ...cancelled.acts);
     }
 
-    const { rows: held } = leaveMoney ? await client.query<{ line: string }>(
-      `select r.reference || ' · ' || g.full_name || ' · money held on the booking or its group: left for the desk' as line
-         from reservations r join guests g on g.id = r.guest_id
-        where r.hotel_id = $1 and r.status = 'confirmed' and r.check_in <= $2::date
-          and app.money_held(r.id)
-        order by r.check_in, r.reference`, [hotelId, businessDate]) : { rows: [] };
+    const held = leaveMoney ? await leftForTheDesk(client, hotelId, businessDate) : [];
 
     /* ── Open the run ────────────────────────────────────────────────
        'running', not 'completed'. The trigger in 012_integrity.sql
@@ -858,7 +853,7 @@ export async function closeDay(
       /* What the hotel's switches did by themselves (D22D-8): none with them off. */
       automatic: done,
       /* Arrivals that never came, left as they are: money held (RES-20). */
-      leftForTheDesk: held.map((h) => h.line),
+      leftForTheDesk: held,
     } as Record<string, unknown>;
 }
 
