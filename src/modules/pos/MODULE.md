@@ -315,7 +315,9 @@ money       POST   /:code/till/orders/:id/discount          these three: the GM,
             POST   /:code/till/orders/:id/lines/:lineId/discount/clear    the same three (DISCOUNT); anybody else's is a
                                                             discount request with the line's id
             POST   /:code/till/orders/:id/round-off
-            POST   /:code/till/orders/:id/charges           353: {name, amount} - a named charge; TILL; taken off
+            POST   /:code/till/orders/:id/charges           353: {name, amount, taxed, agreed} - a named charge; TILL;
+                                                            `taxed` false: no tax at all (354); a service charge
+                                                            needs `agreed`; taken off
                                                             with lines/:lineId/void while the bill is open
             POST   /:code/till/orders/:id/service-charge    264: {on, agreed: true} - the voluntary service charge
                                                             at the restaurant's rate, only with the guest's yes (TILL)
@@ -758,9 +760,16 @@ One other service's door is imported by this folder (17 September):
   cutting. A line with `charge` AND `packing` true, no item, quantity 1, for ever
   `pending`: so whatever leaves a packing charge out (KOT, Kitchen, stock, dish
   profit) leaves this out too, it strikes without a manager, and anything that
-  asks "is there a dish to send" must skip `packing` lines. Taxed at the
-  restaurant's GST rate, copied when added. The words "service charge" are refused
-  by the route and by the table. In reports its category is Other charges.
+  asks "is there a dish to send" must skip `packing` lines. In reports its
+  category is Other charges.
+- **Its tax is the till's choice** (354, the owner, 30 December): GST at the
+  restaurant's rate, copied when added, or none: `tax_scheme = 'none'`, rate 0,
+  which only a charge may carry. No tax means the exact rupees: the bill's
+  discount or coupon (`app.pos_order_discountable`), the owner's allowance's % off
+  and the percentage service charge are never on it. On a room it is a posting of
+  its own, scheme 'none': on the guest's bill, on no GST invoice's total, named
+  under it. The GSTR-1 screen says the month's sum, for the CA. A charge named a
+  service charge needs the guest's yes and prints "(voluntary)".
 - **A voluntary service charge** (260, D27-396; the CCPA's guidelines of 4 July
   2022): never by default - a rate on Restaurant setup lets the Till and the
   Terminal offer it, and the cashier ticks it per bill with the guest's yes.

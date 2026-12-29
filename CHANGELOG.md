@@ -12,6 +12,16 @@ goes there; work across services, in the core, or on the process goes here.
 
 ---
 
+## 30 December · Release 48: charges with no tax on a restaurant bill (D30D-1 to D30D-3)
+
+**Asked for:** the hotel wants a service charge, the one day liquor permit and the like on a bill with no tax on them, added or not each time; and a guide.
+
+**Shipped:** migration 354 and the till's choice (`src/modules/pos/CHANGELOG.md`, 30 December). Release 47 was checked on live first: healthy, 0 restarts, no errors since the launch of 28 December.
+
+**Proved:** every figure of 6,000 practice bills the same before and after. The full gates: see the release's own entry.
+
+**Left open:** the launch (the owner's); the CA on a service charge without GST; the invoice's lines after a later charge (POS log).
+
 ## 28 December · Release 47 built, for one deployment with 46 (D28D-1 to D28D-4)
 
 **Ready at 19:05 (2f1b974f):** the first full run was red on one test that forgot alcohol (MEMORY 530, the product was right); the second is green throughout. Rehearsed from release 39, website built, till, invoice, Night audit and Item sales opened at desktop and phone width. Not pushed, not deployed.

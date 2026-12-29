@@ -488,7 +488,7 @@
       <tr><td>KOTs sent: Reprint</td><td>At the foot of an open order: prints that KOT again at the computer that printed it, marked REPRINT (A8.4).</td></tr>
       <tr><td>Discount</td><td>The GM, the owner or an Admin only (<span class="d">D27-352</span>): a percentage or a fixed amount, always with a reason, up to the whole bill: no 10% limit since <span class="d">D27-395</span>. A promotion (Point of sale → Menu → Promotions) is the one the restaurant gives again and again, by name, at the top of the window. A <b>coupon</b> the guest brings is typed in <span class="ui">Coupon code</span> at the top, then <span class="ui">Apply coupon</span> (below). A waiter, the bar and the cashier do not see it: they <b>Ask for a discount</b>, and the GM approves.</td></tr>
       <tr><td>Discount on one item</td><td>The same people, on one dish or drink of the bill: choose the item, a percentage or a fixed amount up to that item's value, and why (below). Anybody else taps <span class="ui">Ask for a discount on one item</span>, and the GM decides.</td></tr>
-      <tr><td>Add a charge</td><td>A charge that is not a dish, such as Decoration or Cake cutting, by its name and its rupees (below). Whoever takes payment may add it.</td></tr>
+      <tr><td>Add a charge</td><td>A charge that is not a dish, such as a service charge, the one day liquor permit or Decoration, by its name and its rupees, with no tax or with GST (below). Whoever takes payment may add it.</td></tr>
       <tr><td>Round off</td><td>Rounds the total to the rupee. <span class="ui">Undo round off</span> takes it back.</td></tr>
       <tr><td>Service charge 5%, if the guest agrees</td><td>Only where the GM set a rate (A8.10). It asks first, and goes on only when you tap <span class="ui">The guest agreed</span>. The bill then has <b>Service charge 5% (voluntary)</b>, with its GST. <span class="ui">Take off the service charge</span> removes it (below).</td></tr>
       <tr><td>Separate bills for food and liquor</td><td>Only on a bill with both food and liquor (drinks under VAT, or a dish from a section ticked <span class="ui">Prints on the liquor bill</span>, A8.11), for a guest who wants two bills. Tap it before you print: it reads <span class="ui">Food and liquor on separate bills ✓</span>, and tapping again undoes it. The bill then prints as two (below); the guest still pays once.</td></tr>
@@ -582,23 +582,28 @@
   </ul>
 
   <h3>A charge that is not a dish</h3>
-  <p>Decoration for a birthday, cutting the guest's own cake: something the guest agreed to pay for that is not on the menu. Anybody who works the till can add it, on the Till, the Tables panel or the Terminal.</p>
+  <p>A service charge, the Excise one day liquor permit, decoration for a birthday: something the guest agreed to pay for that is not on the menu. It is never added by itself: whoever works the till decides each time, on the Till, the Tables panel or the Terminal.</p>
   <ol class="steps">
     <li>Tap <span class="ui">More</span>, then <span class="ui">Add a charge</span>.</li>
-    <li>Type <span class="ui">What for</span>, in the words the guest should read on the bill (up to 40 letters), and the <span class="ui">Amount</span> before GST.</li>
-    <li>Tap <span class="ui">Add</span>. It is a line of the bill, and the total grows by it and its GST.</li>
+    <li>Tap <span class="ui">Service charge</span> or <span class="ui">One day liquor permit</span>, or type <span class="ui">What for</span> in the words the guest should read on the bill (up to 40 letters). Then type the <span class="ui">Amount</span>.</li>
+    <li>Leave <span class="ui">Tax on this charge</span> at <b>No tax</b>, or choose <b>GST, as on the food</b>.</li>
+    <li>For a service charge, ask the guest, then tick <b>The guest agreed to pay it</b>. <span class="ui">Add</span> stays grey until then.</li>
+    <li>Tap <span class="ui">Add</span>. It is a line of the bill. With no tax the total grows by exactly its rupees.</li>
   </ol>
   <figure class="shot" id="fig-A8-61">
-    <img src="img/A8-61.png" alt="Add a charge: What for, Cake cutting; Amount, 250; Cancel and Add">
+    <img src="img/A8-61.png" alt="Add a charge: Service charge and One day liquor permit to tap; What for, Service charge; Amount, 50; Tax on this charge, No tax; the guest agreed, ticked; Cancel and Add">
     <figcaption><b>Figure A8-61.</b> A charge that is not a dish.</figcaption>
-    <ol class="callouts"><li>What the guest reads on the bill</li><li>The amount, before GST</li></ol>
+    <ol class="callouts"><li>The two usual ones, one tap</li><li>What the guest reads on the bill</li><li>The amount</li><li>No tax, or GST as on the food</li><li>For a service charge only: the guest's yes</li></ol>
   </figure>
   <ul>
-    <li>It is on the bill, never on a KOT and never in the Kitchen. GST is the restaurant's rate, as on the food.</li>
-    <li>Nothing is filled in for you: no names and no amounts. A bill can have several.</li>
+    <li>It is on the bill, never on a KOT and never in the Kitchen. No amount is filled in for you. A bill can have several.</li>
+    <li><b>With no tax</b>, it says <b>No tax</b> under its name, on the screen and on the paper. The bill's discount, a coupon and the percentage service charge are not on it.</li>
+    <li><b>With GST</b>, it is taxed at the restaurant's rate, and the bill's discount and a coupon are shared over it as over the dishes.</li>
+    <li>A discount on one item cannot be given on a charge: take it off and add it again at the right amount.</li>
     <li>Added by mistake? Tap its <span class="ui">X</span> while the bill is open: no manager is needed, and the system keeps who added it and who took it off. A paid bill keeps it.</li>
-    <li><b>It is not a way to add a service charge.</b> Those words are refused: <span class="msg">“A service charge is not added here.”</span> A service charge is voluntary by law and has its own line under <span class="ui">More</span> (above).</li>
-    <li>The bill's discount and a coupon are shared over it as over the dishes; a discount on one item cannot be given on it: take it off and add it again at the right amount.</li>
+    <li><b>A service charge is voluntary by law.</b> The guest may refuse it, so the bill prints <b>Service charge (voluntary)</b>. If the guest changes their mind, tap its <span class="ui">X</span>.</li>
+    <li>Charged to a room, a charge with no tax is a line of its own on the guest's bill. It is not in the GST tax invoice's total; the invoice names it above its lines.</li>
+    <li>The GSTR-1 report says under its tables how much was charged with no tax in the month, for the CA to confirm.</li>
     <li>In the reports it is under <b>Other charges</b>, by its name: Item sales (A11.4), the Manager report and NC bills.</li>
   </ul>
 

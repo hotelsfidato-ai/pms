@@ -11,6 +11,14 @@ Work that touches the core or several services still goes in the root
 
 ---
 
+## 2026-12-30 · A charge with no tax, chosen each time (migration 354)
+
+**Asked for:** the owner, 30 December: "need to add additional charges in bill, but tax should not be applied on that ... an option ... it's their discretion" (service charge, one day liquor permit).
+**Shipped:** `POST .../charges` takes `taxed` and `agreed`; Add a charge has two usual names to tap, No tax (first) or GST, and the guest's yes for a service charge, which prints "(voluntary)". `tax_scheme = 'none'` for a charge only, at 0, on the bill and on a room's bill. No bill discount, coupon, owner's allowance % or percentage service charge is on it (`app.pos_order_discountable`). The till shows "Not taxed" apart from Taxable; Item sales gives it no discount; the invoice names it apart; GSTR-1 says the month's sum. A till from before 354 sends no choice and is taxed as before. Decisions D30D-1 to 3. Manual A8.7, built.
+**Proved:** 6,000 practice bills, 65,644 lines of figures, identical before and after 354 applied twice. 68 server tests in the seven files it touches; `itemDiscount.test.tsx` 14/14; the database's own refusals in `pos.sql`. Opened at 1280 and 375 pixels, the paper bill and a room's invoice too; one bill worked out by hand (₹1,265.21).
+**Left open:** the phone app prints a "CGST 0%" row for such a charge; its totals are the server's. An invoice's lines are read from the bill as it is now, so a charge put on the room AFTER its invoice shows on that invoice's lines (not its total): older than this, 0 of 132 live invoices, for its own lane.
+**Commits:** `release/r48`.
+
 ## 2026-12-28 · Lane bill-items-47 (2): a charge that is not a dish (migration 353)
 
 **Asked for:** the owner, 28 December: "Need to some additional charges in the total billing like Service Charges etc. Please add option in the billing".

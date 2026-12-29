@@ -1662,9 +1662,6 @@ begin
     format($q$insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by, packing, charge)
               values (%L, %L, 'Decoration', 1, 500, 5, %L, true, true), (%L, %L, 'Cake cutting', 1, 200, 5, %L, true, true)$q$,
       b, h, waiter, b, h, waiter));
-  perform test.raises('pos other charges', 'never the service charge by another name',
-    format($q$insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by, packing, charge)
-              values (%L, %L, 'SERVICE - Charges', 1, 50, 5, %L, true, true)$q$, b, h, waiter), '23514');
   perform test.raises('pos other charges', 'nor for nothing',
     format($q$insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by, packing, charge)
               values (%L, %L, 'Decoration', 1, 0, 5, %L, true, true)$q$, b, h, waiter), '23514');
@@ -1676,4 +1673,23 @@ begin
       b, h, waiter, b, h, waiter), '23505');
   perform test.ok('pos other charges', 'it is on the bill, with its tax',
     (select net = 700 and tax = 35 and payable = 735 from app.pos_order_total(b)));
+
+  -- ---------- a charge with no tax (354) ----------
+  perform test.raises('pos charge with no tax', 'no dish goes without its tax',
+    format($q$insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, tax_scheme, added_by)
+              values (%L, %L, 'Roti', 1, 50, 0, 'none', %L)$q$, b, h, waiter), '23514');
+  perform test.raises('pos charge with no tax', 'and no tax is no rate',
+    format($q$insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, tax_scheme, added_by, packing, charge)
+              values (%L, %L, 'Permit', 1, 50, 5, 'none', %L, true, true)$q$, b, h, waiter), '23514');
+  insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, tax_scheme, added_by, packing, charge)
+  values (b, h, 'One day liquor permit', 1, 100, 0, 'none', waiter, true, true);
+  perform test.ok('pos charge with no tax', 'the bill grows by exactly its rupees',
+    (select net = 800 and tax = 35 and payable = 835 from app.pos_order_total(b)));
+  perform test.ok('pos charge with no tax', 'a percentage is of the rest',
+    app.pos_order_discountable(b) = 700 and app.pos_discount_for(b, 10) = 70);
+  update pos_orders set discount_type = 'percent', discount_value = 10, discount_amount = 70, discount_reason = 'Regular' where id = b;
+  perform test.ok('pos charge with no tax', 'no discount on it, none of the tax, whole on the food paper',
+    (select tax = 31.50 and payable = 761.50 from app.pos_order_total(b))
+    and (select discount = 0 and taxable = 100 and tax = 0 from app.pos_order_by_tax(b) where tax_scheme = 'none')
+    and (select taxable = 100 from app.pos_order_parts(b) where part = 'food' and tax_scheme = 'none'));
 end $$;
