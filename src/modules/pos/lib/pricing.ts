@@ -177,6 +177,10 @@ export function onPriceList<C extends { items: MenuItem[] }>(categories: C[], li
 export const itemDiscounts = (lines: readonly OrderLine[]): number =>
   Math.round(lines.reduce((t, l) => t + (l.voided ? 0 : l.discount?.amount ?? 0), 0) * 100) / 100;
 
+/** The bill's charges with no tax (354), added up: no discount is ever on them. */
+export const untaxedCharges = (lines: readonly OrderLine[]): number =>
+  Math.round(lines.reduce((t, l) => t + (l.voided || l.taxScheme !== "none" ? 0 : l.qty * l.unitPrice), 0) * 100) / 100;
+
 /** "Discount 10%: -₹40.00", under the item it is on. */
 export const itemDiscountWords = (d: NonNullable<OrderLine["discount"]>): string =>
   `Discount${d.type === "percent" ? ` ${d.value}%` : ""}: -${moneyPrecise(d.amount)}`;

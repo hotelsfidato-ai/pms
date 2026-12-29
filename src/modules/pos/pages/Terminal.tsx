@@ -1064,7 +1064,7 @@ export default function TerminalPage() {
                     ) : (
                       <div className="flex items-center gap-2 mt-0.5">
                         <p className="text-2xs text-grey-500 tabular">
-                          {`${l.qty} × ${l.extra && l.unitPrice === 0 ? "Free" : moneyPrecise(l.unitPrice)}`}
+                          {`${l.qty} × ${l.extra && l.unitPrice === 0 ? "Free" : moneyPrecise(l.unitPrice)}${l.taxScheme === "none" ? ", no tax" : ""}`}
                         </p>
                         {/* An add-on line, and a charge (353), comes off by itself (D27-291). */}
                         {(l.extra || l.packing) && !l.voided && order.status === "open" && (

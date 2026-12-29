@@ -237,6 +237,8 @@ export interface InvoiceDetail {
   creditedBy: string | null;
   /** D22-44: the VAT bill issued with it for the alcohol, if any. */
   vatBill?: string | null;
+  /** The restaurant's charges with no tax (354): on the guest's bill, never among these lines. */
+  untaxed?: { description: string; amount: number }[];
   /** A group's master bill's invoice, which nothing sends (D27-307 (4)). */
   masterBill?: boolean;
   /** The hotel's UPI ID and payee for the QR while it is owed (migration 275); null: none. */

@@ -57,7 +57,9 @@ export async function itemSalesReport(
               app.hotel_clock(o.hotel_id, o.settled_at, 'HH24:MI') as clk,
               (select coalesce(sum(r.discount), 0) from app.pos_order_by_tax(o.id) r) as disc,
               (select coalesce(sum(round(x.qty * x.unit_price, 2)), 0)
-                 from pos_order_lines x where x.order_id = o.id and not x.voided) as value,
+                 from pos_order_lines x where x.order_id = o.id and not x.voided
+                  /* No bill discount is on a charge with no tax (354). */
+                  and x.tax_scheme <> 'none') as value,
               app.pos_order_item_discount(o.id) as own
          from pos_orders o
         where o.hotel_id = $1 and o.status = 'settled'
@@ -68,7 +70,7 @@ export async function itemSalesReport(
      select ou.name as outlet, case when l.charge then 'Other charges' else coalesce(c.name, 'Other') end as category,
             coalesce(i.name || coalesce(' (' || v.label || ')', ''), l.name) as item,
             sum(l.qty)::text as qty, sum(round(l.qty * l.unit_price, 2))::text as gross,
-            sum(d.own + case when b.value = b.own then 0
+            sum(d.own + case when l.tax_scheme = 'none' or b.value = b.own then 0
                      else (round(l.qty * l.unit_price, 2) - d.own) * (b.disc - b.own) / (b.value - b.own) end)::text as discount
        from bills b
        join pos_outlets ou on ou.id = b.outlet_id

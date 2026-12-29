@@ -213,10 +213,38 @@ describe("on the Till and the Terminal", () => {
       fireEvent.change(within(d).getByLabelText(/^Amount/), { target: { value: "250.50" } });
       fireEvent.click(add);
       await waitFor(() => expect(calls).toEqual([
-        { path: `${API}/till/orders/o-5/charges`, body: { name: "Cake cutting", amount: 250.5 } }]));
+        { path: `${API}/till/orders/o-5/charges`, body: { name: "Cake cutting", amount: 250.5, taxed: false } }]));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       fireEvent.click(screen.getByRole("button", { name: /^Strike Decoration/ }));
       await waitFor(() => expect(calls.at(-1)!.path).toBe(`${API}/till/orders/o-5/lines/7/void`));
     });
   }
+
+  it("a service charge waits for the guest's yes; GST is a choice; both reach the server (354)", async () => {
+    const calls = open("pos", "till", charged);
+    const d = await choose("Add a charge");
+    const add = within(d).getByRole("button", { name: "Add" }) as HTMLButtonElement;
+    fireEvent.click(within(d).getByRole("button", { name: "Service charge" }));
+    fireEvent.change(within(d).getByLabelText(/^Amount/), { target: { value: "50" } });
+    expect((within(d).getByLabelText("Tax on this charge") as HTMLSelectElement).value).toBe("none");
+    expect(add.disabled, "the guest has not agreed").toBe(true);
+    fireEvent.click(within(d).getByRole("checkbox", { name: /The guest agreed/ }));
+    fireEvent.change(within(d).getByLabelText("Tax on this charge"), { target: { value: "gst" } });
+    fireEvent.click(add);
+    await waitFor(() => expect(calls).toEqual([
+      { path: `${API}/till/orders/o-5/charges`, body: { name: "Service charge", amount: 50, taxed: true, agreed: true } }]));
+  });
+
+  it("a charge with no tax says so on the till, apart from Taxable, and on the paper, which still adds up (354)", async () => {
+    const permit = bill({ net: 600, taxable: 514, gross: 534.7, payable: 535, lines: [...bill().lines,
+      line({ id: "8", name: "One day liquor permit", qty: 1, unitPrice: 100, taxRate: 0, taxScheme: "none", kotStatus: "pending", kotNo: null, packing: true })] });
+    open("pos", "till", permit);
+    expect(await screen.findByText("No tax")).toBeTruthy();
+    const row = (label: string) => screen.getByText(label).parentElement!.textContent;
+    expect(row("Taxable")).toContain("414");
+    expect(row("Not taxed")).toContain("100");
+    const { container } = render(<BillSlip order={permit} heading="interim" />);
+    expect([...container.querySelectorAll("tbody tr")].find((r) => r.textContent?.includes("liquor permit"))!.textContent).toContain("No tax");
+    expect(adds(rowsOf(container))).toBe(true);
+  });
 });

@@ -76,8 +76,8 @@ export interface AllowancePlan {
 export async function allowancePlan(client: Client, hotelId: string, orderId: string): Promise<AllowancePlan | ReturnType<typeof refuse>> {
   const m = await thisMonth(client, hotelId);
   if (m.monthly === null) return refuse(NOT_SET);
-  const { rows: o } = await client.query<{ status: string; discount: string; net: string; tax: string; gross: string }>(
-    `select o.status, t.discount::text, t.net::text, t.tax::text, t.gross::text
+  const { rows: o } = await client.query<{ status: string; discount: string; net: string; tax: string; gross: string; taxed: string }>(
+    `select o.status, t.discount::text, t.net::text, t.tax::text, t.gross::text, app.pos_order_discountable(o.id)::text as taxed
        from pos_orders o, app.pos_order_total(o.id) t where o.id = $1 and o.hotel_id = $2`, [orderId, hotelId]);
   if (!o[0]) return refuse("No such order.");
   if (o[0].status !== "open") return refuse(`This order is already ${o[0].status}.`);
@@ -85,7 +85,8 @@ export async function allowancePlan(client: Client, hotelId: string, orderId: st
   if (Number(o[0].discount) > 0) {
     return refuse("A bill on the owner's allowance takes no other discount. Clear the discount first.");
   }
-  const net = Number(o[0].net);
+  /* A charge with no tax (354) takes no discount: the % off comes off the rest. */
+  const taxed = Number(o[0].taxed);
   const before = Number(o[0].gross);
   const left = m.left!;
   if (before <= left + 0.005) {
@@ -99,7 +100,8 @@ export async function allowancePlan(client: Client, hotelId: string, orderId: st
   /* The % off is on the part above the free amount, in what the owner pays (with tax):
      taken off the bill's amount before tax in the same proportion, so the tax follows it. */
   const offGross = (before - left) * m.offPct / 100;
-  const discountNet = round2(offGross * net / before);
+  const share = taxed / (before - (Number(o[0].net) - taxed));
+  const discountNet = taxed > 0 ? Math.min(taxed, round2(offGross * share)) : 0;
   const reason = `Owner's allowance: ${m.offPct}% off above the ₹${left.toFixed(2)} left of this month's ₹${m.monthly.toFixed(2)}`;
   await client.query("savepoint allowance_plan");
   try {

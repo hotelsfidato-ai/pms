@@ -171,6 +171,7 @@ export function BillSlip({ order: whole, heading, sample, part }: {
                   <span className="block text-xs">{addonBreakdown(l.numberedAddons)}</span>
                 )}
                 {l.note && <span className="block text-xs">{l.note}</span>}
+                {l.taxScheme === "none" && <span className="block text-xs">No tax</span>}
                 {/* NC keeps the menu prices: nothing was sold to discount. */}
                 {l.discount && !nc && <span className="block text-xs">{itemDiscountWords(l.discount)}</span>}
               </td>

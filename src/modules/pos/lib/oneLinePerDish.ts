@@ -21,7 +21,7 @@ export function oneLinePerDish(lines: readonly OrderLine[]): OrderLine[] {
   const kids = (id: string) => lines.filter((c) => c.parentLineId === id);
   const kidKey = (c: OrderLine) => JSON.stringify([c.name, c.unitPrice, c.addonId ?? null, c.extra ?? null, c.discount ? c.id : null]);
   const key = (l: OrderLine) => l.voided || l.discount ? `own ${l.id}` : JSON.stringify([
-    l.itemId ?? null, l.name, l.variationId ?? null, l.unitPrice, l.taxRate, l.note ?? "",
+    l.itemId ?? null, l.name, l.variationId ?? null, l.unitPrice, l.taxRate, l.taxScheme ?? null, l.note ?? "",
     l.numberedAddons ?? null, [...(l.moreChoiceIds ?? [])].sort(), l.extra ?? null,
     kids(l.id).filter((c) => !c.voided).map((c) => `${kidKey(c)} ${c.qty / l.qty}`).sort(),
   ]);

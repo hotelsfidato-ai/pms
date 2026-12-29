@@ -10,7 +10,7 @@ import { useTableShift } from "@/modules/pos/components/TableShift";
 import { DishDialog } from "@/modules/pos/flows/DishDialog";
 import { CustomiseDialog } from "@/modules/pos/flows/CustomiseDialog";
 import { useBillPrint } from "@/modules/pos/flows/printBill";
-import { addonBreakdown, itemDiscounts, itemDiscountWords, onPriceList } from "@/modules/pos/lib/pricing";
+import { addonBreakdown, itemDiscounts, itemDiscountWords, onPriceList, untaxedCharges } from "@/modules/pos/lib/pricing";
 import { oneLinePerDish } from "@/modules/pos/lib/oneLinePerDish";
 import { FunctionPicker } from "@/modules/pos/components/FunctionPicker";
 import { OrderHeaderPanel } from "@/modules/pos/flows/OrderHeaderPanel";
@@ -35,7 +35,7 @@ import { KotStatus, KotsSent } from "@/modules/pos/components/KotStation";
 import { BUSINESS_DATE } from "@/data/repositories";
 import { NewParcel } from "@/modules/pos/components/NewParcel";
 import { useMenuFilter } from "@/modules/pos/components/MenuFilter";
-import { ReadFailed, ReadStale } from "@/components/ui";
+import { Checkbox, ReadFailed, ReadStale } from "@/components/ui";
 import { AskDialog, SENT_STRIKE, roomAsk, type Ask, type Reply } from "@/modules/pos/components/AskDialog";
 
 /* ══════════════════════════════════════════════════════════════════
@@ -729,16 +729,22 @@ function AllowanceDialog({ order, hotelId, onClose, onDone }: {
   );
 }
 
-/** Add charge (353, the owner, 28 December): what it is for, and its rupees. */
+/** Add a charge (353, 354; the owner, 28 and 30 December): what it is for, its
+    rupees, and no tax or GST, chosen each time. A service charge asks first that
+    the guest agreed: it is voluntary by law. */
+const USUAL_CHARGES = ["Service charge", "One day liquor permit"];
 export function ChargeDialog({ orderId, hotelId, onClose, onDone }: {
   orderId: string; hotelId: string; onClose: () => void; onDone: () => void;
 }) {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
+  const [tax, setTax] = useState<"none" | "gst">("none");
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const service = name.toLowerCase().replace(/[^a-z]/g, "").includes("servicecharge");
   const add = async () => {
     setBusy(true);
-    const res = await addCharge(hotelId, orderId, name.trim(), Number(amount));
+    const res = await addCharge(hotelId, orderId, name.trim(), Number(amount), tax === "gst", service && agreed);
     setBusy(false);
     if (!res.ok) {
       toast.error("Not added", res.reason);
@@ -753,17 +759,22 @@ export function ChargeDialog({ orderId, hotelId, onClose, onDone }: {
       <DialogContent
         size="sm"
         title="Add a charge"
-        description="On the bill, not on a KOT. GST goes on it as on the food."
+        description="On the bill, not on a KOT."
         footer={
           <>
             <Button variant="secondary" size="lg" onClick={onClose}>Cancel</Button>
-            <Button variant="primary" size="lg" loading={busy} disabled={!name.trim() || !(Number(amount) > 0)} onClick={() => void add()}>
+            <Button variant="primary" size="lg" loading={busy} disabled={!name.trim() || !(Number(amount) > 0) || (service && !agreed)} onClick={() => void add()}>
               Add
             </Button>
           </>
         }
       >
         <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {USUAL_CHARGES.map((c) => (
+              <Button key={c} variant="secondary" size="lg" onClick={() => setName(c)}>{c}</Button>
+            ))}
+          </div>
           <Field label="What for" required hint="The guest reads this on the bill.">
             {(f) => <Input {...fieldProps(f)} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />}
           </Field>
@@ -771,6 +782,18 @@ export function ChargeDialog({ orderId, hotelId, onClose, onDone }: {
             {(f) => <Input {...fieldProps(f)} value={amount} inputMode="decimal"
               onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} />}
           </Field>
+          <Field label="Tax on this charge">
+            {(f) => (
+              <NativeSelect {...fieldProps(f)} value={tax} onChange={(e) => setTax(e.target.value as "none" | "gst")}>
+                <option value="none">No tax</option>
+                <option value="gst">GST, as on the food</option>
+              </NativeSelect>
+            )}
+          </Field>
+          {service && (
+            <Checkbox checked={agreed} onCheckedChange={setAgreed}
+              label="The guest agreed to pay it. A service charge is voluntary, and the bill says so." />
+          )}
         </div>
       </DialogContent>
     </Dialog>
@@ -811,7 +834,7 @@ export function DiscountDialog({
   };
   /* What it comes off: that item, or the bill after its items' discounts. */
   const base = oneItem ? (line ? Math.round(line.qty * line.unitPrice * 100) / 100 : 0)
-    : Math.round((order.net - itemDiscounts(order.lines)) * 100) / 100;
+    : Math.round((order.net - itemDiscounts(order.lines) - untaxedCharges(order.lines)) * 100) / 100;
   const hasOne = oneItem ? Boolean(line?.discount) : order.discount > itemDiscounts(order.lines);
 
   /* Only while the dialog is open. A till left on a counter all evening
@@ -1550,6 +1573,7 @@ export function OrderPanel({
 
   const live = order.lines.filter((l) => !l.voided);
   const onItems = itemDiscounts(order.lines);
+  const untaxed = untaxedCharges(order.lines);
   const settled = order.status !== "open";
   const unsent = live.some((l) => l.kotStatus === "pending" && !l.packing);
 
@@ -1662,6 +1686,7 @@ export function OrderPanel({
                       {addonBreakdown(line.numberedAddons)}
                     </span>
                   )}
+                  {line.taxScheme === "none" && <span className="block text-2xs text-grey-600">No tax</span>}
                   {line.discount && order.status !== "no_charge" && (
                     <span className="block text-2xs text-grey-600 tabular">
                       <span className="whitespace-nowrap">{itemDiscountWords(line.discount)}</span> - {line.discount.reason}
@@ -1743,16 +1768,19 @@ export function OrderPanel({
                   order.discountType === "percent" ? ` ${order.discountValue}%` : ""}`}
                 value={`-${money(order.discount - onItems)}`}
               />}
-              {!order.serviceCharge && <Row label="Taxable" value={money(order.taxable)} />}
             </>
           )}
           {/* The voluntary service charge the guest agreed to (260). */}
           {Boolean(order.serviceCharge) && (
             <>
               <Row label={`Service charge ${order.serviceChargePct}% (voluntary)`} value={money(order.serviceCharge ?? 0)} />
-              <Row label="Taxable" value={money(order.taxable)} />
             </>
           )}
+          {/* A charge with no tax (354) is in Net and the Total, never in Taxable. */}
+          {(order.discount > 0 || Boolean(order.serviceCharge) || untaxed > 0) && (
+            <Row label="Taxable" value={money(Math.round((order.taxable - untaxed) * 100) / 100)} />
+          )}
+          {untaxed > 0 && <Row label="Not taxed" value={money(untaxed)} />}
           <Row label="Tax" value={money(order.tax)} />
           {order.roundOff !== 0 && (
             <Row

@@ -17,7 +17,7 @@ export interface StayBillLine {
   /** The line's own GST rate, or null when it carries none. */
   rate: number | null;
   /** gst or vat (166); absent from an older server, read as GST. */
-  scheme?: "gst" | "vat";
+  scheme?: "gst" | "vat" | "none";
   /** Where the line came from, through a correction (175, D27-223). */
   source?: string | null;
   billTo: string;

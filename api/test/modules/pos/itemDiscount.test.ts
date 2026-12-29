@@ -396,9 +396,6 @@ describe("a charge added to the bill", () => {
     const now = await ok(await add(waiter, o, ` ${TAG}  Decoration `, 500));
     expect(line(now, "Decoration")).toMatchObject({ qty: 1, unitPrice: 500, packing: true, addedBy: `${TAG} waiter`, kotStatus: "pending" });
     expect([now.net, now.taxable, now.tax, now.payable]).toEqual([1000, 1000, 50, 1050]);
-    /* And the database itself, behind the till. */
-    await expect(sql(`insert into pos_order_lines (hotel_id, order_id, name, qty, unit_price, tax_rate, added_by, packing, charge)
-      values ($1, $2, 'Service Charge', 1, 50, 5, $3, true, true)`, [hotel, o.id, waiter])).rejects.toThrow(/pos_order_lines_charge/);
   });
 
   it("is never on a KOT, before or after the dishes go; and the waiter takes it off without a manager", async () => {
@@ -559,5 +556,120 @@ describe("the reports tie", () => {
     const history = (await (await call(gm, "GET", `/till/bills?date=${day}`)).json()) as { bills: { id: string; total?: number; payable?: number }[] };
     const b = history.bills.find((x) => x.id === mine!.id)!;
     expect(b.payable ?? b.total).toBe((await read(mine!.id)).payable);
+  });
+});
+
+/* A CHARGE WITH NO TAX (the owner, 30 December: "tax should not be applied on
+   that ... it's their discretion"; 354): a service charge the guest agreed to,
+   the Excise one day liquor permit. The exact rupees typed: no tax, no part of
+   the bill's discount or coupon, no percentage service charge on it. */
+describe("a charge with no tax", () => {
+  const add = (who: string, o: Order, name: string, amount: number, more: object = { taxed: false }) =>
+    post(who, `/till/orders/${o.id}/charges`, { name, amount, ...more });
+  type Lined = Order & { lines: (Line & { taxScheme: string; taxRate: number })[]; taxes: { scheme: string; rate: number; tax: number }[] };
+
+  it("adds exactly its rupees; the till may still choose GST, and one that says nothing (an open till from before) is taxed", async () => {
+    const o = await food("untaxed");
+    const now = await ok(await add(waiter, o, `${TAG} Liquor permit`, 100)) as Lined;
+    expect(now.lines.find((l) => l.name === `${TAG} Liquor permit`)).toMatchObject({ taxScheme: "none", taxRate: 0, unitPrice: 100, packing: true });
+    expect([now.net, now.tax, now.payable, now.taxes]).toEqual([600, 25, 625, [{ scheme: "gst", rate: 5, tax: 25 }]]);
+    const taxed = await ok(await add(waiter, o, `${TAG} Cake`, 100, { taxed: true }));
+    expect([taxed.net, taxed.tax, taxed.payable]).toEqual([700, 30, 730]);
+    const old = await ok(await add(waiter, o, `${TAG} Hall`, 100, {}));
+    expect([old.net, old.tax, old.payable]).toEqual([800, 35, 835]);
+    expect((await add(waiter, o, `${TAG} Odd`, 100, { taxed: "no" })).status).toBe(409);
+    /* The waiter takes it off, no manager. */
+    const id = line(old, "Liquor permit").id;
+    await ok(await post(waiter, `/till/orders/${o.id}/lines/${id}/void`, { reason: "Not wanted" }));
+    expect((await read(o.id)).payable).toBe(735);
+  });
+
+  it("a service charge needs the guest's yes, and the bill says it is voluntary", async () => {
+    const o = await food("svc untaxed");
+    const no = await add(waiter, o, "Service charge", 50);
+    expect([no.status, await reason(no)]).toEqual([409, expect.stringMatching(/only when the guest agrees/)]);
+    const now = await ok(await add(waiter, o, "Service charge", 50, { taxed: false, agreed: true }));
+    expect(now.lines.map((l) => l.name)).toContain("Service charge (voluntary)");
+    expect([now.tax, now.payable]).toEqual([25, 575]);
+  });
+
+  it("no bill discount, coupon sum or percentage service charge is on it", async () => {
+    const o = await mixed("untaxed discount");
+    await ok(await add(waiter, o, `${TAG} Permit`, 200));
+    /* 10% of 800, never of 1,000: food 450 + 22.50, drink 270 + 27, the permit 200. */
+    const b = await ok(await post(gm, `/till/orders/${o.id}/discount`, { type: "percent", value: 10, reason: "Regular guest" }));
+    expect([b.discount, b.tax, b.gross]).toEqual([80, 49.5, 969.5]);
+    /* 5% on the food's 450 alone: 22.50, and its GST. */
+    const s = await ok(await post(waiter, `/till/orders/${o.id}/service-charge`, { on: true, agreed: true }));
+    expect([s.serviceCharge, s.tax, s.gross]).toEqual([22.5, 50.63, 993.13]);
+    /* The two papers add up, the permit whole on the Food bill. */
+    expect(s.parts.food.taxable + s.parts.food.tax + s.parts.liquor.taxable + s.parts.liquor.tax).toBeCloseTo(993.13, 2);
+    expect(s.parts.food).toMatchObject({ net: 700, discount: 50, service: 22.5 });
+    const over = await post(gm, `/till/orders/${o.id}/discount`, { type: "fixed", value: 801, reason: "Too much" });
+    expect([over.status, await reason(over)]).toEqual([409, expect.stringMatching(/more than this bill's ₹800/)]);
+    /* A discount of the whole of the rest leaves the permit to pay. */
+    await ok(await post(waiter, `/till/orders/${o.id}/service-charge`, { on: false }));
+    const all = await ok(await post(gm, `/till/orders/${o.id}/discount`, { type: "percent", value: 100, reason: "On the house" }));
+    expect([all.tax, all.gross]).toEqual([0, 200]);
+    expect((await post(gm, `/till/orders/${o.id}/lines/${line(all, "Permit").id}/discount`, { type: "percent", value: 10, reason: "No" })).status).toBe(409);
+  });
+
+  it("the owner's allowance: its % off comes off the dishes, never the charge", async () => {
+    await sql("update hotels set owner_allowance_monthly = 0, owner_allowance_off_pct = 20 where id = $1", [hotel]);
+    const o = await food("untaxed allowance");
+    await ok(await add(waiter, o, `${TAG} Permit`, 100));
+    /* 20% off all of 625 is 125 with its tax: 119.05 off the 500, so 380.95 + 19.05 + 100. */
+    const plan = (await (await call(gm, "GET", `/till/orders/${o.id}/owner-allowance`)).json()) as { before: number; discountNet: number; after: number };
+    expect(plan).toMatchObject({ before: 625, discountNet: 119.05, after: 500 });
+  });
+
+  it("alone on a bill it can be paid, and there is nothing to discount", async () => {
+    const { id } = await ok(await post(owner, "/till/orders", { outlet: "REST", table: `${TAG} alone` }));
+    const o = await ok(await add(waiter, { id } as Order, `${TAG} Permit`, 150));
+    const d = await post(gm, `/till/orders/${id}/discount`, { type: "percent", value: 10, reason: "None" });
+    expect([d.status, await reason(d)]).toEqual([409, expect.stringMatching(/nothing on this order to discount/)]);
+    expect([o.tax, o.payable]).toEqual([0, 150]);
+    expect(await ok(await post(owner, `/till/orders/${id}/settle`, { method: "upi" }))).toMatchObject({ status: "settled", payable: 150 });
+  });
+
+  it("paid, Item sales gives it none of the bill's discount, and the GST report says it apart and taxes nothing", async () => {
+    const doc = async (key: string, q: string) => (await (await call(gm, "GET", `/reports/${key}?${q}`)).json()) as {
+      footnotes: string[]; sections: { key: string; rows: { cells: Record<string, unknown> }[] }[] };
+    const gst = () => doc("gstr-1", `month=${day.slice(0, 7)}`);
+    const said = (d: { footnotes: string[] }) => Number((/^₹([\d,.]+) of charges/.exec(d.footnotes[0]!)?.[1] ?? "0").replace(/,/g, ""));
+    const b2cs = (d: Awaited<ReturnType<typeof gst>>) => JSON.stringify(d.sections.map((s) => s.rows.filter((r) => Number(r.cells["rate"]) === 0)));
+    const before = await gst();
+    const o = await food("untaxed paid");
+    await ok(await add(waiter, o, `${TAG} Permit paid`, 200));
+    await ok(await post(gm, `/till/orders/${o.id}/discount`, { type: "percent", value: 10, reason: "Regular" }));
+    await ok(await post(owner, `/till/orders/${o.id}/settle`, { method: "cash" }));
+    const rows = (await doc("item-sales", `from=${day}&asOn=${day}`)).sections.flatMap((s) => s.rows);
+    const row = rows.find((r) => String(r.cells["item"]).includes(`${TAG} Permit paid`))!;
+    expect(Number(row.cells["discount"] ?? 0)).toBe(0);
+    const after = await gst();
+    expect(said(after) - said(before)).toBeCloseTo(200, 2);
+    expect(b2cs(after)).toBe(b2cs(before));
+  });
+
+  it("charged to a room it is its own line, no tax, on the guest's bill and on no GST invoice total", async () => {
+    const { rooms } = (await (await call(waiter, "GET", "/till/rooms")).json()) as { rooms: { room: string; folioId: string }[] };
+    const o = await food("untaxed room");
+    await ok(await add(waiter, o, `${TAG} Permit room`, 120));
+    expect((await ok(await post(waiter, `/till/orders/${o.id}/settle`, { method: "room", room: rooms[0]!.room, folioId: rooms[0]!.folioId }))).payable).toBe(645);
+    const posted = await sql<{ description: string; amount: string; tax_rate: string; tax_amount: string; tax_scheme: string }>(
+      `select description, amount::text, tax_rate::text, tax_amount::text, tax_scheme from folio_postings
+        where hotel_id = $1 and description like '%' || $2 || '%' order by tax_scheme`, [hotel, o.orderNo]);
+    expect(posted.map((p) => [p.tax_scheme, Number(p.amount), Number(p.tax_amount)])).toEqual([["gst", 500, 25], ["none", 120, 0]]);
+    expect(posted[1]!.description).toContain(`no tax: ${TAG} Permit room`);
+  });
+
+  it("the database keeps 'none' for a charge at 0, whoever writes the row", async () => {
+    const o = await food("untaxed db");
+    const put = (scheme: string, rate: number, charge: boolean) => sql(
+      `insert into pos_order_lines (hotel_id, order_id, name, qty, unit_price, tax_rate, tax_scheme, added_by, packing, charge)
+       values ($1, $2, 'X', 1, 50, $3, $4, $5, $6, $6)`, [hotel, o.id, rate, scheme, waiter, charge]);
+    await expect(put("none", 0, false)).rejects.toThrow(/tax_scheme_known/);
+    await expect(put("none", 5, true)).rejects.toThrow(/tax_scheme_known/);
+    await put("none", 0, true);
   });
 });

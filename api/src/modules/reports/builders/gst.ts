@@ -59,6 +59,8 @@ export interface Gstr1 {
   docs: Array<{ doc: number; what: string; from: string; to: string; total: number; cancelled: number }>;
   /** Why the file cannot be made as it stands, in sentences. Empty: it can. */
   problems: string[];
+  /** The restaurant's charges put on a bill with no tax (354): in no table here. */
+  untaxed: number;
 }
 
 /** One bucket per rate: each document's own halves added up. */
@@ -233,7 +235,17 @@ export async function gstr1Data(client: Client, property: Property, month: strin
       order by doc, what desc`,
     [property.id, `${month}-01`]);
 
+  /* Said under the tables, so the CA sees what the till left untaxed: a bill's
+     own date, wherever it was paid; an NC bill sold nothing. */
+  const { rows: [none] } = await client.query<{ v: string }>(
+    `select coalesce(sum(l.unit_price), 0)::text as v
+       from pos_orders o join pos_order_lines l on l.order_id = o.id and not l.voided and l.tax_scheme = 'none'
+      where o.hotel_id = $1 and o.status = 'settled'
+        and o.business_date >= $2::date and o.business_date < ($2::date + interval '1 month')::date`,
+    [property.id, `${month}-01`]);
+
   return {
+    untaxed: Number(none!.v),
     gstin, month, pos, invoices, creditNotes,
     b2cs: [...b2cs.values()].sort((a, b) => a.rt - b.rt),
     hsnB2b: hsn(docs.filter((d) => d.ctin)),
@@ -354,6 +366,7 @@ export async function gstr1Report(client: Client, property: Property, month: str
       },
     ],
     footnotes: [
+      ...(g.untaxed > 0 ? [`₹${g.untaxed.toLocaleString("en-IN", { minimumFractionDigits: 2 })} of charges were put on restaurant bills with no tax (a service charge or a permit fee, for example). They are not in any table here. For the CA to confirm.`] : []),
       "From the tax invoices and credit notes issued this month, by their business date, and the restaurant's bills paid at the outlet. VAT bills for alcohol are not GST and are not here.",
       "A hotel's supply is within its own state, so every figure is CGST and SGST; IGST is nil. Rates are each line's own, as charged.",
       "The GSTR-1 file is in the GST Returns Offline Tool's JSON (version 3.2.2). The CA opens it in the tool or uploads it; this system files nothing.",

@@ -604,6 +604,15 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
     "select number from invoices where credits_id = $1::uuid", [i["id"]],
   );
 
+  /* A restaurant bill's charges with no tax (354) are on the guest's bill and,
+     as alcohol, not among this invoice's supplies: it names them and their
+     amount apart. As the lines above: what the folio holds now. */
+  const { rows: untaxed } = await client.query<{ description: string; amount: string }>(
+    `select fp.description, fp.amount::text from folio_postings fp
+      where fp.folio_id = $1 and fp.tax_scheme = 'none' and fp.reverses_id is null
+        and not exists (select 1 from folio_postings rev where rev.reverses_id = fp.id)
+      order by fp.business_date, fp.id`, [i["folio_id"]]);
+
   /* The stay and the money (D27-342): none on a group's master bill or a
      function's, which have no one stay. */
   const stay = await stayFacts(client, { folioId: i["folio_id"] as string });
@@ -700,6 +709,7 @@ export async function invoiceFacts(client: Client, hotelId: string, number: stri
     reason: i["reason"],
     creditedBy: credit[0]?.number ?? null,
     vatBill: i["vat_bill"],
+    untaxed: untaxed.map((u) => ({ description: u.description, amount: Number(u.amount) })),
     /* A group's master bill's invoice: the screen offers no Send invoice,
        which reads a stay's bills only (D27-307 (4)). */
     masterBill: (i["master_bill"] as unknown) === true,

@@ -141,7 +141,7 @@ export interface OrderLine {
   taxRate: number;
   /** "vat" for alcohol (D21-91): its tax prints as one VAT line, never as a
       CGST and SGST pair. The server always sends it; absent reads as GST. */
-  taxScheme?: "gst" | "vat";
+  taxScheme?: "gst" | "vat" | "none";
   note: string | null;
   /** Struck, not removed. A manager settling a dispute wants to see
       that a dish was added and cancelled four times. */
@@ -948,9 +948,12 @@ export function applyDiscount(
     { type, value, reason });
 }
 
-/** A named charge on the bill (353): Decoration, Cake cutting. Taxed as the food. */
-export function addCharge(hotelId: string, orderId: string, name: string, amount: number): Promise<TillResult> {
-  return write(`/api/hotels/${hotelId}/till/orders/${orderId}/charges`, { name, amount });
+/** A named charge on the bill (353): Decoration, One day liquor permit. `taxed`: GST as
+    the food, or no tax at all (354). `agreed`: the guest agreed to a service charge. */
+export function addCharge(
+  hotelId: string, orderId: string, name: string, amount: number, taxed: boolean, agreed = false,
+): Promise<TillResult> {
+  return write(`/api/hotels/${hotelId}/till/orders/${orderId}/charges`, { name, amount, taxed, ...(agreed ? { agreed } : {}) });
 }
 
 /** One item's own discount (353, the owner, 28 December). Same people, same reason. */

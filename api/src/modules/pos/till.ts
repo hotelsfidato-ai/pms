@@ -2046,7 +2046,7 @@ export async function readOrder(client: Client, orderId: string) {
 
   const { rows: lines } = await client.query<{
     id: string; name: string; qty: string; unit_price: string;
-    tax_rate: string; tax_scheme: "gst" | "vat"; note: string | null; voided: boolean;
+    tax_rate: string; tax_scheme: "gst" | "vat" | "none"; note: string | null; voided: boolean;
     kot_status: string;
     added_by_name: string | null;
     parent_line_id: string | null;
@@ -2254,7 +2254,7 @@ export async function readOrder(client: Client, orderId: string) {
       unitPrice: Number(l.unit_price),
       taxRate: Number(l.tax_rate),
       /* "vat" for alcohol (D21-91): the bill prints it as one VAT line,
-         never as a CGST and SGST pair. */
+         never as a CGST and SGST pair. "none": a charge with no tax (354). */
       taxScheme: l.tax_scheme,
       note: l.note,
       voided: l.voided,
@@ -3595,7 +3595,7 @@ export async function discountOrder(
 
     /* What is left after the items' own discounts (353). */
     const { rows: t } = await client.query<{ net: string }>(
-      `select (net - app.pos_order_item_discount($1))::text as net from app.pos_order_total($1)`, [orderId]);
+      `select app.pos_order_discountable($1)::text as net`, [orderId]);
     if (Number(t[0]!.net) <= 0) {
       return refuse("There is nothing on this order to discount.");
     }
@@ -3709,7 +3709,7 @@ till.post("/:code/till/orders/:id/promotion", async (c) => {
 
     /* What is left after the items' own discounts (353). */
     const { rows: t } = await client.query<{ net: string }>(
-      "select (net - app.pos_order_item_discount($1))::text as net from app.pos_order_total($1)", [orderId]);
+      "select app.pos_order_discountable($1)::text as net", [orderId]);
     if (Number(t[0]!.net) <= 0) {
       return refuse("There is nothing on this order to discount.");
     }
@@ -4128,19 +4128,27 @@ till.post("/:code/till/orders/:id/service-charge", async (c) => {
 });
 
 
-/* ── Other charges on a bill (the owner, 28 December; 353) ─────────
-   A named charge with its amount - Decoration, Cake cutting - as a line of
-   the bill, taxed as the restaurant's food, never on a KOT. Taken off as any
-   line, while the bill is open. Not a way round the service charge, which is
-   voluntary by law and has its own way (the route above). */
+/* ── Other charges on a bill (the owner, 28 and 30 December; 353, 354) ─
+   A named charge with its amount - Decoration, One day liquor permit - as a
+   line of the bill, never on a KOT. `taxed` is the till's choice each time:
+   true (and a till from before 354, which says nothing) is GST as the
+   restaurant's food; false is no tax at all, the exact amount typed. Taken
+   off as any line, while the bill is open. A service charge goes on only when
+   the guest agreed, and says so on the bill: it is voluntary by law (CCPA,
+   4 July 2022). */
 till.post("/:code/till/orders/:id/charges", async (c) => {
-  const input = await c.req.json<{ name?: unknown; amount?: unknown }>().catch(() => ({} as { name?: unknown; amount?: unknown }));
-  const name = typeof input.name === "string" ? input.name.trim().replace(/\s+/g, " ") : "";
+  type Body = { name?: unknown; amount?: unknown; taxed?: unknown; agreed?: unknown };
+  const input = await c.req.json<Body>().catch(() => ({} as Body));
+  let name = typeof input.name === "string" ? input.name.trim().replace(/\s+/g, " ") : "";
   if (!name) return c.json(refuse("What is the charge for? Say it as the guest should read it on the bill."), 409);
   if (name.length > 40) return c.json(refuse("Keep the charge's name to 40 letters."), 409);
+  if (input.taxed !== undefined && typeof input.taxed !== "boolean") return c.json(refuse("Tax on this charge, or not?"), 409);
+  const taxed = input.taxed !== false;
   if (name.toLowerCase().replace(/[^a-z]/g, "").includes("servicecharge")) {
-    return c.json(refuse("A service charge is not added here. Use Service charge under More, only when the guest agrees to pay it; "
-      + "the GM sets its rate on Restaurant setup."), 409);
+    if (input.agreed !== true) {
+      return c.json(refuse("A service charge is added only when the guest agrees to pay it: it is voluntary."), 409);
+    }
+    if (!/voluntary/i.test(name)) name += " (voluntary)";
   }
   const amount = typeof input.amount === "number" ? Math.round(input.amount * 100) / 100 : NaN;
   if (!(amount > 0 && amount < 1e7)) return c.json(refuse("Type the charge's amount in rupees."), 409);
@@ -4154,11 +4162,11 @@ till.post("/:code/till/orders/:id/charges", async (c) => {
          from pos_orders where id = $1 and hotel_id = $2 for update`, [orderId, hotelId, amount]);
     if (!o) return refuse("No such order.");
     if (o.status !== "open") return refuse(`This order is ${o.status} and cannot be changed.`);
-    if (o.rate === null) return refuse("There is no GST rate for the restaurant. Set it on Settings, Taxes.");
+    if (taxed && o.rate === null) return refuse("There is no GST rate for the restaurant. Set it on Settings, Taxes.");
     await client.query(
-      `insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, added_by, packing, charge)
-       values ($1, $2, $3, 1, $4, $5, $6, true, true)`,
-      [orderId, hotelId, name, amount, o.rate, session.staffId]);
+      `insert into pos_order_lines (order_id, hotel_id, name, qty, unit_price, tax_rate, tax_scheme, added_by, packing, charge)
+       values ($1, $2, $3, 1, $4, $5, $6, $7, true, true)`,
+      [orderId, hotelId, name, amount, taxed ? o.rate : 0, taxed ? "gst" : "none", session.staffId]);
     await client.query("update pos_orders set updated_at = now() where id = $1", [orderId]);
     return { ok: true as const, ...(await readOrder(client, orderId))! };
   });
@@ -5711,9 +5719,9 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
     /* A COUPON'S LEAST BILL, asked again (261): a dish struck after it went on
        can take the bill under it. */
     const { rows: [coupon] } = await client.query<{ name: string; min_bill: string; left: string }>(
-      `select p.name, p.min_bill::text, ($2::numeric - app.pos_order_item_discount(o.id))::text as left
+      `select p.name, p.min_bill::text, app.pos_order_discountable(o.id)::text as left
          from pos_orders o join pos_promotions p on p.id = o.promotion_id
-        where o.id = $1 and p.min_bill is not null`, [orderId, net]);
+        where o.id = $1 and p.min_bill is not null`, [orderId]);
     if (coupon && Number(coupon.left) < Number(coupon.min_bill)) {
       await undo();
       return refuse(`${coupon.name} is for a bill of at least ₹${Number(coupon.min_bill).toLocaleString("en-IN")}; `
@@ -5914,9 +5922,13 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
        own VAT posting, so the bill can print it as one "VAT 10%" line and
        the GST invoice and register can leave it out. */
     const { rows: byRate } = await client.query<{
-      tax_scheme: "gst" | "vat"; tax_rate: string; net: string; tax: string;
+      tax_scheme: "gst" | "vat" | "none"; tax_rate: string; net: string; tax: string; charges: string | null;
     }>(
-      `select tax_scheme, tax_rate::text, taxable::text as net, tax::text
+      `select tax_scheme, tax_rate::text, taxable::text as net, tax::text,
+              /* A charge with no tax (354) is named on the guest's bill. */
+              case when tax_scheme = 'none' then
+                (select string_agg(l.name, ', ' order by l.id) from pos_order_lines l
+                  where l.order_id = $1 and not l.voided and l.tax_scheme = 'none') end as charges
          from app.pos_order_by_tax($1)
         where taxable > 0
         order by tax_rate, tax_scheme`,
@@ -5931,6 +5943,7 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
       const groupNet = Number(group.net);
       const groupTax = Number(group.tax);
       const vat = group.tax_scheme === "vat";
+      const none = group.tax_scheme === "none";
 
       /* The ticket id is generated before either insert so the posting
          can name the ticket in one pass. The obvious shape — post,
@@ -5940,7 +5953,9 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
 
       /* A guest reading their folio should be able to tell why one
          restaurant bill became two lines. */
-      const description = split
+      const description = none
+        ? `${order[0].outlet_name} - ${order[0].order_no} (no tax: ${group.charges})`
+        : split
         ? `${order[0].outlet_name} - ${order[0].order_no} (${vat ? "VAT " : ""}${rate}%)`
         : `${order[0].outlet_name} - ${order[0].order_no}`;
 
@@ -5961,7 +5976,7 @@ till.post("/:code/till/orders/:id/settle", async (c) => {
          halves can live under `unique (outlet_id, ticket_ref)` - and VAT
          says so, or a VAT and a GST group at one rate would collide. */
       const ticketRef = split
-        ? `${order[0].order_no}/${vat ? "VAT" : ""}${rate}`
+        ? `${order[0].order_no}/${none ? "NT" : vat ? "VAT" : ""}${rate}`
         : order[0].order_no;
 
       await client.query(

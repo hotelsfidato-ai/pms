@@ -651,6 +651,14 @@ export function InvoiceSheet({ data, hotelId, test, group, copy, proforma }: {
         </p>
       )}
 
+      {/* A restaurant charge with no tax (354) is on the guest's bill, not on this invoice. */}
+      {(data.untaxed?.length ?? 0) > 0 && !isCreditNote && (
+        <p className="text-xs" data-invoice-untaxed>
+          On the guest's bill with no tax, not part of this invoice's total:{" "}
+          {data.untaxed!.map((u) => `${u.description}, ${moneyPrecise(u.amount)}`).join("; ")}.
+        </p>
+      )}
+
       {/* ── 3. Every line, in rupees; each tax its amount over its rate ── */}
       <div className="overflow-x-auto" data-invoice-lines>
         <table className="w-full">
