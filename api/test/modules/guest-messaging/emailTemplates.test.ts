@@ -162,6 +162,9 @@ describe("switched off, as every hotel starts", () => {
     for (const kind of ["booking-confirmation", "hold-reminder"]) {
       await sql("insert into email_templates (hotel_id, kind, subject, body) values ($1, $2, 'OURS', 'OURS')", [hotelId, kind]);
     }
+    /* The first sweep records when sending was switched on. A booking made before it
+       is a catch-up, sent only from 09:00 to 21:00 (D22-42; MEMORY 531). */
+    await sweep();
     const b = await book("Unchanged");
     await sweep();
     const mail = received.find((m) => m.kind === "booking-confirmation" && m.data["reference"] === b.reference)!;

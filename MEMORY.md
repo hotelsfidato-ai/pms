@@ -10128,3 +10128,9 @@ byte by byte must come from the same command: `psql` without `-q` adds a banner 
 The day book's sales are room + extras + restaurant + alcohol less the discount; `dayBook.test.ts` left alcohol out and held
 only while no other file left a drink behind. `itemDiscount.test.ts` now charges one to a room. The product was right.
 **Rule:** a new test that leaves a sale of a kind no other test leaves is run with the accounts' and reports' files too.
+
+### 531 · MINE: a test that passed only between 09:00 and 21:00 (30 December)
+
+`emailTemplates.test.ts` booked before the first sweep had recorded the switch-on moment, so its confirmation was a
+catch-up, held until 09:00 (D22-42). Green for days, red at 03:30. The product was right; the test now sweeps first.
+**Rule:** a new test that waits for something the sweep sends must sweep once before it books, or it tests the hour.
